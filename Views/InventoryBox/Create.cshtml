@@ -1,0 +1,26 @@
+@{
+    ViewData["Title"] = "Sinh mã block";
+}
+@* Port 1:1 2019.6.InBrandCloud/Dev/V21/idn.Skycic.InBrand.Web/Views/Inv_InventoryBox/_Create.cshtml
+   Nguồn là popup modal "Sinh mã Hộp" (_Create.cshtml:9); ở đích dựng thành trang riêng
+   theo mẫu nhà (Views/Product/Create.cshtml, Views/Batch/Create.cshtml). Bảng: Inv_InventoryBox. *@
+<h1 class="h5 fw-bold mb-3">Sinh mã block tem <span class="muted">(port 1:1 Inv_InventoryBox/_Create.cshtml — Inv_InventoryBox)</span></h1>
+
+<div class="card" style="max-width:560px"><div class="card-body">
+    <form method="post" action="/InventoryBox/Create">
+        @Html.AntiForgeryToken()
+        <div class="mb-3">
+            @* Nguồn :18-21 — ô Tổ chức, nguồn để disabled và lấy từ Mst_NNT.OrgID *@
+            <label class="form-label small fw-semibold">Tổ chức</label>
+            <input name="orgId" class="form-control form-control-sm" value="@ViewBag.OrgID" readonly />
+        </div>
+        <div class="mb-3">
+            @* Nguồn :24-27 — ô Số lượng; guard JS CheckForm :51-60 *@
+            <label class="form-label small fw-semibold">Số lượng</label>
+            <input type="number" name="qty" class="form-control form-control-sm text-end" value="@ViewBag.Qty" min="1" max="100000" required />
+            <div class="form-text">Số lượng nhập &lt;= 100000 (guard nguồn _Create.cshtml:57-60).</div>
+        </div>
+        <button class="btn btn-sm btn-primary"><i class="bi bi-qr-code me-1"></i>Sinh số</button>
+        <a href="/InventoryBox" class="btn btn-sm btn-light">Huỷ</a>
+    </form>
+</div></div>

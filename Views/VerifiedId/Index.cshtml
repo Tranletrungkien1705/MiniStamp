@@ -1,0 +1,129 @@
+@model List<InventoryVerifiedId>
+@{
+    ViewData["Title"] = "Quản lý thông tin xác thực kho";
+    int stt = (int)ViewBag.StartCount;
+    var listOrg = ViewBag.ListOrg as List<string?> ?? new List<string?>();
+    var products = ViewBag.Products as List<Product> ?? new List<Product>();
+    string org = (string?)ViewBag.OrgID ?? "";
+    string prdCode = (string?)ViewBag.ProductCode ?? "";
+}
+@* Port 1:1 2019.6.InBrandCloud/Dev/V21/idn.Skycic.InBrand.Web/Views/Inv_InventoryVerifiedID/Index.cshtml
+   Tiêu đề nguồn: "QUẢN LÝ THÔNG TIN XÁC THỰC KHO" (Index.cshtml:9). Bảng: Inv_InventoryVerifiedID. *@
+<h1 class="h5 fw-bold mb-3">Quản lý thông tin xác thực kho <span class="muted">(port 1:1 Inv_InventoryVerifiedID/Index.cshtml — Inv_InventoryVerifiedID)</span></h1>
+
+<div class="card mb-3"><div class="card-body">
+    @* 6 ô tìm nguồn: Mã sản phẩm (:67) · Mã xác thực (:74) · Mã tổ chức (:84) ·
+       Mã QR thùng/hộp (:102) · Ngày map XT từ~đến (:113,123) · Ngày KHBH từ~đến (:137,147) *@
+    <form method="get" action="/VerifiedId" class="row g-2 align-items-end">
+        <input type="hidden" name="init" value="search" />
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Mã sản phẩm</label>
+            <input name="productcode" class="form-control form-control-sm" list="prdlist" value="@prdCode" />
+            <datalist id="prdlist">@foreach (var p in products) { <option value="@p.Code">@p.Name</option> }</datalist>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Mã xác thực (chứa)</label>
+            <input name="idno" class="form-control form-control-sm" value="@ViewBag.IDNo" placeholder="dán được cả link QR" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Mã tổ chức</label>
+            <select name="orgid" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var o in listOrg) { <option value="@o" selected="@(org == o)">@o</option> }
+            </select>
+        </div>
+        <div class="col-md-4">
+            @* ⚠ Nguồn gán CẢ CanNo và BoxNo = ô này rồi nối AND (Controller:83-84, 191, 195) *@
+            <label class="form-label small text-muted mb-1">Mã QR thùng/hộp</label>
+            <input name="canbox" class="form-control form-control-sm" value="@ViewBag.CanBoxNo" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Ngày map XT từ</label>
+            <input type="date" name="mapiddtimeutcfrom" class="form-control form-control-sm" value="@ViewBag.MapIDDTimeUTCFrom" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">đến</label>
+            <input type="date" name="mapiddtimeutcto" class="form-control form-control-sm" value="@ViewBag.MapIDDTimeUTCTo" />
+        </div>
+        <div class="col-md-4">
+            <button class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+            <a href="/api/verifiedids?init=search" class="btn btn-sm btn-outline-primary" target="_blank"><i class="bi bi-braces"></i></a>
+        </div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">Danh sách tem xác thực</h6>
+        <span class="small text-muted">@(ViewBag.ItemCount > 0 ? $"{stt + 1}-{Math.Min(stt + ViewBag.RecordCount, ViewBag.ItemCount)} trong số {ViewBag.ItemCount}" : "")</span>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-hover align-middle" style="font-size:12.5px">
+        @* 26 cột lưới nguồn: Index.cshtml:200-276. Nguồn ẩn sẵn 18 cột bằng class idn-hidden
+           (fieldactive="1"); ở đích giữ TẤT CẢ hiển thị trong khung cuộn ngang. *@
+        <thead><tr>
+            <th>TT</th>
+            <th>Mã xác thực</th><th>Mã sản phẩm</th><th>Tên sản phẩm</th>
+            <th>Mã QR hộp</th><th>Mã QR thùng</th>
+            <th>Ngày sản xuất</th><th>Lô sản xuất</th><th>Ca sản xuất</th><th>KCS</th>
+            <th>Ngày map xác thực</th><th>Người map xác thực</th><th>Mã pin</th>
+            <th>Ngày kích hoạt bảo hành</th>
+            <th>Mã tổ chức quản lý</th><th>Tên tổ chức quản lý</th>
+            <th>Ngày nhập kho</th><th>Phiếu nhập</th>
+            <th>Ngày xuất kho</th><th>Phiếu xuất</th>
+            <th>Đại lý mua</th><th>Mã đại lý kích hoạt bảo hành</th>
+            <th>STT kích hoạt bảo hành</th><th>SĐT kích hoạt bảo hành</th>
+            <th>IPAddress</th><th>Tọa độ</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var it in Model)
+        {
+            stt++;
+            @* Nguồn :57-72 — nối tiền tố URL cấu hình vào IDNo/BoxNo/CanNo/PIN để bấm ra trang tra cứu *@
+            <tr>
+                <td class="text-center">@stt</td>
+                <td class="fw-semibold">@it.IDNo</td>
+                <td>@it.mp_ProductCodeUser</td>
+                <td>@it.mp_ProductName</td>
+                <td class="small">@it.BoxNo</td>
+                <td class="small">@it.CanNo</td>
+                <td>@it.ProductionDate?.ToString("dd/MM/yyyy")</td>
+                <td>@it.ProductionLotNo</td>
+                <td>@it.ShiftInCode</td>
+                <td>@it.UserKCS</td>
+                <td>@it.MapIDDTimeUTC?.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                <td>@it.CreateBy</td>
+                <td>@it.PIN</td>
+                <td>@it.WarrantyDateStart?.ToString("dd/MM/yyyy")</td>
+                <td>@it.mg_MST</td>
+                <td>@it.mg_NNTFullName</td>
+                <td>@it.InvInDTime?.ToString("dd/MM/yyyy")</td>
+                <td>@it.IF_InvInNo</td>
+                <td>@it.InvOutDTime?.ToString("dd/MM/yyyy")</td>
+                <td>@it.IF_InvOutNo</td>
+                @* Nguồn :104-107 — chỉ in khi có mc_CustomerCode, định dạng "mã: tên" *@
+                <td>@(string.IsNullOrWhiteSpace(it.mc_CustomerCode) ? "" : $"{it.mc_CustomerCode}: {it.mc_CustomerName}")</td>
+                <td>@it.DealerNameUser</td>
+                <td>@it.WarrantyNo</td>
+                <td>@it.PhoneNoUser</td>
+                <td>@it.IPAddress</td>
+                @* Nguồn :113 in nguyên dạng "(vĩ độ, kinh độ)" *@
+                <td>@(it.MapLatitude == null && it.MapLongitude == null ? "" : $"({it.MapLatitude}, {it.MapLongitude})")</td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="26" class="text-center text-muted py-4">Không có dữ liệu.</td></tr> }
+        </tbody>
+    </table>
+    </div>
+    @if (ViewBag.PageCount > 1)
+    {
+        <nav><ul class="pagination pagination-sm mb-0">
+        @for (int p = 0; p < (int)ViewBag.PageCount; p++)
+        {
+            <li class="page-item @(p == (int)ViewBag.PageCur ? "active" : "")">
+                <a class="page-link" href="/VerifiedId?init=search&orgid=@org&productcode=@prdCode&idno=@ViewBag.IDNo&canbox=@ViewBag.CanBoxNo&mapiddtimeutcfrom=@ViewBag.MapIDDTimeUTCFrom&mapiddtimeutcto=@ViewBag.MapIDDTimeUTCTo&page=@p&recordcount=@ViewBag.RecordCount">@(p + 1)</a>
+            </li>
+        }
+        </ul></nav>
+    }
+</div></div>

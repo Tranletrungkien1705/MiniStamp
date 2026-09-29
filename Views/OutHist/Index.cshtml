@@ -1,0 +1,102 @@
+@model List<InventoryOutHist>
+@{
+    ViewData["Title"] = "Phiếu xuất kho";
+    int stt = (int)ViewBag.StartCount;
+    var dtlCount = (Dictionary<string, int>)ViewBag.DtlCount;
+    var serCount = (Dictionary<string, int>)ViewBag.SerialCount;
+}
+@* Port 1:1 2019.6.InBrandCloud/Dev/V21/idn.Skycic.InBrand.Biz.Web/Controllers/InvFInventoryOutHistController.cs
+   Nguồn là API THUẦN (không có file view) — 3 action: _Get(:20) _SaveSpecial(:94) _Approve(:169).
+   Bảng: InvF_InventoryOutHist (+ InvF_InventoryOutHistDtl, InvF_InventoryOutHistInstSerial). *@
+<h1 class="h5 fw-bold mb-3">Phiếu xuất kho <span class="muted">(port 1:1 InvFInventoryOutHistController.cs — InvF_InventoryOutHist)</span></h1>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="/OutHist" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Số phiếu xuất kho</label>
+            <input name="invouthistno" class="form-control form-control-sm" value="@ViewBag.InvOutHistNo" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">MST</label>
+            <input name="mst" class="form-control form-control-sm" value="@ViewBag.MST" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Trạng thái</label>
+            @* 5 giá trị nguồn: Const.Main.BE.cs:511-518 class IF_InvOutHistStatus *@
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- tất cả --</option>
+                @foreach (var s in new[] { "PENDING", "APPROVE", "CANCEL", "FINISH", "ERROR" })
+                {
+                    <option value="@s" selected="@(((string?)ViewBag.Status) == s)">@s</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Biển số xe</label>
+            <input name="plateno" class="form-control form-control-sm" value="@ViewBag.PlateNo" />
+        </div>
+        <div class="col-md-3">
+            <button class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+            <a href="/api/outhists?invouthistno=@ViewBag.InvOutHistNo&status=@ViewBag.Status" class="btn btn-sm btn-outline-primary" target="_blank"><i class="bi bi-braces"></i></a>
+        </div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">Danh sách phiếu (xếp theo CreateDTimeUTC giảm dần — nguồn InventoryForm.cs:11034)</h6>
+        <span class="small text-muted">@(ViewBag.ItemCount > 0 ? $"{stt + 1}-{Math.Min(stt + ViewBag.RecordCount, ViewBag.ItemCount)} trong số {ViewBag.ItemCount}" : "")</span>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr>
+            <th>STT</th>
+            <th>Số phiếu</th>
+            <th>Ngày tạo</th>
+            <th>Loại xuất (InvFOutType)</th>
+            <th>Kho</th>
+            <th>Biển số / tài xế</th>
+            <th>Khách hàng</th>
+            <th class="text-end">Dòng HH</th>
+            <th class="text-end">Tem</th>
+            <th>Trạng thái</th>
+            <th></th>
+        </tr></thead>
+        <tbody>
+        @foreach (var it in Model)
+        {
+            stt++;
+            <tr>
+                <td class="text-center">@stt</td>
+                <td class="fw-semibold">@it.IF_InvOutHistNo</td>
+                <td class="small text-muted">@it.CreateDTimeUTC?.ToString("dd/MM/yyyy HH:mm")</td>
+                <td class="small">@it.InvFOutType<div class="text-muted">@it.FormOutType</div></td>
+                <td class="small">@it.InvCode</td>
+                <td class="small">@it.PlateNo<div class="text-muted">@it.DriverName @it.DriverPhoneNo</div></td>
+                <td class="small">@it.CustomerName<div class="text-muted">@it.AgentCode</div></td>
+                <td class="text-end">@(dtlCount.TryGetValue(it.IF_InvOutHistNo, out var dn) ? dn : 0)</td>
+                <td class="text-end">@(serCount.TryGetValue(it.IF_InvOutHistNo, out var sn) ? sn : 0)</td>
+                @* Cột DB thật là IF_InvOutHistStatus — model nguồn gọi lệch IF_InvOutFGStatus (:51) *@
+                <td><span class="badge bg-@(it.IF_InvOutHistStatus == "APPROVE" ? "success" : it.IF_InvOutHistStatus == "PENDING" ? "warning text-dark" : "secondary")">@it.IF_InvOutHistStatus</span></td>
+                <td><a class="btn btn-sm btn-outline-primary py-0" href="/OutHist/Detail/@it.IF_InvOutHistNo">Chi tiết</a></td>
+            </tr>
+        }
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="11" class="text-center text-muted py-4">Không có dữ liệu.</td></tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    @if (ViewBag.PageCount > 1)
+    {
+        <nav><ul class="pagination pagination-sm mb-0">
+        @for (int p = 0; p < (int)ViewBag.PageCount; p++)
+        {
+            <li class="page-item @(p == (int)ViewBag.PageCur ? "active" : "")">
+                <a class="page-link" href="/OutHist?invouthistno=@ViewBag.InvOutHistNo&status=@ViewBag.Status&page=@p&recordcount=@ViewBag.RecordCount">@(p + 1)</a>
+            </li>
+        }
+        </ul></nav>
+    }
+</div></div>

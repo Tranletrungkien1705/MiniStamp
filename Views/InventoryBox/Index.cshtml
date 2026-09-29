@@ -1,0 +1,104 @@
+@model List<InventoryBox>
+@{
+    ViewData["Title"] = "Quản lý mã block";
+    int stt = (int)ViewBag.StartCount;
+    string tt = (string?)ViewBag.FlagUsed ?? "";
+    string ttnk = (string?)ViewBag.FlagMap ?? "";
+}
+@* Port 1:1 2019.6.InBrandCloud/Dev/V21/idn.Skycic.InBrand.Web/Views/Inv_InventoryBox/Index.cshtml
+   Tiêu đề nguồn: "QUẢN LÝ MÃ HỘP" (Index.cshtml:9). Bảng: Inv_InventoryBox.
+   Thuật ngữ: BoxNo = mã BLOCK tem; "thùng" ở nguồn là CanNo (Inv_InventoryCarton) — bảng khác. *@
+<h1 class="h5 fw-bold mb-3">Quản lý mã block tem <span class="muted">(port 1:1 Inv_InventoryBox/Index.cshtml — Inv_InventoryBox)</span></h1>
+
+<div class="card mb-3"><div class="card-body">
+    @* 7 ô tìm nguồn: Tổ chức (:58) · Số lượng/nTop (:64) · Ngày tạo từ (:75) · Đến (:86)
+       · Trạng thái in (:106) · Trạng thái nhập kho (:124) · Mã QR Hộp (:134) *@
+    <form method="get" action="/InventoryBox" class="row g-2 align-items-end">
+        <input type="hidden" name="init" value="search" />
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Tổ chức</label>
+            <input name="orgid" class="form-control form-control-sm" value="@ViewBag.OrgID" readonly />
+        </div>
+        <div class="col-md-2">
+            @* Nguồn :74 nTop — giới hạn TOP N bản ghi lấy về, không lọc theo cột *@
+            <label class="form-label small text-muted mb-1">Số lượng (TOP)</label>
+            <input type="number" name="qty" class="form-control form-control-sm text-end" value="@ViewBag.Qty" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Ngày tạo từ</label>
+            <input type="date" name="fromdate" class="form-control form-control-sm" value="@ViewBag.FromDate" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Đến</label>
+            <input type="date" name="todate" class="form-control form-control-sm" value="@ViewBag.ToDate" />
+        </div>
+        <div class="col-md-3"></div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Trạng thái in</label>
+            <select name="tt" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="0" selected="@(tt == "0")">Chưa in</option>
+                <option value="1" selected="@(tt == "1")">Đã in</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Trạng thái nhập kho</label>
+            <select name="ttnk" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="0" selected="@(ttnk == "0")">Chưa nhập kho</option>
+                <option value="1" selected="@(ttnk == "1")">Đã nhập kho</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            @* Nguồn :379 so khớp CHÍNH XÁC "=" — không phải like *@
+            <label class="form-label small text-muted mb-1">Mã QR Hộp (khớp chính xác)</label>
+            <input name="qr_hop" class="form-control form-control-sm" value="@ViewBag.QR_BoxNo" />
+        </div>
+        <div class="col-md-3">
+            <button class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+            <a href="/InventoryBox/Create" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-circle me-1"></i>Tạo</a>
+        </div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">Danh sách mã block tem</h6>
+        <span class="small text-muted">@(ViewBag.ItemCount > 0 ? $"{stt + 1}-{Math.Min(stt + ViewBag.RecordCount, ViewBag.ItemCount)} trong số {ViewBag.ItemCount}" : "")</span>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-hover align-middle">
+        @* 5 cột lưới nguồn: Index.cshtml:178-191 *@
+        <thead><tr>
+            <th>TT</th><th>Mã QR Hộp</th><th>Ngày tạo</th><th>Trạng thái nhập kho</th><th>Trạng thái in</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var it in Model)
+        {
+            stt++;
+            <tr>
+                <td class="text-center">@stt</td>
+                <td class="fw-semibold small">@it.QR_BoxNo</td>
+                <td class="small text-muted">@it.LogLUDTimeUTC?.ToString("dd/MM/yyyy HH:mm")</td>
+                @* Nguồn :219-226 — FlagMap == "0" ⇒ "Chưa nhập kho", ngược lại "Đã nhập kho" *@
+                <td>@(it.FlagMap == "0" ? "Chưa nhập kho" : "Đã nhập kho")</td>
+                @* Nguồn :229-236 — FlagUsed == "0" ⇒ "Chưa in", ngược lại "Đã in" *@
+                <td class="text-center">@(it.FlagUsed == "0" ? "Chưa in" : "Đã in")</td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">Không có dữ liệu.</td></tr> }
+        </tbody>
+    </table>
+    </div>
+    @if (ViewBag.PageCount > 1)
+    {
+        <nav><ul class="pagination pagination-sm mb-0">
+        @for (int p = 0; p < (int)ViewBag.PageCount; p++)
+        {
+            <li class="page-item @(p == (int)ViewBag.PageCur ? "active" : "")">
+                <a class="page-link" href="/InventoryBox?init=search&orgid=@ViewBag.OrgID&qty=@ViewBag.Qty&fromdate=@ViewBag.FromDate&todate=@ViewBag.ToDate&tt=@tt&ttnk=@ttnk&qr_hop=@ViewBag.QR_BoxNo&page=@p&recordcount=@ViewBag.RecordCount">@(p + 1)</a>
+            </li>
+        }
+        </ul></nav>
+    }
+</div></div>

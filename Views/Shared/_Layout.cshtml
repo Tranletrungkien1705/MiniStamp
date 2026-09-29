@@ -26,6 +26,7 @@
         a { color:var(--accent2); }
         table th { font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; color:#6b7280; border-bottom:2px solid #e5e7eb; }
         .stat-num { font-size:26px; font-weight:800; }
+        h1 .muted { font-weight:400; font-size:.72em; color:#9ca3af; }  /* nhãn provenance port 1:1 */
     </style>
 </head>
 <body>
@@ -39,6 +40,13 @@
             <a class="nav-link @(Nav("Product"))" href="/Product"><i class="bi bi-box-seam"></i> Sản phẩm</a>
             <a class="nav-link @(Nav("Batch"))" href="/Batch"><i class="bi bi-qr-code"></i> Lô tem</a>
             <a class="nav-link @(Nav("Stamp"))" href="/Stamp"><i class="bi bi-list-check"></i> Tra tem</a>
+            <div class="nav-section">Tem / truy xuất (InBrandCloud)</div>
+            <a class="nav-link @(Nav("GenTimes"))" href="/GenTimes"><i class="bi bi-123"></i> Quản lý sinh số</a>
+            <a class="nav-link @(Nav("InventoryBox"))" href="/InventoryBox"><i class="bi bi-box"></i> Mã block tem</a>
+            <a class="nav-link @(Nav("VerifiedId"))" href="/VerifiedId"><i class="bi bi-patch-check-fill"></i> Xác thực kho</a>
+            <a class="nav-link @(Nav("InventorySecret"))" href="/InventorySecret"><i class="bi bi-upc-scan"></i> Cấp số in tem</a>
+            <a class="nav-link @(Nav("OutHist"))" href="/OutHist"><i class="bi bi-truck"></i> Phiếu xuất kho</a>
+            <a class="nav-link @(Nav("StampOutHist"))" href="/StampOutHist"><i class="bi bi-clock-history"></i> Lịch sử xuất theo tem</a>
             <a class="nav-link" href="/Verify" target="_blank"><i class="bi bi-search"></i> Trang tra cứu (công khai)</a>
             <div class="nav-section">Hệ thống</div>
             <a class="nav-link @(Nav("Org"))" href="/Org"><i class="bi bi-building"></i> Nhà sản xuất</a>

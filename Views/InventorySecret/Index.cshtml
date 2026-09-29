@@ -1,0 +1,99 @@
+@model List<InventorySecret>
+@{
+    ViewData["Title"] = "Quản lý cấp số in tem";
+    int stt = (int)ViewBag.StartCount;
+    long conLai = (long)ViewBag.TongSoLuongConLai;
+}
+@* Port 1:1 2019.6.InBrandCloud/Dev/V21/idn.Skycic.InBrand.Web/Views/Inv_InventorySecret/Index.cshtml
+   Tiêu đề nguồn: "QUẢN LÝ CẤP SỐ IN TEM" (Index.cshtml:4). Bảng: Inv_InventorySecret. *@
+<h1 class="h5 fw-bold mb-3">Quản lý cấp số in tem <span class="muted">(port 1:1 Inv_InventorySecret/Index.cshtml — Inv_InventorySecret)</span></h1>
+
+<div class="card mb-3"><div class="card-body">
+    <div class="row g-3">
+        <div class="col-md-7">
+            @* Ô tìm DUY NHẤT của màn: "Chọn số lượng in" (Index.cshtml:83-88).
+               Nó là TOP N bản ghi lấy về, KHÔNG phải điều kiện lọc theo cột. *@
+            <form method="get" action="/InventorySecret" class="row g-2 align-items-end">
+                <input type="hidden" name="init" value="search" />
+                <div class="col-sm-7">
+                    <label class="form-label small text-muted mb-1">Chọn số lượng in</label>
+                    <input name="qty" class="form-control form-control-sm text-end" value="@ViewBag.Qty" autocomplete="off" />
+                </div>
+                <div class="col-sm-5">
+                    <button class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+                    <a href="/api/inventorysecrets?qty=@ViewBag.Qty" class="btn btn-sm btn-outline-primary" target="_blank"><i class="bi bi-braces"></i></a>
+                </div>
+            </form>
+            @* Nút "Export Excel" của nguồn (Index.cshtml:123) — ở đích là nút CẤP PHÁT:
+               nguồn vừa xuất file vừa gọi UpdateFlagUsed đánh dấu serial ĐÃ DÙNG (Controller:250). *@
+            <form method="post" action="/InventorySecret/Export" class="mt-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="qty" value="@ViewBag.Qty" />
+                <button class="btn btn-sm btn-outline-primary"
+                        onclick="return confirm('Cấp phát sẽ đánh dấu các serial này là ĐÃ DÙNG (FlagUsed=1) và cộng vào Đã phát hành. Tiếp tục?');">
+                    <i class="bi bi-file-earmark-excel me-1"></i>Export Excel (cấp phát)
+                </button>
+            </form>
+        </div>
+        <div class="col-md-5">
+            @* Bốn ô quota (Index.cshtml:104,107,112,115) lấy từ bảng Invoice_license theo MST. *@
+            <div class="row g-2 small">
+                <div class="col-6"><div class="p-2 rounded" style="background:#f1f5f9">Đã mua<div class="stat-num" style="font-size:19px">@(((long)ViewBag.TotalQty).ToString("N0"))</div></div></div>
+                <div class="col-6"><div class="p-2 rounded" style="background:#f1f5f9">Đã dùng<div class="stat-num" style="font-size:19px">@(((long)ViewBag.TotalQtyUsed).ToString("N0"))</div></div></div>
+                <div class="col-6"><div class="p-2 rounded" style="background:#fef3c7">Đã phát hành<div class="stat-num" style="font-size:19px">@(((long)ViewBag.TotalQtyIssued).ToString("N0"))</div></div></div>
+                <div class="col-6"><div class="p-2 rounded" style="background:#dcfce7">Còn lại<div class="stat-num" style="font-size:19px">@conLai.ToString("N0")</div></div></div>
+            </div>
+            @* Nguồn :48 tính Còn lại = Đã mua − ĐÃ PHÁT HÀNH (KHÔNG trừ Đã dùng). Giữ nguyên. *@
+            <div class="form-text mt-1">Còn lại = Đã mua − Đã phát hành (nguồn Controller:48 — không trừ "Đã dùng").</div>
+        </div>
+    </div>
+</div></div>
+
+<div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">Serial chưa dùng (FlagUsed = 0)</h6>
+        <span class="small text-muted">@(ViewBag.ItemCount > 0 ? $"{stt + 1}-{Math.Min(stt + ViewBag.RecordCount, ViewBag.ItemCount)} trong số {ViewBag.ItemCount}" : "")</span>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-hover align-middle">
+        @* Lưới nguồn CHỈ 3 cột: STT · Số Serial (QR_SerialNo) · Mã lần sinh (GenTimesNo)
+           (Index.cshtml:147-153). Hai cột phụ thêm ở đích để kiểm chứng guard bằng số thật. *@
+        <thead><tr>
+            <th>STT</th>
+            <th>Số Serial</th>
+            <th>Mã lần sinh</th>
+            <th>FlagUsed</th>
+            <th>FlagMap</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var it in Model)
+        {
+            stt++;
+            <tr>
+                <td class="text-center">@stt</td>
+                @* Nguồn :177 hiển thị QR_SerialNo (không phải SerialNo) *@
+                <td class="fw-semibold">@it.QR_SerialNo</td>
+                <td>@it.GenTimesNo</td>
+                <td><span class="badge bg-@(it.FlagUsed == "1" ? "secondary" : "success")">@(it.FlagUsed == "1" ? "Đã dùng" : "Chưa dùng")</span></td>
+                <td class="small text-muted">@it.FlagMap</td>
+            </tr>
+        }
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="5" class="text-center text-muted py-4">Chưa nhập số lượng in, hoặc không còn serial chưa dùng.</td></tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    @if (ViewBag.PageCount > 1)
+    {
+        <nav><ul class="pagination pagination-sm mb-0">
+        @for (int p = 0; p < (int)ViewBag.PageCount; p++)
+        {
+            <li class="page-item @(p == (int)ViewBag.PageCur ? "active" : "")">
+                <a class="page-link" href="/InventorySecret?init=search&qty=@ViewBag.Qty&page=@p&recordcount=@ViewBag.RecordCount">@(p + 1)</a>
+            </li>
+        }
+        </ul></nav>
+    }
+</div></div>

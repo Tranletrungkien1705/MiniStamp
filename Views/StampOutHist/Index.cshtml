@@ -1,0 +1,92 @@
+@model List<VerifiedIdOutHistItem>
+@{
+    ViewData["Title"] = "Lịch sử xuất kho theo mã tem";
+}
+@* Port 1:1 2019.6.InBrandCloud/Dev/V21/idn.Skycic.InBrand.Biz.Web/Controllers/InvInventoryVerifiedIDController.cs
+   action WA_Inv_InvVerifiedID_OutHistByIDNo_Get (:24-25) — nguồn là API THUẦN, không có file view.
+   Bảng lõi: Inv_InventoryVerifiedIDHist (join Inv_VerifiedIDInOut + Inv_InventoryVerifiedID).
+   SQL nguồn: idn.Skycic.InBrand.Biz/XuatGhep.cs:2102-2221. *@
+<h1 class="h5 fw-bold mb-3">Lịch sử xuất kho theo mã tem <span class="muted">(port 1:1 InvInventoryVerifiedIDController.cs — Inv_InventoryVerifiedIDHist)</span></h1>
+
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="/StampOutHist" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small text-muted mb-1">Mã tem (IDNo)</label>
+            @* Nguồn so khớp BẰNG (`iivh.IDNo = @strIDNo`, XuatGhep.cs:2112), KHÔNG like. *@
+            <input name="idno" class="form-control form-control-sm" value="@ViewBag.IDNo" placeholder="VD: 110000XF4V1T8YJ" autocomplete="off" />
+            <div class="form-text">Nguồn so khớp <b>bằng</b> (không phải <code>like</code>) — XuatGhep.cs:2112.</div>
+        </div>
+        <div class="col-md-4">
+            <button class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tra cứu</button>
+            <a href="/api/stampouthist?idno=@ViewBag.IDNo" class="btn btn-sm btn-outline-primary" target="_blank"><i class="bi bi-braces"></i></a>
+        </div>
+    </form>
+</div></div>
+
+@if ((bool)ViewBag.FirstLoad)
+{
+    <div class="alert alert-warning small">
+        Chưa nhập mã tem. Nguồn KHÔNG trả rỗng mà <b>throw</b> mã lỗi
+        <code>@ViewBag.ErrCode</code> (XuatGhep.cs:2092-2100) — bản port giữ nguyên mã lỗi này
+        nhưng hiển thị mềm ở lần vào trang đầu tiên (nguồn là API nên không có "lần đầu").
+    </div>
+}
+
+<div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">Các phiếu xuất đã từng / đang chứa mã tem</h6>
+        <span class="small text-muted">@Model.Count dòng</span>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-hover align-middle">
+        @* 9 cột = 9 trường của Inv_InvVerifiedID_OutHistItem
+           (RT_Inv_InvVerifiedID_OutHistByIDNo.cs:16-36) *@
+        <thead><tr>
+            <th>Mã phiếu xuất HT (RefNoSys)</th>
+            <th>Số phiếu xuất (IF_InvOutNo)</th>
+            <th>Số GD nhập/xuất (IVerifiedIDInOutNo)</th>
+            <th>Hành động (RefType)</th>
+            <th>Thời điểm</th>
+            <th class="text-end">SL tem</th>
+            <th class="text-end">SL tem hiện còn</th>
+            <th>Người thực hiện</th>
+            <th>FunctionName</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var it in Model)
+        {
+            <tr>
+                @* Nguồn ghi rõ: phiếu bị HUỶ thì dòng bị xoá khỏi Inv_VerifiedIDInOut nên RefNoSys NULL
+                   (XuatGhep.cs:2105) ⇒ dùng IF_InvOutNo để nhận diện phiếu đã huỷ. *@
+                <td class="fw-semibold">@(string.IsNullOrEmpty(it.RefNoSys) ? Html.Raw("<span class='text-danger'>(phiếu đã huỷ)</span>") : (object)it.RefNoSys)</td>
+                <td>@it.IF_InvOutNo</td>
+                <td class="small">@it.IVerifiedIDInOutNo</td>
+                <td>
+                    @* CANCELX ⇒ DELETE · ..._UPD|... ⇒ UPDATE · còn lại ⇒ ADD (XuatGhep.cs:2133-2139) *@
+                    <span class="badge bg-@(it.RefType == "DELETE" ? "danger" : it.RefType == "UPDATE" ? "info text-dark" : "success")">@it.RefType</span>
+                </td>
+                <td class="small text-muted">@it.CreateDTimeUTC?.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                <td class="text-end">@it.QtyIDNo.ToString("N0")</td>
+                <td class="text-end">@it.QtyIDNo_Current.ToString("N0")</td>
+                <td class="small">@it.CreateBy</td>
+                <td class="small text-muted" style="max-width:280px;word-break:break-all">@it.FunctionName</td>
+            </tr>
+        }
+        @if (Model.Count == 0 && !(bool)ViewBag.FirstLoad)
+        {
+            <tr><td colspan="9" class="text-center text-muted py-4">Mã tem này chưa có hành động xuất kho nào được tính.</td></tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    <div class="form-text">
+        Nguồn chỉ tính <b>3</b> <code>FunctionName</code> (khớp chuỗi đầy đủ, không <code>like</code>):
+        <code>INV_VERIFIEDIDINOUT_CANCELX</code>,
+        <code>INV_INVVERIFIEDID_OUTGENINANDOUT|INV_INVENTORYVERIFIEDID_ADDMULTIX</code>,
+        <code>…_OUTGENINANDOUT_UPD|…_ADDMULTIX</code> (XuatGhep.cs:2113-2117).
+        Cột <code>RefType</code> của <b>bảng</b> luôn là <code>INV_INVENTORYVERIFIEDID</code> —
+        hành động thật suy từ <code>FunctionName</code> (XuatGhep.cs:2106).
+        <code>SL tem</code> của dòng ADD/UPDATE chỉ đếm tem <b>xuất hiện lần đầu</b> ở đúng thời điểm đó
+        (bảng <code>#tbl_FirstAdd</code>, XuatGhep.cs:2145-2159) nên dòng UPDATE = số tem <b>quét thêm</b>.
+    </div>
+</div></div>

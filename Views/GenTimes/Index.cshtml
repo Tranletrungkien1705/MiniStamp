@@ -1,0 +1,88 @@
+@model List<GenTimes>
+@{
+    ViewData["Title"] = "Quản lý sinh số";
+    int stt = (int)ViewBag.StartCount;
+}
+@* Port 1:1 2019.6.InBrandCloud/Dev/V21/idn.Skycic.InBrand.Web/Views/Inv_GenTimes/Index.cshtml
+   Tiêu đề nguồn: "QUẢN LÝ SINH SỐ" (Index.cshtml:7). Bảng: Inv_GenTimes. *@
+<h1 class="h5 fw-bold mb-3">Quản lý sinh số <span class="muted">(port 1:1 Inv_GenTimes/Index.cshtml — Inv_GenTimes)</span></h1>
+
+<div class="card mb-3"><div class="card-body">
+    @* Ô tìm nguồn: Mã tổ chức (chỉ đọc, :53) · Ngày tạo từ (:63) · Đến (:76) *@
+    <form method="get" action="/GenTimes" class="row g-2 align-items-end">
+        <input type="hidden" name="init" value="search" />
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Mã tổ chức</label>
+            <input class="form-control form-control-sm" value="@ViewBag.OrgID" disabled />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Ngày tạo từ</label>
+            <input type="date" name="fromdate" class="form-control form-control-sm" value="@ViewBag.FromDate" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Đến</label>
+            <input type="date" name="todate" class="form-control form-control-sm" value="@ViewBag.ToDate" />
+        </div>
+        <div class="col-md-3">
+            <button class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+            <a href="/api/gentimes?fromdate=@ViewBag.FromDate&todate=@ViewBag.ToDate" class="btn btn-sm btn-outline-primary" target="_blank"><i class="bi bi-braces"></i></a>
+        </div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">Các lần sinh số tem</h6>
+        <span class="small text-muted">@(ViewBag.ItemCount > 0 ? $"{stt + 1}-{Math.Min(stt + ViewBag.RecordCount, ViewBag.ItemCount)} trong số {ViewBag.ItemCount}" : "")</span>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-hover align-middle">
+        @* 8 cột lưới nguồn: Index.cshtml:119-141 *@
+        <thead><tr>
+            <th>TT</th>
+            <th>Mã lần sinh số</th>
+            <th>Ngày sinh số</th>
+            <th>Loại temp</th>
+            <th>Người tạo</th>
+            <th class="text-end">SL Tem xác thực SP</th>
+            <th>Flag PIN</th>
+            <th>Ghi chú</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var it in Model)
+        {
+            stt++;
+            <tr>
+                <td class="text-center">@stt</td>
+                <td class="fw-semibold">@it.GenTimesNo</td>
+                @* Nguồn :159 hiển thị LogLUDTimeUTC (KHÔNG phải CreateDTimeUTC) *@
+                <td class="small text-muted">@it.LogLUDTimeUTC?.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@it.QRType</td>
+                <td>@it.CreateBy</td>
+                <td class="text-end">@it.Qty.ToString("N0")</td>
+                @* Nguồn :178 ghi chú: "Lần gen có kèm mã pin không" *@
+                <td>@(it.FlagPIN == "1" ? "Có PIN" : it.FlagPIN == "0" ? "Không PIN" : it.FlagPIN)</td>
+                <td class="small text-muted">@it.Remark</td>
+            </tr>
+        }
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="8" class="text-center text-muted py-4">
+                @(ViewBag.ItemCount == 0 && (string)ViewBag.Init == "search" && Model.Count == 0 ? "Chưa tìm kiếm hoặc không có dữ liệu." : "Không có dữ liệu.")
+            </td></tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    @if (ViewBag.PageCount > 1)
+    {
+        <nav><ul class="pagination pagination-sm mb-0">
+        @for (int p = 0; p < (int)ViewBag.PageCount; p++)
+        {
+            <li class="page-item @(p == (int)ViewBag.PageCur ? "active" : "")">
+                <a class="page-link" href="/GenTimes?init=search&fromdate=@ViewBag.FromDate&todate=@ViewBag.ToDate&page=@p&recordcount=@ViewBag.RecordCount">@(p + 1)</a>
+            </li>
+        }
+        </ul></nav>
+    }
+</div></div>
