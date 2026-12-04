@@ -85,6 +85,29 @@ public interface IInBrandBizService
     Task<BizResult<InvInventoryVerifiedID>> ActivateWarrantyVerifiedIDAsync(int id, string? phoneNoUser, string? dealerNameUser, string? areaName, string? ipAddress, string actor = "api");
     Task<List<VerifiedAreaCheckItem>> CheckAreaByVerifiedIDAsync(string? idNo, string? productCode);
     Task<BizResult<bool>> DeleteVerifiedIDAsync(int id);
+
+    // ── Wave 4 (1/6): Mst_Product/Index batch actions ──
+    Task<BizResult<int>> BatchSetProductActiveAsync(IEnumerable<int> ids, bool active, string actor = "api");
+    Task<BizResult<int>> BatchDeleteProductsAsync(IEnumerable<int> ids);
+
+    // ── Wave 4 (2/6): InvF_InventoryIn/Load_Table_InvF_InventoryInDtl ──
+    Task<BizResult<InvFInventoryInDtl>> CreateInDtlAsync(InvFInventoryInDtl input, string actor = "api");
+    Task<BizResult<InvFInventoryInDtl>> UpdateInDtlAsync(int id, InvInDtlPatch patch, string actor = "api");
+    Task<BizResult<List<InvFInventoryInDtl>>> ApproveVoucherInAsync(string ifInvInNo, string actor = "api");
+    Task<BizResult<List<InvFInventoryInDtl>>> CancelVoucherInAsync(string ifInvInNo, string actor = "api");
+    Task<BizResult<bool>> DeleteInDtlAsync(int id);
+
+    // ── Wave 4 (3/6): Inv_InventoryBox/Index ──
+    Task<BizResult<List<InvInventoryBox>>> GenerateInventoryBoxesAsync(string? orgId, string? networkId, int qty, string? remark, string actor = "api");
+    Task<BizResult<InvInventoryBox>> UpdateInventoryBoxAsync(int id, InventoryBoxPatch patch, string actor = "api");
+    Task<BizResult<bool>> DeleteInventoryBoxAsync(int id);
+
+    // ── Wave 4 (4/6, 5/6, 6/6): Register (Create, CreateNetwork, CreateNetworkNoCreateOrg) ──
+    DiscountCheckResult EvaluateRegisterDiscount(string? discountCode, decimal totalAmount);
+    Task<BizResult<RegisterResult>> RegisterCreateAsync(RegisterCreateRequest req, string actor = "web");
+    Task<BizResult<RegisterResult>> RegisterCreateNetworkAsync(RegisterCreateNetworkRequest req, string actor = "web");
+    Task<BizResult<RegisterResult>> RegisterCreateNetworkNoCreateOrgAsync(RegisterCreateNetworkNoOrgRequest req, string actor = "web");
+    Task<BizResult<InosLicOrder>> PayRegisterOrderAsync(int orderId, string paymentMethod, string actor = "web");
 }
 
 // ── Patch DTOs (mọi decimal/int là nullable để partial PUT không reset về 0) ──
@@ -526,6 +549,14 @@ public class MstNNTPatch
     public string? LogoFilePathName { get; set; }
     public string? GLN { get; set; }
     public string? ma_AreaName { get; set; }
+    public string? UserName { get; set; }
+    public string? UserPassword { get; set; }
+    public string? UserPasswordRepeat { get; set; }
+    public string? CTSPath { get; set; }
+    public string? CTSPwd { get; set; }
+    public string? msio_OrderId { get; set; }
+    public string? ipmio_Status { get; set; }
+    public string? FunctionActionType { get; set; }
 }
 
 public class PromotionPatch
@@ -577,6 +608,115 @@ public class InventoryVerifiedIDPatch
     public string? MoocNo { get; set; }
     public string? DriverName { get; set; }
     public string? DriverPhoneNo { get; set; }
+    public string? QR_PIN { get; set; }
+}
+
+// ── Wave 4 DTOs & Patch DTOs ──
+public class InvInDtlPatch
+{
+    public string? IF_InvInNo { get; set; }
+    public string? InvCodeInActual { get; set; }
+    public string? ProductCode { get; set; }
+    public string? UnitCode { get; set; }
+    public string? UserUnitCode { get; set; }
+    public decimal? Qty { get; set; }
+    public decimal? UserQty { get; set; }
+    public decimal? QtyReturn { get; set; }
+    public decimal? UPIn { get; set; }
+    public decimal? UPInDesc { get; set; }
+    public decimal? UserPrice { get; set; }
+    public decimal? mp_ValConvert { get; set; }
+    public string? LotNo { get; set; }
+    public string? ProductionDate { get; set; }
+    public string? ExpiredDate { get; set; }
+    public string? SerialNo { get; set; }
+    public string? Remark { get; set; }
+    public string? mii_InvCode { get; set; }
+    public string? mii_InvName { get; set; }
+}
+
+public class InventoryBoxPatch
+{
+    public string? FlagMap { get; set; }
+    public string? FlagUsed { get; set; }
+    public string? Remark { get; set; }
+}
+
+public record DiscountCheckResult(bool Valid, string? DiscountCode, decimal DiscountPercent, decimal DiscountAmount, decimal TotalAmountActual, string Message);
+
+public record RegisterResult(MstNNT Nnt, MstNetwork? Network, SysUser? User, InosLicOrder Order);
+
+public class RegisterCreateRequest
+{
+    public string? PackageId { get; set; } = "PKG-PRO";
+    public string? PackageName { get; set; } = "Gói Chuyên nghiệp InBrand Pro";
+    public decimal PackagePrice { get; set; } = 6000000;
+    public int Qty { get; set; } = 1;
+    public string? DLCode { get; set; } = "idocNet";
+    public string? DiscountCode { get; set; }
+    public string? MST { get; set; }
+    public string? NNTFullName { get; set; }
+    public string? ContactName { get; set; }
+    public string? ContactEmail { get; set; }
+    public string? NNTMobile { get; set; }
+    public string? BizFieldCode { get; set; }
+    public string? BizSizeCode { get; set; }
+    public string? BizType { get; set; }
+    public string? ProvinceCode { get; set; }
+    public string? DistrictCode { get; set; }
+    public string? NNTAddress { get; set; }
+    public string? UserCode { get; set; }
+    public string? Password { get; set; }
+    public string? Repassword { get; set; }
+    public string? VerificationCode { get; set; }
+    public string? PaymentMethod { get; set; } = "VNPAY";
+    public bool AgreeTerms { get; set; }
+}
+
+public class RegisterCreateNetworkRequest
+{
+    public string? UserCodeLogin { get; set; }
+    public string? NetworkID { get; set; }
+    public string? NetworkName { get; set; }
+    public string? GroupNetworkID { get; set; }
+    public string? SolutionCode { get; set; } = "INBRAND";
+    public string? PackageId { get; set; } = "PKG-PRO";
+    public string? PackageName { get; set; } = "Gói Chuyên nghiệp InBrand Pro";
+    public decimal PackagePrice { get; set; } = 6000000;
+    public int Qty { get; set; } = 1;
+    public string? DLCode { get; set; } = "idocNet";
+    public string? DiscountCode { get; set; }
+    public string? MST { get; set; }
+    public string? NNTFullName { get; set; }
+    public string? ContactName { get; set; }
+    public string? ContactEmail { get; set; }
+    public string? NNTMobile { get; set; }
+    public string? BizFieldCode { get; set; }
+    public string? BizSizeCode { get; set; }
+    public string? BizType { get; set; }
+    public string? PaymentMethod { get; set; } = "VNPAY";
+    public bool AgreeTerms { get; set; }
+}
+
+public class RegisterCreateNetworkNoOrgRequest
+{
+    public string? UserCodeLogin { get; set; }
+    public string? InosNetwork { get; set; }
+    public string? PackageId { get; set; } = "PKG-PRO";
+    public string? PackageName { get; set; } = "Gói Chuyên nghiệp InBrand Pro";
+    public decimal PackagePrice { get; set; } = 6000000;
+    public int Qty { get; set; } = 1;
+    public string? DLCode { get; set; } = "idocNet";
+    public string? DiscountCode { get; set; }
+    public string? MST { get; set; }
+    public string? NNTFullName { get; set; }
+    public string? ContactName { get; set; }
+    public string? ContactEmail { get; set; }
+    public string? NNTMobile { get; set; }
+    public string? BizFieldCode { get; set; }
+    public string? BizSizeCode { get; set; }
+    public string? PaymentMethod { get; set; } = "VNPAY";
+    public bool AgreeTerms { get; set; }
 }
 
 public class InBrandBizService(AppDbContext db) : IInBrandBizService
@@ -2452,6 +2592,14 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (patch.LogoFilePathName != null) item.LogoFilePathName = patch.LogoFilePathName;
         if (patch.GLN != null) item.GLN = patch.GLN.Trim();
         if (patch.ma_AreaName != null) item.ma_AreaName = patch.ma_AreaName;
+        if (patch.UserName != null) item.UserName = patch.UserName.Trim();
+        if (patch.UserPassword != null) item.UserPassword = patch.UserPassword;
+        if (patch.UserPasswordRepeat != null) item.UserPasswordRepeat = patch.UserPasswordRepeat;
+        if (patch.CTSPath != null) item.CTSPath = patch.CTSPath.Trim();
+        if (patch.CTSPwd != null) item.CTSPwd = patch.CTSPwd;
+        if (patch.msio_OrderId != null) item.msio_OrderId = patch.msio_OrderId.Trim();
+        if (patch.ipmio_Status != null) item.ipmio_Status = patch.ipmio_Status.Trim();
+        if (patch.FunctionActionType != null) item.FunctionActionType = patch.FunctionActionType.Trim();
 
         item.LogLUBy = actor;
         item.LogLUDTimeUTC = NowUtc();
@@ -2715,6 +2863,7 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (patch.MoocNo != null) item.MoocNo = patch.MoocNo.Trim();
         if (patch.DriverName != null) item.DriverName = patch.DriverName.Trim();
         if (patch.DriverPhoneNo != null) item.DriverPhoneNo = patch.DriverPhoneNo.Trim();
+        if (patch.QR_PIN != null) item.QR_PIN = patch.QR_PIN.Trim();
 
         var now = NowUtc();
         item.LUBy = actor;
@@ -2790,5 +2939,739 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         db.InventoryVerifiedIDs.Remove(item);
         await db.SaveChangesAsync();
         return BizResult<bool>.Success(true);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 4 (1/6): Mst_Product/Index — Batch FlagActive / Delete
+    // ═════════════════════════════════════════════════════════════════════════
+
+    public async Task<BizResult<int>> BatchSetProductActiveAsync(IEnumerable<int> ids, bool active, string actor = "api")
+    {
+        var idList = ids.Where(x => x > 0).Distinct().ToList();
+        if (idList.Count == 0)
+            return BizResult<int>.Bad("Mst_Product_NoSelection", "Vui lòng chọn ít nhất 1 hàng hóa.");
+
+        var products = await db.Products.Where(p => idList.Contains(p.Id)).ToListAsync();
+        if (products.Count == 0)
+            return BizResult<int>.Missing("Mst_Product_NotFound", "Không tìm thấy hàng hóa đã chọn.");
+
+        var now = NowUtc();
+        var flag = active ? "1" : "0";
+        foreach (var p in products)
+        {
+            p.FlagActive = flag;
+            p.LUBy = actor;
+            p.LUDTimeUTC = now;
+            p.LogLUBy = actor;
+            p.LogLUDTimeUTC = now;
+        }
+        await db.SaveChangesAsync();
+        return BizResult<int>.Success(products.Count);
+    }
+
+    public async Task<BizResult<int>> BatchDeleteProductsAsync(IEnumerable<int> ids)
+    {
+        var idList = ids.Where(x => x > 0).Distinct().ToList();
+        if (idList.Count == 0)
+            return BizResult<int>.Bad("Mst_Product_NoSelection", "Vui lòng chọn ít nhất 1 hàng hóa để xóa.");
+
+        var products = await db.Products.Where(p => idList.Contains(p.Id)).ToListAsync();
+        if (products.Count == 0)
+            return BizResult<int>.Missing("Mst_Product_NotFound", "Không tìm thấy hàng hóa đã chọn.");
+
+        foreach (var p in products)
+        {
+            if (!string.IsNullOrWhiteSpace(p.DTimeUsed))
+                return BizResult<int>.Bad("Mst_Product_Delete_AlreadyUsed", $"Hàng hóa '{p.ProductCodeUser ?? p.Code}' đã phát sinh giao dịch (DTimeUsed), không thể xóa.");
+
+            var hasBatch = await db.Batches.AnyAsync(b => b.ProductId == p.Id);
+            var code1 = p.ProductCode ?? p.Code;
+            var code2 = p.Code;
+            var hasOut = await db.InventoryOutDtls.AnyAsync(d => d.ProductCode == code1 || d.ProductCode == code2);
+            var hasIn = await db.InventoryInDtls.AnyAsync(d => d.ProductCode == code1 || d.ProductCode == code2);
+            if (hasBatch || hasOut || hasIn)
+                return BizResult<int>.Bad("Mst_Product_Delete_AlreadyUsed", $"Hàng hóa '{p.ProductCodeUser ?? p.Code}' đã có lô tem hoặc phiếu nhập/xuất kho, chỉ được Ngừng kinh doanh.");
+        }
+
+        db.Products.RemoveRange(products);
+        await db.SaveChangesAsync();
+        return BizResult<int>.Success(products.Count);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 4 (2/6): InvF_InventoryInDtl (Load_Table_InvF_InventoryInDtl)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    public async Task<BizResult<InvFInventoryInDtl>> CreateInDtlAsync(InvFInventoryInDtl input, string actor = "api")
+    {
+        var invNo = (input.IF_InvInNo ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(invNo))
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidIF_InvInNo", "Số phiếu nhập kho (IF_InvInNo) không được trống!");
+
+        var prodCode = (input.ProductCode ?? input.UserProductCode ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(prodCode))
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidProductCode", "Mã sản phẩm (ProductCode) không được trống!");
+
+        if (input.Qty <= 0)
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidQty", "Số lượng nhập (Qty) phải lớn hơn 0!");
+        if (input.UPIn < 0 || input.UPInDesc < 0 || input.UPInDesc > input.UPIn)
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidPrice", "Đơn giá nhập và giảm giá không hợp lệ (UPIn >= UPInDesc >= 0)!");
+
+        var prod = await db.Products.AsNoTracking().FirstOrDefaultAsync(p =>
+            p.ProductCode == prodCode || p.ProductCodeUser == prodCode || p.Code == prodCode);
+
+        var flagLot = prod?.FlagLot == "1" || input.mp_FlagLot == "1" ? "1" : "0";
+        var flagSerial = prod?.FlagSerial == "1" || input.mp_FlagSerial == "1" ? "1" : "0";
+        if (flagLot == "1" && string.IsNullOrWhiteSpace(input.LotNo))
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_LotRequired", $"Sản phẩm '{prodCode}' quản lý theo Lô — bắt buộc nhập Số lô (LotNo)!");
+        if (flagSerial == "1" && string.IsNullOrWhiteSpace(input.SerialNo))
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_SerialRequired", $"Sản phẩm '{prodCode}' quản lý theo Serial — bắt buộc nhập Số Serial (SerialNo)!");
+
+        var now = NowUtc();
+        input.IF_InvInNo = invNo;
+        input.ProductCode = prod?.ProductCode ?? prodCode;
+        input.ProductCodeRoot = string.IsNullOrWhiteSpace(input.ProductCodeRoot) ? (prod?.ProductCodeRoot ?? input.ProductCode) : input.ProductCodeRoot.Trim();
+        input.ProductCodeBase = string.IsNullOrWhiteSpace(input.ProductCodeBase) ? (prod?.ProductCodeBase ?? input.ProductCode) : input.ProductCodeBase.Trim();
+        input.UserProductCode = string.IsNullOrWhiteSpace(input.UserProductCode) ? (prod?.ProductCodeUser ?? prodCode) : input.UserProductCode.Trim();
+        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
+        input.OrgID = string.IsNullOrWhiteSpace(input.OrgID) ? "ORG001" : input.OrgID.Trim();
+        input.InvCodeInActual = string.IsNullOrWhiteSpace(input.InvCodeInActual) ? "KHO.HN" : input.InvCodeInActual.Trim();
+        input.mii_InvCode ??= input.InvCodeInActual;
+        input.mii_InvName ??= input.InvCodeInActual == "KHO.HCM" ? "Kho miền Nam TP.HCM" : "Kho tổng Hà Nội";
+        input.UnitCode = string.IsNullOrWhiteSpace(input.UnitCode) ? (prod?.UnitCode ?? "CAI") : input.UnitCode.Trim();
+        input.UserUnitCode = string.IsNullOrWhiteSpace(input.UserUnitCode) ? input.UnitCode : input.UserUnitCode.Trim();
+        input.UserQty = input.UserQty > 0 ? input.UserQty : input.Qty;
+        input.UserPrice = input.UserPrice > 0 ? input.UserPrice : input.UPIn;
+        input.mp_ValConvert = input.mp_ValConvert > 0 ? input.mp_ValConvert : (prod?.ValConvert > 0 ? prod.ValConvert : 1);
+        input.ValInvIn = input.Qty * input.UPIn;
+        input.ValInDesc = input.Qty * input.UPInDesc;
+        input.ValInAfterDesc = input.ValInvIn - input.ValInDesc;
+        input.IF_InvInStatusDtl = "PENDING";
+        input.mp_ProductCode = input.ProductCode;
+        input.mp_ProductCodeUser = input.UserProductCode;
+        input.mp_ProductCodeBase = input.ProductCodeBase;
+        input.mp_ProductName = string.IsNullOrWhiteSpace(input.mp_ProductName) ? (prod?.ProductName ?? prod?.Name ?? prodCode) : input.mp_ProductName.Trim();
+        input.mp_FlagLot = flagLot;
+        input.mp_FlagSerial = flagSerial;
+        input.LogLUBy = actor;
+        input.LogLUDTimeUTC = now;
+
+        db.InventoryInDtls.Add(input);
+        await db.SaveChangesAsync();
+        return BizResult<InvFInventoryInDtl>.Success(input);
+    }
+
+    public async Task<BizResult<InvFInventoryInDtl>> UpdateInDtlAsync(int id, InvInDtlPatch patch, string actor = "api")
+    {
+        var item = await db.InventoryInDtls.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<InvFInventoryInDtl>.Missing("InvF_InventoryInDtl_NotFound", "Không tìm thấy dòng chi tiết phiếu nhập kho.");
+
+        if (!string.Equals(item.IF_InvInStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase))
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidStatus", $"Chỉ được sửa dòng đang ở trạng thái PENDING (hiện tại: {item.IF_InvInStatusDtl}).");
+
+        if (patch.Qty.HasValue && patch.Qty.Value <= 0)
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidQty", "Số lượng nhập (Qty) phải lớn hơn 0!");
+        var nextUpIn = patch.UPIn ?? item.UPIn;
+        var nextUpDesc = patch.UPInDesc ?? item.UPInDesc;
+        if (nextUpIn < 0 || nextUpDesc < 0 || nextUpDesc > nextUpIn)
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidPrice", "Đơn giá nhập và giảm giá không hợp lệ (UPIn >= UPInDesc >= 0)!");
+
+        if (patch.IF_InvInNo != null && !string.IsNullOrWhiteSpace(patch.IF_InvInNo))
+            item.IF_InvInNo = patch.IF_InvInNo.Trim();
+        if (patch.InvCodeInActual != null)
+        {
+            item.InvCodeInActual = patch.InvCodeInActual.Trim();
+            item.mii_InvCode = item.InvCodeInActual;
+        }
+        if (patch.ProductCode != null && !string.IsNullOrWhiteSpace(patch.ProductCode))
+            item.ProductCode = patch.ProductCode.Trim();
+        if (patch.UnitCode != null) item.UnitCode = patch.UnitCode.Trim();
+        if (patch.UserUnitCode != null) item.UserUnitCode = patch.UserUnitCode.Trim();
+        if (patch.Qty.HasValue) item.Qty = patch.Qty.Value;
+        if (patch.UserQty.HasValue) item.UserQty = patch.UserQty.Value;
+        if (patch.QtyReturn.HasValue) item.QtyReturn = patch.QtyReturn.Value;
+        if (patch.UPIn.HasValue) item.UPIn = patch.UPIn.Value;
+        if (patch.UPInDesc.HasValue) item.UPInDesc = patch.UPInDesc.Value;
+        if (patch.UserPrice.HasValue) item.UserPrice = patch.UserPrice.Value;
+        if (patch.mp_ValConvert.HasValue && patch.mp_ValConvert.Value > 0) item.mp_ValConvert = patch.mp_ValConvert.Value;
+        if (patch.LotNo != null) item.LotNo = patch.LotNo.Trim();
+        if (patch.ProductionDate != null) item.ProductionDate = patch.ProductionDate.Trim();
+        if (patch.ExpiredDate != null) item.ExpiredDate = patch.ExpiredDate.Trim();
+        if (patch.SerialNo != null) item.SerialNo = patch.SerialNo.Trim();
+        if (patch.Remark != null) item.Remark = patch.Remark.Trim();
+        if (patch.mii_InvCode != null) item.mii_InvCode = patch.mii_InvCode.Trim();
+        if (patch.mii_InvName != null) item.mii_InvName = patch.mii_InvName.Trim();
+
+        if (item.mp_FlagLot == "1" && string.IsNullOrWhiteSpace(item.LotNo))
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_LotRequired", "Sản phẩm quản lý theo Lô — LotNo không được trống!");
+        if (item.mp_FlagSerial == "1" && string.IsNullOrWhiteSpace(item.SerialNo))
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_SerialRequired", "Sản phẩm quản lý theo Serial — SerialNo không được trống!");
+
+        item.ValInvIn = item.Qty * item.UPIn;
+        item.ValInDesc = item.Qty * item.UPInDesc;
+        item.ValInAfterDesc = item.ValInvIn - item.ValInDesc;
+        item.LogLUBy = actor;
+        item.LogLUDTimeUTC = NowUtc();
+
+        await db.SaveChangesAsync();
+        return BizResult<InvFInventoryInDtl>.Success(item);
+    }
+
+    public async Task<BizResult<List<InvFInventoryInDtl>>> ApproveVoucherInAsync(string ifInvInNo, string actor = "api")
+    {
+        var invNo = (ifInvInNo ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(invNo))
+            return BizResult<List<InvFInventoryInDtl>>.Bad("InvF_InventoryInDtl_InvalidIF_InvInNo", "Số phiếu nhập không được trống!");
+
+        var rows = await db.InventoryInDtls.Where(x => x.IF_InvInNo == invNo).ToListAsync();
+        if (rows.Count == 0)
+            return BizResult<List<InvFInventoryInDtl>>.Missing("InvF_InventoryInDtl_NotFound", $"Không tìm thấy chi tiết của phiếu nhập '{invNo}'.");
+
+        if (rows.Any(x => !string.Equals(x.IF_InvInStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase)))
+            return BizResult<List<InvFInventoryInDtl>>.Bad("InvF_InventoryInDtl_InvalidStatus", $"Chỉ được duyệt phiếu nhập ở trạng thái PENDING ({invNo}).");
+
+        var now = NowUtc();
+        foreach (var r in rows)
+        {
+            r.IF_InvInStatusDtl = "APPROVE";
+            r.LogLUBy = actor;
+            r.LogLUDTimeUTC = now;
+            var prod = await db.Products.FirstOrDefaultAsync(p =>
+                p.ProductCode == r.ProductCode || p.ProductCodeUser == r.ProductCode || p.Code == r.ProductCode);
+            if (prod != null)
+            {
+                prod.QtyEffSt += r.Qty;
+                prod.LUBy = actor;
+                prod.LUDTimeUTC = now;
+            }
+        }
+
+        var master = await db.InventoryIns.FirstOrDefaultAsync(x => x.IF_InvInNo == invNo);
+        if (master != null && string.Equals(master.IF_InvInStatus, "PENDING", StringComparison.OrdinalIgnoreCase))
+        {
+            master.IF_InvInStatus = "APPROVE";
+            master.TotalValIn = rows.Sum(x => x.ValInvIn);
+            master.TotalValInDesc = rows.Sum(x => x.ValInDesc);
+            master.TotalValInAfterDesc = rows.Sum(x => x.ValInAfterDesc);
+            master.ApprBy = actor;
+            master.ApprDTime = now;
+            master.ApprDTimeUTC = now;
+            master.LUBy = actor;
+            master.LUDTimeUTC = now;
+            master.LogLUBy = actor;
+            master.LogLUDTimeUTC = now;
+        }
+
+        await db.SaveChangesAsync();
+        return BizResult<List<InvFInventoryInDtl>>.Success(rows);
+    }
+
+    public async Task<BizResult<List<InvFInventoryInDtl>>> CancelVoucherInAsync(string ifInvInNo, string actor = "api")
+    {
+        var invNo = (ifInvInNo ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(invNo))
+            return BizResult<List<InvFInventoryInDtl>>.Bad("InvF_InventoryInDtl_InvalidIF_InvInNo", "Số phiếu nhập không được trống!");
+
+        var rows = await db.InventoryInDtls.Where(x => x.IF_InvInNo == invNo).ToListAsync();
+        if (rows.Count == 0)
+            return BizResult<List<InvFInventoryInDtl>>.Missing("InvF_InventoryInDtl_NotFound", $"Không tìm thấy chi tiết của phiếu nhập '{invNo}'.");
+
+        if (rows.Any(x => !string.Equals(x.IF_InvInStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase)))
+            return BizResult<List<InvFInventoryInDtl>>.Bad("InvF_InventoryInDtl_InvalidStatus", $"Chỉ được hủy phiếu nhập ở trạng thái PENDING ({invNo}).");
+
+        var now = NowUtc();
+        foreach (var r in rows)
+        {
+            r.IF_InvInStatusDtl = "CANCEL";
+            r.LogLUBy = actor;
+            r.LogLUDTimeUTC = now;
+        }
+
+        var master = await db.InventoryIns.FirstOrDefaultAsync(x => x.IF_InvInNo == invNo);
+        if (master != null && string.Equals(master.IF_InvInStatus, "PENDING", StringComparison.OrdinalIgnoreCase))
+        {
+            master.IF_InvInStatus = "CANCEL";
+            master.CancelBy = actor;
+            master.CancelDTime = now;
+            master.LUBy = actor;
+            master.LUDTimeUTC = now;
+            master.LogLUBy = actor;
+            master.LogLUDTimeUTC = now;
+        }
+
+        await db.SaveChangesAsync();
+        return BizResult<List<InvFInventoryInDtl>>.Success(rows);
+    }
+
+    public async Task<BizResult<bool>> DeleteInDtlAsync(int id)
+    {
+        var item = await db.InventoryInDtls.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<bool>.Missing("InvF_InventoryInDtl_NotFound", "Không tìm thấy dòng chi tiết phiếu nhập kho.");
+        if (!string.Equals(item.IF_InvInStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase))
+            return BizResult<bool>.Bad("InvF_InventoryInDtl_InvalidStatus", $"Chỉ được xóa dòng chi tiết đang PENDING (hiện tại: {item.IF_InvInStatusDtl}).");
+        db.InventoryInDtls.Remove(item);
+        await db.SaveChangesAsync();
+        return BizResult<bool>.Success(true);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 4 (3/6): Inv_InventoryBox — Sinh & quản lý mã hộp
+    // ═════════════════════════════════════════════════════════════════════════
+
+    public async Task<BizResult<List<InvInventoryBox>>> GenerateInventoryBoxesAsync(string? orgId, string? networkId, int qty, string? remark, string actor = "api")
+    {
+        if (qty <= 0)
+            return BizResult<List<InvInventoryBox>>.Bad("Inv_InventoryBox_InvalidQty", "Số lượng mã hộp sinh ra phải > 0!");
+        if (qty > 100000)
+            return BizResult<List<InvInventoryBox>>.Bad("Inv_InventoryBox_MaxQtyExceeded", "Số lượng mã hộp mỗi lần sinh tối đa là 100.000!");
+
+        var effOrg = string.IsNullOrWhiteSpace(orgId) ? "ORG001" : orgId.Trim();
+        var effNet = string.IsNullOrWhiteSpace(networkId) ? "NET001" : networkId.Trim();
+        var existingCount = await db.InventoryBoxes.CountAsync();
+        var genNo = $"GTB{DateTime.UtcNow:yyyyMMddHHmmss}{existingCount + 1:D2}";
+        var now = NowUtc();
+
+        var created = new List<InvInventoryBox>(qty);
+        for (int i = 1; i <= qty; i++)
+        {
+            var seq = existingCount + i;
+            var boxNo = $"BOX{DateTime.UtcNow:yyyyMMdd}{seq:D5}";
+            while (await db.InventoryBoxes.AnyAsync(x => x.BoxNo == boxNo))
+            {
+                seq++;
+                boxNo = $"BOX{DateTime.UtcNow:yyyyMMdd}{seq:D5}";
+            }
+            var box = new InvInventoryBox
+            {
+                BoxNo = boxNo,
+                NetworkID = effNet,
+                OrgID = effOrg,
+                GenTimesBoxNo = genNo,
+                SecretNo = $"SEC-{Random.Shared.Next(100000, 999999)}",
+                QR_BoxNo = $"https://inbrand.vn/box/{boxNo}",
+                FlagMap = "0",
+                FlagUsed = "0",
+                Qty = qty,
+                Remark = string.IsNullOrWhiteSpace(remark) ? $"Sinh đợt {genNo}" : remark.Trim(),
+                CreateDTimeUTC = now,
+                LogLUDTimeUTC = now,
+                LogLUBy = actor
+            };
+            created.Add(box);
+            db.InventoryBoxes.Add(box);
+        }
+
+        await db.SaveChangesAsync();
+        return BizResult<List<InvInventoryBox>>.Success(created);
+    }
+
+    public async Task<BizResult<InvInventoryBox>> UpdateInventoryBoxAsync(int id, InventoryBoxPatch patch, string actor = "api")
+    {
+        var item = await db.InventoryBoxes.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<InvInventoryBox>.Missing("Inv_InventoryBox_NotFound", "Không tìm thấy mã hộp.");
+
+        if (patch.FlagMap != null) item.FlagMap = NormFlag(patch.FlagMap, item.FlagMap ?? "0");
+        if (patch.FlagUsed != null) item.FlagUsed = NormFlag(patch.FlagUsed, item.FlagUsed ?? "0");
+        if (patch.Remark != null) item.Remark = patch.Remark.Trim();
+        item.LogLUBy = actor;
+        item.LogLUDTimeUTC = NowUtc();
+
+        await db.SaveChangesAsync();
+        return BizResult<InvInventoryBox>.Success(item);
+    }
+
+    public async Task<BizResult<bool>> DeleteInventoryBoxAsync(int id)
+    {
+        var item = await db.InventoryBoxes.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<bool>.Missing("Inv_InventoryBox_NotFound", "Không tìm thấy mã hộp.");
+        if (item.FlagMap == "1")
+            return BizResult<bool>.Bad("Inv_InventoryBox_AlreadyMapped", $"Mã hộp '{item.BoxNo}' đã nhập kho, không thể xóa.");
+        db.InventoryBoxes.Remove(item);
+        await db.SaveChangesAsync();
+        return BizResult<bool>.Success(true);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 4 (4/6, 5/6, 6/6): Register (Create, CreateNetwork, CreateNetworkNoCreateOrg)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    public DiscountCheckResult EvaluateRegisterDiscount(string? discountCode, decimal totalAmount)
+    {
+        var code = (discountCode ?? "").Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(code))
+            return new DiscountCheckResult(true, null, 0, 0, totalAmount, "Không áp dụng mã giảm giá.");
+
+        return code switch
+        {
+            "IDOCNET10" => new DiscountCheckResult(true, code, 10, Math.Round(totalAmount * 0.10m, 0), Math.Max(0, totalAmount - Math.Round(totalAmount * 0.10m, 0)), "Áp dụng mã IDOCNET10 giảm 10% thành công."),
+            "WELCOME20" => new DiscountCheckResult(true, code, 20, Math.Round(totalAmount * 0.20m, 0), Math.Max(0, totalAmount - Math.Round(totalAmount * 0.20m, 0)), "Áp dụng mã WELCOME20 giảm 20% thành công."),
+            "INBRAND50K" => new DiscountCheckResult(true, code, 0, Math.Min(totalAmount, 50000m), Math.Max(0, totalAmount - Math.Min(totalAmount, 50000m)), "Áp dụng mã INBRAND50K giảm 50.000đ thành công."),
+            _ => new DiscountCheckResult(false, code, 0, 0, totalAmount, $"Mã giảm giá '{code}' không hợp lệ hoặc đã hết hạn.")
+        };
+    }
+
+    public async Task<BizResult<RegisterResult>> RegisterCreateAsync(RegisterCreateRequest req, string actor = "web")
+    {
+        if (!req.AgreeTerms)
+            return BizResult<RegisterResult>.Bad("Register_MustAgreeTerms", "Bạn phải đọc và đồng ý với Thỏa thuận sử dụng dịch vụ của InBrand!");
+        if (req.Qty <= 0 || req.PackagePrice < 0)
+            return BizResult<RegisterResult>.Bad("Register_InvalidPackage", "Thông tin gói giải pháp và số lượng không hợp lệ!");
+        if (string.IsNullOrWhiteSpace(req.DLCode))
+            return BizResult<RegisterResult>.Bad("Register_DLCodeRequired", "Mã đại lý (DLCode) không được để trống!");
+        if (string.IsNullOrWhiteSpace(req.ContactName) || string.IsNullOrWhiteSpace(req.NNTFullName) || string.IsNullOrWhiteSpace(req.ContactEmail))
+            return BizResult<RegisterResult>.Bad("Register_RequiredFields", "Vui lòng nhập đủ Họ tên, Tên tổ chức và Email liên hệ!");
+        if (!EmailRx.IsMatch(req.ContactEmail.Trim()))
+            return BizResult<RegisterResult>.Bad("ErridInBrand.Mst_NNT_InvalidEmail", "Email liên hệ không đúng định dạng!");
+        if (!string.IsNullOrWhiteSpace(req.NNTMobile) && !PhoneRx.IsMatch(req.NNTMobile.Trim()))
+            return BizResult<RegisterResult>.Bad("ErridInBrand.Mst_NNT_InvalidPhone", "Số điện thoại không hợp lệ!");
+
+        var mst = (req.MST ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(mst) || !MstRx.IsMatch(mst))
+            return BizResult<RegisterResult>.Bad("ErridInBrand.Mst_NNT_InvalidMST", "Mã số thuế (MST) bắt buộc gồm 10 chữ số (hoặc 10-3 chữ số chi nhánh)!");
+        if (await db.MstNNTs.AnyAsync(x => x.MST == mst))
+            return BizResult<RegisterResult>.Bad("ErridInBrand.Mst_NNT_DuplicateMST", $"Mã số thuế '{mst}' đã tồn tại trong hệ thống!");
+
+        var userCode = string.IsNullOrWhiteSpace(req.UserCode) ? req.ContactEmail.Trim() : req.UserCode.Trim();
+        if (string.IsNullOrWhiteSpace(req.Password) || req.Password.Length < 6)
+            return BizResult<RegisterResult>.Bad("Register_InvalidPassword", "Mật khẩu phải có ít nhất 6 ký tự!");
+        if (req.Repassword != null && req.Password != req.Repassword)
+            return BizResult<RegisterResult>.Bad("Register_PasswordMismatch", "Mật khẩu nhập lại không khớp!");
+        if (await db.SysUsers.AnyAsync(u => u.UserCode == userCode))
+            return BizResult<RegisterResult>.Bad("Register_DuplicateUserCode", $"Tài khoản '{userCode}' đã tồn tại!");
+
+        var totalAmount = req.PackagePrice * req.Qty;
+        var disc = EvaluateRegisterDiscount(req.DiscountCode, totalAmount);
+        if (!disc.Valid)
+            return BizResult<RegisterResult>.Bad("Register_InvalidDiscountCode", disc.Message);
+
+        var now = NowUtc();
+        var countNet = await db.MstNetworks.CountAsync() + 1;
+        var networkId = $"NET{DateTime.UtcNow:yyMMdd}{countNet:D3}";
+        var orgId = $"ORG-{mst}";
+
+        var network = new MstNetwork
+        {
+            NetworkID = networkId,
+            NetworkName = req.NNTFullName.Trim(),
+            GroupNetworkID = "GRP.INBRAND",
+            MST = mst,
+            OrgIDSln = $"SLN.{orgId}",
+            SolutionCode = "INBRAND",
+            FlagActive = "1",
+            LogLUBy = actor,
+            LogLUDTimeUTC = now
+        };
+        var nnt = new MstNNT
+        {
+            MST = mst,
+            OrgID = orgId,
+            NetworkID = networkId,
+            NNTFullName = req.NNTFullName.Trim(),
+            ContactName = req.ContactName.Trim(),
+            ContactEmail = req.ContactEmail.Trim(),
+            NNTMobile = req.NNTMobile?.Trim(),
+            DLCode = req.DLCode.Trim(),
+            BizFieldCode = req.BizFieldCode?.Trim(),
+            BizSizeCode = req.BizSizeCode?.Trim(),
+            BizType = req.BizType?.Trim(),
+            ProvinceCode = req.ProvinceCode?.Trim(),
+            DistrictCode = req.DistrictCode?.Trim(),
+            NNTAddress = req.NNTAddress?.Trim(),
+            PackageCode = req.PackageId?.Trim() ?? "PKG-PRO",
+            RegisterStatus = "PENDING",
+            TCTStatus = "1",
+            FlagActive = "1",
+            QtyLicense = req.Qty,
+            CreatedDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+            CreateDTime = now,
+            CreateBy = actor,
+            LogLUBy = actor,
+            LogLUDTimeUTC = now
+        };
+        var user = new SysUser
+        {
+            UserCode = userCode,
+            NetworkID = networkId,
+            UserName = req.ContactName.Trim(),
+            UserPassword = $"HASH:{req.Password.GetHashCode():X8}",
+            PhoneNo = req.NNTMobile?.Trim(),
+            EMail = req.ContactEmail.Trim(),
+            MST = mst,
+            OrganCode = orgId,
+            OrgID = orgId,
+            VerificationCode = req.VerificationCode?.Trim(),
+            UUID = Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(),
+            FlagNNTAdmin = "1",
+            FlagActive = "1",
+            ACEmail = req.ContactEmail.Trim(),
+            ACName = req.ContactName.Trim(),
+            ACPhone = req.NNTMobile?.Trim(),
+            LogLUBy = actor,
+            LogLUDTimeUTC = now
+        };
+        var orderCount = await db.InosLicOrders.CountAsync() + 1;
+        var order = new InosLicOrder
+        {
+            OrderNo = $"REG{DateTime.UtcNow:yyyyMMdd}{orderCount:D4}",
+            PaymentCode = $"PAY{DateTime.UtcNow:yyyyMMdd}{orderCount:D4}",
+            OrgIdRef = orgId,
+            NetworkID = networkId,
+            MST = mst,
+            PackageId = req.PackageId?.Trim() ?? "PKG-PRO",
+            PackageName = req.PackageName?.Trim() ?? "Gói Chuyên nghiệp InBrand Pro",
+            PackagePrice = req.PackagePrice,
+            Qty = req.Qty,
+            DLCode = req.DLCode.Trim(),
+            DiscountCode = disc.DiscountCode,
+            TotalAmount = totalAmount,
+            DiscountAmount = disc.DiscountAmount,
+            TotalCost = disc.TotalAmountActual,
+            PaymentMethod = string.IsNullOrWhiteSpace(req.PaymentMethod) ? "VNPAY" : req.PaymentMethod.Trim().ToUpperInvariant(),
+            PaymentStatus = "PENDING",
+            AgreeTerms = true,
+            Remark = $"Đăng ký mới tổ chức + mạng lưới {networkId}",
+            CreateUserId = userCode,
+            CreateDTimeUTC = now
+        };
+
+        db.MstNetworks.Add(network);
+        db.MstNNTs.Add(nnt);
+        db.SysUsers.Add(user);
+        db.InosLicOrders.Add(order);
+        await db.SaveChangesAsync();
+
+        return BizResult<RegisterResult>.Success(new RegisterResult(nnt, network, user, order));
+    }
+
+    public async Task<BizResult<RegisterResult>> RegisterCreateNetworkAsync(RegisterCreateNetworkRequest req, string actor = "web")
+    {
+        if (!req.AgreeTerms)
+            return BizResult<RegisterResult>.Bad("Register_MustAgreeTerms", "Bạn phải đồng ý với Thỏa thuận sử dụng dịch vụ của InBrand!");
+
+        var userCode = (req.UserCodeLogin ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(userCode))
+            return BizResult<RegisterResult>.Bad("Register_UserRequired", "Cần thông tin tài khoản hiện có (UserCodeLogin) để tạo mạng lưới mới!");
+        var existingUser = await db.SysUsers.FirstOrDefaultAsync(u => u.UserCode == userCode);
+        if (existingUser == null)
+            return BizResult<RegisterResult>.Missing("Register_UserNotFound", $"Không tìm thấy tài khoản '{userCode}' trong hệ thống.");
+
+        if (req.Qty <= 0 || req.PackagePrice < 0)
+            return BizResult<RegisterResult>.Bad("Register_InvalidPackage", "Thông tin gói giải pháp không hợp lệ!");
+        if (string.IsNullOrWhiteSpace(req.DLCode))
+            return BizResult<RegisterResult>.Bad("Register_DLCodeRequired", "Mã đại lý (DLCode) không được để trống!");
+        if (string.IsNullOrWhiteSpace(req.ContactName) || string.IsNullOrWhiteSpace(req.NNTFullName))
+            return BizResult<RegisterResult>.Bad("Register_RequiredFields", "Vui lòng nhập đủ Họ tên và Tên tổ chức!");
+
+        var mst = (req.MST ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(mst) || !MstRx.IsMatch(mst))
+            return BizResult<RegisterResult>.Bad("ErridInBrand.Mst_NNT_InvalidMST", "Mã số thuế (MST) bắt buộc gồm 10 chữ số (hoặc 10-3 chữ số chi nhánh)!");
+        if (await db.MstNNTs.AnyAsync(x => x.MST == mst))
+            return BizResult<RegisterResult>.Bad("ErridInBrand.Mst_NNT_DuplicateMST", $"Mã số thuế '{mst}' đã tồn tại trong hệ thống!");
+
+        var totalAmount = req.PackagePrice * req.Qty;
+        var disc = EvaluateRegisterDiscount(req.DiscountCode, totalAmount);
+        if (!disc.Valid)
+            return BizResult<RegisterResult>.Bad("Register_InvalidDiscountCode", disc.Message);
+
+        var now = NowUtc();
+        var countNet = await db.MstNetworks.CountAsync() + 1;
+        var networkId = string.IsNullOrWhiteSpace(req.NetworkID) ? $"NET{DateTime.UtcNow:yyMMdd}{countNet:D3}" : req.NetworkID.Trim();
+        if (await db.MstNetworks.AnyAsync(n => n.NetworkID == networkId))
+            return BizResult<RegisterResult>.Bad("Register_DuplicateNetworkID", $"Mã mạng lưới '{networkId}' đã tồn tại!");
+
+        var orgId = $"ORG-{mst}";
+        var network = new MstNetwork
+        {
+            NetworkID = networkId,
+            NetworkName = string.IsNullOrWhiteSpace(req.NetworkName) ? req.NNTFullName.Trim() : req.NetworkName.Trim(),
+            GroupNetworkID = string.IsNullOrWhiteSpace(req.GroupNetworkID) ? "GRP.INBRAND" : req.GroupNetworkID.Trim(),
+            MST = mst,
+            OrgIDSln = $"SLN.{orgId}",
+            SolutionCode = string.IsNullOrWhiteSpace(req.SolutionCode) ? "INBRAND" : req.SolutionCode.Trim(),
+            FlagActive = "1",
+            LogLUBy = actor,
+            LogLUDTimeUTC = now
+        };
+        var nnt = new MstNNT
+        {
+            MST = mst,
+            OrgID = orgId,
+            NetworkID = networkId,
+            NNTFullName = req.NNTFullName.Trim(),
+            ContactName = req.ContactName.Trim(),
+            ContactEmail = string.IsNullOrWhiteSpace(req.ContactEmail) ? existingUser.EMail : req.ContactEmail.Trim(),
+            NNTMobile = req.NNTMobile?.Trim(),
+            DLCode = req.DLCode.Trim(),
+            BizFieldCode = req.BizFieldCode?.Trim(),
+            BizSizeCode = req.BizSizeCode?.Trim(),
+            BizType = req.BizType?.Trim(),
+            PackageCode = req.PackageId?.Trim() ?? "PKG-PRO",
+            RegisterStatus = "PENDING",
+            TCTStatus = "1",
+            FlagActive = "1",
+            QtyLicense = req.Qty,
+            CreatedDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+            CreateDTime = now,
+            CreateBy = userCode,
+            LogLUBy = actor,
+            LogLUDTimeUTC = now
+        };
+        var orderCount = await db.InosLicOrders.CountAsync() + 1;
+        var order = new InosLicOrder
+        {
+            OrderNo = $"REG{DateTime.UtcNow:yyyyMMdd}{orderCount:D4}",
+            PaymentCode = $"PAY{DateTime.UtcNow:yyyyMMdd}{orderCount:D4}",
+            OrgIdRef = orgId,
+            NetworkID = networkId,
+            MST = mst,
+            PackageId = req.PackageId?.Trim() ?? "PKG-PRO",
+            PackageName = req.PackageName?.Trim() ?? "Gói Chuyên nghiệp InBrand Pro",
+            PackagePrice = req.PackagePrice,
+            Qty = req.Qty,
+            DLCode = req.DLCode.Trim(),
+            DiscountCode = disc.DiscountCode,
+            TotalAmount = totalAmount,
+            DiscountAmount = disc.DiscountAmount,
+            TotalCost = disc.TotalAmountActual,
+            PaymentMethod = string.IsNullOrWhiteSpace(req.PaymentMethod) ? "VNPAY" : req.PaymentMethod.Trim().ToUpperInvariant(),
+            PaymentStatus = "PENDING",
+            AgreeTerms = true,
+            Remark = $"Tạo mạng lưới mới {networkId} + tổ chức {orgId} cho user {userCode}",
+            CreateUserId = userCode,
+            CreateDTimeUTC = now
+        };
+
+        db.MstNetworks.Add(network);
+        db.MstNNTs.Add(nnt);
+        db.InosLicOrders.Add(order);
+        await db.SaveChangesAsync();
+
+        return BizResult<RegisterResult>.Success(new RegisterResult(nnt, network, existingUser, order));
+    }
+
+    public async Task<BizResult<RegisterResult>> RegisterCreateNetworkNoCreateOrgAsync(RegisterCreateNetworkNoOrgRequest req, string actor = "web")
+    {
+        if (!req.AgreeTerms)
+            return BizResult<RegisterResult>.Bad("Register_MustAgreeTerms", "Bạn phải đồng ý với Thỏa thuận sử dụng dịch vụ của InBrand!");
+
+        var userCode = (req.UserCodeLogin ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(userCode))
+            return BizResult<RegisterResult>.Bad("Register_UserRequired", "Cần tài khoản hiện có (UserCodeLogin)!");
+        var existingUser = await db.SysUsers.FirstOrDefaultAsync(u => u.UserCode == userCode);
+        if (existingUser == null)
+            return BizResult<RegisterResult>.Missing("Register_UserNotFound", $"Không tìm thấy tài khoản '{userCode}' trong hệ thống.");
+
+        var inosNetwork = (req.InosNetwork ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(inosNetwork))
+            return BizResult<RegisterResult>.Bad("Register_NetworkRequired", "Vui lòng chọn hoặc nhập mã mạng lưới hiện có (InosNetwork)!");
+        var existingNet = await db.MstNetworks.FirstOrDefaultAsync(n => n.NetworkID == inosNetwork);
+        if (existingNet == null)
+            return BizResult<RegisterResult>.Missing("Register_NetworkNotFound", $"Không tìm thấy mạng lưới '{inosNetwork}' để liên kết (không tạo mới Org).");
+
+        if (req.Qty <= 0 || req.PackagePrice < 0)
+            return BizResult<RegisterResult>.Bad("Register_InvalidPackage", "Thông tin gói giải pháp không hợp lệ!");
+        if (string.IsNullOrWhiteSpace(req.DLCode))
+            return BizResult<RegisterResult>.Bad("Register_DLCodeRequired", "Mã đại lý (DLCode) không được để trống!");
+        if (string.IsNullOrWhiteSpace(req.ContactName) || string.IsNullOrWhiteSpace(req.NNTFullName))
+            return BizResult<RegisterResult>.Bad("Register_RequiredFields", "Vui lòng nhập đủ Họ tên và Tên đơn vị/tổ chức!");
+
+        var mst = (req.MST ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(mst) || !MstRx.IsMatch(mst))
+            return BizResult<RegisterResult>.Bad("ErridInBrand.Mst_NNT_InvalidMST", "Mã số thuế (MST) bắt buộc gồm 10 chữ số (hoặc 10-3 chữ số chi nhánh)!");
+        if (await db.MstNNTs.AnyAsync(x => x.MST == mst))
+            return BizResult<RegisterResult>.Bad("ErridInBrand.Mst_NNT_DuplicateMST", $"Mã số thuế '{mst}' đã tồn tại trong hệ thống!");
+
+        var totalAmount = req.PackagePrice * req.Qty;
+        var disc = EvaluateRegisterDiscount(req.DiscountCode, totalAmount);
+        if (!disc.Valid)
+            return BizResult<RegisterResult>.Bad("Register_InvalidDiscountCode", disc.Message);
+
+        var now = NowUtc();
+        var orgId = $"ORG-{mst}";
+        var nnt = new MstNNT
+        {
+            MST = mst,
+            OrgID = orgId,
+            NetworkID = existingNet.NetworkID,
+            MSTParent = existingNet.MST,
+            NNTFullName = req.NNTFullName.Trim(),
+            ContactName = req.ContactName.Trim(),
+            ContactEmail = string.IsNullOrWhiteSpace(req.ContactEmail) ? existingUser.EMail : req.ContactEmail.Trim(),
+            NNTMobile = req.NNTMobile?.Trim(),
+            DLCode = req.DLCode.Trim(),
+            BizFieldCode = req.BizFieldCode?.Trim(),
+            BizSizeCode = req.BizSizeCode?.Trim(),
+            PackageCode = req.PackageId?.Trim() ?? "PKG-PRO",
+            RegisterStatus = "PENDING",
+            TCTStatus = "1",
+            FlagActive = "1",
+            QtyLicense = req.Qty,
+            CreatedDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+            CreateDTime = now,
+            CreateBy = userCode,
+            LogLUBy = actor,
+            LogLUDTimeUTC = now
+        };
+        var orderCount = await db.InosLicOrders.CountAsync() + 1;
+        var order = new InosLicOrder
+        {
+            OrderNo = $"REG{DateTime.UtcNow:yyyyMMdd}{orderCount:D4}",
+            PaymentCode = $"PAY{DateTime.UtcNow:yyyyMMdd}{orderCount:D4}",
+            OrgIdRef = orgId,
+            NetworkID = existingNet.NetworkID,
+            MST = mst,
+            PackageId = req.PackageId?.Trim() ?? "PKG-PRO",
+            PackageName = req.PackageName?.Trim() ?? "Gói Chuyên nghiệp InBrand Pro",
+            PackagePrice = req.PackagePrice,
+            Qty = req.Qty,
+            DLCode = req.DLCode.Trim(),
+            DiscountCode = disc.DiscountCode,
+            TotalAmount = totalAmount,
+            DiscountAmount = disc.DiscountAmount,
+            TotalCost = disc.TotalAmountActual,
+            PaymentMethod = string.IsNullOrWhiteSpace(req.PaymentMethod) ? "VNPAY" : req.PaymentMethod.Trim().ToUpperInvariant(),
+            PaymentStatus = "PENDING",
+            AgreeTerms = true,
+            Remark = $"Gắn mạng lưới có sẵn {existingNet.NetworkID} (không tạo Org mới) cho user {userCode}",
+            CreateUserId = userCode,
+            CreateDTimeUTC = now
+        };
+
+        db.MstNNTs.Add(nnt);
+        db.InosLicOrders.Add(order);
+        await db.SaveChangesAsync();
+
+        return BizResult<RegisterResult>.Success(new RegisterResult(nnt, existingNet, existingUser, order));
+    }
+
+    public async Task<BizResult<InosLicOrder>> PayRegisterOrderAsync(int orderId, string paymentMethod, string actor = "web")
+    {
+        var order = await db.InosLicOrders.FirstOrDefaultAsync(o => o.Id == orderId);
+        if (order == null)
+            return BizResult<InosLicOrder>.Missing("Register_OrderNotFound", "Không tìm thấy đơn hàng đăng ký.");
+        if (string.Equals(order.PaymentStatus, "PAID", StringComparison.OrdinalIgnoreCase))
+            return BizResult<InosLicOrder>.Bad("Register_OrderAlreadyPaid", "Đơn hàng đã được thanh toán trước đó.");
+
+        var now = NowUtc();
+        order.PaymentMethod = string.IsNullOrWhiteSpace(paymentMethod) ? (order.PaymentMethod ?? "VNPAY") : paymentMethod.Trim().ToUpperInvariant();
+        order.PaymentStatus = "PAID";
+        order.ApproveDTimeUTC = now;
+
+        if (!string.IsNullOrWhiteSpace(order.MST))
+        {
+            var nnt = await db.MstNNTs.FirstOrDefaultAsync(n => n.MST == order.MST);
+            if (nnt != null)
+            {
+                nnt.RegisterStatus = "APPROVE";
+                nnt.LogLUBy = actor;
+                nnt.LogLUDTimeUTC = now;
+            }
+        }
+        await db.SaveChangesAsync();
+        return BizResult<InosLicOrder>.Success(order);
     }
 }

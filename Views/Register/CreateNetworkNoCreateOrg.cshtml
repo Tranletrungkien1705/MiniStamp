@@ -1,0 +1,117 @@
+@model RegisterCreateNetworkNoOrgRequest
+@{
+    ViewData["Title"] = "Gắn mạng lưới không tạo tổ chức mới";
+    var users = ViewBag.Users as List<SysUser> ?? new();
+    var networks = ViewBag.Networks as List<MstNetwork> ?? new();
+    var recentOrders = ViewBag.RecentOrders as List<InosLicOrder> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h5 fw-bold mb-0">
+        Gắn đơn vị vào mạng lưới có sẵn (không tạo Org mới) <span class="text-muted fs-6 fw-normal">(port 1:1 Register/CreateNetworkNoCreateOrg.cshtml — Mst_Network)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Register/Create" class="btn btn-sm btn-outline-secondary">Đăng ký tài khoản mới</a>
+        <a href="/Register/CreateNetwork" class="btn btn-sm btn-outline-primary">Tạo mạng lưới mới</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" action="/Register/CreateNetworkNoCreateOrg" class="row g-3">
+                    @Html.AntiForgeryToken()
+
+                    <div class="col-12 border-bottom pb-2">
+                        <h6 class="fw-bold mb-2 text-danger">Bước 1: Chọn mạng lưới hiện có (InosNetwork) &amp; Gói giải pháp</h6>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted">Tài khoản (UserCodeLogin) *</label>
+                                <select name="UserCodeLogin" class="form-select form-select-sm" required>
+                                    @foreach (var u in users)
+                                    {
+                                        <option value="@u.UserCode" selected="@(Model.UserCodeLogin == u.UserCode)">@u.UserCode — @u.UserName</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted">Mạng lưới hiện có (InosNetwork) *</label>
+                                <select name="InosNetwork" class="form-select form-select-sm" required>
+                                    @foreach (var n in networks)
+                                    {
+                                        <option value="@n.NetworkID" selected="@(Model.InosNetwork == n.NetworkID)">@n.NetworkID — @n.NetworkName</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted">Gói giải pháp</label>
+                                <select name="PackageId" id="noPkgId" class="form-select form-select-sm" onchange="syncNoPkg()">
+                                    <option value="PKG-PRO" data-name="Gói Chuyên nghiệp InBrand Pro" data-price="6000000" selected="@(Model.PackageId == "PKG-PRO" || string.IsNullOrEmpty(Model.PackageId))">InBrand Pro — 6.000.000đ</option>
+                                    <option value="PKG-STARTER" data-name="Gói Khởi tạo InBrand Starter" data-price="3000000" selected="@(Model.PackageId == "PKG-STARTER")">InBrand Starter — 3.000.000đ</option>
+                                </select>
+                                <input type="hidden" name="PackageName" id="noPkgName" value="@(Model.PackageName ?? "Gói Chuyên nghiệp InBrand Pro")" />
+                                <input type="hidden" name="PackagePrice" id="noPkgPrice" value="@Model.PackagePrice" />
+                            </div>
+                            <div class="col-md-3"><label class="form-label small text-muted">Số lượng</label><input name="Qty" type="number" min="1" value="@(Model.Qty <= 0 ? 1 : Model.Qty)" class="form-control form-control-sm text-end" /></div>
+                            <div class="col-md-3"><label class="form-label small text-muted">Mã đại lý *</label><input name="DLCode" value="@(Model.DLCode ?? "idocNet")" class="form-control form-control-sm" required /></div>
+                            <div class="col-md-6"><label class="form-label small text-muted">Mã giảm giá</label><input name="DiscountCode" value="@Model.DiscountCode" class="form-control form-control-sm" placeholder="IDOCNET10 / WELCOME20" /></div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 border-bottom pb-2">
+                        <h6 class="fw-bold mb-2 text-danger">Bước 2: Thông tin đơn vị / chi nhánh gắn vào mạng lưới</h6>
+                        <div class="row g-2">
+                            <div class="col-md-4"><label class="form-label small text-muted">Mã số thuế (MST) *</label><input name="MST" value="@Model.MST" class="form-control form-control-sm" required /></div>
+                            <div class="col-md-4"><label class="form-label small text-muted">Họ tên liên hệ *</label><input name="ContactName" value="@Model.ContactName" class="form-control form-control-sm" required /></div>
+                            <div class="col-md-4"><label class="form-label small text-muted">Tên đơn vị / tổ chức *</label><input name="NNTFullName" value="@Model.NNTFullName" class="form-control form-control-sm" required /></div>
+                            <div class="col-md-4"><label class="form-label small text-muted">Email liên hệ</label><input name="ContactEmail" value="@Model.ContactEmail" class="form-control form-control-sm" /></div>
+                            <div class="col-md-4"><label class="form-label small text-muted">Điện thoại</label><input name="NNTMobile" value="@Model.NNTMobile" class="form-control form-control-sm" /></div>
+                            <div class="col-md-4"><label class="form-label small text-muted">Lĩnh vực</label><input name="BizFieldCode" value="@Model.BizFieldCode" class="form-control form-control-sm" /></div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <h6 class="fw-bold mb-2 text-danger">Bước 3: Thanh toán &amp; Điều khoản</h6>
+                        <div class="d-flex gap-3 mb-2">
+                            <label class="form-check-label small"><input type="radio" name="PaymentMethod" value="VNPAY" checked class="form-check-input me-1" />VNPay</label>
+                            <label class="form-check-label small"><input type="radio" name="PaymentMethod" value="CASH" class="form-check-input me-1" />Trả sau / Tiền mặt</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input type="hidden" name="AgreeTerms" value="false" />
+                            <input type="checkbox" id="noAgreeChk" name="AgreeTerms" value="true" checked="@Model.AgreeTerms" class="form-check-input" />
+                            <label for="noAgreeChk" class="form-check-label small">Tôi đã đọc và đồng ý với Thỏa thuận sử dụng dịch vụ của InBrand</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-link-45deg me-1"></i>Gắn vào mạng lưới hiện có</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body small">
+                <h6 class="fw-bold mb-2">Đơn hàng gần đây</h6>
+                @foreach (var o in recentOrders)
+                {
+                    <div class="border-bottom py-2">
+                        <div class="d-flex justify-content-between"><b>@o.OrderNo</b><span class="badge @(o.PaymentStatus == "PAID" ? "bg-success" : "bg-warning text-dark")">@o.PaymentStatus</span></div>
+                        <div class="text-muted">MST: @o.MST · Net: @o.NetworkID · @o.TotalCost.ToString("N0") đ</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function syncNoPkg() {
+    var sel = document.getElementById('noPkgId');
+    var opt = sel.options[sel.selectedIndex];
+    document.getElementById('noPkgName').value = opt.dataset.name || '';
+    document.getElementById('noPkgPrice').value = opt.dataset.price || '6000000';
+}
+</script>
+}

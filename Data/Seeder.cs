@@ -595,6 +595,130 @@ public static class Seeder
                 });
             await db.SaveChangesAsync();
         }
+
+        // ── Wave 4 Seed: InvFInventoryInDtls (Chi tiết phiếu nhập kho) ──
+        if (!await db.InventoryInDtls.AnyAsync())
+        {
+            db.InventoryInDtls.AddRange(
+                new InvFInventoryInDtl
+                {
+                    IF_InvInNo = "PNK20260001", InvCodeInActual = "KHO.HN", mii_InvCode = "KHO.HN", mii_InvName = "Kho tổng Hà Nội",
+                    ProductCode = "PRD.SP001", ProductCodeRoot = "PRD.SP001", ProductCodeBase = "PRD.SP001", UserProductCode = "SP001",
+                    mp_ProductCode = "PRD.SP001", mp_ProductCodeUser = "SP001", mp_ProductCodeBase = "PRD.SP001", mp_ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    NetworkID = "NET001", OrgID = "ORG001",
+                    Qty = 250, UserQty = 250, QtyReturn = 0, UPIn = 210000, UPInDesc = 2000, UserPrice = 210000,
+                    ValInvIn = 52500000, ValInDesc = 500000, ValInAfterDesc = 52000000,
+                    UnitCode = "BAO", UserUnitCode = "BAO", mp_ValConvert = 1,
+                    mp_FlagLot = "1", mp_FlagSerial = "0", LotNo = "LT2026-01", ProductionDate = "2026-02-01", ExpiredDate = "2028-02-01",
+                    IF_InvInStatusDtl = "APPROVE", Remark = "Lô phân bón NPK nhập kho đầu kỳ",
+                    LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                },
+                new InvFInventoryInDtl
+                {
+                    IF_InvInNo = "PNK20260002", InvCodeInActual = "KHO.HCM", mii_InvCode = "KHO.HCM", mii_InvName = "Kho miền Nam TP.HCM",
+                    ProductCode = "PRD.SP003", ProductCodeRoot = "PRD.SP003", ProductCodeBase = "PRD.SP003", UserProductCode = "SP003",
+                    mp_ProductCode = "PRD.SP003", mp_ProductCodeUser = "SP003", mp_ProductCodeBase = "PRD.SP003", mp_ProductName = "Máy lọc nước Karofi",
+                    NetworkID = "NET001", OrgID = "ORG001",
+                    Qty = 30, UserQty = 30, QtyReturn = 0, UPIn = 4200000, UPInDesc = 0, UserPrice = 4200000,
+                    ValInvIn = 126000000, ValInDesc = 0, ValInAfterDesc = 126000000,
+                    UnitCode = "CAI", UserUnitCode = "CAI", mp_ValConvert = 1,
+                    mp_FlagLot = "0", mp_FlagSerial = "1", SerialNo = "KRF-SN-2026001..030",
+                    IF_InvInStatusDtl = "PENDING", Remark = "Chờ kiểm tra Serial nhập kho HCM",
+                    LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 4 Seed: InvInventoryBoxes (Quản lý mã hộp) ──
+        if (!await db.InventoryBoxes.AnyAsync())
+        {
+            db.InventoryBoxes.AddRange(
+                new InvInventoryBox
+                {
+                    BoxNo = "BOX20260001", NetworkID = "NET001", OrgID = "ORG001", GenTimesBoxNo = "GTB20260001",
+                    SecretNo = "SEC-8811", QR_BoxNo = "https://inbrand.vn/box/BOX20260001",
+                    FlagMap = "1", FlagUsed = "1", Qty = 1, Remark = "Hộp đã in và nhập kho lô SP001",
+                    CreateDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new InvInventoryBox
+                {
+                    BoxNo = "BOX20260002", NetworkID = "NET001", OrgID = "ORG001", GenTimesBoxNo = "GTB20260001",
+                    SecretNo = "SEC-8812", QR_BoxNo = "https://inbrand.vn/box/BOX20260002",
+                    FlagMap = "0", FlagUsed = "0", Qty = 1, Remark = "Hộp chưa in, chờ đóng gói SP003",
+                    CreateDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 4 Seed: MstNetworks (Mạng lưới InBrand) ──
+        if (!await db.MstNetworks.AnyAsync())
+        {
+            db.MstNetworks.AddRange(
+                new MstNetwork
+                {
+                    NetworkID = "NET001", NetworkName = "Mạng lưới Tem Chống Giả Supe Lâm Thao",
+                    GroupNetworkID = "GRP.INBRAND", CoreAddr = "https://core.inbrand.vn",
+                    PingAddr = "https://ping.inbrand.vn", XSysAddr = "https://xsys.inbrand.vn",
+                    WSUrlAddr = "https://ws.inbrand.vn", WSUrlAddrNew = "https://ws2.inbrand.vn",
+                    DBUrlAddr = "db://inbrand-net001", FlagActive = "1", MST = "0106881234",
+                    OrgIDSln = "SLN.ORG001", MinVersion = "2.1.0", SolutionCode = "INBRAND",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new MstNetwork
+                {
+                    NetworkID = "NET002", NetworkName = "Mạng lưới Phân Phối Karofi Miền Nam",
+                    GroupNetworkID = "GRP.INBRAND", CoreAddr = "https://core.inbrand.vn",
+                    WSUrlAddr = "https://ws.inbrand.vn", FlagActive = "1", MST = "0312456789",
+                    OrgIDSln = "SLN.ORG002", MinVersion = "2.1.0", SolutionCode = "INBRAND",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 4 Seed: SysUsers (Tài khoản người dùng hệ thống) ──
+        if (!await db.SysUsers.AnyAsync())
+        {
+            db.SysUsers.AddRange(
+                new SysUser
+                {
+                    UserCode = "admin@lamthao.vn", NetworkID = "NET001", UserName = "Quản trị Lâm Thao",
+                    UserPassword = "HASH:seeded", PhoneNo = "0988112233", EMail = "admin@lamthao.vn",
+                    MST = "0106881234", OrganCode = "ORG001", DepartmentCode = "PB.CNTT", Position = "Quản trị viên",
+                    UUID = "USR-SEED-001", FlagDLAdmin = "0", FlagSysAdmin = "1", FlagNNTAdmin = "1",
+                    OrgID = "ORG001", FlagActive = "1", ACId = "AC-001", ACEmail = "admin@lamthao.vn",
+                    ACLanguage = "vi", ACName = "Quản trị Lâm Thao", ACPhone = "0988112233", ACTimeZone = "7",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new SysUser
+                {
+                    UserCode = "mn@karofi.vn", NetworkID = "NET002", UserName = "Lê Minh Anh",
+                    UserPassword = "HASH:seeded", PhoneNo = "0903456780", EMail = "mn@karofi.vn",
+                    MST = "0312456789", OrganCode = "ORG002", Position = "Quản lý chi nhánh",
+                    UUID = "USR-SEED-002", FlagDLAdmin = "0", FlagSysAdmin = "0", FlagNNTAdmin = "1",
+                    OrgID = "ORG002", FlagActive = "1", ACId = "AC-002", ACEmail = "mn@karofi.vn",
+                    ACLanguage = "vi", ACName = "Lê Minh Anh", ACPhone = "0903456780", ACTimeZone = "7",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 4 Seed: InosLicOrders (Đơn hàng đăng ký gói giải pháp) ──
+        if (!await db.InosLicOrders.AnyAsync())
+        {
+            db.InosLicOrders.AddRange(
+                new InosLicOrder
+                {
+                    OrderNo = "REG20260001", PaymentCode = "PAY20260001", OrgIdRef = "ORG001",
+                    NetworkID = "NET001", MST = "0106881234",
+                    PackageId = "PKG-ENTERPRISE", PackageName = "Gói Doanh nghiệp InBrand Enterprise",
+                    PackagePrice = 12000000, Qty = 1, DLCode = "idocNet", DiscountCode = "IDOCNET10",
+                    TotalAmount = 12000000, DiscountAmount = 1200000, TotalCost = 10800000,
+                    PaymentMethod = "VNPAY", PaymentStatus = "PAID", AgreeTerms = true,
+                    Remark = "Đơn đăng ký gói Enterprise cho Supe Lâm Thao",
+                    CreateUserId = "admin@lamthao.vn", CreateDTimeUTC = nowUtc, ApproveDTimeUTC = nowUtc
+                });
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>

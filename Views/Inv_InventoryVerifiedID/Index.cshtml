@@ -18,7 +18,7 @@
         <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#createVidBox">
             <i class="bi bi-plus-circle me-1"></i>Thêm mã xác thực
         </button>
-        <a href="/api/v1/inventory-verified-id" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (74 cột)</a>
+        <a href="/api/v1/inventory-verified-id" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (78 cột)</a>
     </div>
 </div>
 
@@ -26,15 +26,27 @@
 <div class="card mb-3">
     <div class="card-body">
         <form method="get" asp-action="Index" asp-controller="Inv_InventoryVerifiedID" class="row g-2 align-items-end">
+            <input type="hidden" name="page" value="0" />
             <div class="col-md-2"><label class="form-label small text-muted mb-1">Mã tổ chức (OrgID =)</label><input name="orgid" class="form-control form-control-sm" value="@ViewBag.OrgID" placeholder="ORG001" /></div>
             <div class="col-md-2"><label class="form-label small text-muted mb-1">Mã sản phẩm (=)</label><input name="productcode" class="form-control form-control-sm" value="@ViewBag.ProductCode" placeholder="SP001 / PRD.SP001" /></div>
             <div class="col-md-2"><label class="form-label small text-muted mb-1">Mã xác thực IDNo (LIKE)</label><input name="idno" class="form-control form-control-sm" value="@ViewBag.IDNo" placeholder="ID2026..." /></div>
             <div class="col-md-2"><label class="form-label small text-muted mb-1">QR Thùng / Hộp (LIKE)</label><input name="canboxno" class="form-control form-control-sm" value="@ViewBag.CanBoxNo" placeholder="BOX / CAN..." /></div>
             <div class="col-md-2"><label class="form-label small text-muted mb-1">Ngày map từ</label><input name="mapiddtimeutcfrom" type="date" class="form-control form-control-sm" value="@ViewBag.MapIDDTimeUTCFrom" /></div>
             <div class="col-md-2"><label class="form-label small text-muted mb-1">Ngày map đến</label><input name="mapiddtimeutcto" type="date" class="form-control form-control-sm" value="@ViewBag.MapIDDTimeUTCTo" /></div>
-            <div class="col-12 d-flex justify-content-end gap-2 pt-1">
-                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
-                <a href="/Inv_InventoryVerifiedID/Index" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+            <div class="col-12 d-flex justify-content-between align-items-center pt-1">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="small text-muted">Số dòng/trang:</span>
+                    <select name="recordcount" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+                        @foreach (var sz in new[] { 10, 20, 50, 100 })
+                        {
+                            <option value="@sz" selected="@(recordCount == sz)">@sz</option>
+                        }
+                    </select>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+                    <a href="/Inv_InventoryVerifiedID/Index" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+                </div>
             </div>
         </form>
     </div>
@@ -89,9 +101,23 @@
 
 <!-- Lưới dữ liệu Inv_InventoryVerifiedID -->
 <div class="card">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center small text-muted">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center small text-muted flex-wrap gap-2">
         <span>Tổng số <strong>@itemCount</strong> mã xác thực · Trang @(pageCur + 1) / @Math.Max(1, pageCount)</span>
-        <a href="/api/v1/inventory-verified-id/check-area" target="_blank" class="text-decoration-none"><i class="bi bi-geo-alt me-1"></i>API Kiểm tra lấn vùng</a>
+        <div class="d-flex gap-2 align-items-center">
+            @if (pageCur > 0)
+            {
+                <a class="btn btn-sm btn-outline-secondary py-0 px-2" href="@Url.Action("Index", "Inv_InventoryVerifiedID", new { orgid = ViewBag.OrgID, productcode = ViewBag.ProductCode, idno = ViewBag.IDNo, canboxno = ViewBag.CanBoxNo, mapiddtimeutcfrom = ViewBag.MapIDDTimeUTCFrom, mapiddtimeutcto = ViewBag.MapIDDTimeUTCTo, page = pageCur - 1, recordcount = recordCount })">Trước</a>
+            }
+            @for (int i = 0; i < pageCount; i++)
+            {
+                <a class="btn btn-sm @(i == pageCur ? "btn-primary" : "btn-outline-secondary") py-0 px-2" href="@Url.Action("Index", "Inv_InventoryVerifiedID", new { orgid = ViewBag.OrgID, productcode = ViewBag.ProductCode, idno = ViewBag.IDNo, canboxno = ViewBag.CanBoxNo, mapiddtimeutcfrom = ViewBag.MapIDDTimeUTCFrom, mapiddtimeutcto = ViewBag.MapIDDTimeUTCTo, page = i, recordcount = recordCount })">@(i + 1)</a>
+            }
+            @if (pageCur + 1 < pageCount)
+            {
+                <a class="btn btn-sm btn-outline-secondary py-0 px-2" href="@Url.Action("Index", "Inv_InventoryVerifiedID", new { orgid = ViewBag.OrgID, productcode = ViewBag.ProductCode, idno = ViewBag.IDNo, canboxno = ViewBag.CanBoxNo, mapiddtimeutcfrom = ViewBag.MapIDDTimeUTCFrom, mapiddtimeutcto = ViewBag.MapIDDTimeUTCTo, page = pageCur + 1, recordcount = recordCount })">Sau</a>
+            }
+            <a href="/api/v1/inventory-verified-id/check-area" target="_blank" class="text-decoration-none ms-2"><i class="bi bi-geo-alt me-1"></i>API Kiểm tra lấn vùng</a>
+        </div>
     </div>
     <div class="table-responsive">
         <table class="table table-hover table-sm align-middle mb-0">
@@ -141,6 +167,7 @@
                             </td>
                             <td class="small">
                                 <div>PIN: <code>@v.PIN</code></div>
+                                @if (!string.IsNullOrWhiteSpace(v.QR_PIN)) { <div class="text-muted">QR_PIN: <code>@v.QR_PIN</code></div> }
                                 <span class="badge @(v.FlagMap == "1" ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">Map:@v.FlagMap</span>
                                 @if (v.FlagNG == "1") { <span class="badge bg-danger">NG</span> }
                             </td>

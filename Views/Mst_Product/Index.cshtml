@@ -1,0 +1,221 @@
+@model List<Product>
+@{
+    ViewData["Title"] = "Danh mục hàng hóa (Mst_Product)";
+    var groups = ViewBag.ProductGroups as Dictionary<string, string> ?? new();
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    string kw = ViewBag.ProductCodeUserName ?? "";
+    string grp = ViewBag.ProductGrpCode ?? "";
+    string ckbProd = ViewBag.CkbProduct ?? "";
+    string ckbSvc = ViewBag.CkbServices ?? "";
+    string ckbCombo = ViewBag.CkbCombo ?? "";
+    string flagActive = ViewBag.FlagActive ?? "";
+    string attrKw = ViewBag.AttrKeyword ?? "";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h5 fw-bold mb-0">
+        Quản lý hàng hóa <span class="text-muted fs-6 fw-normal">(port 1:1 Mst_Product/Index.cshtml — Mst_Product)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Product/ProductInformation" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tạo hàng hóa</a>
+        <a href="/Product" class="btn btn-sm btn-outline-secondary">Danh sách gọn</a>
+    </div>
+</div>
+
+<!-- Form lọc Mst_Product/Index -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/Mst_Product/Index" class="row g-2 align-items-end">
+            <input type="hidden" name="page" value="0" />
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Hàng hóa (Mã / Tên)</label>
+                <input name="productCodeUserName" value="@kw" class="form-control form-control-sm" placeholder="Nhập mã hoặc tên hàng..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Nhóm hàng hóa</label>
+                <select name="productGrpCode" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    @foreach (var g in groups)
+                    {
+                        <option value="@g.Key" selected="@(grp == g.Key)">@g.Value (@g.Key)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Trạng thái</label>
+                <select name="flagactive" class="form-select form-select-sm">
+                    <option value="" selected="@(flagActive == "")">Tất cả</option>
+                    <option value="1" selected="@(flagActive == "1")">Đang kinh doanh</option>
+                    <option value="0" selected="@(flagActive == "0")">Ngừng kinh doanh</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Tìm nâng cao (Thuộc tính / TC)</label>
+                <input name="attrKeyword" value="@attrKw" class="form-control form-control-sm" placeholder="TCVN / Xuất xứ..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1 d-block">Loại hàng</label>
+                <div class="d-flex gap-2 flex-wrap small pt-1">
+                    <label class="form-check-label"><input type="checkbox" name="ckbproduct" value="1" checked="@(ckbProd == "1")" class="form-check-input me-1" />SP</label>
+                    <label class="form-check-label"><input type="checkbox" name="ckbservices" value="1" checked="@(ckbSvc == "1")" class="form-check-input me-1" />DV</label>
+                    <label class="form-check-label"><input type="checkbox" name="ckbcombo" value="1" checked="@(ckbCombo == "1")" class="form-check-input me-1" />Combo</label>
+                </div>
+            </div>
+            <div class="col-md-1 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search"></i></button>
+                <a href="/Mst_Product/Index" class="btn btn-sm btn-outline-secondary" title="Xóa lọc"><i class="bi bi-arrow-counterclockwise"></i></a>
+            </div>
+
+            <div class="col-12 d-flex justify-content-between align-items-center pt-2 border-top mt-2 flex-wrap gap-2">
+                <div class="d-flex gap-2 align-items-center">
+                    <span class="small text-muted">Hiển thị @itemCount mặt hàng · Trang @(pageCount == 0 ? 0 : pageCur + 1)/@pageCount</span>
+                    <select name="recordcount" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+                        @foreach (var sz in new[] { 10, 20, 50, 100 })
+                        {
+                            <option value="@sz" selected="@(recordCount == sz)">@sz dòng/trang</option>
+                        }
+                    </select>
+                </div>
+                @if (pageCount > 1)
+                {
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            @for (int i = 0; i < pageCount; i++)
+                            {
+                                <li class="page-item @(i == pageCur ? "active" : "")">
+                                    <a class="page-link" href="@Url.Action("Index", "Mst_Product", new { productCodeUserName = kw, productGrpCode = grp, ckbproduct = ckbProd, ckbservices = ckbSvc, ckbcombo = ckbCombo, flagactive = flagActive, attrKeyword = attrKw, page = i, recordcount = recordCount })">@(i + 1)</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Thanh hành động hàng loạt + Lưới Mst_Product -->
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <div class="d-flex gap-2 flex-wrap">
+                <form method="post" action="/Mst_Product/ActiveProducts" class="d-inline batch-prd-form">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-check-circle me-1"></i>Kinh doanh hàng hóa</button>
+                </form>
+                <form method="post" action="/Mst_Product/StopProducts" class="d-inline batch-prd-form">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-warning"><i class="bi bi-slash-circle me-1"></i>Ngừng kinh doanh</button>
+                </form>
+                <form method="post" action="/Mst_Product/DeleteProducts" class="d-inline batch-prd-form" onsubmit="return confirm('Xóa các hàng hóa đã chọn? (SP đã phát sinh giao dịch sẽ bị chặn)');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Xóa hàng hóa</button>
+                </form>
+            </div>
+            <span class="small text-muted">Chọn checkbox để thực hiện thao tác hàng loạt</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:34px"><input type="checkbox" id="chkAllPrd" class="form-check-input" onclick="toggleAllPrd(this)" /></th>
+                        <th>STT</th>
+                        <th>Mã hàng</th>
+                        <th>Tên hàng</th>
+                        <th>Loại hàng</th>
+                        <th>Nhóm hàng</th>
+                        <th>Nhãn hiệu</th>
+                        <th>Đơn vị</th>
+                        <th class="text-center">Được mua</th>
+                        <th class="text-center">Được bán</th>
+                        <th class="text-end">Giá mua</th>
+                        <th class="text-end">Giá bán</th>
+                        <th>Trạng thái hoạt động</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @{ int stt = pageCur * recordCount + 1; }
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><input type="checkbox" class="form-check-input prd-row-chk" value="@item.Id" /></td>
+                        <td>@(stt++)</td>
+                        <td class="fw-semibold">
+                            <span class="badge bg-light text-dark border">@(item.ProductLevelSys ?? "ROOTPRD")</span>
+                            @(item.ProductCodeUser ?? item.Code)
+                        </td>
+                        <td>
+                            <div class="fw-medium">@(item.ProductName ?? item.Name)</div>
+                            <div class="small text-muted">@item.ProductCode · GTIN: @(item.GTIN ?? "—")</div>
+                        </td>
+                        <td>@(item.mpt_ProductTypeName ?? item.ProductType ?? "PRODUCT")</td>
+                        <td>@(item.mpg_ProductGrpName ?? item.ProductGrpCode ?? "—")</td>
+                        <td>@(item.mb_BrandName ?? item.BrandCode ?? item.Manufacturer ?? "—")</td>
+                        <td>@(item.UnitCode ?? "—")</td>
+                        <td class="text-center">
+                            @if (item.FlagBuy == "1") { <span class="badge bg-success-subtle text-success">Có</span> }
+                            else { <span class="badge bg-secondary-subtle text-secondary">Không</span> }
+                        </td>
+                        <td class="text-center">
+                            @if (item.FlagSell == "1") { <span class="badge bg-success-subtle text-success">Có</span> }
+                            else { <span class="badge bg-secondary-subtle text-secondary">Không</span> }
+                        </td>
+                        <td class="text-end">@item.UPBuy.ToString("N0")</td>
+                        <td class="text-end fw-semibold">@item.UPSell.ToString("N0")</td>
+                        <td>
+                            @if (item.FlagActive == "0") { <span class="badge bg-secondary">Ngừng kinh doanh</span> }
+                            else { <span class="badge bg-success">Đang kinh doanh</span> }
+                        </td>
+                        <td class="text-end">
+                            <a href="/Product/ProductInformation_Update/@item.Id" class="btn btn-sm btn-outline-primary py-0 px-2">Sửa 1:1</a>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="14" class="text-center text-muted py-4">Không tìm thấy hàng hóa phù hợp bộ lọc.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function toggleAllPrd(master) {
+    var chks = document.querySelectorAll('.prd-row-chk');
+    for (var i = 0; i < chks.length; i++) {
+        chks[i].checked = master.checked;
+    }
+}
+(function () {
+    var forms = document.querySelectorAll('.batch-prd-form');
+    for (var f = 0; f < forms.length; f++) {
+        forms[f].addEventListener('submit', function (e) {
+            var old = this.querySelectorAll('input[name="ids"]');
+            for (var k = 0; k < old.length; k++) old[k].remove();
+            var checked = document.querySelectorAll('.prd-row-chk:checked');
+            if (checked.length === 0) {
+                e.preventDefault();
+                alert('Vui lòng chọn ít nhất 1 hàng hóa.');
+                return false;
+            }
+            for (var i = 0; i < checked.length; i++) {
+                var h = document.createElement('input');
+                h.type = 'hidden';
+                h.name = 'ids';
+                h.value = checked[i].value;
+                this.appendChild(h);
+            }
+            return true;
+        });
+    }
+})();
+</script>
+}

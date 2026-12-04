@@ -1,0 +1,179 @@
+@model List<InvInventoryBox>
+@{
+    ViewData["Title"] = "Quản lý mã hộp";
+    string orgid = ViewBag.OrgID ?? "ORG001";
+    int qty = ViewBag.Qty ?? 100;
+    string fromdate = ViewBag.FromDate ?? "";
+    string todate = ViewBag.ToDate ?? "";
+    string tt = ViewBag.FlagUsed ?? "";
+    string ttnk = ViewBag.FlagMap ?? "";
+    string qrHop = ViewBag.QR_BoxNo ?? "";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h5 fw-bold mb-0">
+        Quản lý mã hộp <span class="text-muted fs-6 fw-normal">(port 1:1 Inv_InventoryBox/Index.cshtml — Inv_InventoryBox)</span>
+    </h1>
+    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#createBoxModal"><i class="bi bi-qr-code me-1"></i>Sinh mã hộp</button>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/Inv_InventoryBox/Index" class="row g-2 align-items-end">
+            <input type="hidden" name="page" value="0" />
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Tổ chức (OrgID)</label>
+                <input name="orgid" value="@orgid" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Mã QR Hộp / BoxNo (exact =)</label>
+                <input name="qr_hop" value="@qrHop" class="form-control form-control-sm" placeholder="BOX20260001" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Ngày tạo từ</label>
+                <input type="date" name="fromdate" value="@fromdate" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Đến</label>
+                <input type="date" name="todate" value="@todate" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small text-muted mb-1">TT in</label>
+                <select name="tt" class="form-select form-select-sm">
+                    <option value="" selected="@(tt == "")">Tất cả</option>
+                    <option value="0" selected="@(tt == "0")">Chưa in</option>
+                    <option value="1" selected="@(tt == "1")">Đã in</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">TT nhập kho</label>
+                <select name="ttnk" class="form-select form-select-sm">
+                    <option value="" selected="@(ttnk == "")">Tất cả</option>
+                    <option value="0" selected="@(ttnk == "0")">Chưa nhập kho</option>
+                    <option value="1" selected="@(ttnk == "1")">Đã nhập kho</option>
+                </select>
+            </div>
+            <div class="col-md-1 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search"></i></button>
+                <a href="/Inv_InventoryBox/Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a>
+            </div>
+            <input type="hidden" name="qty" value="@qty" />
+
+            <div class="col-12 d-flex justify-content-between align-items-center pt-2 border-top mt-2 flex-wrap gap-2">
+                <div class="d-flex gap-2 align-items-center">
+                    <span class="small text-muted">@itemCount mã hộp · Trang @(pageCount == 0 ? 0 : pageCur + 1)/@pageCount</span>
+                    <select name="recordcount" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+                        @foreach (var sz in new[] { 10, 20, 50 })
+                        {
+                            <option value="@sz" selected="@(recordCount == sz)">@sz dòng/trang</option>
+                        }
+                    </select>
+                </div>
+                @if (pageCount > 1)
+                {
+                    <ul class="pagination pagination-sm mb-0">
+                        @for (int i = 0; i < pageCount; i++)
+                        {
+                            <li class="page-item @(i == pageCur ? "active" : "")">
+                                <a class="page-link" href="@Url.Action("Index", "Inv_InventoryBox", new { orgid, qty, fromdate, todate, tt, ttnk, qr_hop = qrHop, page = i, recordcount = recordCount })">@(i + 1)</a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>TT</th>
+                    <th>Mã hộp (BoxNo)</th>
+                    <th>Mã QR Hộp</th>
+                    <th>Đợt sinh (GenTimesBoxNo)</th>
+                    <th>Mã bí mật</th>
+                    <th>Ngày tạo</th>
+                    <th>Trạng thái nhập kho</th>
+                    <th>Trạng thái in</th>
+                    <th>Ghi chú</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+            @{ int stt = pageCur * recordCount + 1; }
+            @foreach (var b in Model)
+            {
+                <tr>
+                    <td>@(stt++)</td>
+                    <td class="fw-semibold">@b.BoxNo</td>
+                    <td class="small">@b.QR_BoxNo</td>
+                    <td class="small text-muted">@b.GenTimesBoxNo</td>
+                    <td class="small font-monospace">@b.SecretNo</td>
+                    <td class="small text-muted">@b.CreateDTimeUTC</td>
+                    <td>
+                        @if (b.FlagMap == "1") { <span class="badge bg-success">Đã nhập kho</span> }
+                        else { <span class="badge bg-secondary">Chưa nhập kho</span> }
+                    </td>
+                    <td>
+                        @if (b.FlagUsed == "1") { <span class="badge bg-primary">Đã in</span> }
+                        else { <span class="badge bg-warning text-dark">Chưa in</span> }
+                    </td>
+                    <td class="small text-muted">@b.Remark</td>
+                    <td class="text-end text-nowrap">
+                        <form method="post" action="/Inv_InventoryBox/ToggleUsed/@b.Id" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="nextVal" value="@(b.FlagUsed == "1" ? "0" : "1")" />
+                            <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2">@(b.FlagUsed == "1" ? "Hủy in" : "Đánh dấu Đã in")</button>
+                        </form>
+                        <form method="post" action="/Inv_InventoryBox/ToggleMap/@b.Id" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="nextVal" value="@(b.FlagMap == "1" ? "0" : "1")" />
+                            <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2">@(b.FlagMap == "1" ? "Hủy NK" : "Nhập kho")</button>
+                        </form>
+                        @if (b.FlagMap != "1")
+                        {
+                            <form method="post" action="/Inv_InventoryBox/Delete/@b.Id" class="d-inline" onsubmit="return confirm('Xóa mã hộp @b.BoxNo?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Xóa</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="10" class="text-center text-muted py-4">Chưa có mã hộp phù hợp.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Sinh mã hộp -->
+<div class="modal fade" id="createBoxModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="/Inv_InventoryBox/Create">
+                @Html.AntiForgeryToken()
+                <div class="modal-header"><h5 class="modal-title">Sinh mã Hộp (Inv_GenTimesBox)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body row g-2">
+                    <div class="col-md-6"><label class="form-label small text-muted">Tổ chức (OrgID)</label><input name="orgId" value="@orgid" class="form-control form-control-sm" required /></div>
+                    <div class="col-md-6"><label class="form-label small text-muted">Mạng lưới (NetworkID)</label><input name="networkId" value="NET001" class="form-control form-control-sm" /></div>
+                    <div class="col-md-6"><label class="form-label small text-muted">Số lượng (&lt;= 100.000) *</label><input name="qty" type="number" min="1" max="100000" value="5" class="form-control form-control-sm text-end" required /></div>
+                    <div class="col-md-6"><label class="form-label small text-muted">Ghi chú</label><input name="remark" class="form-control form-control-sm" placeholder="Đợt sinh mã hộp mới" /></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Sinh số</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

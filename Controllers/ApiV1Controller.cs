@@ -62,26 +62,54 @@ public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbCon
     };
 
     [HttpGet("products")]
-    public async Task<IActionResult> Products([FromQuery] string? q, [FromQuery] string? productType, [FromQuery] string? flagActive)
+    public async Task<IActionResult> Products(
+        [FromQuery] string? q,
+        [FromQuery] string? productCodeUserName,
+        [FromQuery] string? productType,
+        [FromQuery] string? productTypes,
+        [FromQuery] string? productGrpCode,
+        [FromQuery] string? flagActive)
     {
         var query = db.Products.AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q))
+        var kw = !string.IsNullOrWhiteSpace(productCodeUserName) ? productCodeUserName : q;
+        if (!string.IsNullOrWhiteSpace(kw))
         {
-            var pat = $"%{q.Trim()}%";
+            var pat = $"%{kw.Trim()}%";
             query = query.Where(p => EF.Functions.Like(p.Name, pat)
                                   || EF.Functions.Like(p.Code, pat)
                                   || (p.ProductName != null && EF.Functions.Like(p.ProductName, pat))
                                   || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, pat))
                                   || (p.ProductBarCode != null && EF.Functions.Like(p.ProductBarCode, pat)));
         }
-        if (!string.IsNullOrWhiteSpace(productType))
+        if (!string.IsNullOrWhiteSpace(productTypes))
+        {
+            var list = productTypes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(x => x.ToUpperInvariant()).ToList();
+            if (list.Count > 0)
+                query = query.Where(p => p.ProductType != null && list.Contains(p.ProductType.ToUpper()));
+        }
+        else if (!string.IsNullOrWhiteSpace(productType))
             query = query.Where(p => p.ProductType != null && EF.Functions.Like(p.ProductType, productType.Trim()));
+        if (!string.IsNullOrWhiteSpace(productGrpCode))
+            query = query.Where(p => p.ProductGrpCode == productGrpCode.Trim());
         if (!string.IsNullOrWhiteSpace(flagActive))
             query = query.Where(p => p.FlagActive == flagActive.Trim());
 
         var rows = await query.OrderBy(p => p.Code).ToListAsync();
         return Ok(rows.Select(ProjectProduct));
     }
+
+    [HttpPost("products/stop")]
+    public async Task<IActionResult> StopProducts([FromBody] BatchIdsReq r)
+        => FromBiz(await biz.BatchSetProductActiveAsync(r.Ids ?? Array.Empty<int>(), false, "api"), n => new { ok = true, updated = n, flagActive = "0" });
+
+    [HttpPost("products/active")]
+    public async Task<IActionResult> ActiveProducts([FromBody] BatchIdsReq r)
+        => FromBiz(await biz.BatchSetProductActiveAsync(r.Ids ?? Array.Empty<int>(), true, "api"), n => new { ok = true, updated = n, flagActive = "1" });
+
+    [HttpPost("products/batch-delete")]
+    public async Task<IActionResult> BatchDeleteProducts([FromBody] BatchIdsReq r)
+        => FromBiz(await biz.BatchDeleteProductsAsync(r.Ids ?? Array.Empty<int>()), n => new { ok = true, deleted = n });
 
     [HttpGet("products/{id:int}")]
     public async Task<IActionResult> GetProduct(int id)
@@ -903,7 +931,9 @@ public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbCon
         n.mgt_GovTaxID, n.mgt_GovTaxName, n.DepartmentCode, n.DepartmentName,
         n.mp_ProvinceCode, n.mp_ProvinceName, n.md_DistrictCode, n.md_DistrictName,
         n.QtyLicense, n.LogoFilePath, n.LogoFilePathName, n.OrgIDSln, n.TplNWType,
-        n.ELTSMSTId, n.GLN, n.ma_AreaName, n.SolutionCode, n.LogoFilePathFull
+        n.ELTSMSTId, n.GLN, n.ma_AreaName, n.SolutionCode, n.LogoFilePathFull,
+        n.UserName, n.UserPassword, n.UserPasswordRepeat, n.CTSPath, n.CTSPwd,
+        n.msio_OrderId, n.ipmio_Status, n.FunctionActionType
     };
 
     [HttpGet("mst-nnt")]
@@ -1067,12 +1097,13 @@ public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbCon
         v.mg_MST, v.mg_NNTFullName, v.mc_CustomerCodeSys, v.mc_CustomerCode, v.mc_CustomerName,
         v.IDType, v.mma_AreaCode, v.mma_AreaName, v.IPAddress, v.MapLatitude, v.MapLongitude,
         v.StampCode, v.StampType, v.RefNoSys, v.CustomerName, v.AreaName,
-        v.PlateNo, v.MoocNo, v.DriverName, v.DriverPhoneNo
+        v.PlateNo, v.MoocNo, v.DriverName, v.DriverPhoneNo, v.QR_PIN
     };
 
     [HttpGet("inventory-verified-id")]
     public async Task<IActionResult> VerifiedIDs(
-        [FromQuery] string? orgId, [FromQuery] string? productCode, [FromQuery] string? idNo, [FromQuery] string? canBoxNo)
+        [FromQuery] string? orgId, [FromQuery] string? productCode, [FromQuery] string? idNo, [FromQuery] string? canBoxNo,
+        [FromQuery] string? mapiddtimeutcfrom, [FromQuery] string? mapiddtimeutcto)
     {
         var q = db.InventoryVerifiedIDs.AsQueryable();
         if (!string.IsNullOrWhiteSpace(orgId))
@@ -1090,6 +1121,16 @@ public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbCon
             var cb = $"%{canBoxNo.Trim()}%";
             q = q.Where(x => (x.CanNo != null && EF.Functions.Like(x.CanNo, cb))
                           || (x.BoxNo != null && EF.Functions.Like(x.BoxNo, cb)));
+        }
+        if (!string.IsNullOrWhiteSpace(mapiddtimeutcfrom))
+        {
+            var f = mapiddtimeutcfrom.Trim() + " 00:00:00";
+            q = q.Where(x => x.MapIDDTimeUTC != null && string.Compare(x.MapIDDTimeUTC, f) >= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(mapiddtimeutcto))
+        {
+            var t = mapiddtimeutcto.Trim() + " 23:59:59";
+            q = q.Where(x => x.MapIDDTimeUTC != null && string.Compare(x.MapIDDTimeUTC, t) <= 0);
         }
         var list = await q.OrderByDescending(x => x.Id).ToListAsync();
         return Ok(list.Select(ProjectVerifiedID));
@@ -1136,6 +1177,252 @@ public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbCon
         var res = await biz.DeleteVerifiedIDAsync(id);
         return FromBiz(res, _ => new { ok = true, id });
     }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 4 (2/6): InvF_InventoryInDtl (36 cột nguồn)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectInDtl(InvFInventoryInDtl d) => new
+    {
+        d.Id,
+        d.IF_InvInNo, d.InvCodeInActual, d.ProductCode, d.ProductCodeRoot, d.ProductCodeBase,
+        d.UserProductCode, d.NetworkID, d.OrgID, d.Qty, d.UserQty, d.QtyReturn,
+        d.UPIn, d.UPInDesc, d.ValInvIn, d.ValInDesc, d.ValInAfterDesc, d.UserPrice,
+        d.UnitCode, d.UserUnitCode, d.IF_InvInStatusDtl, d.LotNo, d.ProductionDate,
+        d.ExpiredDate, d.SerialNo, d.Remark, d.LogLUDTimeUTC, d.LogLUBy,
+        d.mp_ProductCode, d.mp_ProductName, d.mp_ProductCodeUser, d.mp_ProductCodeBase,
+        d.mp_FlagLot, d.mp_FlagSerial, d.mp_ValConvert, d.mii_InvCode, d.mii_InvName
+    };
+
+    [HttpGet("inventory-in-dtl")]
+    public async Task<IActionResult> InventoryInDtls(
+        [FromQuery] string? ifInvInNo, [FromQuery] string? productCode,
+        [FromQuery] string? invCodeInActual, [FromQuery] string? status)
+    {
+        var q = db.InventoryInDtls.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(ifInvInNo))
+            q = q.Where(x => x.IF_InvInNo == ifInvInNo.Trim());
+        if (!string.IsNullOrWhiteSpace(productCode))
+        {
+            var pat = $"%{productCode.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.ProductCode, pat)
+                          || (x.UserProductCode != null && EF.Functions.Like(x.UserProductCode, pat))
+                          || (x.mp_ProductName != null && EF.Functions.Like(x.mp_ProductName, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(invCodeInActual))
+            q = q.Where(x => x.InvCodeInActual != null && EF.Functions.Like(x.InvCodeInActual, $"%{invCodeInActual.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(status))
+            q = q.Where(x => x.IF_InvInStatusDtl == status.Trim());
+
+        var rows = await q.OrderByDescending(x => x.Id).ToListAsync();
+        return Ok(rows.Select(ProjectInDtl));
+    }
+
+    [HttpGet("inventory-in-dtl/{id:int}")]
+    public async Task<IActionResult> GetInventoryInDtl(int id)
+    {
+        var item = await db.InventoryInDtls.FirstOrDefaultAsync(x => x.Id == id);
+        return item == null
+            ? NotFound(new { errorCode = "InvF_InventoryInDtl_NotFound", error = "Không tìm thấy dòng chi tiết phiếu nhập kho." })
+            : Ok(ProjectInDtl(item));
+    }
+
+    [HttpPost("inventory-in-dtl")]
+    public async Task<IActionResult> CreateInventoryInDtl([FromBody] InvFInventoryInDtl input)
+        => FromBiz(await biz.CreateInDtlAsync(input, "api"), ProjectInDtl);
+
+    [HttpPut("inventory-in-dtl/{id:int}")]
+    public async Task<IActionResult> UpdateInventoryInDtl(int id, [FromBody] InvInDtlPatch patch)
+        => FromBiz(await biz.UpdateInDtlAsync(id, patch, "api"), ProjectInDtl);
+
+    [HttpPost("inventory-in-dtl/{id:int}/approve")]
+    public async Task<IActionResult> ApproveInventoryInDtl(int id)
+    {
+        var item = await db.InventoryInDtls.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return NotFound(new { errorCode = "InvF_InventoryInDtl_NotFound", error = "Không tìm thấy dòng chi tiết phiếu nhập kho." });
+        return FromBiz(await biz.ApproveVoucherInAsync(item.IF_InvInNo, "api"), rows => rows.Select(ProjectInDtl));
+    }
+
+    [HttpPost("inventory-in-dtl/voucher/{ifInvInNo}/approve")]
+    public async Task<IActionResult> ApproveVoucherIn(string ifInvInNo)
+        => FromBiz(await biz.ApproveVoucherInAsync(ifInvInNo, "api"), rows => rows.Select(ProjectInDtl));
+
+    [HttpPost("inventory-in-dtl/{id:int}/cancel")]
+    public async Task<IActionResult> CancelInventoryInDtl(int id)
+    {
+        var item = await db.InventoryInDtls.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return NotFound(new { errorCode = "InvF_InventoryInDtl_NotFound", error = "Không tìm thấy dòng chi tiết phiếu nhập kho." });
+        return FromBiz(await biz.CancelVoucherInAsync(item.IF_InvInNo, "api"), rows => rows.Select(ProjectInDtl));
+    }
+
+    [HttpDelete("inventory-in-dtl/{id:int}")]
+    public async Task<IActionResult> DeleteInventoryInDtl(int id)
+        => FromBiz(await biz.DeleteInDtlAsync(id), _ => new { ok = true, id });
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 4 (3/6): Inv_InventoryBox (13 cột nguồn)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectInventoryBox(InvInventoryBox b) => new
+    {
+        b.Id, b.BoxNo, b.NetworkID, b.OrgID, b.GenTimesBoxNo, b.SecretNo,
+        b.QR_BoxNo, b.FlagMap, b.FlagUsed, b.Qty, b.Remark,
+        b.CreateDTimeUTC, b.LogLUDTimeUTC, b.LogLUBy
+    };
+
+    [HttpGet("inventory-box")]
+    public async Task<IActionResult> InventoryBoxes(
+        [FromQuery] string? orgId, [FromQuery] string? qrBoxNo,
+        [FromQuery] string? flagUsed, [FromQuery] string? flagMap,
+        [FromQuery] string? fromDate, [FromQuery] string? toDate,
+        [FromQuery] int qty = 100)
+    {
+        var q = db.InventoryBoxes.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(orgId))
+            q = q.Where(x => x.OrgID == orgId.Trim());
+        if (!string.IsNullOrWhiteSpace(qrBoxNo))
+        {
+            var code = qrBoxNo.Trim();
+            q = q.Where(x => x.QR_BoxNo == code || x.BoxNo == code);
+        }
+        if (!string.IsNullOrWhiteSpace(flagUsed))
+            q = q.Where(x => x.FlagUsed == flagUsed.Trim());
+        if (!string.IsNullOrWhiteSpace(flagMap))
+            q = q.Where(x => x.FlagMap == flagMap.Trim());
+        if (!string.IsNullOrWhiteSpace(fromDate))
+        {
+            var f = fromDate.Trim() + " 00:00:00";
+            q = q.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, f) >= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(toDate))
+        {
+            var t = toDate.Trim() + " 23:59:59";
+            q = q.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, t) <= 0);
+        }
+
+        var rows = await q.OrderByDescending(x => x.Id).Take(qty > 0 ? qty : 100).ToListAsync();
+        return Ok(rows.Select(ProjectInventoryBox));
+    }
+
+    [HttpGet("inventory-box/{id:int}")]
+    public async Task<IActionResult> GetInventoryBox(int id)
+    {
+        var b = await db.InventoryBoxes.FirstOrDefaultAsync(x => x.Id == id);
+        return b == null
+            ? NotFound(new { errorCode = "Inv_InventoryBox_NotFound", error = "Không tìm thấy mã hộp." })
+            : Ok(ProjectInventoryBox(b));
+    }
+
+    [HttpPost("inventory-box")]
+    public async Task<IActionResult> GenerateInventoryBoxes([FromBody] GenerateBoxReq r)
+        => FromBiz(await biz.GenerateInventoryBoxesAsync(r.OrgID, r.NetworkID, r.Qty, r.Remark, "api"),
+            list => list.Select(ProjectInventoryBox));
+
+    [HttpPut("inventory-box/{id:int}")]
+    public async Task<IActionResult> UpdateInventoryBox(int id, [FromBody] InventoryBoxPatch patch)
+        => FromBiz(await biz.UpdateInventoryBoxAsync(id, patch, "api"), ProjectInventoryBox);
+
+    [HttpDelete("inventory-box/{id:int}")]
+    public async Task<IActionResult> DeleteInventoryBox(int id)
+        => FromBiz(await biz.DeleteInventoryBoxAsync(id), _ => new { ok = true, id });
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 4 (4/6, 5/6, 6/6): Register (Create, CreateNetwork, CreateNetworkNoCreateOrg)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectNetwork(MstNetwork n) => new
+    {
+        n.Id, n.NetworkID, n.NetworkName, n.GroupNetworkID, n.CoreAddr, n.PingAddr, n.XSysAddr,
+        n.WSUrlAddr, n.WSUrlAddrNew, n.DBUrlAddr, n.FlagActive, n.LogLUDTimeUTC, n.LogLUBy,
+        n.MST, n.OrgIDSln, n.MinVersion, n.SolutionCode
+    };
+
+    private static object ProjectSysUser(SysUser u) => new
+    {
+        u.Id, u.UserCode, u.NetworkID, u.UserName, u.PhoneNo, u.EMail, u.MST, u.OrganCode,
+        u.DepartmentCode, u.Position, u.VerificationCode, u.UUID, u.FlagDLAdmin, u.FlagSysAdmin,
+        u.FlagNNTAdmin, u.OrgID, u.FlagActive, u.LogLUDTimeUTC, u.LogLUBy,
+        u.ACId, u.ACEmail, u.ACLanguage, u.ACName, u.ACPhone, u.ACTimeZone
+    };
+
+    private static object ProjectOrder(InosLicOrder o) => new
+    {
+        o.Id, o.OrderNo, o.PaymentCode, o.OrgIdRef, o.NetworkID, o.MST, o.PackageId, o.PackageName,
+        o.PackagePrice, o.Qty, o.DLCode, o.DiscountCode, o.TotalAmount, o.DiscountAmount, o.TotalCost,
+        o.PaymentMethod, o.PaymentStatus, o.AgreeTerms, o.Remark, o.CreateUserId, o.CreateDTimeUTC, o.ApproveDTimeUTC
+    };
+
+    [HttpGet("register/discount-check")]
+    public IActionResult CheckRegisterDiscount([FromQuery] string? discountCode, [FromQuery] decimal totalAmount = 6000000)
+        => Ok(biz.EvaluateRegisterDiscount(discountCode, totalAmount));
+
+    [HttpGet("register/networks")]
+    public async Task<IActionResult> RegisterNetworks([FromQuery] string? networkId, [FromQuery] string? mst)
+    {
+        var q = db.MstNetworks.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(networkId)) q = q.Where(n => n.NetworkID == networkId.Trim());
+        if (!string.IsNullOrWhiteSpace(mst)) q = q.Where(n => n.MST == mst.Trim());
+        return Ok((await q.OrderByDescending(n => n.Id).ToListAsync()).Select(ProjectNetwork));
+    }
+
+    [HttpGet("register/users")]
+    public async Task<IActionResult> RegisterUsers([FromQuery] string? userCode)
+    {
+        var q = db.SysUsers.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(userCode)) q = q.Where(u => u.UserCode == userCode.Trim());
+        return Ok((await q.OrderByDescending(u => u.Id).ToListAsync()).Select(ProjectSysUser));
+    }
+
+    [HttpGet("register/orders")]
+    public async Task<IActionResult> RegisterOrders([FromQuery] string? orderNo, [FromQuery] string? mst)
+    {
+        var q = db.InosLicOrders.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(orderNo)) q = q.Where(o => o.OrderNo == orderNo.Trim());
+        if (!string.IsNullOrWhiteSpace(mst)) q = q.Where(o => o.MST == mst.Trim());
+        return Ok((await q.OrderByDescending(o => o.Id).ToListAsync()).Select(ProjectOrder));
+    }
+
+    [HttpGet("register/orders/{id:int}")]
+    public async Task<IActionResult> GetRegisterOrder(int id)
+    {
+        var o = await db.InosLicOrders.FirstOrDefaultAsync(x => x.Id == id);
+        return o == null
+            ? NotFound(new { errorCode = "Register_OrderNotFound", error = "Không tìm thấy đơn hàng đăng ký." })
+            : Ok(ProjectOrder(o));
+    }
+
+    [HttpPost("register/create")]
+    public async Task<IActionResult> ApiRegisterCreate([FromBody] RegisterCreateRequest req)
+        => FromBiz(await biz.RegisterCreateAsync(req, "api"), r => new
+        {
+            nnt = ProjectMstNNT(r.Nnt),
+            network = r.Network == null ? null : ProjectNetwork(r.Network),
+            user = r.User == null ? null : ProjectSysUser(r.User),
+            order = ProjectOrder(r.Order)
+        });
+
+    [HttpPost("register/create-network")]
+    public async Task<IActionResult> ApiRegisterCreateNetwork([FromBody] RegisterCreateNetworkRequest req)
+        => FromBiz(await biz.RegisterCreateNetworkAsync(req, "api"), r => new
+        {
+            nnt = ProjectMstNNT(r.Nnt),
+            network = r.Network == null ? null : ProjectNetwork(r.Network),
+            user = r.User == null ? null : ProjectSysUser(r.User),
+            order = ProjectOrder(r.Order)
+        });
+
+    [HttpPost("register/create-network-no-create-org")]
+    public async Task<IActionResult> ApiRegisterCreateNetworkNoOrg([FromBody] RegisterCreateNetworkNoOrgRequest req)
+        => FromBiz(await biz.RegisterCreateNetworkNoCreateOrgAsync(req, "api"), r => new
+        {
+            nnt = ProjectMstNNT(r.Nnt),
+            network = r.Network == null ? null : ProjectNetwork(r.Network),
+            user = r.User == null ? null : ProjectSysUser(r.User),
+            order = ProjectOrder(r.Order)
+        });
+
+    [HttpPost("register/orders/{id:int}/pay")]
+    public async Task<IActionResult> PayRegisterOrder(int id, [FromBody] PayOrderReq req)
+        => FromBiz(await biz.PayRegisterOrderAsync(id, req.PaymentMethod ?? "VNPAY", "api"), ProjectOrder);
 
     // ═════════════════════════════════════════════════════════════════════════
     // Existing Batches / Stamps / Rewards / Verify
@@ -1212,3 +1499,6 @@ public class ActivateReq { public string? Phone { get; set; } }
 public class ExpandGroupReq { public string? PRMCodeSys { get; set; } public string? ProductGrpCode { get; set; } }
 public class RemarkReq { public string? Remark { get; set; } }
 public class ActivateWarrantyReq { public string? PhoneNoUser { get; set; } public string? DealerNameUser { get; set; } public string? AreaName { get; set; } }
+public class BatchIdsReq { public int[]? Ids { get; set; } }
+public class GenerateBoxReq { public string? OrgID { get; set; } public string? NetworkID { get; set; } public int Qty { get; set; } = 10; public string? Remark { get; set; } }
+public class PayOrderReq { public string? PaymentMethod { get; set; } }

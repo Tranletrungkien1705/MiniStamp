@@ -675,4 +675,302 @@ public class InBrandBizTests
             Assert.True(area[0].IsOutOfArea);
         }
     }
+
+    // ── Wave 4 (1/6): Mst_Product/Index Batch Stop/Active/Delete ─────────────
+
+    [Fact]
+    public async Task MstProduct_BatchStopActiveDelete_PreservesFieldsAndBlocksUsed()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            var p1 = await biz.ValidateAndCreateProductAsync(new Product
+            {
+                ProductType = "PRODUCT", ProductCodeUser = "W4-SP1", ProductName = "SP Wave 4 Free",
+                ProductGrpCode = "GRP.A", UnitCode = "CAI", UPSell = 99000, ProductImagePathList = "/img/w4.png"
+            });
+            var p2 = await biz.ValidateAndCreateProductAsync(new Product
+            {
+                ProductType = "SERVICE", ProductCodeUser = "W4-DV1", ProductName = "DV Wave 4 Used",
+                ProductGrpCode = "GRP.B", UnitCode = "GOI", UPSell = 500000, DTimeUsed = "2026-12-01 00:00:00"
+            });
+            Assert.True(p1.Ok && p2.Ok);
+
+            var stop = await biz.BatchSetProductActiveAsync(new[] { p1.Data!.Id, p2.Data!.Id }, false, "test");
+            Assert.True(stop.Ok);
+            Assert.Equal(2, stop.Data);
+            var check1 = await db.Products.AsNoTracking().FirstAsync(x => x.Id == p1.Data.Id);
+            Assert.Equal("0", check1.FlagActive);
+            Assert.Equal(99000m, check1.UPSell);
+            Assert.Equal("/img/w4.png", check1.ProductImagePathList);
+
+            var act = await biz.BatchSetProductActiveAsync(new[] { p1.Data.Id }, true, "test");
+            Assert.True(act.Ok);
+            Assert.Equal("1", (await db.Products.AsNoTracking().FirstAsync(x => x.Id == p1.Data.Id)).FlagActive);
+
+            // Chặn xóa SP đã có DTimeUsed
+            var delUsed = await biz.BatchDeleteProductsAsync(new[] { p2.Data.Id });
+            Assert.False(delUsed.Ok);
+            Assert.Equal("Mst_Product_Delete_AlreadyUsed", delUsed.ErrorCode);
+
+            // Xóa SP chưa phát sinh giao dịch thành công
+            var delFree = await biz.BatchDeleteProductsAsync(new[] { p1.Data.Id });
+            Assert.True(delFree.Ok);
+            Assert.Equal(1, delFree.Data);
+        }
+    }
+
+    // ── Wave 4 (2/6): InvF_InventoryInDtl ────────────────────────────────────
+
+    [Fact]
+    public async Task InvFInventoryInDtl_Guards_PartialUpdate_ApproveIncrementsStock()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            var prod = await biz.ValidateAndCreateProductAsync(new Product
+            {
+                ProductType = "PRODUCT", ProductCodeUser = "IN-SP1", ProductName = "SP Nhập Lô",
+                ProductGrpCode = "GRP.A", UnitCode = "HOP", FlagLot = "1", QtyEffSt = 10
+            });
+            Assert.True(prod.Ok);
+
+            // Guard bắt buộc LotNo khi FlagLot = 1
+            var noLot = await biz.CreateInDtlAsync(new InvFInventoryInDtl
+            {
+                IF_InvInNo = "PNK-W4-001", ProductCode = prod.Data!.ProductCode!, Qty = 5, UPIn = 100000
+            });
+            Assert.False(noLot.Ok);
+            Assert.Equal("InvF_InventoryInDtl_LotRequired", noLot.ErrorCode);
+
+            var created = await biz.CreateInDtlAsync(new InvFInventoryInDtl
+            {
+                IF_InvInNo = "PNK-W4-001", ProductCode = prod.Data.ProductCode!,
+                Qty = 5, UPIn = 100000, UPInDesc = 5000, LotNo = "LOT-2026-W4"
+            });
+            Assert.True(created.Ok);
+            Assert.Equal(500000m, created.Data!.ValInvIn);
+            Assert.Equal(25000m, created.Data.ValInDesc);
+            Assert.Equal(475000m, created.Data.ValInAfterDesc);
+
+            // Partial update chỉ đổi Qty -> giữ nguyên UPIn=100000 & UPInDesc=5000
+            var upd = await biz.UpdateInDtlAsync(created.Data.Id, new InvInDtlPatch { Qty = 8 });
+            Assert.True(upd.Ok);
+            Assert.Equal(100000m, upd.Data!.UPIn);
+            Assert.Equal(5000m, upd.Data.UPInDesc);
+            Assert.Equal(760000m, upd.Data.ValInAfterDesc);
+
+            // Duyệt phiếu nhập -> cộng tồn kho QtyEffSt (10 + 8 = 18)
+            var appr = await biz.ApproveVoucherInAsync("PNK-W4-001");
+            Assert.True(appr.Ok);
+            Assert.Equal("APPROVE", appr.Data![0].IF_InvInStatusDtl);
+            var prodAfter = await db.Products.AsNoTracking().FirstAsync(x => x.Id == prod.Data.Id);
+            Assert.Equal(18m, prodAfter.QtyEffSt);
+        }
+    }
+
+    // ── Wave 4 (3/6): Inv_InventoryBox ───────────────────────────────────────
+
+    [Fact]
+    public async Task InvInventoryBox_GenerateGuards_UpdateFlags_DeleteMappedBlocked()
+    {
+        var (_, biz, conn) = NewEnv(); using (conn)
+        {
+            var badZero = await biz.GenerateInventoryBoxesAsync("ORG001", "NET001", 0, null);
+            Assert.False(badZero.Ok);
+            Assert.Equal("Inv_InventoryBox_InvalidQty", badZero.ErrorCode);
+
+            var badMax = await biz.GenerateInventoryBoxesAsync("ORG001", "NET001", 100001, null);
+            Assert.False(badMax.Ok);
+            Assert.Equal("Inv_InventoryBox_MaxQtyExceeded", badMax.ErrorCode);
+
+            var gen = await biz.GenerateInventoryBoxesAsync("ORG001", "NET001", 3, "Đợt W4");
+            Assert.True(gen.Ok);
+            Assert.Equal(3, gen.Data!.Count);
+
+            var box1 = gen.Data[0];
+            var upd = await biz.UpdateInventoryBoxAsync(box1.Id, new InventoryBoxPatch { FlagUsed = "1", FlagMap = "1" });
+            Assert.True(upd.Ok);
+            Assert.Equal("1", upd.Data!.FlagUsed);
+            Assert.Equal("1", upd.Data.FlagMap);
+
+            var delMapped = await biz.DeleteInventoryBoxAsync(box1.Id);
+            Assert.False(delMapped.Ok);
+            Assert.Equal("Inv_InventoryBox_AlreadyMapped", delMapped.ErrorCode);
+
+            var delFree = await biz.DeleteInventoryBoxAsync(gen.Data[1].Id);
+            Assert.True(delFree.Ok);
+        }
+    }
+
+    // ── Wave 4 (4/6, 5/6, 6/6): Register (Create, CreateNetwork, CreateNetworkNoCreateOrg) ──
+
+    [Fact]
+    public async Task RegisterCreate_ValidatesAndCreatesNntNetworkUserOrder_AndPay()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            var noTerms = await biz.RegisterCreateAsync(new RegisterCreateRequest
+            {
+                MST = "0109991112", NNTFullName = "Cty A", ContactName = "An", ContactEmail = "an@a.vn",
+                Password = "password123", Repassword = "password123", AgreeTerms = false
+            });
+            Assert.False(noTerms.Ok);
+            Assert.Equal("Register_MustAgreeTerms", noTerms.ErrorCode);
+
+            var badDisc = await biz.RegisterCreateAsync(new RegisterCreateRequest
+            {
+                MST = "0109991112", NNTFullName = "Cty A", ContactName = "An", ContactEmail = "an@a.vn",
+                Password = "password123", Repassword = "password123", DiscountCode = "FAKE99", AgreeTerms = true
+            });
+            Assert.False(badDisc.Ok);
+            Assert.Equal("Register_InvalidDiscountCode", badDisc.ErrorCode);
+
+            var ok = await biz.RegisterCreateAsync(new RegisterCreateRequest
+            {
+                MST = "0109991112", NNTFullName = "Cty CP Wave 4", ContactName = "Nguyễn An",
+                ContactEmail = "an@wave4.vn", NNTMobile = "0912345678",
+                PackageId = "PKG-PRO", PackagePrice = 6000000, Qty = 1,
+                DLCode = "idocNet", DiscountCode = "IDOCNET10",
+                Password = "password123", Repassword = "password123", AgreeTerms = true
+            });
+            Assert.True(ok.Ok);
+            Assert.Equal(600000m, ok.Data!.Order.DiscountAmount);
+            Assert.Equal(5400000m, ok.Data.Order.TotalCost);
+            Assert.Equal("PENDING", ok.Data.Order.PaymentStatus);
+
+            var paid = await biz.PayRegisterOrderAsync(ok.Data.Order.Id, "CASH");
+            Assert.True(paid.Ok);
+            Assert.Equal("PAID", paid.Data!.PaymentStatus);
+            var nntAfter = await db.MstNNTs.AsNoTracking().FirstAsync(n => n.MST == "0109991112");
+            Assert.Equal("APPROVE", nntAfter.RegisterStatus);
+        }
+    }
+
+    [Fact]
+    public async Task RegisterCreateNetwork_And_NoCreateOrg_EnforceUserAndNetworkGuards()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            var seedReg = await biz.RegisterCreateAsync(new RegisterCreateRequest
+            {
+                MST = "0108887771", NNTFullName = "Cty Gốc", ContactName = "Bình",
+                ContactEmail = "binh@goc.vn", Password = "password123", Repassword = "password123", AgreeTerms = true
+            });
+            Assert.True(seedReg.Ok);
+            var existingNetId = seedReg.Data!.Network!.NetworkID;
+
+            // User không tồn tại -> 404
+            var missingUser = await biz.RegisterCreateNetworkAsync(new RegisterCreateNetworkRequest
+            {
+                UserCodeLogin = "ghost@nowhere.vn", MST = "0108887772", NNTFullName = "Cty 2",
+                ContactName = "B", AgreeTerms = true
+            });
+            Assert.False(missingUser.Ok);
+            Assert.Equal("Register_UserNotFound", missingUser.ErrorCode);
+
+            // CreateNetwork hợp lệ -> sinh thêm MstNetwork mới
+            var netBefore = await db.MstNetworks.CountAsync();
+            var cn = await biz.RegisterCreateNetworkAsync(new RegisterCreateNetworkRequest
+            {
+                UserCodeLogin = "binh@goc.vn", MST = "0108887772", NNTFullName = "Cty Mạng Mới",
+                ContactName = "Bình", NetworkName = "Mạng lưới 2", AgreeTerms = true
+            });
+            Assert.True(cn.Ok);
+            Assert.Equal(netBefore + 1, await db.MstNetworks.CountAsync());
+
+            // CreateNetworkNoCreateOrg với InosNetwork không tồn tại -> 404
+            var missingNet = await biz.RegisterCreateNetworkNoCreateOrgAsync(new RegisterCreateNetworkNoOrgRequest
+            {
+                UserCodeLogin = "binh@goc.vn", InosNetwork = "NET_NOT_EXIST",
+                MST = "0108887773", NNTFullName = "CN 3", ContactName = "Bình", AgreeTerms = true
+            });
+            Assert.False(missingNet.Ok);
+            Assert.Equal("Register_NetworkNotFound", missingNet.ErrorCode);
+
+            // CreateNetworkNoCreateOrg hợp lệ -> KHÔNG tạo thêm MstNetwork, chỉ tạo MstNNT + Order
+            var netCountBeforeNoOrg = await db.MstNetworks.CountAsync();
+            var noOrg = await biz.RegisterCreateNetworkNoCreateOrgAsync(new RegisterCreateNetworkNoOrgRequest
+            {
+                UserCodeLogin = "binh@goc.vn", InosNetwork = existingNetId,
+                MST = "0108887773", NNTFullName = "Chi nhánh gắn mạng cũ", ContactName = "Bình", AgreeTerms = true
+            });
+            Assert.True(noOrg.Ok);
+            Assert.Equal(netCountBeforeNoOrg, await db.MstNetworks.CountAsync());
+            Assert.Equal(existingNetId, noOrg.Data!.Nnt.NetworkID);
+        }
+    }
+
+    // ── Wave 3 Audit Fixes: Mst_NNT 72 cols + VerifiedID QR_PIN + MigrateSqliteAuto ──
+
+    [Fact]
+    public async Task Wave3AuditFixes_MstNNT72Cols_And_VerifiedID_QRPin_PreservedOnPartialUpdate()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            var nnt = await biz.CreateMstNNTAsync(new MstNNT
+            {
+                MST = "0107778889", NNTFullName = "Cty Audit W3", MSTParent = "0100100001",
+                DLCode = "DL.01", DealerType = "NPP", CANumber = "CA-999", CAOrg = "VNPT-CA",
+                UserName = "admin@w3.vn", CTSPath = "/certs/w3.pfx", msio_OrderId = "ORD-99",
+                ipmio_Status = "PAID", FunctionActionType = "UPDATE"
+            });
+            Assert.True(nnt.Ok);
+
+            var upd = await biz.UpdateMstNNTAsync(nnt.Data!.Id, new MstNNTPatch { NNTAddress = "Số 1 Hà Nội" });
+            Assert.True(upd.Ok);
+            Assert.Equal("0100100001", upd.Data!.MSTParent);
+            Assert.Equal("DL.01", upd.Data.DLCode);
+            Assert.Equal("admin@w3.vn", upd.Data.UserName);
+            Assert.Equal("/certs/w3.pfx", upd.Data.CTSPath);
+            Assert.Equal("ORD-99", upd.Data.msio_OrderId);
+            Assert.Equal("PAID", upd.Data.ipmio_Status);
+            Assert.Equal("UPDATE", upd.Data.FunctionActionType);
+
+            var vid = await biz.CreateVerifiedIDAsync(new InvInventoryVerifiedID
+            {
+                IDNo = "ID-QRPIN-01", PIN = "112233", QR_PIN = "https://inbrand.vn/v?id=ID-QRPIN-01&pin=112233"
+            });
+            Assert.True(vid.Ok);
+            var vidUpd = await biz.UpdateVerifiedIDAsync(vid.Data!.Id, new InventoryVerifiedIDPatch { UserKCS = "KCS-01" });
+            Assert.True(vidUpd.Ok);
+            Assert.Equal("https://inbrand.vn/v?id=ID-QRPIN-01&pin=112233", vidUpd.Data!.QR_PIN);
+        }
+    }
+
+    [Fact]
+    public async Task MigrateSqliteAuto_Wave4_CreatesNewTablesAndWave3MissingColumns()
+    {
+        var conn = new SqliteConnection("DataSource=:memory:");
+        conn.Open();
+        using (conn)
+        {
+            await using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = """
+                    CREATE TABLE "MstNNTs" ("Id" INTEGER PRIMARY KEY AUTOINCREMENT, "TenantOrgId" TEXT NOT NULL DEFAULT '', "MST" TEXT NOT NULL DEFAULT '', "NNTFullName" TEXT NOT NULL DEFAULT '');
+                    CREATE TABLE "InvInventoryVerifiedIDs" ("Id" INTEGER PRIMARY KEY AUTOINCREMENT, "TenantOrgId" TEXT NOT NULL DEFAULT '', "IDNo" TEXT NOT NULL DEFAULT '');
+                """;
+                await cmd.ExecuteNonQueryAsync();
+            }
+
+            var opt = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(conn).Options;
+            var db = new AppDbContext(opt, new TenantContext { OrgId = TenantContext.DefaultOrgId });
+            await Seeder.MigrateSqliteAutoAsync(db);
+
+            // Kiểm tra 5 bảng mới Wave 4 + cột mới Wave 3 trên bảng cũ
+            db.InventoryInDtls.Add(new InvFInventoryInDtl { IF_InvInNo = "PNK-MIG", ProductCode = "SP1", Qty = 2 });
+            db.InventoryBoxes.Add(new InvInventoryBox { BoxNo = "BOX-MIG", QR_BoxNo = "QR-MIG" });
+            db.MstNetworks.Add(new MstNetwork { NetworkID = "NET-MIG", NetworkName = "Net Mig" });
+            db.SysUsers.Add(new SysUser { UserCode = "mig@test.vn", UserName = "Mig User" });
+            db.InosLicOrders.Add(new InosLicOrder { OrderNo = "ORD-MIG", MST = "0100000001" });
+            db.MstNNTs.Add(new MstNNT { MST = "0100000001", NNTFullName = "Mig NNT", UserName = "u", CTSPath = "/c", msio_OrderId = "o", ipmio_Status = "s", FunctionActionType = "f" });
+            db.InventoryVerifiedIDs.Add(new InvInventoryVerifiedID { IDNo = "ID-MIG", QR_PIN = "QRPIN-MIG" });
+            await db.SaveChangesAsync();
+
+            Assert.Equal(1, await db.InventoryInDtls.CountAsync());
+            Assert.Equal(1, await db.InventoryBoxes.CountAsync());
+            Assert.Equal(1, await db.MstNetworks.CountAsync());
+            Assert.Equal(1, await db.SysUsers.CountAsync());
+            Assert.Equal(1, await db.InosLicOrders.CountAsync());
+        }
+    }
 }

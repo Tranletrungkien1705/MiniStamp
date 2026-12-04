@@ -27,6 +27,11 @@ public class AppDbContext : DbContext
     public DbSet<MstNNT> MstNNTs => Set<MstNNT>();
     public DbSet<PrmPromotion> Promotions => Set<PrmPromotion>();
     public DbSet<InvInventoryVerifiedID> InventoryVerifiedIDs => Set<InvInventoryVerifiedID>();
+    public DbSet<InvFInventoryInDtl> InventoryInDtls => Set<InvFInventoryInDtl>();
+    public DbSet<InvInventoryBox> InventoryBoxes => Set<InvInventoryBox>();
+    public DbSet<MstNetwork> MstNetworks => Set<MstNetwork>();
+    public DbSet<SysUser> SysUsers => Set<SysUser>();
+    public DbSet<InosLicOrder> InosLicOrders => Set<InosLicOrder>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -132,6 +137,42 @@ public class AppDbContext : DbContext
             e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
             e.HasIndex(x => new { x.OrgId, x.IDNo }).IsUnique();
             e.HasIndex(x => new { x.OrgId, x.ProductCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryInDtl>(e =>
+        {
+            e.ToTable("InvFInventoryInDtls");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.IF_InvInNo });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvInventoryBox>(e =>
+        {
+            e.ToTable("InvInventoryBoxes");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.BoxNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.QR_BoxNo });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstNetwork>(e =>
+        {
+            e.ToTable("MstNetworks");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.NetworkID }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SysUser>(e =>
+        {
+            e.ToTable("SysUsers");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.UserCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InosLicOrder>(e =>
+        {
+            e.ToTable("InosLicOrders");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.OrderNo }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

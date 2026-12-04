@@ -17,7 +17,7 @@
         <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#createSpecBox">
             <i class="bi bi-plus-circle me-1"></i>Tạo hàng hóa Spec
         </button>
-        <a href="/api/v1/mst-spec" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (41 cột)</a>
+        <a href="/api/v1/mst-spec" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (42 cột)</a>
     </div>
 </div>
 
@@ -25,6 +25,7 @@
 <div class="card mb-3">
     <div class="card-body">
         <form method="get" asp-action="Index" asp-controller="OS_PrdCenter_Mst_Spec" class="row g-2 align-items-end">
+            <input type="hidden" name="page" value="0" />
             <div class="col-md-2">
                 <label class="form-label small text-muted mb-1">Đơn vị (OrgID =)</label>
                 <select name="orgid" class="form-select form-select-sm">
@@ -36,7 +37,7 @@
                 </select>
             </div>
             <div class="col-md-2"><label class="form-label small text-muted mb-1">Mã hàng hóa (LIKE)</label><input name="speccode" class="form-control form-control-sm" value="@ViewBag.SpecCode" placeholder="SPEC..." /></div>
-            <div class="col-md-3"><label class="form-label small text-muted mb-1">Tên hàng hóa (LIKE)</label><input name="specname" class="form-control form-control-sm" value="@ViewBag.SpecName" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted mb-1">Tên hàng hóa (LIKE)</label><input name="specname" class="form-control form-control-sm" value="@ViewBag.SpecName" /></div>
             <div class="col-md-2"><label class="form-label small text-muted mb-1">Loại sản phẩm (=)</label><input name="spectype1" class="form-control form-control-sm" value="@ViewBag.SpecType1" placeholder="PHANBON / GIADUNG" /></div>
             <div class="col-md-1">
                 <label class="form-label small text-muted mb-1">Trạng thái</label>
@@ -44,6 +45,15 @@
                     <option value="">Tất cả</option>
                     <option value="1" selected="@((string?)ViewBag.FlagActive == "1")">Active</option>
                     <option value="0" selected="@((string?)ViewBag.FlagActive == "0")">Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small text-muted mb-1">Số dòng</label>
+                <select name="recordcount" class="form-select form-select-sm" onchange="this.form.submit()">
+                    @foreach (var sz in new[] { 10, 20, 50, 100 })
+                    {
+                        <option value="@sz" selected="@(recordCount == sz)">@sz</option>
+                    }
                 </select>
             </div>
             <div class="col-md-2 d-flex gap-2">
@@ -86,9 +96,22 @@
 
 <!-- Grid danh mục Spec -->
 <div class="card">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center small text-muted">
-        <span>Tổng số <strong>@itemCount</strong> kết quả trong <strong>@pageCount</strong> trang</span>
-        <span>Trang @(pageCur + 1) / @Math.Max(1, pageCount)</span>
+    <div class="card-header bg-white d-flex justify-content-between align-items-center small text-muted flex-wrap gap-2">
+        <span>Tổng số <strong>@itemCount</strong> kết quả trong <strong>@pageCount</strong> trang · Trang @(pageCur + 1) / @Math.Max(1, pageCount)</span>
+        <div class="d-flex gap-1 align-items-center">
+            @if (pageCur > 0)
+            {
+                <a class="btn btn-sm btn-outline-secondary py-0 px-2" href="@Url.Action("Index", "OS_PrdCenter_Mst_Spec", new { orgid = ViewBag.OrgID, speccode = ViewBag.SpecCode, specname = ViewBag.SpecName, spectype1 = ViewBag.SpecType1, flagactive = ViewBag.FlagActive, page = pageCur - 1, recordcount = recordCount })">Trước</a>
+            }
+            @for (int i = 0; i < pageCount; i++)
+            {
+                <a class="btn btn-sm @(i == pageCur ? "btn-primary" : "btn-outline-secondary") py-0 px-2" href="@Url.Action("Index", "OS_PrdCenter_Mst_Spec", new { orgid = ViewBag.OrgID, speccode = ViewBag.SpecCode, specname = ViewBag.SpecName, spectype1 = ViewBag.SpecType1, flagactive = ViewBag.FlagActive, page = i, recordcount = recordCount })">@(i + 1)</a>
+            }
+            @if (pageCur + 1 < pageCount)
+            {
+                <a class="btn btn-sm btn-outline-secondary py-0 px-2" href="@Url.Action("Index", "OS_PrdCenter_Mst_Spec", new { orgid = ViewBag.OrgID, speccode = ViewBag.SpecCode, specname = ViewBag.SpecName, spectype1 = ViewBag.SpecType1, flagactive = ViewBag.FlagActive, page = pageCur + 1, recordcount = recordCount })">Sau</a>
+            }
+        </div>
     </div>
     <div class="table-responsive">
         <table class="table table-hover table-sm align-middle mb-0">

@@ -14,7 +14,7 @@
         {
             <a href="/Mst_NNT/Detail?id=@Model.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye me-1"></i>Xem chi tiết</a>
         }
-        <a href="/api/v1/mst-nnt" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (64 cột)</a>
+        <a href="/api/v1/mst-nnt" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (72 cột)</a>
     </div>
 </div>
 
@@ -77,7 +77,11 @@
             <div class="col-md-3"><label class="form-label small text-muted">Mã số thuế (MST) *</label><input class="form-control form-control-sm" value="@Model.MST" readonly /></div>
             <div class="col-md-6"><label class="form-label small text-muted">Tên tổ chức (NNTFullName) *</label><input name="NNTFullName" class="form-control form-control-sm" value="@Model.NNTFullName" required /></div>
 
-            <div class="col-md-3"><label class="form-label small text-muted">Trực thuộc đơn vị (MSTParent)</label><input name="MSTParent" class="form-control form-control-sm" value="@Model.MSTParent" /></div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Trực thuộc đơn vị (MSTParent - khóa)</label>
+                <input class="form-control form-control-sm" value="@Model.MSTParent" disabled />
+                <input type="hidden" name="MSTParent" value="@Model.MSTParent" />
+            </div>
             <div class="col-md-3"><label class="form-label small text-muted">Giấy phép KD (BusinessRegNo)</label><input name="BusinessRegNo" class="form-control form-control-sm" value="@Model.BusinessRegNo" /></div>
             <div class="col-md-3"><label class="form-label small text-muted">Số giấy tờ (PresentIDNo)</label><input name="PresentIDNo" class="form-control form-control-sm" value="@Model.PresentIDNo" /></div>
             <div class="col-md-3"><label class="form-label small text-muted">Loại giấy tờ (PresentIDType)</label><input name="PresentIDType" class="form-control form-control-sm" value="@Model.PresentIDType" /></div>
@@ -105,10 +109,31 @@
             <div class="col-md-3"><label class="form-label small text-muted">Loại hình (BizType)</label><input name="BizType" class="form-control form-control-sm" value="@Model.BizType" /></div>
             <div class="col-md-3"><label class="form-label small text-muted">Lĩnh vực (BizFieldCode)</label><input name="BizFieldCode" class="form-control form-control-sm" value="@Model.BizFieldCode" /></div>
             <div class="col-md-3"><label class="form-label small text-muted">Quy mô (BizSizeCode)</label><input name="BizSizeCode" class="form-control form-control-sm" value="@Model.BizSizeCode" /></div>
-            <div class="col-md-3"><label class="form-label small text-muted">Mã đại lý (DLCode)</label><input name="DLCode" class="form-control form-control-sm" value="@Model.DLCode" /></div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Mã đại lý (DLCode - khóa)</label>
+                <input class="form-control form-control-sm" value="@Model.DLCode" disabled />
+                <input type="hidden" name="DLCode" value="@Model.DLCode" />
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Loại đại lý (DealerType - khóa)</label>
+                <input class="form-control form-control-sm" value="@Model.DealerType" disabled />
+                <input type="hidden" name="DealerType" value="@Model.DealerType" />
+            </div>
+            <div class="col-md-3"><label class="form-label small text-muted">Số chứng thư số (CANumber)</label><input name="CANumber" class="form-control form-control-sm" value="@Model.CANumber" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">Tổ chức cấp CTS (CAOrg)</label><input name="CAOrg" class="form-control form-control-sm" value="@Model.CAOrg" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">Hiệu lực CTS từ</label><input name="CAEffDTimeUTCStart" class="form-control form-control-sm" value="@Model.CAEffDTimeUTCStart" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">Hiệu lực CTS đến</label><input name="CAEffDTimeUTCEnd" class="form-control form-control-sm" value="@Model.CAEffDTimeUTCEnd" /></div>
+
+            <div class="col-md-3"><label class="form-label small text-muted">Tài khoản (UserName)</label><input name="UserName" class="form-control form-control-sm" value="@Model.UserName" /></div>
+            <div class="col-md-3"><label class="form-label small text-muted">Đường dẫn CTS (CTSPath)</label><input name="CTSPath" class="form-control form-control-sm" value="@Model.CTSPath" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">Mã đơn InOS (msio_OrderId)</label><input name="msio_OrderId" class="form-control form-control-sm" value="@Model.msio_OrderId" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">TT InOS (ipmio_Status)</label><input name="ipmio_Status" class="form-control form-control-sm" value="@Model.ipmio_Status" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">Action (FunctionActionType)</label><input name="FunctionActionType" class="form-control form-control-sm" value="@Model.FunctionActionType" /></div>
 
             <div class="col-md-9"><label class="form-label small text-muted">Ghi chú (Remark)</label><input name="Remark" class="form-control form-control-sm" value="@Model.Remark" /></div>
             <div class="col-md-3 d-flex align-items-end pb-1">
+                <input type="hidden" name="FlagActive" value="0" />
                 <label class="form-check-label small"><input type="checkbox" name="FlagActive" value="1" class="form-check-input me-1" checked="@(Model.FlagActive == "1")" />Trạng thái hoạt động (FlagActive)</label>
             </div>
 

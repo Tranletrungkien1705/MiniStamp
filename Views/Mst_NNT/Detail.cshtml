@@ -14,7 +14,7 @@
         {
             <a href="/Mst_NNT/Update?id=@Model.Id" class="btn btn-sm btn-primary"><i class="bi bi-pencil me-1"></i>Chỉnh sửa</a>
         }
-        <a href="/api/v1/mst-nnt/@Model.Id" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (64 cột)</a>
+        <a href="/api/v1/mst-nnt/@Model.Id" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (72 cột)</a>
     </div>
 </div>
 
@@ -69,6 +69,22 @@
             <div class="col-md-3"><label class="form-label small text-muted">Chủ tài khoản</label><input class="form-control form-control-sm" value="@Model.AccHolder" disabled /></div>
             <div class="col-md-3"><label class="form-label small text-muted">Ngân hàng</label><input class="form-control form-control-sm" value="@Model.BankName" disabled /></div>
             <div class="col-md-3"><label class="form-label small text-muted">GLN / Vùng</label><input class="form-control form-control-sm" value="@Model.GLN (@Model.ma_AreaName)" disabled /></div>
+
+            <div class="col-md-3"><label class="form-label small text-muted">Số giấy tờ (PresentIDNo)</label><input class="form-control form-control-sm" value="@Model.PresentIDNo" disabled /></div>
+            <div class="col-md-3"><label class="form-label small text-muted">Loại giấy tờ (PresentIDType)</label><input class="form-control form-control-sm" value="@Model.PresentIDType" disabled /></div>
+            <div class="col-md-3"><label class="form-label small text-muted">Cơ quan thuế (GovTaxID)</label><input class="form-control form-control-sm" value="@Model.GovTaxID — @Model.mgt_GovTaxName" disabled /></div>
+            <div class="col-md-3"><label class="form-label small text-muted">Số Fax (NNTFax)</label><input class="form-control form-control-sm" value="@Model.NNTFax" disabled /></div>
+
+            <div class="col-md-3"><label class="form-label small text-muted">Người liên hệ (ContactName)</label><input class="form-control form-control-sm" value="@Model.ContactName" disabled /></div>
+            <div class="col-md-3"><label class="form-label small text-muted">ĐT người liên hệ (ContactPhone)</label><input class="form-control form-control-sm" value="@Model.ContactPhone" disabled /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">Loại hình (BizType)</label><input class="form-control form-control-sm" value="@Model.BizType" disabled /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">Lĩnh vực (BizFieldCode)</label><input class="form-control form-control-sm" value="@Model.BizFieldCode" disabled /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">Quy mô (BizSizeCode)</label><input class="form-control form-control-sm" value="@Model.BizSizeCode" disabled /></div>
+
+            <div class="col-md-3"><label class="form-label small text-muted">Loại đại lý (DealerType)</label><input class="form-control form-control-sm" value="@Model.DealerType" disabled /></div>
+            <div class="col-md-3"><label class="form-label small text-muted">Mã đại lý (DLCode)</label><input class="form-control form-control-sm" value="@Model.DLCode" disabled /></div>
+            <div class="col-md-3"><label class="form-label small text-muted">Tài khoản (UserName) / CTSPath</label><input class="form-control form-control-sm" value="@Model.UserName / @Model.CTSPath" disabled /></div>
+            <div class="col-md-3"><label class="form-label small text-muted">Đơn InOS (msio_OrderId / ipmio_Status)</label><input class="form-control form-control-sm" value="@Model.msio_OrderId (@Model.ipmio_Status) · @Model.FunctionActionType" disabled /></div>
 
             <div class="col-12 d-flex justify-content-between pt-2 border-top">
                 <a href="/Mst_NNT/Update?id=@Model.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Quay lại cập nhật</a>

@@ -1,0 +1,243 @@
+@model List<InvFInventoryInDtl>
+@{
+    ViewData["Title"] = "Chi tiết phiếu nhập kho";
+    var products = ViewBag.Products as List<Product> ?? new();
+    string ifInvInNo = ViewBag.IfInvInNo ?? "";
+    string productCode = ViewBag.ProductCode ?? "";
+    string invCodeInActual = ViewBag.InvCodeInActual ?? "";
+    string status = ViewBag.Status ?? "";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    decimal totalQty = ViewBag.TotalQty ?? 0m;
+    decimal totalValInvIn = ViewBag.TotalValInvIn ?? 0m;
+    decimal totalValInDesc = ViewBag.TotalValInDesc ?? 0m;
+    decimal totalValInAfterDesc = ViewBag.TotalValInAfterDesc ?? 0m;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h5 fw-bold mb-0">
+        Chi tiết hàng hóa nhập kho <span class="text-muted fs-6 fw-normal">(port 1:1 Load_Table_InvF_InventoryInDtl.cshtml — InvF_InventoryInDtl)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/InventoryIn/BindDataInvF_InventoryIn" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Danh sách phiếu nhập</a>
+        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addInDtlModal"><i class="bi bi-plus-lg me-1"></i>Thêm dòng nhập kho</button>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/InventoryIn/Load_Table_InvF_InventoryInDtl" class="row g-2 align-items-end">
+            <input type="hidden" name="page" value="0" />
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Số phiếu nhập (exact =)</label>
+                <input name="ifInvInNo" value="@ifInvInNo" class="form-control form-control-sm" placeholder="VD: PNK20260002" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Mã / Tên hàng hóa</label>
+                <input name="productCode" value="@productCode" class="form-control form-control-sm" placeholder="PRD.SP003 / Karofi..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Vị trí / Kho nhập</label>
+                <input name="invCodeInActual" value="@invCodeInActual" class="form-control form-control-sm" placeholder="KHO.HN / KHO.HCM" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Trạng thái</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="" selected="@(status == "")">Tất cả</option>
+                    <option value="PENDING" selected="@(status == "PENDING")">PENDING (Chờ duyệt)</option>
+                    <option value="APPROVE" selected="@(status == "APPROVE")">APPROVE (Đã duyệt)</option>
+                    <option value="CANCEL" selected="@(status == "CANCEL")">CANCEL (Đã hủy)</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="bi bi-search me-1"></i>Tìm</button>
+                <a href="/InventoryIn/Load_Table_InvF_InventoryInDtl" class="btn btn-sm btn-outline-secondary">Xóa</a>
+            </div>
+            <div class="col-12 d-flex justify-content-between align-items-center pt-2 border-top mt-2 flex-wrap gap-2">
+                <div class="d-flex gap-2 align-items-center">
+                    <span class="small text-muted">@itemCount dòng · Tổng SL: <b>@totalQty.ToString("N2")</b> · Tổng tiền: <b>@totalValInvIn.ToString("N0")</b> · Giảm: <b>@totalValInDesc.ToString("N0")</b> · Thành tiền: <b class="text-danger">@totalValInAfterDesc.ToString("N0")</b></span>
+                    <select name="recordcount" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+                        @foreach (var sz in new[] { 10, 20, 50 })
+                        {
+                            <option value="@sz" selected="@(recordCount == sz)">@sz dòng/trang</option>
+                        }
+                    </select>
+                </div>
+                @if (pageCount > 1)
+                {
+                    <ul class="pagination pagination-sm mb-0">
+                        @for (int i = 0; i < pageCount; i++)
+                        {
+                            <li class="page-item @(i == pageCur ? "active" : "")">
+                                <a class="page-link" href="@Url.Action("Load_Table_InvF_InventoryInDtl", "InventoryIn", new { ifInvInNo, productCode, invCodeInActual, status, page = i, recordcount = recordCount })">@(i + 1)</a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Số phiếu NK</th>
+                    <th>Mã hàng hóa</th>
+                    <th>Tên hàng hóa (TV)</th>
+                    <th>Đơn vị</th>
+                    <th class="text-end">Số lượng</th>
+                    <th class="text-end">Đơn giá nhập</th>
+                    <th class="text-end">Giảm giá</th>
+                    <th class="text-end">Thành tiền</th>
+                    <th>Vị trí nhập</th>
+                    <th>Lô / Serial</th>
+                    <th>Trạng thái</th>
+                    <th>Ghi chú</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var d in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@d.IF_InvInNo</td>
+                    <td>@(d.UserProductCode ?? d.ProductCode)</td>
+                    <td>@(d.mp_ProductName ?? "—")</td>
+                    <td>@(d.UserUnitCode ?? d.UnitCode ?? "—")</td>
+                    <td class="text-end fw-semibold">@d.Qty.ToString("N2")</td>
+                    <td class="text-end">@d.UPIn.ToString("N0")</td>
+                    <td class="text-end">@d.UPInDesc.ToString("N0")</td>
+                    <td class="text-end fw-semibold text-danger">@d.ValInAfterDesc.ToString("N0")</td>
+                    <td>@(d.mii_InvName ?? d.InvCodeInActual ?? "—")</td>
+                    <td class="small text-muted">
+                        @if (!string.IsNullOrWhiteSpace(d.LotNo)) { <div>Lô: @d.LotNo</div> }
+                        @if (!string.IsNullOrWhiteSpace(d.SerialNo)) { <div>SN: @d.SerialNo</div> }
+                    </td>
+                    <td>
+                        @if (d.IF_InvInStatusDtl == "APPROVE") { <span class="badge bg-success">APPROVE</span> }
+                        else if (d.IF_InvInStatusDtl == "CANCEL") { <span class="badge bg-secondary">CANCEL</span> }
+                        else { <span class="badge bg-warning text-dark">PENDING</span> }
+                    </td>
+                    <td class="small text-muted">@d.Remark</td>
+                    <td class="text-end text-nowrap">
+                        @if (d.IF_InvInStatusDtl == "PENDING")
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                                    data-id="@d.Id" data-invno="@d.IF_InvInNo" data-prod="@d.ProductCode"
+                                    data-invloc="@d.InvCodeInActual" data-unit="@d.UnitCode"
+                                    data-qty="@d.Qty" data-upin="@d.UPIn" data-updesc="@d.UPInDesc"
+                                    data-lot="@d.LotNo" data-serial="@d.SerialNo" data-remark="@d.Remark"
+                                    onclick="openEditInDtl(this)">Sửa</button>
+                            <form method="post" action="/InventoryIn/ApproveDtl/@d.Id" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-success py-0 px-2">Duyệt</button>
+                            </form>
+                            <form method="post" action="/InventoryIn/CancelDtl/@d.Id" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2">Hủy</button>
+                            </form>
+                            <form method="post" action="/InventoryIn/DeleteDtl/@d.Id" class="d-inline" onsubmit="return confirm('Xóa dòng chi tiết này?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Xóa</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="13" class="text-center text-muted py-4">Chưa có chi tiết phiếu nhập kho.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal thêm dòng nhập kho -->
+<div class="modal fade" id="addInDtlModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" action="/InventoryIn/AddDtl">
+                @Html.AntiForgeryToken()
+                <div class="modal-header"><h5 class="modal-title">Thêm chi tiết nhập kho</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body row g-2">
+                    <div class="col-md-4"><label class="form-label small text-muted">Số phiếu NK *</label><input name="IF_InvInNo" value="@(string.IsNullOrEmpty(ifInvInNo) ? "PNK20260002" : ifInvInNo)" class="form-control form-control-sm" required /></div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted">Hàng hóa *</label>
+                        <select name="ProductCode" class="form-select form-select-sm" required>
+                            @foreach (var p in products)
+                            {
+                                <option value="@(p.ProductCode ?? p.Code)">@(p.ProductCodeUser ?? p.Code) — @(p.ProductName ?? p.Name)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Vị trí nhập</label><input name="InvCodeInActual" value="KHO.HN" class="form-control form-control-sm" /></div>
+                    <div class="col-md-3"><label class="form-label small text-muted">Số lượng *</label><input name="Qty" type="number" step="any" min="0.01" value="10" class="form-control form-control-sm text-end" required /></div>
+                    <div class="col-md-3"><label class="form-label small text-muted">Đơn giá nhập</label><input name="UPIn" type="number" step="any" min="0" value="150000" class="form-control form-control-sm text-end" /></div>
+                    <div class="col-md-3"><label class="form-label small text-muted">Giảm giá/ĐV</label><input name="UPInDesc" type="number" step="any" min="0" value="0" class="form-control form-control-sm text-end" /></div>
+                    <div class="col-md-3"><label class="form-label small text-muted">Đơn vị</label><input name="UnitCode" value="CAI" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Số Lô (nếu QL Lô)</label><input name="LotNo" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Số Serial (nếu QL Serial)</label><input name="SerialNo" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Ghi chú</label><input name="Remark" class="form-control form-control-sm" /></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Lưu dòng nhập</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal sửa dòng nhập kho -->
+<div class="modal fade" id="editInDtlModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" action="/InventoryIn/EditDtl">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="edInId" />
+                <div class="modal-header"><h5 class="modal-title">Cập nhật dòng chi tiết nhập kho</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body row g-2">
+                    <div class="col-md-4"><label class="form-label small text-muted">Số phiếu NK</label><input name="IF_InvInNo" id="edInNo" class="form-control form-control-sm" readonly /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Mã hàng hóa</label><input name="ProductCode" id="edInProd" class="form-control form-control-sm" readonly /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Vị trí nhập</label><input name="InvCodeInActual" id="edInLoc" class="form-control form-control-sm" /></div>
+                    <div class="col-md-3"><label class="form-label small text-muted">Số lượng *</label><input name="Qty" id="edInQty" type="number" step="any" min="0.01" class="form-control form-control-sm text-end" required /></div>
+                    <div class="col-md-3"><label class="form-label small text-muted">Đơn giá nhập</label><input name="UPIn" id="edInUpIn" type="number" step="any" min="0" class="form-control form-control-sm text-end" /></div>
+                    <div class="col-md-3"><label class="form-label small text-muted">Giảm giá/ĐV</label><input name="UPInDesc" id="edInUpDesc" type="number" step="any" min="0" class="form-control form-control-sm text-end" /></div>
+                    <div class="col-md-3"><label class="form-label small text-muted">Đơn vị</label><input name="UnitCode" id="edInUnit" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Số Lô</label><input name="LotNo" id="edInLot" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Số Serial</label><input name="SerialNo" id="edInSerial" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Ghi chú</label><input name="Remark" id="edInRemark" class="form-control form-control-sm" /></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function openEditInDtl(btn) {
+    document.getElementById('edInId').value = btn.dataset.id;
+    document.getElementById('edInNo').value = btn.dataset.invno || '';
+    document.getElementById('edInProd').value = btn.dataset.prod || '';
+    document.getElementById('edInLoc').value = btn.dataset.invloc || '';
+    document.getElementById('edInUnit').value = btn.dataset.unit || '';
+    document.getElementById('edInQty').value = btn.dataset.qty || '1';
+    document.getElementById('edInUpIn').value = btn.dataset.upin || '0';
+    document.getElementById('edInUpDesc').value = btn.dataset.updesc || '0';
+    document.getElementById('edInLot').value = btn.dataset.lot || '';
+    document.getElementById('edInSerial').value = btn.dataset.serial || '';
+    document.getElementById('edInRemark').value = btn.dataset.remark || '';
+    new bootstrap.Modal(document.getElementById('editInDtlModal')).show();
+}
+</script>
+}
