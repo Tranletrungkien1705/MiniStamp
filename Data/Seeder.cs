@@ -719,6 +719,7 @@ public static class Seeder
                 });
             await db.SaveChangesAsync();
         }
+        await TurboBSeeder.SeedAsync(db);
     }
 
     /// <summary>

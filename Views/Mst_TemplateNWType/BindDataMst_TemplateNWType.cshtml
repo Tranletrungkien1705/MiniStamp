@@ -1,0 +1,168 @@
+@model List<MstTemplateNWType>
+@{
+    ViewData["Title"] = "Danh mục loại tổ chức mẫu truy xuất";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? Model.Count;
+    int pageCount = ViewBag.PageCount ?? 1;
+    var showText = itemCount > 0
+        ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}"
+        : "0 trong số 0";
+    string q = ViewBag.Q ?? "";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Danh mục loại tổ chức mẫu (Template Network Type)
+        <span class="text-muted fs-6 fw-normal">(port 1:1 BindDataMst_TemplateNWType.cshtml — Mst_TemplateNWType)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#createNwtBox">
+            <i class="bi bi-plus-circle me-1"></i>Tạo mới
+        </button>
+        <a href="/api/v1/turbo-b/template-nw-types" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" asp-action="BindDataMst_TemplateNWType" asp-controller="Mst_TemplateNWType" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small text-muted mb-1">Tìm kiếm</label>
+                <input name="q" class="form-control form-control-sm" value="@q" placeholder="TplNWType hoặc mô tả..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Số dòng/trang</label>
+                <select name="recordcount" class="form-select form-select-sm">
+                    @foreach (var rc in new[] { 10, 20, 50 })
+                    {
+                        <option value="@rc" selected="@(recordCount == rc)">@rc dòng</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+                <a href="/Mst_TemplateNWType/BindDataMst_TemplateNWType" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="collapse mb-3" id="createNwtBox">
+    <div class="card border-primary">
+        <div class="card-header bg-white fw-bold">Thêm mới loại tổ chức mẫu (Mst_TemplateNWType)</div>
+        <div class="card-body">
+            <form method="post" asp-action="Create" asp-controller="Mst_TemplateNWType" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <div class="col-md-2"><label class="form-label small text-muted">TplNWType *</label><input name="TplNWType" class="form-control form-control-sm" required placeholder="FRUIT" /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">Mô tả *</label><input name="TplNWTDesc" class="form-control form-control-sm" required /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Ghi chú</label><input name="Remark" class="form-control form-control-sm" /></div>
+                <div class="col-md-1">
+                    <label class="form-check-label small">
+                        <input type="checkbox" name="TplNWTStatus" value="1" class="form-check-input me-1" checked />Active
+                        <input type="hidden" name="TplNWTStatus" value="0" />
+                    </label>
+                </div>
+                <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Lưu</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center small text-muted">
+        <span>Hiển thị: <strong>@showText</strong></span>
+        <div class="d-flex gap-1 align-items-center">
+            @if (pageCur > 0)
+            {
+                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("BindDataMst_TemplateNWType", new { q, page = pageCur - 1, recordcount = recordCount })">Trước</a>
+            }
+            <span class="px-2">Trang @(pageCount == 0 ? 0 : pageCur + 1)/@pageCount</span>
+            @if (pageCur + 1 < pageCount)
+            {
+                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("BindDataMst_TemplateNWType", new { q, page = pageCur + 1, recordcount = recordCount })">Sau</a>
+            }
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width:120px">Thao tác</th>
+                    <th>TplNWType</th>
+                    <th>Mô tả</th>
+                    <th>Trạng thái</th>
+                    <th>Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <button type="button" class="btn btn-xs btn-outline-primary btn-edit-nwt"
+                                    data-id="@item.Id" data-code="@item.TplNWType" data-desc="@item.TplNWTDesc"
+                                    data-remark="@item.Remark" data-status="@item.TplNWTStatus"
+                                    data-bs-toggle="modal" data-bs-target="#editNwtModal">Sửa</button>
+                            <form method="post" asp-action="Delete" asp-controller="Mst_TemplateNWType" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <button type="submit" class="btn btn-xs btn-outline-danger">Xóa</button>
+                            </form>
+                        </td>
+                        <td class="fw-semibold">@item.TplNWType</td>
+                        <td>@item.TplNWTDesc</td>
+                        <td>
+                            @if (item.TplNWTStatus == "1") { <span class="badge bg-success">Active</span> }
+                            else { <span class="badge bg-secondary">Inactive</span> }
+                        </td>
+                        <td class="small text-muted">@item.Remark</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="editNwtModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" asp-action="Edit" asp-controller="Mst_TemplateNWType" class="modal-content">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="edNwtId" />
+            <div class="modal-header">
+                <h5 class="modal-title">Sửa loại tổ chức <span id="edNwtCodeLabel" class="text-primary"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body row g-2">
+                <div class="col-12"><label class="form-label small">Mô tả *</label><input name="TplNWTDesc" id="edNwtDesc" class="form-control form-control-sm" required /></div>
+                <div class="col-12"><label class="form-label small">Ghi chú</label><input name="Remark" id="edNwtRemark" class="form-control form-control-sm" /></div>
+                <div class="col-12">
+                    <label class="form-check-label small">
+                        <input type="checkbox" name="TplNWTStatus" id="edNwtStatus" value="1" class="form-check-input me-1" />Hoạt động
+                        <input type="hidden" name="TplNWTStatus" value="0" />
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="submit" class="btn btn-sm btn-primary">Lưu</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".btn-edit-nwt").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            document.getElementById("edNwtId").value = btn.dataset.id || "";
+            document.getElementById("edNwtCodeLabel").textContent = btn.dataset.code || "";
+            document.getElementById("edNwtDesc").value = btn.dataset.desc || "";
+            document.getElementById("edNwtRemark").value = btn.dataset.remark || "";
+            document.getElementById("edNwtStatus").checked = btn.dataset.status === "1";
+        });
+    });
+});
+</script>
+}

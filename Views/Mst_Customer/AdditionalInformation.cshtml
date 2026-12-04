@@ -1,0 +1,217 @@
+@using System.Text.Json
+@model MstCustomer
+@{
+    ViewData["Title"] = "Thông tin bổ sung khách hàng";
+    var customers = ViewBag.Customers as List<MstCustomer> ?? new List<MstCustomer>();
+    var govTypes = ViewBag.ListMst_GovIDType as List<MstGovIDType> ?? new List<MstGovIDType>();
+    var dynFields = ViewBag.ListCustomer_DynamicField as List<CustomerDynamicField> ?? new List<CustomerDynamicField>();
+    var dynDict = new Dictionary<string, string>();
+    if (!string.IsNullOrWhiteSpace(Model.ListOfCustDynamicFieldValue))
+    {
+        try
+        {
+            dynDict = JsonSerializer.Deserialize<Dictionary<string, string>>(Model.ListOfCustDynamicFieldValue)
+                      ?? new Dictionary<string, string>();
+        }
+        catch { }
+    }
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Thông tin bổ sung khách hàng
+        <span class="text-muted fs-6 fw-normal">(port 1:1 AdditionalInformation.cshtml — Mst_Customer)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Customer/BindDataMst_Customer" class="btn btn-sm btn-outline-secondary">Danh sách KH</a>
+        <a href="/api/v1/turbo-b/customers/@Model.Id/additional-info" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" asp-action="AdditionalInformation" asp-controller="Mst_Customer" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <label class="form-label small text-muted mb-1">Chọn khách hàng</label>
+                <select name="id" class="form-select form-select-sm">
+                    @foreach (var c in customers)
+                    {
+                        <option value="@c.Id" selected="@(c.Id == Model.Id)">@c.CustomerCode — @c.CustomerName (@c.CustomerType)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 pt-4">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-arrow-repeat me-1"></i>Tải thông tin</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<form method="post" asp-action="SaveAdditionalInformation" asp-controller="Mst_Customer" class="card mb-3">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@Model.Id" />
+    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+        <span>Thông tin tổ chức, ngân hàng, liên hệ &amp; xuất hóa đơn (@Model.CustomerCode)</span>
+        <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-save me-1"></i>Lưu thông tin bổ sung</button>
+    </div>
+    <div class="card-body">
+        <div class="row g-2 mb-3">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Người đại diện</label>
+                <input name="RepresentName" class="form-control form-control-sm" value="@Model.RepresentName" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Chức vụ</label>
+                <input name="RepresentPosition" class="form-control form-control-sm" value="@Model.RepresentPosition" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Số giấy tờ</label>
+                <input name="GovIDCardNo" class="form-control form-control-sm" value="@Model.GovIDCardNo" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Loại giấy tờ (Mst_GovIDType)</label>
+                <select name="GovIDType" class="form-select form-select-sm">
+                    <option value="">-- Lựa chọn --</option>
+                    @foreach (var g in govTypes)
+                    {
+                        <option value="@g.GovIDType" selected="@(Model.GovIDType == g.GovIDType)">@g.GovIDType — @g.GovIDTypeName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Số tài khoản</label>
+                <input name="BankAccountNo" class="form-control form-control-sm" value="@Model.BankAccountNo" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Tên ngân hàng</label>
+                <input name="BankName" class="form-control form-control-sm" value="@Model.BankName" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Người liên hệ</label>
+                <input name="ContactName" class="form-control form-control-sm" value="@Model.ContactName" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">ĐT liên hệ</label>
+                <input name="ContactPhone" class="form-control form-control-sm" value="@Model.ContactPhone" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Email liên hệ</label>
+                <input name="ContactEmail" type="email" class="form-control form-control-sm" value="@Model.ContactEmail" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Fax</label>
+                <input name="Fax" class="form-control form-control-sm" value="@Model.Fax" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Ngày sinh / Ngày thành lập</label>
+                <input name="CustomerDateOfBirth" type="date" class="form-control form-control-sm" value="@Model.CustomerDateOfBirth" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Facebook</label>
+                <input name="Facebook" class="form-control form-control-sm" value="@Model.Facebook" />
+            </div>
+        </div>
+
+        <h6 class="fw-bold border-top pt-3 mb-2">Thông tin xuất hóa đơn</h6>
+        <div class="row g-2 mb-3">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Người mua hàng</label>
+                <input name="InvoiceCustomerName" class="form-control form-control-sm" value="@Model.InvoiceCustomerName" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Tên tổ chức</label>
+                <input name="InvoiceOrgName" class="form-control form-control-sm" value="@Model.InvoiceOrgName" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">MST</label>
+                <input name="MST" class="form-control form-control-sm" value="@Model.MST" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Địa chỉ nhận HĐ</label>
+                <input name="InvoiceCustomerAddress" class="form-control form-control-sm" value="@Model.InvoiceCustomerAddress" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Email nhận HĐ</label>
+                <input name="InvoiceEmailSend" type="email" class="form-control form-control-sm" value="@Model.InvoiceEmailSend" />
+            </div>
+        </div>
+
+        <h6 class="fw-bold border-top pt-3 mb-2 d-flex justify-content-between align-items-center">
+            <span>Thông tin bổ sung động (Customer_DynamicField)</span>
+            <button type="button" id="btnAddDynRow" class="btn btn-xs btn-outline-primary">+ More information</button>
+        </h6>
+        <table class="table table-sm table-bordered mb-0" id="tblDynInfo">
+            <thead><tr><th style="width:45px">Xóa</th><th style="width:280px">Trường thông tin</th><th>Giá trị</th></tr></thead>
+            <tbody id="tbodyDynInfo">
+                @foreach (var kv in dynDict)
+                {
+                    <tr>
+                        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-del-dyn">&times;</button></td>
+                        <td>
+                            <select name="dynKeys" class="form-select form-select-sm">
+                                <option value="">-- Lựa chọn --</option>
+                                @foreach (var df in dynFields)
+                                {
+                                    <option value="@df.Code" selected="@(df.Code == kv.Key)">@df.Title (@df.Code)</option>
+                                }
+                            </select>
+                        </td>
+                        <td><input name="dynVals" class="form-control form-control-sm" value="@kv.Value" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-header bg-white fw-bold">Thêm định nghĩa trường động mới (Customer_DynamicField)</div>
+    <div class="card-body">
+        <form method="post" asp-action="AddDynamicField" asp-controller="Mst_Customer" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="customerId" value="@Model.Id" />
+            <div class="col-md-3"><label class="form-label small text-muted mb-1">Mã trường *</label><input name="Code" class="form-control form-control-sm" required placeholder="VD: TAX_OFFICE" /></div>
+            <div class="col-md-4"><label class="form-label small text-muted mb-1">Tiêu đề hiển thị *</label><input name="Title" class="form-control form-control-sm" required placeholder="Cơ quan thuế quản lý" /></div>
+            <div class="col-md-3"><label class="form-label small text-muted mb-1">Giá trị mặc định</label><input name="DefaultValue" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Thêm trường</button></div>
+        </form>
+    </div>
+</div>
+
+<template id="tplDynRow">
+    <tr>
+        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-del-dyn">&times;</button></td>
+        <td>
+            <select name="dynKeys" class="form-select form-select-sm">
+                <option value="">-- Lựa chọn --</option>
+                @foreach (var df in dynFields)
+                {
+                    <option value="@df.Code">@df.Title (@df.Code)</option>
+                }
+            </select>
+        </td>
+        <td><input name="dynVals" class="form-control form-control-sm" placeholder="Nhập giá trị..." /></td>
+    </tr>
+</template>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var tbody = document.getElementById("tbodyDynInfo");
+    var tpl = document.getElementById("tplDynRow");
+    var btnAdd = document.getElementById("btnAddDynRow");
+    if (btnAdd && tbody && tpl) {
+        btnAdd.addEventListener("click", function () {
+            tbody.appendChild(tpl.content.cloneNode(true));
+        });
+        tbody.addEventListener("click", function (e) {
+            var btn = e.target.closest(".btn-del-dyn");
+            if (btn) {
+                var tr = btn.closest("tr");
+                if (tr) tr.remove();
+            }
+        });
+    }
+});
+</script>
+}
