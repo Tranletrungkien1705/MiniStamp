@@ -1,0 +1,159 @@
+@model List<MiniStamp.Models.InvFFrmOutGetViewWebsite>
+@{
+    ViewData["Title"] = "Phiếu xuất kho Website";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    string q = ViewBag.Q ?? "";
+    string statusDtl = ViewBag.StatusDtl ?? "";
+    string productCodeBase = ViewBag.ProductCodeBase ?? "";
+    var products = ViewBag.Products as List<MiniStamp.Models.Product> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Danh sách phiếu xuất kho Website</h1>
+        <small class="text-muted">port 1:1 BindDataInvF_FrmOut_GetViewWebsite.cshtml — InvFFrmOutGetViewWebsites</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlFrmOutWeb">
+        <i class="bi bi-plus-circle me-1"></i>Thêm phiếu xuất website
+    </button>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/InvF_FrmOut_GetViewWebsite/BindDataInvF_FrmOut_GetViewWebsite" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Từ khóa (Số FO / Số PX / KH)</label>
+            <input type="text" name="q" value="@q" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Trạng thái dòng</label>
+            <select name="iffod_foutstatusdtl" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="NOTPROCESSED" selected="@(statusDtl == "NOTPROCESSED" ? "selected" : null)">Chưa xử lý</option>
+                <option value="PROCESSED" selected="@(statusDtl == "PROCESSED" ? "selected" : null)">Đã xử lý</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Mã hàng Base</label>
+            <select name="productcodebase" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var p in products)
+                {
+                    var pcb = p.ProductCodeBase ?? p.ProductCode ?? p.Code;
+                    <option value="@pcb" selected="@(productCodeBase == pcb ? "selected" : null)">@pcb - @(p.ProductName ?? p.Name)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Số dòng</label>
+            <select name="recordcount" class="form-select form-select-sm">
+                @foreach (var sz in new[] { 10, 20, 50, 100 })
+                {
+                    <option value="@sz" selected="@(recordCount == sz ? "selected" : null)">@sz dòng</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc</button>
+        </div>
+    </form>
+    <div class="d-flex justify-content-end align-items-center gap-2 small mt-2">
+        <span>Trang @(pageCount == 0 ? 0 : pageCur + 1)/@pageCount (@itemCount dòng)</span>
+        @if (pageCur > 0)
+        {
+            <a class="btn btn-outline-secondary btn-sm" href="?q=@Uri.EscapeDataString(q)&iffod_foutstatusdtl=@Uri.EscapeDataString(statusDtl)&productcodebase=@Uri.EscapeDataString(productCodeBase)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+        }
+        @if (pageCur + 1 < pageCount)
+        {
+            <a class="btn btn-outline-secondary btn-sm" href="?q=@Uri.EscapeDataString(q)&iffod_foutstatusdtl=@Uri.EscapeDataString(statusDtl)&productcodebase=@Uri.EscapeDataString(productCodeBase)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+        }
+    </div>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Số phiếu xuất</th>
+                    <th>Mã hàng</th>
+                    <th>Tên hàng</th>
+                    <th class="text-end">SL (Tấn)</th>
+                    <th class="text-end">SL (Bao)</th>
+                    <th>Phương tiện</th>
+                    <th>Biển số xe</th>
+                    <th>Khách hàng</th>
+                    <th>Vùng</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ var stt = pageCur * recordCount; }
+                @foreach (var item in Model)
+                {
+                    stt++;
+                    var qtyConvert = item.mp_ValConvert > 0 ? Math.Round(item.iffod_Qty / item.mp_ValConvert, 2) : item.iffod_Qty;
+                    <tr class="@(item.FlagExist == "0" ? "table-danger" : "")">
+                        <td>@stt</td>
+                        <td><div class="fw-semibold">@item.IF_InvOutNoUser</div><small class="text-muted">@item.IF_FONo</small></td>
+                        <td>@item.iffod_ProductCodeUser</td>
+                        <td>@item.mp_ProductName</td>
+                        <td class="text-end">@item.iffod_Qty.ToString("N2")</td>
+                        <td class="text-end">@qtyConvert.ToString("N2")</td>
+                        <td>@item.TransportType</td>
+                        <td>@item.LicensePlates</td>
+                        <td>@item.mc_CustomerName</td>
+                        <td>@item.MarketAreaCode</td>
+                        <td><span class="badge bg-@(item.FOutStatus == "APPROVE" ? "success" : "warning text-dark")">@item.iffod_FOutStatusDtl</span></td>
+                        <td class="text-nowrap">
+                            @if (item.FOutStatus != "APPROVE")
+                            {
+                                <form method="post" action="/InvF_FrmOut_GetViewWebsite/Approve/@item.Id" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-success btn-sm">Duyệt</button>
+                                </form>
+                            }
+                            <form method="post" action="/InvF_FrmOut_GetViewWebsite/Delete/@item.Id" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlFrmOutWeb" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <form method="post" action="/InvF_FrmOut_GetViewWebsite/Create" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h5 class="modal-title">Thêm phiếu xuất website</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-md-4"><label class="form-label small">Số FO</label><input name="IF_FONo" class="form-control form-control-sm" placeholder="Tự sinh nếu trống" /></div>
+                <div class="col-md-4"><label class="form-label small">Số phiếu xuất *</label><input name="IF_InvOutNoUser" class="form-control form-control-sm" required /></div>
+                <div class="col-md-4"><label class="form-label small">Mã hàng *</label><input name="iffod_ProductCodeUser" class="form-control form-control-sm" required value="SP001" /></div>
+                <div class="col-md-4"><label class="form-label small">Tên hàng</label><input name="mp_ProductName" class="form-control form-control-sm" value="Phân bón NPK Lâm Thao" /></div>
+                <div class="col-md-4"><label class="form-label small">SL (Tấn) *</label><input type="number" step="0.01" name="iffod_Qty" class="form-control form-control-sm" required value="5" /></div>
+                <div class="col-md-4"><label class="form-label small">Hệ số quy đổi</label><input type="number" step="0.01" name="mp_ValConvert" class="form-control form-control-sm" value="0.02" /></div>
+                <div class="col-md-4"><label class="form-label small">Loại phương tiện</label><input name="TransportType" class="form-control form-control-sm" value="XE_TAI" /></div>
+                <div class="col-md-4"><label class="form-label small">Biển số xe</label><input name="LicensePlates" class="form-control form-control-sm" value="29C-111.22" /></div>
+                <div class="col-md-4"><label class="form-label small">Khách hàng</label><input name="mc_CustomerName" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small">Mã vùng</label><input name="MarketAreaCode" class="form-control form-control-sm" value="MB" /></div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <div class="form-check">
+                        <input type="checkbox" name="FlagExist" value="1" checked class="form-check-input" id="chkFlagExist" />
+                        <input type="hidden" name="FlagExist" value="0" />
+                        <label class="form-check-label small" for="chkFlagExist">Hàng hóa hợp lệ (FlagExist)</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Lưu phiếu</button></div>
+        </form>
+    </div>
+</div>

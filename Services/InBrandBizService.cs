@@ -16,7 +16,7 @@ public record BizResult<T>(bool Ok, int StatusCode, string? ErrorCode, string? E
 /// Tầng Biz LIVE 1:1 cho các nghiệp vụ InBrandCloud V21 trong MiniStamp (Wave 1 audit fix + Wave 2).
 /// Toàn bộ guard, mã lỗi ErridInBrand, công thức tính toán và side-effect đều tập trung tại đây để MVC, API và Unit Tests dùng chung.
 /// </summary>
-public interface IInBrandBizService
+public partial interface IInBrandBizService
 {
     // ── Wave 1 (Audit Fix Queue) ──
     Task<BizResult<Product>> ValidateAndCreateProductAsync(Product input, string actor = "api");
@@ -818,7 +818,7 @@ public class InvOutFullRequest
 
 public record InvOutFullResult(InvFInventoryOut Master, List<InvFInventoryOutDtl> Details);
 
-public class InBrandBizService(AppDbContext db) : IInBrandBizService
+public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
 {
     private static readonly Regex EmailRx = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
     private static readonly Regex PhoneRx = new(@"^[0-9+\-\s().]{7,18}$", RegexOptions.Compiled);
@@ -2091,7 +2091,7 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         item.LogLUBy = actor;
         item.LogLUDTimeUTC = now;
 
-        // Side-effect đồng bộ chi tiết xuất kho
+        // Side-effect đồng bộ chi tiết xuất kho + trừ tồn kho thực trên Product.QtyEffSt
         foreach (var d in dtls.Where(x => string.Equals(x.IF_InvOutStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase)))
         {
             d.IF_InvOutStatusDtl = "APPROVE";
@@ -2099,6 +2099,9 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
             d.QtyTotalOK = Math.Max(0, d.QtyTotalOK - d.Qty);
             d.LogLUBy = actor;
             d.LogLUDTimeUTC = now;
+            var prd = await db.Products.FirstOrDefaultAsync(p => p.ProductCode == d.ProductCode || p.Code == d.ProductCode || p.ProductCodeUser == d.ProductCode);
+            if (prd != null && prd.QtyEffSt >= d.Qty)
+                prd.QtyEffSt -= d.Qty;
         }
         if (dtls.Count > 0)
         {
@@ -3892,7 +3895,7 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
             return BizResult<MstInventory>.Missing("ErridInBrand.Mst_Inventory_CheckDB_InventoryNotFound", "Không tìm thấy kho.");
 
         if (r.InvName != null && string.IsNullOrWhiteSpace(r.InvName))
-            return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_Create_InvalidInvName", "Tên kho (InvName) không được trống!");
+            return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_Update_InvalidInvName", "Tên kho (InvName) không được trống!");
         if (!string.IsNullOrWhiteSpace(r.InvContactEmail) && !EmailRx.IsMatch(r.InvContactEmail.Trim()))
             return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_Update", "Email liên hệ kho không hợp lệ!");
         if (!string.IsNullOrWhiteSpace(r.InvContactPhone) && !PhoneRx.IsMatch(r.InvContactPhone.Trim()))
@@ -4218,6 +4221,8 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (!string.IsNullOrWhiteSpace(invCodeOut))
         {
             var inv = await db.MstInventories.AsNoTracking().FirstOrDefaultAsync(x => x.InvCode == invCodeOut);
+            if (inv == null && await db.MstInventories.AnyAsync())
+                return BizResult<InvOutFullResult>.Bad("ErridInBrand.Mst_Inventory_CheckDB_InventoryNotFound", $"Không tìm thấy kho xuất '{invCodeOut}'!");
             if (inv != null)
             {
                 if (inv.FlagActive != "1")
@@ -4231,9 +4236,14 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (req.Details.Count == 0)
             return BizResult<InvOutFullResult>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound", "Phiếu xuất kho phải có ít nhất 1 dòng hàng hóa chi tiết!");
 
+        await using var tx = await db.Database.BeginTransactionAsync();
         var resMaster = await CreateInventoryOutAsync(master, actor);
         if (!resMaster.Ok)
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
             return new BizResult<InvOutFullResult>(false, resMaster.StatusCode, resMaster.ErrorCode, resMaster.Error, null);
+        }
 
         var savedDetails = new List<InvFInventoryOutDtl>();
         foreach (var d in req.Details)
@@ -4244,10 +4254,8 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
             var resDtl = await ValidateAndCreateOutDtlAsync(d, actor);
             if (!resDtl.Ok)
             {
-                // Rollback master & lines đã tạo trong request này nếu 1 dòng lỗi
-                if (savedDetails.Count > 0) db.InventoryOutDtls.RemoveRange(savedDetails);
-                db.InventoryOuts.Remove(resMaster.Data);
-                await db.SaveChangesAsync();
+                await tx.RollbackAsync();
+                db.ChangeTracker.Clear();
                 return new BizResult<InvOutFullResult>(false, resDtl.StatusCode, resDtl.ErrorCode, resDtl.Error, null);
             }
             savedDetails.Add(resDtl.Data!);
@@ -4257,11 +4265,17 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         {
             var appr = await ApproveInventoryOutAsync(resMaster.Data!.Id, resMaster.Data.Remark, actor);
             if (!appr.Ok)
+            {
+                await tx.RollbackAsync();
+                db.ChangeTracker.Clear();
                 return new BizResult<InvOutFullResult>(false, appr.StatusCode, appr.ErrorCode, appr.Error, null);
+            }
+            await tx.CommitAsync();
             savedDetails = await db.InventoryOutDtls.Where(d => d.IF_InvOutNo == resMaster.Data.IF_InvOutNo).OrderBy(d => d.Id).ToListAsync();
             return BizResult<InvOutFullResult>.Success(new InvOutFullResult(appr.Data!, savedDetails));
         }
 
+        await tx.CommitAsync();
         return BizResult<InvOutFullResult>.Success(new InvOutFullResult(resMaster.Data!, savedDetails));
     }
 
@@ -4275,6 +4289,8 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
 
         var invCodeOut = (req.Master.InvCodeOut ?? existing.InvCodeOut ?? "").Trim();
         var inv = await db.MstInventories.AsNoTracking().FirstOrDefaultAsync(x => x.InvCode == invCodeOut);
+        if (inv == null && !string.IsNullOrWhiteSpace(invCodeOut) && await db.MstInventories.AnyAsync())
+            return BizResult<InvOutFullResult>.Bad("ErridInBrand.Mst_Inventory_CheckDB_InventoryNotFound", $"Không tìm thấy kho xuất '{invCodeOut}'!");
         if (inv != null && (inv.FlagActive != "1" || inv.FlagIn_Out != "1"))
             return BizResult<InvOutFullResult>.Bad("ErridInBrand.Mst_Inventory_CheckDB_InventoryStatusNotMatched", $"Kho xuất '{invCodeOut}' không hợp lệ hoặc không cho phép xuất!");
 
@@ -4321,6 +4337,7 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
                 if (!resDtl.Ok)
                 {
                     await tx.RollbackAsync();
+                    db.ChangeTracker.Clear();
                     return new BizResult<InvOutFullResult>(false, resDtl.StatusCode, resDtl.ErrorCode, resDtl.Error, null);
                 }
             }
@@ -4332,6 +4349,7 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
             if (!appr.Ok)
             {
                 await tx.RollbackAsync();
+                db.ChangeTracker.Clear();
                 return new BizResult<InvOutFullResult>(false, appr.StatusCode, appr.ErrorCode, appr.Error, null);
             }
         }

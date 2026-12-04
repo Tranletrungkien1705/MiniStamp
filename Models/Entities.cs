@@ -1114,3 +1114,377 @@ public class MstCustomerType : IOrgOwned
     public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:16)
     public string? LogLUBy { get; set; }                // Người cập nhật cuối (:17)
 }
+
+// ═════════════════════════════════════════════════════════════════════════════
+// WAVE 6 (12 MÀN PORT 1:1 TỪ 2019.6.InBrandCloud/Dev/V21)
+// ═════════════════════════════════════════════════════════════════════════════
+
+// ── Wave 6 (1/12): Danh mục loại thông báo (Mst_NotifyType.cs — 5 cột nguồn) ──
+public class MstNotifyType : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string NotifyType { get; set; } = "";        // Mã loại thông báo (:11)
+    public string NotifyDesc { get; set; } = "";        // Mô tả loại thông báo (:12)
+    public string? DefaultActive { get; set; } = "0";   // Mặc định bật cho người dùng mới 1/0 (:13)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:14)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:15)
+}
+
+// ── Wave 6 (1/12): Danh sách người dùng quản lý thông báo (Mst_ManageNotify.cs — 4 cột nguồn) ──
+public class MstManageNotify : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string UserCode { get; set; } = "";          // Mã người dùng / Email (:11)
+    public string UserName { get; set; } = "";          // Họ tên người dùng (:12)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:13)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:14)
+}
+
+// ── Wave 6 (1/12): Ma trận phân quyền thông báo theo User (Map_UserInNotifyType.cs — 5 cột nguồn) ──
+public class MapUserInNotifyType : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string UserCode { get; set; } = "";          // Mã người dùng (:11)
+    public string NotifyType { get; set; } = "";        // Mã loại thông báo (:12)
+    public string? FlagNotify { get; set; } = "0";      // Cờ cho phép nhận thông báo 1/0 (:13)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:14)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:15)
+}
+
+// ── Wave 6 (2/12): View website phiếu xuất kho (InvF_FrmOut_GetViewWebsite.cs — 35 cột nguồn) ──
+public class InvFFrmOutGetViewWebsite : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ (cột DB "TenantOrgId")
+
+    public string IF_FONo { get; set; } = "";           // Số phiếu xuất website (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:13)
+    public string? QRCodeVersion { get; set; }          // Phiên bản mã QR (:14)
+    public string? IF_InvOutNoUser { get; set; }        // Số phiếu xuất người dùng (:15)
+    public string? InvOutDateUser { get; set; }         // Ngày xuất người dùng (:16)
+    public string? CustomerCode { get; set; }           // Mã khách hàng (:17)
+    public string? MarketAreaCode { get; set; }         // Mã vùng thị trường (:18)
+    public string? InvCode { get; set; }                // Mã kho xuất (:19)
+    public string? TransportType { get; set; }          // Loại phương tiện vận chuyển (:20)
+    public string? LicensePlates { get; set; }          // Biển số xe (:21)
+    public string? ExInfo { get; set; }                 // Thông tin mở rộng (:22)
+    public string? QRCode { get; set; }                 // Chuỗi QR phiếu xuất (:23)
+    public string? Remark { get; set; }                 // Ghi chú (:24)
+    public string? FOutStatus { get; set; } = "PENDING"; // Trạng thái phiếu (:25)
+    public string? CreateDTimeUTC { get; set; }         // Thời điểm tạo UTC (:26)
+    public string? CreateBy { get; set; }               // Người tạo (:27)
+    public string? ApprDTimeUTC { get; set; }           // Thời điểm duyệt UTC (:28)
+    public string? ApprBy { get; set; }                 // Người duyệt (:29)
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC (:30)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:31)
+    public string? iffod_ProductCodeUser { get; set; }  // Mã hàng người dùng (:32)
+    public string? iffod_UnitCode { get; set; }         // Đơn vị tính xuất (:33)
+    public decimal iffod_Qty { get; set; }              // Số lượng xuất (Tấn) (:34)
+    public string? iffod_FOutStatusDtl { get; set; } = "NOTPROCESSED"; // Trạng thái dòng chi tiết (:35)
+    public string? mp_ProductCodeBase { get; set; }     // Mã hàng cơ bản (:36)
+    public string? mp_ProductCode { get; set; }         // Mã hàng hệ thống (:37)
+    public string? mp_ProductName { get; set; }         // Tên hàng hóa (:38)
+    public string? mp_ProductnameEN { get; set; }       // Tên hàng hóa tiếng Anh (:39)
+    public string? mp_UnitCode { get; set; }            // Đơn vị tính gốc (:40)
+    public decimal mp_ValConvert { get; set; } = 1;     // Hệ số quy đổi (Tấn -> Bao) (:41)
+    public string? FlagExist { get; set; } = "1";       // Cờ tồn tại trên hệ thống 1/0 (:42)
+    public string? mc_CustomerCodeSys { get; set; }     // Mã hệ thống khách hàng (:43)
+    public string? mc_CustomerName { get; set; }        // Tên khách hàng (:44)
+    public string? mma_MarketAreaName { get; set; }     // Tên vùng thị trường (:45)
+}
+
+// ── Wave 6 (3/12 & 4/12): Lệnh xuất kho thị trường (InvF_InvOut.cs — 20 cột master + 12 cột detail) ──
+public class InvFInvOut : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ (cột DB "TenantOrgId")
+
+    public string IF_InvOutNo { get; set; } = "";       // Số phiếu xuất kho hệ thống (:11)
+    public string? NetWorkID { get; set; }              // Mã mạng lưới (:12)
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:13)
+    public string FormNoUser { get; set; } = "";        // Số phiếu xuất kho người dùng (:14)
+    public string? RefNo { get; set; }                  // Số lệnh xuất hàng / tham chiếu (:15)
+    public string? InvOutType { get; set; }             // Mã loại xuất kho (:16)
+    public string? InvOutTypeName { get; set; }         // Tên loại xuất kho cache (:17)
+    public string? InvCode { get; set; }                // Mã kho xuất (:18)
+    public string? InvName { get; set; }                // Tên kho xuất cache (:19)
+    public string? TransportType { get; set; }          // Hình thức vận chuyển (:20)
+    public string? PlateNo { get; set; }                // Biển số xe / số phương tiện (:21)
+    public string? CustomerCodeSys { get; set; }        // Mã đại lý hệ thống (:22)
+    public string? MarketAreaCode { get; set; }         // Mã vùng thị trường (:23)
+    public string? CreateDTime { get; set; }            // Thời gian tạo (:24)
+    public string? CreateBy { get; set; }               // Người tạo (:25)
+    public string? LogLUDTime { get; set; }             // Thời gian cập nhật cuối (:26)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:27)
+    public string? CustomerName { get; set; }           // Tên đại lý (:28)
+    public string? CustomerCode { get; set; }           // Mã đại lý (:29)
+    public string? MarketAreaName { get; set; }         // Tên vùng thị trường (:30)
+}
+
+public class InvFInvOutDtl : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string IF_InvOutNo { get; set; } = "";       // Số phiếu xuất kho hệ thống (:34)
+    public string ProductCode { get; set; } = "";       // Mã sản phẩm (:35)
+    public decimal Qty { get; set; }                    // Số lượng xuất (Tấn) (:36)
+    public decimal QtyConvert { get; set; }             // Số lượng bao quy đổi (:37)
+    public string? LogLUDTime { get; set; }             // Thời gian cập nhật cuối (:38)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:39)
+    public string? ProductName { get; set; }            // Tên sản phẩm (:40)
+    public string? UnitCode { get; set; }               // Đơn vị tính (:41)
+    public decimal ValConvert { get; set; } = 1;        // Hệ số quy đổi (:42)
+    public string? ProductCodeUser { get; set; }        // Mã sản phẩm người dùng (:43)
+    public string? UnitCodeParent { get; set; }         // Đơn vị sản phẩm cha (:44)
+    public string? FlagProduct { get; set; } = "1";     // Cờ 1=SP chính / 0=Khuyến mại (:46)
+}
+
+// ── Wave 6 (5/12): Phiếu xuất kho thành phẩm & chi tiết (InvF_InventoryOutFG.cs + Dtl — 23 + 7 cột nguồn) ──
+public class InvFInventoryOutFG : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string IF_InvOutFGNo { get; set; } = "";     // Số phiếu xuất kho thành phẩm (:11)
+    public string? MST { get; set; }                    // Mã số thuế đơn vị (:13)
+    public string? FormOutType { get; set; } = "MAVACH"; // Hình thức xuất: MAVACH / KHONGMAVACH (:15)
+    public string? InvOutType { get; set; }             // Mã loại xuất kho (:17)
+    public string? InvCode { get; set; }                // Mã kho xuất (:19)
+    public string? PMType { get; set; }                 // Nhóm sản phẩm (:21)
+    public string? CreateDTimeUTC { get; set; }         // Thời gian tạo UTC (:23)
+    public string? CreateBy { get; set; }               // Người tạo (:25)
+    public string? ApprDTimeUTC { get; set; }           // Thời gian duyệt UTC (:27)
+    public string? ApprBy { get; set; }                 // Người duyệt (:29)
+    public string? LUDTimeUTC { get; set; }             // Thời gian sửa cuối UTC (:31)
+    public string? LUBy { get; set; }                   // Người sửa cuối (:33)
+    public string? IF_InvOutFGStatus { get; set; } = "PENDING"; // Trạng thái: PENDING / APPROVE / CANCEL (:35)
+    public string? Remark { get; set; }                 // Ghi chú (:37)
+    public string? LogLUDTimeUTC { get; set; }          // Vết cập nhật cuối UTC (:39)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:41)
+    public string? InvFOutType { get; set; }            // Kiểu phiếu xuất kho TP (:43)
+    public string? PlateNo { get; set; }                // Biển số xe (:45)
+    public string? MoocNo { get; set; }                 // Số rơ-mooc (:47)
+    public string? DriverName { get; set; }             // Tên tài xế (:49)
+    public string? DriverPhoneNo { get; set; }          // SĐT tài xế (:51)
+    public string? AgentCode { get; set; }              // Mã đại lý (:53)
+    public string? CustomerName { get; set; }           // Tên khách hàng (:55)
+}
+
+public class InvFInventoryOutFGDtl : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string IF_InvOutFGNo { get; set; } = "";     // Số phiếu xuất kho thành phẩm (:13)
+    public string PartCode { get; set; } = "";          // Mã sản phẩm thành phẩm (:15)
+    public string? PartName { get; set; }               // Tên sản phẩm hiển thị
+    public decimal Qty { get; set; }                    // Số lượng xuất (:17)
+    public string? IF_InvOutFGStatusDtl { get; set; } = "PENDING"; // Trạng thái dòng chi tiết (:19)
+    public string? Remark { get; set; }                 // Ghi chú (:21)
+    public string? LogLUDTimeUTC { get; set; }          // Thời gian cập nhật cuối UTC (:23)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:25)
+}
+
+// ── Wave 6 (6/12): Phiếu nhập kho thành phẩm & chi tiết Import Excel (InvF_InventoryInFG.cs + Dtl — 17 + 7 cột nguồn) ──
+public class InvFInventoryInFG : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string IF_InvInFGNo { get; set; } = "";      // Mã phiếu nhập kho thành phẩm (:11)
+    public string? FormInType { get; set; } = "MAVACH"; // Hình thức nhập: MAVACH / KHONGMAVACH (:13)
+    public string? InvInType { get; set; }              // Loại nhập kho (:15)
+    public string? DLCode { get; set; }                 // Mã đại lý / đơn vị (:17)
+    public string? MST { get; set; }                    // Mã số thuế đơn vị (:19)
+    public string? InvCode { get; set; }                // Mã kho nhập (:21)
+    public string? PMType { get; set; }                 // Nhóm sản phẩm (:23)
+    public string? CreateDTimeUTC { get; set; }         // Thời điểm tạo UTC (:25)
+    public string? CreateBy { get; set; }               // Người tạo (:27)
+    public string? LUDTimeUTC { get; set; }             // Thời điểm cập nhật cuối UTC (:29)
+    public string? LUBy { get; set; }                   // Người cập nhật cuối (:31)
+    public string? ApprDTimeUTC { get; set; }           // Thời điểm duyệt UTC (:33)
+    public string? ApprBy { get; set; }                 // Người duyệt (:35)
+    public string? IF_InvInFGStatus { get; set; } = "PENDING"; // Trạng thái: PENDING / APPROVE / CANCEL (:37)
+    public string? Remark { get; set; }                 // Ghi chú (:39)
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC (:41)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:43)
+}
+
+public class InvFInventoryInFGDtl : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string IF_InvInFGNo { get; set; } = "";      // Mã phiếu nhập kho thành phẩm (:11)
+    public string PartCode { get; set; } = "";          // Mã sản phẩm thành phẩm (:13)
+    public string? PartName { get; set; }               // Tên sản phẩm thành phẩm hiển thị (UI)
+    public decimal Qty { get; set; }                    // Số lượng nhập (:15)
+    public string? ProductionDate { get; set; }         // Ngày sản xuất lô (:17)
+    public string? IF_InvInFGStatusDtl { get; set; } = "PENDING"; // Trạng thái chi tiết (:19)
+    public string? LogLUDTimeUTC { get; set; }          // Thời gian cập nhật cuối UTC (:21)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:23)
+}
+
+// ── Wave 6 (8/12): Danh sách Serial nhập kho (InvF_InventoryInInstSerial.cs + DVP — 21 cột nguồn) ──
+public class InvFInventoryInInstSerial : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string IF_InvInNo { get; set; } = "";        // Mã phiếu nhập kho (:11)
+    public string? InvCodeIn { get; set; }              // Mã kho nhập nguồn (DVP:12)
+    public string? InvCodeInActual { get; set; }        // Mã kho nhập thực tế (:12)
+    public string ProductCode { get; set; } = "";       // Mã sản phẩm (:13)
+    public string SerialNo { get; set; } = "";          // Mã tem / Serial (:14)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:15)
+    public string? LotNo { get; set; }                  // Số lô (DVP:16)
+    public string? BoxNo { get; set; }                  // Mã hộp đóng gói (DVP:29)
+    public string? IF_InvInISStatus { get; set; } = "PENDING"; // Trạng thái serial (:16)
+    public string? LogLUDTime { get; set; }             // Thời điểm cập nhật local (DVP:18)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:17)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:18)
+    public string? mp_ProductCode { get; set; }         // Mã sản phẩm join (:19)
+    public string? mp_ProductName { get; set; }         // Tên sản phẩm join (:20)
+    public string? mp_ProductCodeUser { get; set; }     // Mã sản phẩm user join (:21)
+    public string? mp_ProductCodeBase { get; set; }     // Mã sản phẩm base join (:22)
+    public string? mp_FlagLot { get; set; } = "0";      // Cờ quản lý Lot (:23)
+    public string? mp_FlagSerial { get; set; } = "1";   // Cờ quản lý Serial (:24)
+    public decimal mp_ValConvert { get; set; } = 1;     // Hệ số quy đổi (:25)
+    public string? mii_InvCode { get; set; }            // Mã kho join (DVP:26)
+    public string? mii_InvName { get; set; }            // Tên kho join (DVP:27)
+}
+
+// ── Wave 6 (9/12 & 10/12): Lịch sử truy xuất GPS kiểm tra lấn vùng (Search_GPSSearch.cs — 13 cột nguồn) ──
+public class SearchGPSSearch : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string? AutoID { get; set; }                 // Mã tự sinh lần quét (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string? ACCCode { get; set; }                // Mã tài khoản tra cứu (:13)
+    public string? PhoneNumber { get; set; }            // Số điện thoại người quét (:14)
+    public string ProductID { get; set; } = "";         // Mã tem sản phẩm tra cứu (:15)
+    public string? CreateDTimeUTC { get; set; }         // Thời điểm truy vấn UTC (:16)
+    public string? CreateBy { get; set; }               // Người tạo truy vấn (:17)
+    public string? LocationX { get; set; }              // Vĩ độ Location_X (:18)
+    public string? LocationY { get; set; }              // Kinh độ Location_Y (:19)
+    public string? IPAdress { get; set; }               // Địa chỉ IP truy vấn (:20)
+    public string? IPLocation { get; set; }             // Vị trí địa lý theo IP/GPS (:21)
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC (:22)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:23)
+}
+
+// ── Wave 6 (11/12): Đơn hàng đặt tem tạm (Ord_OrderSR.cs — 75 cột nguồn) ──
+public class OrdOrderTemp : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ (cột DB "TenantOrgId" tránh đụng "OrgID")
+
+    public string OrderSRNoSys { get; set; } = "";      // Số đơn hàng hệ thống (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string? OrgID { get; set; }                  // Mã chi nhánh nguồn (:13)
+    public string? UserCodeSM { get; set; }             // Nhân viên kinh doanh (:14)
+    public string? CustomerCodeSysUserSM { get; set; }  // Mã hệ thống KH của NVKD (:15)
+    public string? CustomerCodeUserSM { get; set; }     // Mã KH của NVKD (:16)
+    public string? CustomerNameUserSM { get; set; }     // Tên KH của NVKD (:17)
+    public string? UserCodeCreate { get; set; }         // Người tạo đơn (:18)
+    public string? CustomerCodeSysUserCreate { get; set; } // Mã hệ thống người tạo (:19)
+    public string? CustomerCodeUserCreate { get; set; } // Mã người tạo (:20)
+    public string? CustomerNameUserCreate { get; set; } // Tên người tạo (:21)
+    public string? OrderType { get; set; } = "ORDERTEMP"; // Loại đơn hàng (:22)
+    public string OrderNo { get; set; } = "";           // Số đơn hàng hiển thị (:23)
+    public string? CustomerCodeSysPartner { get; set; } // Mã hệ thống đối tác (:24)
+    public string? CustomerCodePartner { get; set; }    // Mã đối tác (:25)
+    public string? CustomerCodeSys { get; set; }        // Mã hệ thống khách hàng (:26)
+    public string? CustomerCode { get; set; }           // Mã khách hàng (:27)
+    public string? CustomerName { get; set; }           // Tên khách hàng (:28)
+    public string? CustomerContactName { get; set; }    // Người liên hệ (:29)
+    public string? CustomerContactPhone { get; set; }   // Điện thoại liên hệ (:30)
+    public string? CustomerAreaCode { get; set; }       // Mã vùng thị trường (:31)
+    public string? CustomerAreaName { get; set; }       // Tên vùng thị trường (:32)
+    public string? PrdPriceCode { get; set; }           // Mã bảng giá (:33)
+    public string? CmsPolicyCodeSys { get; set; }       // Mã chính sách hoa hồng (:34)
+    public string? RemarkDL { get; set; }               // Ghi chú đại lý (:35)
+    public string? RemarkOrg { get; set; }              // Ghi chú nhà phân phối (:36)
+    public string? FlagInvoice { get; set; } = "0";     // Cờ xuất hóa đơn VAT 1/0 (:37)
+    public string? FlagContract { get; set; } = "0";    // Cờ xuất hợp đồng 1/0 (:38)
+    public string? FlagLQ { get; set; } = "0";          // Cờ LQ thu tiền 1/0 (:39)
+    public decimal TotalValOrderAppr { get; set; }      // Tổng tiền hàng (:40)
+    public decimal TotalValOrderApprAfterDiffer { get; set; } // Tổng tiền hàng sau chênh (:41)
+    public decimal TotalValOrderDc { get; set; }        // Tổng giảm giá đơn hàng (:42)
+    public decimal TotalValReceivables { get; set; }    // Tổng phải thu sau giảm (:43)
+    public decimal TotalValDifferReturn { get; set; }   // Tổng trả vênh (:44)
+    public decimal TotalValPmt { get; set; }            // Tổng đã thanh toán (:45)
+    public decimal TotalValRemain { get; set; }         // Số tiền còn lại (:46)
+    public decimal ValLQReceive { get; set; }           // Tiền LQ nhận (:47)
+    public decimal ValPartnerReceive { get; set; }      // Tiền đối tác nhận (:48)
+    public string? InvoiceNetworkID { get; set; }       // NetworkID hóa đơn (:49)
+    public string? InvoiceType { get; set; }            // Loại hóa đơn (:50)
+    public string? InvoiceCode { get; set; }            // Mã hóa đơn (:51)
+    public string? TInvoiceCode { get; set; }           // Mẫu hóa đơn (:52)
+    public string? InvoiceNo { get; set; }              // Số hóa đơn (:53)
+    public string? InvoiceFormNo { get; set; }          // Ký hiệu mẫu số HĐ (:54)
+    public string? InvoiceSign { get; set; }            // Ký hiệu hóa đơn (:55)
+    public string? ContractNetworkID { get; set; }      // NetworkID hợp đồng (:56)
+    public string? ContractCode { get; set; }           // Mã hợp đồng (:57)
+    public string? ContractNo { get; set; }             // Số hợp đồng (:58)
+    public string? TContractCode { get; set; }          // Mẫu hợp đồng (:59)
+    public string? ContractType { get; set; }           // Loại hợp đồng (:60)
+    public string? PaymentMethodCode { get; set; } = "TTSAU"; // Phương thức thanh toán (:61)
+    public string? EstimatedDeliverDate { get; set; }   // Ngày giao hàng dự kiến (:62)
+    public string? EndUserDTimeUTC { get; set; }        // Thời điểm người dùng cuối (:68)
+    public string? CurrencyCode { get; set; } = "VND";  // Loại tiền tệ (:69)
+    public decimal ExchangeRate { get; set; } = 1;      // Tỷ giá (:70)
+    public string? CreateDTimeUTC { get; set; }         // Thời điểm tạo UTC (:71)
+    public string? CreateBy { get; set; }               // Người tạo (:72)
+    public string? CreateByCustomerCodeSys { get; set; } // Mã hệ thống KH tạo (:73)
+    public string? CreateByCustomerCode { get; set; }   // Mã KH tạo (:74)
+    public string? CreateByCustomerName { get; set; }   // Tên KH tạo (:75)
+    public string? LUDTimeUTC { get; set; }             // Thời điểm cập nhật cuối UTC (:76)
+    public string? LUBy { get; set; }                   // Người cập nhật cuối (:77)
+    public string? LUByCustomerCodeSys { get; set; }    // Mã hệ thống KH sửa cuối (:78)
+    public string? LUByCustomerCode { get; set; }       // Mã KH sửa cuối (:79)
+    public string? LUByCustomerName { get; set; }       // Tên KH sửa cuối (:80)
+    public string? ApprDTimeUTC { get; set; }           // Thời điểm duyệt UTC (:81)
+    public string? ApprBy { get; set; }                 // Người duyệt (:82)
+    public string? ApprByCustomerCodeSys { get; set; }  // Mã hệ thống KH duyệt (:83)
+    public string? ApprByCustomerCode { get; set; }     // Mã KH duyệt (:84)
+    public string? ApprByCustomerName { get; set; }     // Tên KH duyệt (:85)
+    public string? CancelDTimeUTC { get; set; }         // Thời điểm hủy UTC (:86)
+    public string? CancelBy { get; set; }               // Người hủy (:87)
+    public string? CancelByCustomerCodeSys { get; set; } // Mã hệ thống KH hủy (:88)
+    public string? CancelByCustomerCode { get; set; }   // Mã KH hủy (:89)
+    public string? CancelByCustomerName { get; set; }   // Tên KH hủy (:90)
+    public string? OrderStatus { get; set; } = "PENDING"; // Trạng thái đơn hàng (:91)
+    public string? DeliverStatus { get; set; } = "PENDING"; // Trạng thái giao hàng (:92)
+    public string? InvoiceStatus { get; set; } = "PENDING"; // Trạng thái hóa đơn (:93)
+    public string? PaymentStatus { get; set; } = "PENDING"; // Trạng thái thanh toán (:94)
+    public string? GenerateStatus { get; set; } = "PENDING"; // Trạng thái sinh tem (:95)
+    public string? Remark { get; set; }                 // Ghi chú chung (:96)
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC (:97)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:98)
+    public string? CustomerNetworkID { get; set; }      // NetworkID khách hàng (:103)
+    public string? ct_MST { get; set; }                 // MST của khách hàng trong đơn hàng (:105)
+}

@@ -14,7 +14,7 @@ namespace MiniStamp.Controllers;
 [ApiController]
 [Route("api/v1")]
 [Produces("application/json")]
-public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbContext db, ICache cache, ITenantContext tenant) : ControllerBase
+public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbContext db, ICache cache, ITenantContext tenant) : ControllerBase
 {
     private IActionResult FromBiz<T>(BizResult<T> r, Func<T, object> map)
     {

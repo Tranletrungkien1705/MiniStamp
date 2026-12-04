@@ -118,7 +118,12 @@
                         <td><input name="dtlUPOut" type="number" step="any" min="0" value="@d.UPOut" class="form-control form-control-sm text-end dtl-price" /></td>
                         <td><input name="dtlUPOutDesc" type="number" step="any" min="0" value="@d.UPOutDesc" class="form-control form-control-sm text-end dtl-desc" /></td>
                         <td class="text-end fw-semibold dtl-line-total">@(((d.UPOut - d.UPOutDesc) * d.Qty).ToString("N0"))</td>
-                        <td><input name="dtlProductLotNo" value="@d.ProductLotNo" class="form-control form-control-sm" placeholder="LOT01" /><input type="hidden" name="dtlSerialNo" value="@d.SerialNo" /></td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <input name="dtlProductLotNo" value="@d.ProductLotNo" class="form-control form-control-sm" placeholder="LOT01" />
+                                <input name="dtlSerialNo" value="@d.SerialNo" class="form-control form-control-sm" placeholder="SER01" />
+                            </div>
+                        </td>
                         <td><input name="dtlRemark" value="@d.Remark" class="form-control form-control-sm" /></td>
                         <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-rm-row">&times;</button></td>
                     </tr>

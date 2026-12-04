@@ -36,6 +36,19 @@ public class AppDbContext : DbContext
     public DbSet<MstKde> MstKDEs => Set<MstKde>();
     public DbSet<MstCte> MstCTEs => Set<MstCte>();
     public DbSet<MstCustomerType> MstCustomerTypes => Set<MstCustomerType>();
+    public DbSet<MstNotifyType> MstNotifyTypes => Set<MstNotifyType>();
+    public DbSet<MstManageNotify> MstManageNotifies => Set<MstManageNotify>();
+    public DbSet<MapUserInNotifyType> MapUserInNotifyTypes => Set<MapUserInNotifyType>();
+    public DbSet<InvFFrmOutGetViewWebsite> InvFFrmOutGetViewWebsites => Set<InvFFrmOutGetViewWebsite>();
+    public DbSet<InvFInvOut> InvFInvOuts => Set<InvFInvOut>();
+    public DbSet<InvFInvOutDtl> InvFInvOutDtls => Set<InvFInvOutDtl>();
+    public DbSet<InvFInventoryOutFG> InvFInventoryOutFGs => Set<InvFInventoryOutFG>();
+    public DbSet<InvFInventoryOutFGDtl> InvFInventoryOutFGDtls => Set<InvFInventoryOutFGDtl>();
+    public DbSet<InvFInventoryInFG> InvFInventoryInFGs => Set<InvFInventoryInFG>();
+    public DbSet<InvFInventoryInFGDtl> InvFInventoryInFGDtls => Set<InvFInventoryInFGDtl>();
+    public DbSet<InvFInventoryInInstSerial> InvFInventoryInInstSerials => Set<InvFInventoryInInstSerial>();
+    public DbSet<SearchGPSSearch> SearchGPSSearches => Set<SearchGPSSearch>();
+    public DbSet<OrdOrderTemp> OrdOrderTemps => Set<OrdOrderTemp>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -205,6 +218,97 @@ public class AppDbContext : DbContext
             e.ToTable("MstCustomerTypes");
             e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
             e.HasIndex(x => new { x.OrgId, x.CustomerType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstNotifyType>(e =>
+        {
+            e.ToTable("MstNotifyTypes");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.NotifyType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstManageNotify>(e =>
+        {
+            e.ToTable("MstManageNotifies");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.UserCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MapUserInNotifyType>(e =>
+        {
+            e.ToTable("MapUserInNotifyTypes");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.UserCode, x.NotifyType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFFrmOutGetViewWebsite>(e =>
+        {
+            e.ToTable("InvFFrmOutGetViewWebsites");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.IF_FONo, x.iffod_ProductCodeUser });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInvOut>(e =>
+        {
+            e.ToTable("InvFInvOuts");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.IF_InvOutNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInvOutDtl>(e =>
+        {
+            e.ToTable("InvFInvOutDtls");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvOutNo, x.ProductCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryOutFG>(e =>
+        {
+            e.ToTable("InvFInventoryOutFGs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvOutFGNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryOutFGDtl>(e =>
+        {
+            e.ToTable("InvFInventoryOutFGDtls");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvOutFGNo, x.PartCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryInFG>(e =>
+        {
+            e.ToTable("InvFInventoryInFGs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvInFGNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryInFGDtl>(e =>
+        {
+            e.ToTable("InvFInventoryInFGDtls");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvInFGNo, x.PartCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryInInstSerial>(e =>
+        {
+            e.ToTable("InvFInventoryInInstSerials");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvInNo, x.SerialNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SearchGPSSearch>(e =>
+        {
+            e.ToTable("SearchGPSSearches");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.ProductID });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<OrdOrderTemp>(e =>
+        {
+            e.ToTable("OrdOrderTemps");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.OrderSRNoSys }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

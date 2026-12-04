@@ -10,7 +10,7 @@ namespace MiniStamp.Controllers;
 /// Port 1:1 Mst_CustomerController + Views/Mst_Customer/BindDataMst_Customer.cshtml (InBrandCloud V21).
 /// Audit Fix Wave 1: phân trang thật, luồng Sửa (Edit), guard DTimeUsed khi xóa, regex 3 SĐT + 2 Email, 4 auto-fill hóa đơn.
 /// </summary>
-public class CustomerController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class CustomerController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(
@@ -555,7 +555,7 @@ public class InventoryOutController(AppDbContext db, IInBrandBizService biz) : C
 /// Wave 2 (1/4): Port 1:1 Ord_OrderTempController + Views/Ord_OrderTemp/ShowPopupSelectPromotionProduct.cshtml.
 /// Bảng: Prm_Promotion_Product_PrdPrice (32 cột).
 /// </summary>
-public class OrderTempController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class OrderTempController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(string? q, string? prmCodeSys, string? refType)
@@ -747,7 +747,7 @@ public class PrintTempController(AppDbContext db, IInBrandBizService biz) : Cont
 /// Wave 2 (4/4): Port 1:1 InvF_InventoryInController + Views/InvF_InventoryIn/BindDataInvF_InventoryIn.cshtml.
 /// Bảng: InvF_InventoryIn / DVP_InvF_InventoryIn (58 cột, lọc strWhereClause_InvF_InventoryIn + Approve/Cancel/Delete).
 /// </summary>
-public class InventoryInController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class InventoryInController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(
@@ -1167,7 +1167,7 @@ public class Mst_NNTController(AppDbContext db, IInBrandBizService biz) : Contro
 /// Wave 3 (6/6): Port 1:1 Inv_InventoryVerifiedIDController + Views/Inv_InventoryVerifiedID/Index.cshtml.
 /// Bảng: Inv_InventoryVerifiedID (74 cột).
 /// </summary>
-public class Inv_InventoryVerifiedIDController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class Inv_InventoryVerifiedIDController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(

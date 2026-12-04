@@ -863,6 +863,218 @@ public static class Seeder
                 });
             await db.SaveChangesAsync();
         }
+
+        // ── Wave 6 Seed Data ──────────────────────────────────────────────
+        if (!await db.MstNotifyTypes.AnyAsync())
+        {
+            db.MstNotifyTypes.AddRange(
+                new MstNotifyType { NotifyType = "WARRANTY_ALERT", NotifyDesc = "Cảnh báo kích hoạt bảo hành", DefaultActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstNotifyType { NotifyType = "AREA_OVERFLOW", NotifyDesc = "Cảnh báo quét lấn vùng", DefaultActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstNotifyType { NotifyType = "INV_OUT_APPROVE", NotifyDesc = "Thông báo duyệt xuất kho", DefaultActive = "0", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstNotifyType { NotifyType = "ORDER_TEMP_PAID", NotifyDesc = "Xác nhận thanh toán đơn tem", DefaultActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstManageNotifies.AnyAsync())
+        {
+            db.MstManageNotifies.AddRange(
+                new MstManageNotify { UserCode = "kien@idocnet.com", UserName = "Phạm Văn Kiên", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstManageNotify { UserCode = "lan.tt@minhphat.vn", UserName = "Trần Thị Lan", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstManageNotify { UserCode = "kcs@lamthao.vn", UserName = "Nguyễn Hoàng KCS", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MapUserInNotifyTypes.AnyAsync())
+        {
+            db.MapUserInNotifyTypes.AddRange(
+                new MapUserInNotifyType { UserCode = "kien@idocnet.com", NotifyType = "WARRANTY_ALERT", FlagNotify = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MapUserInNotifyType { UserCode = "kien@idocnet.com", NotifyType = "AREA_OVERFLOW", FlagNotify = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MapUserInNotifyType { UserCode = "kien@idocnet.com", NotifyType = "INV_OUT_APPROVE", FlagNotify = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MapUserInNotifyType { UserCode = "lan.tt@minhphat.vn", NotifyType = "AREA_OVERFLOW", FlagNotify = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MapUserInNotifyType { UserCode = "kcs@lamthao.vn", NotifyType = "WARRANTY_ALERT", FlagNotify = "0", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InvFFrmOutGetViewWebsites.AnyAsync())
+        {
+            db.InvFFrmOutGetViewWebsites.AddRange(
+                new InvFFrmOutGetViewWebsite
+                {
+                    IF_FONo = "FO-WEB-001", NetworkID = "NET001", OrgID = "ORG001", QRCodeVersion = "V2",
+                    IF_InvOutNoUser = "PX-WEB-2026-01", InvOutDateUser = nowUtc[..10],
+                    CustomerCode = "KH001", MarketAreaCode = "MB", InvCode = "KHO.TONG",
+                    TransportType = "XE_TAI", LicensePlates = "29C-889.12", ExInfo = "Giao hàng đại lý cấp 1",
+                    QRCode = "QR-FO-001", Remark = "Đơn xuất website chuẩn", FOutStatus = "APPROVE",
+                    CreateDTimeUTC = nowUtc, CreateBy = "seed", ApprDTimeUTC = nowUtc, ApprBy = "seed",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed",
+                    iffod_ProductCodeUser = "SP001", iffod_UnitCode = "TAN", iffod_Qty = 10, iffod_FOutStatusDtl = "PROCESSED",
+                    mp_ProductCodeBase = "PRD.SP001", mp_ProductCode = "PRD.SP001", mp_ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    mp_ProductnameEN = "NPK Fertilizer Lam Thao 20kg", mp_UnitCode = "BAO", mp_ValConvert = 0.02m,
+                    FlagExist = "1", mc_CustomerCodeSys = "CTMSYS.KH001", mc_CustomerName = "Công ty TNHH Phân phối Minh Phát",
+                    mma_MarketAreaName = "Miền Bắc"
+                },
+                new InvFFrmOutGetViewWebsite
+                {
+                    IF_FONo = "FO-WEB-002", NetworkID = "NET001", OrgID = "ORG001", QRCodeVersion = "V2",
+                    IF_InvOutNoUser = "PX-WEB-2026-02", InvOutDateUser = nowUtc[..10],
+                    CustomerCode = "KH002", MarketAreaCode = "MB", InvCode = "KHO.HCM",
+                    TransportType = "CONTAINER", LicensePlates = "51D-456.78", ExInfo = "Chờ xác nhận",
+                    QRCode = "QR-FO-002", Remark = "Mã hàng chưa đồng bộ", FOutStatus = "PENDING",
+                    CreateDTimeUTC = nowUtc, CreateBy = "seed", LogLUDTimeUTC = nowUtc, LogLUBy = "seed",
+                    iffod_ProductCodeUser = "SP002", iffod_UnitCode = "THUNG", iffod_Qty = 24, iffod_FOutStatusDtl = "NOTPROCESSED",
+                    mp_ProductCodeBase = "PRD.SP002", mp_ProductCode = "PRD.SP002", mp_ProductName = "Rượu vang Đà Lạt 750ml",
+                    mp_ProductnameEN = "Dalat Red Wine 750ml", mp_UnitCode = "CHAI", mp_ValConvert = 1m,
+                    FlagExist = "0", mc_CustomerCodeSys = "CTMSYS.KH002", mc_CustomerName = "Đại lý Vật tư Nông nghiệp Hòa Bình",
+                    mma_MarketAreaName = "Miền Bắc"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InvFInvOuts.AnyAsync())
+        {
+            db.InvFInvOuts.Add(new InvFInvOut
+            {
+                IF_InvOutNo = "IO-2026-001", NetWorkID = "NET001", OrgID = "ORG001", FormNoUser = "PXTT-001",
+                RefNo = "LSX-2026-01", InvOutType = "XUATBAN", InvOutTypeName = "Xuất bán đại lý",
+                InvCode = "KHO.TONG", InvName = "Kho tổng Lâm Thao Phú Thọ", TransportType = "XE_TAI",
+                PlateNo = "19C-123.45", CustomerCodeSys = "CTMSYS.KH001", MarketAreaCode = "MB",
+                CreateDTime = nowUtc, CreateBy = "seed", LogLUDTime = nowUtc, LogLUBy = "seed",
+                CustomerName = "Công ty TNHH Phân phối Minh Phát", CustomerCode = "KH001", MarketAreaName = "Miền Bắc"
+            });
+            db.InvFInvOutDtls.Add(new InvFInvOutDtl
+            {
+                IF_InvOutNo = "IO-2026-001", ProductCode = "PRD.SP001", Qty = 5m, QtyConvert = 250m,
+                LogLUDTime = nowUtc, LogLUBy = "seed", ProductName = "Phân bón NPK Lâm Thao 20kg",
+                UnitCode = "TAN", ValConvert = 0.02m, ProductCodeUser = "SP001", UnitCodeParent = "BAO", FlagProduct = "1"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InvFInventoryOutFGs.AnyAsync())
+        {
+            db.InvFInventoryOutFGs.Add(new InvFInventoryOutFG
+            {
+                IF_InvOutFGNo = "PXKTP-001", MST = "0106881234", FormOutType = "MAVACH", InvOutType = "XUATBAN",
+                InvCode = "KHO.TONG", PMType = "PHANBON", CreateDTimeUTC = nowUtc, CreateBy = "seed",
+                IF_InvOutFGStatus = "PENDING", Remark = "Phiếu xuất kho thành phẩm chờ duyệt",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "seed", InvFOutType = "XUAT_TP", PlateNo = "29C-555.66",
+                DriverName = "Lê Văn Tài", DriverPhoneNo = "0904111222", AgentCode = "KH001", CustomerName = "Công ty TNHH Phân phối Minh Phát"
+            });
+            db.InvFInventoryOutFGDtls.Add(new InvFInventoryOutFGDtl
+            {
+                IF_InvOutFGNo = "PXKTP-001", PartCode = "SP001", PartName = "Phân bón NPK Lâm Thao 20kg",
+                Qty = 120, IF_InvOutFGStatusDtl = "PENDING", Remark = "Lô xuất TP 01", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InvFInventoryInFGs.AnyAsync())
+        {
+            db.InvFInventoryInFGs.Add(new InvFInventoryInFG
+            {
+                IF_InvInFGNo = "PNKTP-001", FormInType = "MAVACH", InvInType = "NHAP_TP", DLCode = "KH001",
+                MST = "0106881234", InvCode = "KHO.TONG", PMType = "PHANBON", CreateDTimeUTC = nowUtc, CreateBy = "seed",
+                IF_InvInFGStatus = "PENDING", Remark = "Nhập kho thành phẩm từ dây chuyền 1",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+            });
+            db.InvFInventoryInFGDtls.Add(new InvFInventoryInFGDtl
+            {
+                IF_InvInFGNo = "PNKTP-001", PartCode = "SP001", PartName = "Phân bón NPK Lâm Thao 20kg",
+                Qty = 500, ProductionDate = nowUtc[..10], IF_InvInFGStatusDtl = "PENDING",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InvFInventoryInInstSerials.AnyAsync())
+        {
+            db.InvFInventoryInInstSerials.AddRange(
+                new InvFInventoryInInstSerial
+                {
+                    IF_InvInNo = "PNK-SEED-01", InvCodeIn = "KHO.TONG", InvCodeInActual = "KHO.TONG",
+                    ProductCode = "PRD.SP003", SerialNo = "SER-KAROFI-0001", NetworkID = "NET001",
+                    LotNo = "L2026-003", BoxNo = "BOX-0001", IF_InvInISStatus = "PENDING",
+                    LogLUDTime = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "seed",
+                    mp_ProductCode = "PRD.SP003", mp_ProductName = "Máy lọc nước Karofi",
+                    mp_ProductCodeUser = "SP003", mp_ProductCodeBase = "PRD.SP003",
+                    mp_FlagLot = "0", mp_FlagSerial = "1", mp_ValConvert = 1m,
+                    mii_InvCode = "KHO.TONG", mii_InvName = "Kho tổng Lâm Thao Phú Thọ"
+                },
+                new InvFInventoryInInstSerial
+                {
+                    IF_InvInNo = "PNK-SEED-01", InvCodeIn = "KHO.TONG", InvCodeInActual = "KHO.TONG",
+                    ProductCode = "PRD.SP003", SerialNo = "SER-KAROFI-0002", NetworkID = "NET001",
+                    LotNo = "L2026-003", BoxNo = "BOX-0001", IF_InvInISStatus = "APPROVE",
+                    LogLUDTime = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "seed",
+                    mp_ProductCode = "PRD.SP003", mp_ProductName = "Máy lọc nước Karofi",
+                    mp_ProductCodeUser = "SP003", mp_ProductCodeBase = "PRD.SP003",
+                    mp_FlagLot = "0", mp_FlagSerial = "1", mp_ValConvert = 1m,
+                    mii_InvCode = "KHO.TONG", mii_InvName = "Kho tổng Lâm Thao Phú Thọ"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.SearchGPSSearches.AnyAsync())
+        {
+            db.SearchGPSSearches.AddRange(
+                new SearchGPSSearch
+                {
+                    AutoID = "GPS-001", NetworkID = "NET001", ACCCode = "ACC01", PhoneNumber = "0912345678",
+                    ProductID = "ID-SEED-0001", CreateDTimeUTC = nowUtc, CreateBy = "consumer",
+                    LocationX = "21.0285", LocationY = "105.8542", IPAdress = "113.190.232.10",
+                    IPLocation = "Cầu Giấy, Hà Nội (Miền Bắc)", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new SearchGPSSearch
+                {
+                    AutoID = "GPS-002", NetworkID = "NET001", ACCCode = "ACC02", PhoneNumber = "0909888777",
+                    ProductID = "ID-SEED-0001", CreateDTimeUTC = nowUtc, CreateBy = "consumer",
+                    LocationX = "10.7769", LocationY = "106.7009", IPAdress = "14.161.22.5",
+                    IPLocation = "Quận 1, TP. Hồ Chí Minh (Cảnh báo lấn vùng!)", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.OrdOrderTemps.AnyAsync())
+        {
+            db.OrdOrderTemps.AddRange(
+                new OrdOrderTemp
+                {
+                    OrderSRNoSys = "ORD-SYS-001", NetworkID = "NET001", OrgID = "ORG001",
+                    UserCodeSM = "kien", OrderType = "ORDERTEMP", OrderNo = "DH-TEM-2026-001",
+                    CustomerCodeSys = "CTMSYS.KH001", CustomerCode = "KH001", CustomerName = "Công ty TNHH Phân phối Minh Phát",
+                    CustomerContactName = "Trần Thị Lan", CustomerContactPhone = "0912345679",
+                    CustomerAreaCode = "MB", CustomerAreaName = "Miền Bắc",
+                    FlagInvoice = "1", FlagContract = "0", FlagLQ = "1",
+                    TotalValOrderAppr = 15000000m, TotalValOrderApprAfterDiffer = 15000000m,
+                    TotalValOrderDc = 500000m, TotalValReceivables = 14500000m,
+                    TotalValPmt = 5000000m, TotalValRemain = 9500000m,
+                    PaymentMethodCode = "TTSAU", EstimatedDeliverDate = DateTime.UtcNow.AddDays(5).ToString("yyyy-MM-dd"),
+                    CurrencyCode = "VND", ExchangeRate = 1,
+                    CreateDTimeUTC = nowUtc, CreateBy = "seed",
+                    OrderStatus = "PENDING", DeliverStatus = "PENDING", InvoiceStatus = "PENDING",
+                    PaymentStatus = "PARTIAL", GenerateStatus = "PENDING",
+                    Remark = "Đơn đặt tem chống giả đợt 1/2026", LogLUDTimeUTC = nowUtc, LogLUBy = "seed", ct_MST = "0106881234"
+                },
+                new OrdOrderTemp
+                {
+                    OrderSRNoSys = "ORD-SYS-002", NetworkID = "NET001", OrgID = "ORG001",
+                    UserCodeSM = "kien", OrderType = "ORDERTEMP", OrderNo = "DH-TEM-2026-002",
+                    CustomerCodeSys = "CTMSYS.KH002", CustomerCode = "KH002", CustomerName = "Đại lý Vật tư Nông nghiệp Hòa Bình",
+                    CustomerContactName = "Nguyễn Văn Nam", CustomerContactPhone = "0988776655",
+                    CustomerAreaCode = "MB", CustomerAreaName = "Miền Bắc",
+                    FlagInvoice = "0", FlagContract = "0", FlagLQ = "0",
+                    TotalValOrderAppr = 8000000m, TotalValOrderApprAfterDiffer = 8000000m,
+                    TotalValOrderDc = 0m, TotalValReceivables = 8000000m,
+                    TotalValPmt = 8000000m, TotalValRemain = 0m,
+                    PaymentMethodCode = "BANK", EstimatedDeliverDate = DateTime.UtcNow.AddDays(2).ToString("yyyy-MM-dd"),
+                    CurrencyCode = "VND", ExchangeRate = 1,
+                    CreateDTimeUTC = nowUtc, CreateBy = "seed", ApprDTimeUTC = nowUtc, ApprBy = "seed",
+                    OrderStatus = "APPROVE", DeliverStatus = "DONE", InvoiceStatus = "DONE",
+                    PaymentStatus = "PAID", GenerateStatus = "DONE",
+                    Remark = "Đơn đặt tem đã thanh toán đủ", LogLUDTimeUTC = nowUtc, LogLUBy = "seed", ct_MST = "017082001234"
+                });
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>
