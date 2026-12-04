@@ -22,6 +22,11 @@ public class AppDbContext : DbContext
     public DbSet<TempPrintTemp> PrintTemps => Set<TempPrintTemp>();
     public DbSet<InvFInventoryOut> InventoryOuts => Set<InvFInventoryOut>();
     public DbSet<InvFInventoryIn> InventoryIns => Set<InvFInventoryIn>();
+    public DbSet<InvGenTimes> GenTimes => Set<InvGenTimes>();
+    public DbSet<OSPrdCenterMstSpec> MstSpecs => Set<OSPrdCenterMstSpec>();
+    public DbSet<MstNNT> MstNNTs => Set<MstNNT>();
+    public DbSet<PrmPromotion> Promotions => Set<PrmPromotion>();
+    public DbSet<InvInventoryVerifiedID> InventoryVerifiedIDs => Set<InvInventoryVerifiedID>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -91,6 +96,42 @@ public class AppDbContext : DbContext
             e.ToTable("InvFInventoryIns");
             e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
             e.HasIndex(x => new { x.OrgId, x.IF_InvInNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvGenTimes>(e =>
+        {
+            e.ToTable("InvGenTimes");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.GenTimesNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<OSPrdCenterMstSpec>(e =>
+        {
+            e.ToTable("OSPrdCenterMstSpecs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.SpecCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstNNT>(e =>
+        {
+            e.ToTable("MstNNTs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.MST }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<PrmPromotion>(e =>
+        {
+            e.ToTable("PrmPromotions");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.PRMCodeSys }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvInventoryVerifiedID>(e =>
+        {
+            e.ToTable("InvInventoryVerifiedIDs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.IDNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.ProductCode });
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

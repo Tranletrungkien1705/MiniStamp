@@ -4,7 +4,9 @@
     var allTemps = ViewBag.AllTemps as List<TempPrintTemp> ?? [];
     string viewType = (string?)ViewBag.ViewType ?? "update";
     bool isCreate = viewType == "create";
+    bool isUpdate = viewType == "update";
     bool isDetail = viewType == "detail";
+    bool lockOnUpdate = isUpdate || isDetail;
     var st = (Model.PrintTempStatus ?? "PENDING").ToUpperInvariant();
     var stBadge = st == "APPROVE" ? "bg-success" : st == "CANCEL" ? "bg-danger" : "bg-warning text-dark";
 }
@@ -120,15 +122,15 @@
                     @Html.AntiForgeryToken()
                     <div class="col-md-4">
                         <label class="form-label small text-muted">Mã mẫu tem (PrintTempCode) *</label>
-                        <input name="PrintTempCode" id="PrintTempCode" class="form-control form-control-sm" value="@Model.PrintTempCode" readonly="@(!isCreate)" required />
+                        <input name="PrintTempCode" id="PrintTempCode" class="form-control form-control-sm @(!isCreate ? "disabled-fix bg-light" : "")" value="@Model.PrintTempCode" readonly="@(!isCreate)" required />
                     </div>
                     <div class="col-md-4">
                         <label class="form-label small text-muted">Mã mẫu ND (PrintTempCodeUser)</label>
-                        <input name="PrintTempCodeUser" id="PrintTempCodeUser" class="form-control form-control-sm" value="@Model.PrintTempCodeUser" readonly="@isDetail" />
+                        <input name="PrintTempCodeUser" id="PrintTempCodeUser" class="form-control form-control-sm @(lockOnUpdate ? "disabled-fix bg-light" : "")" value="@Model.PrintTempCodeUser" readonly="@lockOnUpdate" />
                     </div>
                     <div class="col-md-4">
                         <label class="form-label small text-muted">OrgID</label>
-                        <input name="OrgID" id="OrgID" class="form-control form-control-sm bg-light" value="@Model.OrgID" readonly />
+                        <input name="OrgID" id="OrgID" class="form-control form-control-sm disabled-fix bg-light" value="@Model.OrgID" readonly />
                     </div>
 
                     <div class="col-md-6">
@@ -137,7 +139,7 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small text-muted">Thương hiệu (NNTName)</label>
-                        <input name="NNTName" id="NNTName" class="form-control form-control-sm" value="@Model.NNTName" placeholder="Tên thương hiệu in trên tem" readonly="@isDetail" />
+                        <input name="NNTName" id="NNTName" class="form-control form-control-sm @(lockOnUpdate ? "disabled-fix bg-light" : "")" value="@Model.NNTName" placeholder="Tên thương hiệu in trên tem" readonly="@lockOnUpdate" />
                     </div>
 
                     <div class="col-12">
@@ -147,7 +149,11 @@
 
                     <div class="col-md-3">
                         <label class="form-label small text-muted">Mã hình thức (PrintTempType)</label>
-                        <select name="PrintTempType" id="PrintTempType" class="form-select form-select-sm" disabled="@isDetail">
+                        @if (lockOnUpdate)
+                        {
+                            <input type="hidden" name="PrintTempType" value="@Model.PrintTempType" />
+                        }
+                        <select name="@(lockOnUpdate ? "" : "PrintTempType")" id="PrintTempType" class="form-select form-select-sm @(lockOnUpdate ? "disabled-fix bg-light" : "")" disabled="@lockOnUpdate">
                             <option value="TEM" selected="@(Model.PrintTempType == "TEM")">TEM</option>
                             <option value="BOX" selected="@(Model.PrintTempType == "BOX")">BOX</option>
                             <option value="CARTON" selected="@(Model.PrintTempType == "CARTON")">CARTON</option>
@@ -155,11 +161,15 @@
                     </div>
                     <div class="col-md-5">
                         <label class="form-label small text-muted">Hình thức sử dụng tem (mptt_PrintTempTypeName)</label>
-                        <input name="mptt_PrintTempTypeName" id="mptt_PrintTempTypeName" class="form-control form-control-sm" value="@Model.mptt_PrintTempTypeName" readonly="@isDetail" />
+                        <input name="mptt_PrintTempTypeName" id="mptt_PrintTempTypeName" class="form-control form-control-sm @(lockOnUpdate ? "disabled-fix bg-light" : "")" value="@Model.mptt_PrintTempTypeName" readonly="@lockOnUpdate" />
                     </div>
                     <div class="col-md-4 d-flex align-items-end gap-3 pb-1">
                         <div class="form-check">
-                            <input type="checkbox" class="form-check-input" name="FlagPIN" id="check-box-pin" value="1" checked="@(Model.FlagPIN == "1")" disabled="@isDetail" />
+                            @if (lockOnUpdate)
+                            {
+                                <input type="hidden" name="FlagPIN" value="@(Model.FlagPIN == "1" ? "1" : "0")" />
+                            }
+                            <input type="checkbox" class="form-check-input @(lockOnUpdate ? "disabled-fix" : "")" name="@(lockOnUpdate ? "" : "FlagPIN")" id="check-box-pin" value="1" checked="@(Model.FlagPIN == "1")" disabled="@lockOnUpdate" />
                             <label class="form-check-label small" for="check-box-pin">Có số PIN (FlagPIN)</label>
                         </div>
                         <div class="form-check form-switch">
@@ -170,31 +180,31 @@
 
                     <div class="col-md-4">
                         <label class="form-label small text-muted">Chất liệu (StampMaterial)</label>
-                        <input name="StampMaterial" id="StampMaterial" class="form-control form-control-sm" value="@Model.StampMaterial" readonly="@isDetail" />
+                        <input name="StampMaterial" id="StampMaterial" class="form-control form-control-sm @(lockOnUpdate ? "disabled-fix bg-light" : "")" value="@Model.StampMaterial" readonly="@lockOnUpdate" />
                     </div>
                     <div class="col-md-2">
                         <label class="form-label small text-muted">Mã KT (TempType)</label>
-                        <input name="TempType" id="TempType" class="form-control form-control-sm" value="@Model.TempType" readonly="@isDetail" />
+                        <input name="TempType" id="TempType" class="form-control form-control-sm @(lockOnUpdate ? "disabled-fix bg-light" : "")" value="@Model.TempType" readonly="@lockOnUpdate" />
                     </div>
                     <div class="col-md-3">
                         <label class="form-label small text-muted">Kích thước (mttp_TempTypeName)</label>
-                        <input name="mttp_TempTypeName" id="mttp_TempTypeName" class="form-control form-control-sm" value="@Model.mttp_TempTypeName" readonly="@isDetail" />
+                        <input name="mttp_TempTypeName" id="mttp_TempTypeName" class="form-control form-control-sm @(lockOnUpdate ? "disabled-fix bg-light" : "")" value="@Model.mttp_TempTypeName" readonly="@lockOnUpdate" />
                     </div>
                     <div class="col-md-3">
                         <label class="form-label small text-muted">Quy cách (StampType)</label>
-                        <input name="StampType" id="StampType" class="form-control form-control-sm" value="@Model.StampType" readonly="@isDetail" />
+                        <input name="StampType" id="StampType" class="form-control form-control-sm @(lockOnUpdate ? "disabled-fix bg-light" : "")" value="@Model.StampType" readonly="@lockOnUpdate" />
                     </div>
 
                     <div class="col-md-4"><label class="form-label small text-muted">Loại keo (GlueType)</label><input name="GlueType" class="form-control form-control-sm" value="@Model.GlueType" readonly="@isDetail" /></div>
                     <div class="col-md-4"><label class="form-label small text-muted">Gia công (ManufactureType)</label><input name="ManufactureType" class="form-control form-control-sm" value="@Model.ManufactureType" readonly="@isDetail" /></div>
                     <div class="col-md-4"><label class="form-label small text-muted">Màu mực (PrintInkType)</label><input name="PrintInkType" class="form-control form-control-sm" value="@Model.PrintInkType" readonly="@isDetail" /></div>
 
-                    <div class="col-md-4"><label class="form-label small text-muted">Đơn vị sử dụng tem (DVSDNNTName)</label><input name="DVSDNNTName" id="DVSDNNTName" class="form-control form-control-sm" value="@Model.DVSDNNTName" readonly="@isDetail" /></div>
-                    <div class="col-md-4"><label class="form-label small text-muted">Mã nhóm mẫu (PrintTempParent)</label><input name="PrintTempParent" id="PrintTempParent" class="form-control form-control-sm" value="@Model.PrintTempParent" readonly="@isDetail" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Đơn vị sử dụng tem (DVSDNNTName)</label><input name="DVSDNNTName" id="DVSDNNTName" class="form-control form-control-sm @(lockOnUpdate ? "disabled-fix bg-light" : "")" value="@Model.DVSDNNTName" readonly="@lockOnUpdate" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Mã nhóm mẫu (PrintTempParent)</label><input name="PrintTempParent" id="PrintTempParent" class="form-control form-control-sm @(lockOnUpdate ? "disabled-fix bg-light" : "")" value="@Model.PrintTempParent" readonly="@lockOnUpdate" /></div>
                     <div class="col-md-4"><label class="form-label small text-muted">Đơn giá mẫu tem (t_mpf_UPSell)</label><input name="t_mpf_UPSell" type="number" step="any" min="0" class="form-control form-control-sm text-end" value="@Model.t_mpf_UPSell" readonly="@isDetail" /></div>
 
-                    <div class="col-md-4"><label class="form-label small text-muted">LQRefNo (Mã SP LQDMS)</label><input name="LQRefNo" id="LQRefNo" class="form-control form-control-sm" value="@Model.LQRefNo" readonly="@isDetail" /></div>
-                    <div class="col-md-4"><label class="form-label small text-muted">LQRefNoSys</label><input name="LQRefNoSys" id="LQRefNoSys" class="form-control form-control-sm" value="@Model.LQRefNoSys" readonly="@isDetail" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">LQRefNo (Mã SP LQDMS)</label><input name="LQRefNo" id="LQRefNo" class="form-control form-control-sm @(lockOnUpdate ? "disabled-fix bg-light" : "")" value="@Model.LQRefNo" readonly="@lockOnUpdate" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">LQRefNoSys</label><input name="LQRefNoSys" id="LQRefNoSys" class="form-control form-control-sm @(lockOnUpdate ? "disabled-fix bg-light" : "")" value="@Model.LQRefNoSys" readonly="@lockOnUpdate" /></div>
                     <div class="col-md-4"><label class="form-label small text-muted">Tên file PDF (TempFileName)</label><input name="TempFileName" id="TempFileName" class="form-control form-control-sm" value="@Model.TempFileName" placeholder="mau-tem.pdf" readonly="@isDetail" /></div>
 
                     <div class="col-md-6"><label class="form-label small text-muted">Đường dẫn ảnh (ImageUrl)</label><input name="ImageUrl" class="form-control form-control-sm" value="@Model.ImageUrl" readonly="@isDetail" /></div>

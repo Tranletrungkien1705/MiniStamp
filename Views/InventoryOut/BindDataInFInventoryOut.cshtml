@@ -29,23 +29,34 @@
 <div class="card mb-3">
     <div class="card-body">
         <form method="get" asp-action="BindDataInFInventoryOut" asp-controller="InventoryOut" class="row g-2 align-items-end">
-            <div class="col-md-2"><label class="form-label small text-muted mb-1">Số phiếu xuất</label><input name="ifInvOutNo" class="form-control form-control-sm" value="@ViewBag.IfInvOutNo" placeholder="PXK2026..." /></div>
+            <div class="col-md-2"><label class="form-label small text-muted mb-1">Số phiếu xuất (=)</label><input name="ifInvOutNo" class="form-control form-control-sm" value="@ViewBag.IfInvOutNo" placeholder="PXK20260001" /></div>
             <div class="col-md-2"><label class="form-label small text-muted mb-1">Số RefNo</label><input name="refNo" class="form-control form-control-sm" value="@ViewBag.RefNo" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted mb-1">Loại phiếu xuất</label><input name="invOutType" class="form-control form-control-sm" value="@ViewBag.InvOutType" placeholder="XUATBAN" /></div>
             <div class="col-md-2"><label class="form-label small text-muted mb-1">Kho xuất</label><input name="invCodeOut" class="form-control form-control-sm" value="@ViewBag.InvCodeOut" placeholder="KHO.HN" /></div>
             <div class="col-md-2"><label class="form-label small text-muted mb-1">Khách hàng</label><input name="customerCode" class="form-control form-control-sm" value="@ViewBag.CustomerCode" placeholder="KH001" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted mb-1">Số dòng / trang</label>
+                <select name="recordcount" class="form-select form-select-sm">
+                    @foreach (var rc in new[] { 10, 20, 50, 100 })
+                    {
+                        <option value="@rc" selected="@(recordCount == rc)">@rc dòng</option>
+                    }
+                </select>
+            </div>
             <div class="col-md-2"><label class="form-label small text-muted mb-1">Ngày tạo từ</label><input name="createdTimeFrom" type="date" class="form-control form-control-sm" value="@ViewBag.CreatedTimeFrom" /></div>
             <div class="col-md-2"><label class="form-label small text-muted mb-1">Ngày tạo đến</label><input name="createdTimeTo" type="date" class="form-control form-control-sm" value="@ViewBag.CreatedTimeTo" /></div>
-            <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2">
+            <div class="col-md-2"><label class="form-label small text-muted mb-1">Ngày xuất từ</label><input name="apprTimeFrom" type="date" class="form-control form-control-sm" value="@ViewBag.ApprTimeFrom" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted mb-1">Ngày xuất đến</label><input name="apprTimeTo" type="date" class="form-control form-control-sm" value="@ViewBag.ApprTimeTo" /></div>
+            <div class="col-md-4 d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2">
                 <div class="d-flex gap-3 small">
                     <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="pending" value="1" checked="@((string?)ViewBag.Pending == "1")" />PENDING</label>
                     <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="approved" value="1" checked="@((string?)ViewBag.Approved == "1")" />APPROVE</label>
                     <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="canceled" value="1" checked="@((string?)ViewBag.Canceled == "1")" />CANCEL</label>
                 </div>
-                <div class="d-flex gap-2">
-                    <input type="text" id="dynamic-table-thead-search" class="form-control form-control-sm" style="width:190px" placeholder="Lọc nhanh trên lưới..." />
-                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
-                    <a href="/InventoryOut/BindDataInFInventoryOut" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
-                </div>
+            </div>
+            <div class="col-12 d-flex justify-content-end gap-2">
+                <input type="text" id="dynamic-table-thead-search" class="form-control form-control-sm" style="width:190px" placeholder="Lọc nhanh trên lưới..." />
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+                <a href="/InventoryOut/BindDataInFInventoryOut" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
             </div>
         </form>
     </div>
@@ -95,9 +106,9 @@
             <span>Trang <strong>@(pageCur + 1)</strong> / <strong>@(Math.Max(pageCount, 1))</strong></span>
             <div class="btn-group btn-group-sm">
                 <a class="btn btn-outline-secondary @(pageCur <= 0 ? "disabled" : "")"
-                   href="@Url.Action("BindDataInFInventoryOut", "InventoryOut", new { ifInvOutNo = ViewBag.IfInvOutNo, refNo = ViewBag.RefNo, invCodeOut = ViewBag.InvCodeOut, customerCode = ViewBag.CustomerCode, pending = ViewBag.Pending, approved = ViewBag.Approved, canceled = ViewBag.Canceled, page = Math.Max(0, pageCur - 1), recordcount = recordCount })">&laquo; Trước</a>
+                   href="@Url.Action("BindDataInFInventoryOut", "InventoryOut", new { ifInvOutNo = ViewBag.IfInvOutNo, refNo = ViewBag.RefNo, invCodeOut = ViewBag.InvCodeOut, customerCode = ViewBag.CustomerCode, invOutType = ViewBag.InvOutType, createdTimeFrom = ViewBag.CreatedTimeFrom, createdTimeTo = ViewBag.CreatedTimeTo, apprTimeFrom = ViewBag.ApprTimeFrom, apprTimeTo = ViewBag.ApprTimeTo, pending = ViewBag.Pending, approved = ViewBag.Approved, canceled = ViewBag.Canceled, page = Math.Max(0, pageCur - 1), recordcount = recordCount })">&laquo; Trước</a>
                 <a class="btn btn-outline-secondary @(pageCur + 1 >= pageCount ? "disabled" : "")"
-                   href="@Url.Action("BindDataInFInventoryOut", "InventoryOut", new { ifInvOutNo = ViewBag.IfInvOutNo, refNo = ViewBag.RefNo, invCodeOut = ViewBag.InvCodeOut, customerCode = ViewBag.CustomerCode, pending = ViewBag.Pending, approved = ViewBag.Approved, canceled = ViewBag.Canceled, page = pageCur + 1, recordcount = recordCount })">Sau &raquo;</a>
+                   href="@Url.Action("BindDataInFInventoryOut", "InventoryOut", new { ifInvOutNo = ViewBag.IfInvOutNo, refNo = ViewBag.RefNo, invCodeOut = ViewBag.InvCodeOut, customerCode = ViewBag.CustomerCode, invOutType = ViewBag.InvOutType, createdTimeFrom = ViewBag.CreatedTimeFrom, createdTimeTo = ViewBag.CreatedTimeTo, apprTimeFrom = ViewBag.ApprTimeFrom, apprTimeTo = ViewBag.ApprTimeTo, pending = ViewBag.Pending, approved = ViewBag.Approved, canceled = ViewBag.Canceled, page = pageCur + 1, recordcount = recordCount })">Sau &raquo;</a>
             </div>
         </div>
     </div>
@@ -152,6 +163,12 @@
                     <td class="text-nowrap">
                         @if (st == "PENDING")
                         {
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2"
+                                    data-id="@item.Id" data-no="@item.IF_InvOutNo" data-inv="@item.InvCodeOut"
+                                    data-cust="@item.CustomerCode" data-ref="@item.RefNo"
+                                    data-val="@item.TotalValOut" data-desc="@item.TotalValOutDesc"
+                                    data-remark="@item.Remark"
+                                    onclick="openEditOutModal(this)">Sửa</button>
                             <form method="post" asp-action="ApproveMaster" asp-controller="InventoryOut" asp-route-id="@item.Id" class="d-inline" onsubmit="return confirm('Duyệt phiếu xuất @item.IF_InvOutNo?')">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Duyệt</button>
@@ -181,8 +198,44 @@
     </div>
 </div>
 
+<!-- Modal Sửa phiếu xuất PENDING -->
+<div class="modal fade" id="editInvOutModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" asp-action="EditMaster" asp-controller="InventoryOut">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="eoId" />
+                <div class="modal-header"><h5 class="modal-title">Sửa phiếu xuất: <span id="eoNo"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body row g-2">
+                    <div class="col-md-4"><label class="form-label small text-muted">Kho xuất</label><input name="InvCodeOut" id="eoInv" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Mã KH</label><input name="CustomerCode" id="eoCust" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Số RefNo</label><input name="RefNo" id="eoRef" class="form-control form-control-sm" /></div>
+                    <div class="col-md-6"><label class="form-label small text-muted">Tổng tiền hàng</label><input name="TotalValOut" id="eoVal" type="number" step="any" min="0" class="form-control form-control-sm text-end" /></div>
+                    <div class="col-md-6"><label class="form-label small text-muted">Giảm giá</label><input name="TotalValOutDesc" id="eoDesc" type="number" step="any" min="0" class="form-control form-control-sm text-end" /></div>
+                    <div class="col-12"><label class="form-label small text-muted">Nội dung xuất (Remark)</label><input name="Remark" id="eoRemark" class="form-control form-control-sm" /></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
 <script>
+function openEditOutModal(btn) {
+    document.getElementById('eoId').value = btn.dataset.id;
+    document.getElementById('eoNo').textContent = btn.dataset.no || '';
+    document.getElementById('eoInv').value = btn.dataset.inv || '';
+    document.getElementById('eoCust').value = btn.dataset.cust || '';
+    document.getElementById('eoRef').value = btn.dataset.ref || '';
+    document.getElementById('eoVal').value = btn.dataset.val || '0';
+    document.getElementById('eoDesc').value = btn.dataset.desc || '0';
+    document.getElementById('eoRemark').value = btn.dataset.remark || '';
+    new bootstrap.Modal(document.getElementById('editInvOutModal')).show();
+}
 function CheckAll1(master) {
     var list = document.querySelectorAll('.invout-chk');
     for (var i = 0; i < list.length; i++) list[i].checked = master.checked;

@@ -573,17 +573,48 @@ public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbCon
     [HttpGet("inventory-out")]
     public async Task<IActionResult> InventoryOuts(
         [FromQuery] string? ifInvOutNo, [FromQuery] string? refNo, [FromQuery] string? invCodeOut,
-        [FromQuery] string? customerCode, [FromQuery] string? status)
+        [FromQuery] string? customerCode, [FromQuery] string? invOutType,
+        [FromQuery] string? createdTimeFrom, [FromQuery] string? createdTimeTo,
+        [FromQuery] string? apprTimeFrom, [FromQuery] string? apprTimeTo,
+        [FromQuery] string? status)
     {
         var q = db.InventoryOuts.AsQueryable();
         if (!string.IsNullOrWhiteSpace(ifInvOutNo))
-            q = q.Where(x => EF.Functions.Like(x.IF_InvOutNo, $"%{ifInvOutNo.Trim()}%"));
+        {
+            var key = ifInvOutNo.Trim();
+            q = q.Where(x => x.IF_InvOutNo == key);
+        }
+        if (!string.IsNullOrWhiteSpace(invOutType))
+        {
+            var tKey = invOutType.Trim();
+            q = q.Where(x => x.InvOutType != null && x.InvOutType == tKey);
+        }
         if (!string.IsNullOrWhiteSpace(refNo))
             q = q.Where(x => x.RefNo != null && EF.Functions.Like(x.RefNo, refNo.Trim()));
         if (!string.IsNullOrWhiteSpace(invCodeOut))
             q = q.Where(x => x.InvCodeOut != null && EF.Functions.Like(x.InvCodeOut, invCodeOut.Trim()));
         if (!string.IsNullOrWhiteSpace(customerCode))
             q = q.Where(x => x.CustomerCode != null && EF.Functions.Like(x.CustomerCode, customerCode.Trim()));
+        if (!string.IsNullOrWhiteSpace(createdTimeFrom))
+        {
+            var fromStr = createdTimeFrom.Trim() + " 00:00:00";
+            q = q.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, fromStr) >= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(createdTimeTo))
+        {
+            var toStr = createdTimeTo.Trim() + " 23:59:59";
+            q = q.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, toStr) <= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(apprTimeFrom))
+        {
+            var fromStr = apprTimeFrom.Trim() + " 00:00:00";
+            q = q.Where(x => x.ApprDTimeUTC != null && string.Compare(x.ApprDTimeUTC, fromStr) >= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(apprTimeTo))
+        {
+            var toStr = apprTimeTo.Trim() + " 23:59:59";
+            q = q.Where(x => x.ApprDTimeUTC != null && string.Compare(x.ApprDTimeUTC, toStr) <= 0);
+        }
         if (!string.IsNullOrWhiteSpace(status))
         {
             var sts = status.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -730,6 +761,383 @@ public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbCon
     }
 
     // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 3 (1/6): TrademarkProtection — Inv_GenTimes (32 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectGenTimes(InvGenTimes g) => new
+    {
+        g.Id,
+        g.GenTimesNo, g.NetworkID, g.OrgID, g.PrintTempCode, g.ConfigDomain, g.PrintTempBody,
+        g.NNTName, g.LogoFilePath, g.BackgroundFilePath, g.ProductCode, g.ProductName,
+        g.QRType, g.QRTemplate, g.FlagMap, g.FlagPIN, g.Qty, g.Remark,
+        g.CreateDTimeUTC, g.CreateBy, g.PrintOrdNo, g.QtyPrintStart, g.QtyPrintEnd,
+        g.LogLUDTimeUTC, g.LogLUBy, g.ProductionLotNo, g.ProductionDate, g.ShiftInCode,
+        g.UserKCS, g.QtyPrintTotal, g.QtyPrintedTotal, g.QtyPrintRemain, g.OrderSRNoSys
+    };
+
+    [HttpGet("trademark-protection/summary")]
+    public async Task<IActionResult> TrademarkSummary()
+        => Ok(await biz.GetTrademarkLicenseSummaryAsync());
+
+    [HttpGet("trademark-protection/gen-times")]
+    public async Task<IActionResult> GenTimes([FromQuery] string? q, [FromQuery] string? qrType)
+    {
+        var query = db.GenTimes.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pat = $"%{q.Trim()}%";
+            query = query.Where(x => EF.Functions.Like(x.GenTimesNo, pat)
+                                  || (x.ProductCode != null && EF.Functions.Like(x.ProductCode, pat))
+                                  || (x.ProductName != null && EF.Functions.Like(x.ProductName, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(qrType))
+            query = query.Where(x => x.QRType != null && x.QRType == qrType.Trim().ToUpperInvariant());
+        var list = await query.OrderByDescending(x => x.Id).ToListAsync();
+        return Ok(list.Select(ProjectGenTimes));
+    }
+
+    [HttpGet("trademark-protection/gen-times/{id:int}")]
+    public async Task<IActionResult> GetGenTimes(int id)
+    {
+        var g = await db.GenTimes.FirstOrDefaultAsync(x => x.Id == id);
+        return g == null
+            ? NotFound(new { errorCode = "ErridInBrand.Inv_GenTimes_NotFound", error = "Không tìm thấy đợt sinh tem." })
+            : Ok(ProjectGenTimes(g));
+    }
+
+    [HttpPost("trademark-protection/gen-times")]
+    public async Task<IActionResult> CreateGenTimes([FromBody] InvGenTimes r)
+    {
+        var res = await biz.CreateGenTimesAsync(r, "api");
+        return FromBiz(res, g => new { id = g.Id, item = ProjectGenTimes(g) });
+    }
+
+    [HttpDelete("trademark-protection/gen-times/{id:int}")]
+    public async Task<IActionResult> DeleteGenTimes(int id)
+    {
+        var res = await biz.DeleteGenTimesAsync(id);
+        return FromBiz(res, _ => new { ok = true, id });
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 3 (2/6): OS_PrdCenter_Mst_Spec — Mst_Spec (41 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectMstSpec(OSPrdCenterMstSpec s) => new
+    {
+        s.Id,
+        s.OrgID, s.SpecCode, s.NetworkID, s.SpecName, s.SpecDesc, s.ModelCode,
+        s.SpecType1, s.SpecType2, s.Color, s.FlagHasSerial, s.FlagHasLOT,
+        s.DefaultUnitCode, s.StandardUnitCode, s.NetworkSpecCode, s.Remark,
+        s.FlagActive, s.FlagExist,
+        s.CustomField1, s.CustomField2, s.CustomField3, s.CustomField4, s.CustomField5,
+        s.CustomField6, s.CustomField7, s.CustomField8, s.CustomField9, s.CustomField10,
+        s.LogLUDTimeUTC, s.LogLUBy,
+        s.mst1_SpecType1, s.mst1_SpecType1Name, s.mst2_SpecType2, s.mst2_SpecType2Name,
+        s.msc_SpecCustomFieldCode, s.msc_SpecCustomFieldName, s.mm_ModelCode,
+        s.mb_BrandCode, s.mb_BrandName, s.msp_UnitCode, s.msp_BuyPrice, s.msp_SellPrice, s.msp_UnitName
+    };
+
+    [HttpGet("mst-spec")]
+    public async Task<IActionResult> MstSpecs(
+        [FromQuery] string? orgId, [FromQuery] string? specCode, [FromQuery] string? specName,
+        [FromQuery] string? specType1, [FromQuery] string? flagActive)
+    {
+        var q = db.MstSpecs.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(orgId))
+            q = q.Where(x => x.OrgID != null && x.OrgID == orgId.Trim());
+        if (!string.IsNullOrWhiteSpace(specCode))
+            q = q.Where(x => EF.Functions.Like(x.SpecCode, $"%{specCode.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(specName))
+            q = q.Where(x => EF.Functions.Like(x.SpecName, $"%{specName.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(specType1))
+            q = q.Where(x => x.SpecType1 != null && x.SpecType1 == specType1.Trim());
+        if (!string.IsNullOrWhiteSpace(flagActive))
+            q = q.Where(x => x.FlagActive != null && x.FlagActive == flagActive.Trim());
+        var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+        return Ok(list.Select(ProjectMstSpec));
+    }
+
+    [HttpGet("mst-spec/{id:int}")]
+    public async Task<IActionResult> GetMstSpec(int id)
+    {
+        var s = await db.MstSpecs.FirstOrDefaultAsync(x => x.Id == id);
+        return s == null
+            ? NotFound(new { errorCode = "ErridInBrand.Mst_Spec_CheckDB_SpecNotFound", error = "Không tìm thấy hàng hóa thông số kỹ thuật." })
+            : Ok(ProjectMstSpec(s));
+    }
+
+    [HttpPost("mst-spec")]
+    public async Task<IActionResult> CreateMstSpec([FromBody] OSPrdCenterMstSpec r)
+    {
+        var res = await biz.CreateMstSpecAsync(r, "api");
+        return FromBiz(res, s => new { id = s.Id, item = ProjectMstSpec(s) });
+    }
+
+    [HttpPut("mst-spec/{id:int}")]
+    public async Task<IActionResult> UpdateMstSpec(int id, [FromBody] MstSpecPatch r)
+    {
+        var res = await biz.UpdateMstSpecAsync(id, r, "api");
+        return FromBiz(res, ProjectMstSpec);
+    }
+
+    [HttpDelete("mst-spec/{id:int}")]
+    public async Task<IActionResult> DeleteMstSpec(int id)
+    {
+        var res = await biz.DeleteMstSpecAsync(id);
+        return FromBiz(res, _ => new { ok = true, id });
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 3 (3/6 & 5/6): Mst_NNT — Update & Detail (64 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectMstNNT(MstNNT n) => new
+    {
+        n.Id,
+        n.MST, n.OrgID, n.NNTFullName, n.NetworkID, n.MSTParent, n.MSTBUCode, n.MSTBUPattern, n.MSTLevel,
+        n.ProvinceCode, n.DistrictCode, n.DLCode, n.NNTAddress, n.NNTMobile, n.NNTPhone, n.NNTFax,
+        n.PresentBy, n.BusinessRegNo, n.NNTPosition, n.PresentIDNo, n.PresentIDType, n.GovTaxID,
+        n.ContactName, n.ContactPhone, n.ContactEmail, n.Website,
+        n.CANumber, n.CAOrg, n.CAEffDTimeUTCStart, n.CAEffDTimeUTCEnd, n.PackageCode,
+        n.CreatedDate, n.CreateDTime, n.CreateBy, n.AccNo, n.AccHolder, n.BankName,
+        n.BizType, n.BizFieldCode, n.BizSizeCode, n.DealerType, n.RegisterStatus, n.TCTStatus,
+        n.FlagActive, n.Remark, n.LogLUDTimeUTC, n.LogLUBy,
+        n.mgt_GovTaxID, n.mgt_GovTaxName, n.DepartmentCode, n.DepartmentName,
+        n.mp_ProvinceCode, n.mp_ProvinceName, n.md_DistrictCode, n.md_DistrictName,
+        n.QtyLicense, n.LogoFilePath, n.LogoFilePathName, n.OrgIDSln, n.TplNWType,
+        n.ELTSMSTId, n.GLN, n.ma_AreaName, n.SolutionCode, n.LogoFilePathFull
+    };
+
+    [HttpGet("mst-nnt")]
+    public async Task<IActionResult> MstNNTs([FromQuery] string? mst, [FromQuery] string? q, [FromQuery] string? flagActive)
+    {
+        var query = db.MstNNTs.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(mst))
+            query = query.Where(x => x.MST == mst.Trim());
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pat = $"%{q.Trim()}%";
+            query = query.Where(x => EF.Functions.Like(x.MST, pat)
+                                  || EF.Functions.Like(x.NNTFullName, pat)
+                                  || (x.ContactEmail != null && EF.Functions.Like(x.ContactEmail, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(flagActive))
+            query = query.Where(x => x.FlagActive != null && x.FlagActive == flagActive.Trim());
+        var list = await query.OrderBy(x => x.Id).ToListAsync();
+        return Ok(list.Select(ProjectMstNNT));
+    }
+
+    [HttpGet("mst-nnt/{id:int}")]
+    public async Task<IActionResult> GetMstNNT(int id)
+    {
+        var n = await db.MstNNTs.FirstOrDefaultAsync(x => x.Id == id);
+        return n == null
+            ? NotFound(new { errorCode = "ErridInBrand.Mst_NNT_NotFound", error = "Không tìm thấy đơn vị / người nộp thuế." })
+            : Ok(ProjectMstNNT(n));
+    }
+
+    [HttpGet("mst-nnt/by-mst/{mst}")]
+    public async Task<IActionResult> GetMstNNTByMst(string mst)
+    {
+        var n = await db.MstNNTs.FirstOrDefaultAsync(x => x.MST == mst.Trim());
+        return n == null
+            ? NotFound(new { errorCode = "ErridInBrand.Mst_NNT_NotFound", error = "Không tìm thấy đơn vị theo MST." })
+            : Ok(ProjectMstNNT(n));
+    }
+
+    [HttpPost("mst-nnt")]
+    public async Task<IActionResult> CreateMstNNT([FromBody] MstNNT r)
+    {
+        var res = await biz.CreateMstNNTAsync(r, "api");
+        return FromBiz(res, n => new { id = n.Id, item = ProjectMstNNT(n) });
+    }
+
+    [HttpPut("mst-nnt/{id:int}")]
+    public async Task<IActionResult> UpdateMstNNT(int id, [FromBody] MstNNTPatch r)
+    {
+        var res = await biz.UpdateMstNNTAsync(id, r, "api");
+        return FromBiz(res, ProjectMstNNT);
+    }
+
+    [HttpDelete("mst-nnt/{id:int}")]
+    public async Task<IActionResult> DeleteMstNNT(int id)
+    {
+        var res = await biz.DeleteMstNNTAsync(id);
+        return FromBiz(res, _ => new { ok = true, id });
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 3 (4/6): Ord_OrderTemp/LoadPromotion — Prm_Promotion (37 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectPromotion(PrmPromotion p) => new
+    {
+        p.Id,
+        p.PRMCodeSys, p.NetworkID, p.OrgID, p.CustomerCodeSys, p.PRMCode,
+        p.PRMMainType, p.PRMPrdType, p.PRMName, p.BudgetVal, p.EffDTimeStart, p.EffDTimeEnd,
+        p.FlagParallel, p.FlagMulti, p.FlagAllOrg, p.FlagAllUserCode, p.FlagAllCustomerGrp,
+        p.FlagAllMonth, p.FlagAllDay, p.FlagAllDayOfWeek, p.FlagAllTime, p.FlagAllBirthDay, p.BirthDayEffType,
+        p.CreateDTimeUTC, p.CreateBy, p.LUDTimeUTC, p.LUBy, p.InActiveDTimeUTC, p.InActiveBy,
+        p.PRMStatus, p.FlagShow, p.Remark, p.LogLUDTimeUTC, p.LogLUBy,
+        p.mprmmt_PRMMainType, p.mprmmt_PRMMainTypeName, p.mprmpt_PRMPrmType, p.mprmpt_PRMPrmTypeName
+    };
+
+    [HttpGet("promotions")]
+    public async Task<IActionResult> Promotions([FromQuery] string? q, [FromQuery] string? prmMainType, [FromQuery] string? prmStatus)
+    {
+        var query = db.Promotions.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pat = $"%{q.Trim()}%";
+            query = query.Where(x => EF.Functions.Like(x.PRMCode, pat)
+                                  || EF.Functions.Like(x.PRMCodeSys, pat)
+                                  || EF.Functions.Like(x.PRMName, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(prmMainType))
+            query = query.Where(x => x.PRMMainType != null && x.PRMMainType == prmMainType.Trim().ToUpperInvariant());
+        if (!string.IsNullOrWhiteSpace(prmStatus))
+            query = query.Where(x => x.PRMStatus != null && x.PRMStatus == prmStatus.Trim().ToUpperInvariant());
+        var list = await query.OrderByDescending(x => x.Id).ToListAsync();
+        return Ok(list.Select(ProjectPromotion));
+    }
+
+    [HttpGet("promotions/{id:int}")]
+    public async Task<IActionResult> GetPromotion(int id)
+    {
+        var p = await db.Promotions.FirstOrDefaultAsync(x => x.Id == id);
+        return p == null
+            ? NotFound(new { errorCode = "ErridInBrand.Prm_Promotion_NotFound", error = "Không tìm thấy chương trình khuyến mãi." })
+            : Ok(ProjectPromotion(p));
+    }
+
+    [HttpPost("promotions")]
+    public async Task<IActionResult> CreatePromotion([FromBody] PrmPromotion r)
+    {
+        var res = await biz.CreatePromotionAsync(r, "api");
+        return FromBiz(res, p => new { id = p.Id, item = ProjectPromotion(p) });
+    }
+
+    [HttpPut("promotions/{id:int}")]
+    public async Task<IActionResult> UpdatePromotion(int id, [FromBody] PromotionPatch r)
+    {
+        var res = await biz.UpdatePromotionAsync(id, r, "api");
+        return FromBiz(res, ProjectPromotion);
+    }
+
+    [HttpDelete("promotions/{id:int}")]
+    public async Task<IActionResult> DeletePromotion(int id)
+    {
+        var res = await biz.DeletePromotionAsync(id);
+        return FromBiz(res, _ => new { ok = true, id });
+    }
+
+    [HttpGet("order-temp/load-promotion")]
+    public async Task<IActionResult> LoadOrderPromotions(
+        [FromQuery] string? q, [FromQuery] string? prmMainType, [FromQuery] string? prmStatus, [FromQuery] int orderQty = 1)
+    {
+        var bundles = await biz.LoadOrderPromotionsAsync(q, prmMainType, prmStatus, orderQty);
+        return Ok(bundles.Select(b => new
+        {
+            promotion = ProjectPromotion(b.Promotion),
+            summaryLabel = b.SummaryLabel,
+            lines = b.Lines.Select(l => new
+            {
+                l.Line.Id, l.Line.ProductCode, l.Line.ProductCodeUser, l.Line.ProductName,
+                l.Line.RefType, l.Line.RefCode, l.Line.Qty, l.Line.ValPrice,
+                l.Line.UPDc, l.Line.UPRateDc, l.Line.UPDcMax, l.Line.FlagOverwriteUPSell,
+                l.NetUnitPrice, l.DiscountPerUnit, l.TotalDiscount
+            })
+        }));
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 3 (6/6): Inv_InventoryVerifiedID (74 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectVerifiedID(InvInventoryVerifiedID v) => new
+    {
+        v.Id,
+        v.IDNo, v.PIN, v.NetworkID, v.OrgID, v.ProductCode,
+        v.ProductionLotNo, v.ProductionDate, v.ShiftInCode, v.UserKCS,
+        v.BoxNo, v.CanNo, v.CreateDTimeUTC, v.CreateBy, v.LUDTimeUTC, v.LUBy,
+        v.MapIDDTimeUTC, v.MapIDBy, v.MapBoxDTimeUTC, v.MapBoxBy, v.MapCanDTimeUTC, v.MapCanBy,
+        v.IF_InvInNo, v.InvInDTime, v.InvBy, v.IF_InvOutNo, v.InvOutDTime, v.InvOutBy,
+        v.CustomerCode, v.CustomerCodeCurr, v.SecretNo, v.WarrantyDateStart, v.PackageDate, v.PrintDate,
+        v.DealerNameUser, v.WarrantyNo, v.IVerifiedIDInOutNo, v.PhoneNoUser,
+        v.FlagNG, v.FlagMap, v.FlagUI, v.FlagSales, v.FlagBox, v.FlagCan, v.FlagPIN,
+        v.ProofImagePath, v.ProofImagePathName, v.OrgID_Inv, v.InvCode, v.InvName, v.FlagShow,
+        v.LogLUDTimeUTC, v.LogLUBy,
+        v.mg_AgentCode, v.mg_AgentName, v.mp_ProductCode, v.mp_ProductName, v.mp_ProductCodeUser,
+        v.mg_MST, v.mg_NNTFullName, v.mc_CustomerCodeSys, v.mc_CustomerCode, v.mc_CustomerName,
+        v.IDType, v.mma_AreaCode, v.mma_AreaName, v.IPAddress, v.MapLatitude, v.MapLongitude,
+        v.StampCode, v.StampType, v.RefNoSys, v.CustomerName, v.AreaName,
+        v.PlateNo, v.MoocNo, v.DriverName, v.DriverPhoneNo
+    };
+
+    [HttpGet("inventory-verified-id")]
+    public async Task<IActionResult> VerifiedIDs(
+        [FromQuery] string? orgId, [FromQuery] string? productCode, [FromQuery] string? idNo, [FromQuery] string? canBoxNo)
+    {
+        var q = db.InventoryVerifiedIDs.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(orgId))
+            q = q.Where(x => x.OrgID != null && x.OrgID == orgId.Trim());
+        if (!string.IsNullOrWhiteSpace(productCode))
+        {
+            var pk = productCode.Trim();
+            q = q.Where(x => (x.ProductCode != null && x.ProductCode == pk)
+                          || (x.mp_ProductCodeUser != null && x.mp_ProductCodeUser == pk));
+        }
+        if (!string.IsNullOrWhiteSpace(idNo))
+            q = q.Where(x => EF.Functions.Like(x.IDNo, $"%{idNo.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(canBoxNo))
+        {
+            var cb = $"%{canBoxNo.Trim()}%";
+            q = q.Where(x => (x.CanNo != null && EF.Functions.Like(x.CanNo, cb))
+                          || (x.BoxNo != null && EF.Functions.Like(x.BoxNo, cb)));
+        }
+        var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+        return Ok(list.Select(ProjectVerifiedID));
+    }
+
+    [HttpGet("inventory-verified-id/{id:int}")]
+    public async Task<IActionResult> GetVerifiedID(int id)
+    {
+        var v = await db.InventoryVerifiedIDs.FirstOrDefaultAsync(x => x.Id == id);
+        return v == null
+            ? NotFound(new { errorCode = "ErridInBrand.Inv_InventoryVerifiedID_NotFound", error = "Không tìm thấy mã xác thực kho." })
+            : Ok(ProjectVerifiedID(v));
+    }
+
+    [HttpPost("inventory-verified-id")]
+    public async Task<IActionResult> CreateVerifiedID([FromBody] InvInventoryVerifiedID r)
+    {
+        var res = await biz.CreateVerifiedIDAsync(r, "api");
+        return FromBiz(res, v => new { id = v.Id, item = ProjectVerifiedID(v) });
+    }
+
+    [HttpPut("inventory-verified-id/{id:int}")]
+    public async Task<IActionResult> UpdateVerifiedID(int id, [FromBody] InventoryVerifiedIDPatch r)
+    {
+        var res = await biz.UpdateVerifiedIDAsync(id, r, "api");
+        return FromBiz(res, ProjectVerifiedID);
+    }
+
+    [HttpPost("inventory-verified-id/{id:int}/activate-warranty")]
+    public async Task<IActionResult> ActivateWarrantyVerifiedID(int id, [FromBody] ActivateWarrantyReq r)
+    {
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var res = await biz.ActivateWarrantyVerifiedIDAsync(id, r.PhoneNoUser, r.DealerNameUser, r.AreaName, ip, "api");
+        return FromBiz(res, ProjectVerifiedID);
+    }
+
+    [HttpGet("inventory-verified-id/check-area")]
+    public async Task<IActionResult> CheckAreaVerifiedID([FromQuery] string? idNo, [FromQuery] string? productCode)
+        => Ok(await biz.CheckAreaByVerifiedIDAsync(idNo, productCode));
+
+    [HttpDelete("inventory-verified-id/{id:int}")]
+    public async Task<IActionResult> DeleteVerifiedID(int id)
+    {
+        var res = await biz.DeleteVerifiedIDAsync(id);
+        return FromBiz(res, _ => new { ok = true, id });
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
     // Existing Batches / Stamps / Rewards / Verify
     // ═════════════════════════════════════════════════════════════════════════
     [HttpGet("batches")]
@@ -803,3 +1211,4 @@ public class BatchReq { public int ProductId { get; set; } public string? LotNo 
 public class ActivateReq { public string? Phone { get; set; } }
 public class ExpandGroupReq { public string? PRMCodeSys { get; set; } public string? ProductGrpCode { get; set; } }
 public class RemarkReq { public string? Remark { get; set; } }
+public class ActivateWarrantyReq { public string? PhoneNoUser { get; set; } public string? DealerNameUser { get; set; } public string? AreaName { get; set; } }

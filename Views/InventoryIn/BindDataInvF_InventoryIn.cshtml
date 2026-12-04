@@ -41,6 +41,12 @@
                     <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="chkcanceled" value="1" checked="@((string?)ViewBag.ChkCanceled == "1")" />CANCEL</label>
                 </div>
                 <div class="d-flex gap-2">
+                    <select name="recordcount" class="form-select form-select-sm" style="width:110px">
+                        @foreach (var rc in new[] { 10, 20, 50, 100 })
+                        {
+                            <option value="@rc" selected="@(recordCount == rc)">@rc dòng</option>
+                        }
+                    </select>
                     <input type="text" id="dynamic-table-thead-search" class="form-control form-control-sm" style="width:190px" placeholder="Lọc nhanh trên lưới..." />
                     <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
                     <a href="/InventoryIn/BindDataInvF_InventoryIn" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
@@ -96,9 +102,9 @@
             <span>Trang <strong>@(pageCur + 1)</strong> / <strong>@(Math.Max(pageCount, 1))</strong></span>
             <div class="btn-group btn-group-sm">
                 <a class="btn btn-outline-secondary @(pageCur <= 0 ? "disabled" : "")"
-                   href="@Url.Action("BindDataInvF_InventoryIn", "InventoryIn", new { ifInvInNo = ViewBag.IfInvInNo, refNo = ViewBag.RefNo, invCodeIn = ViewBag.InvCodeIn, customerCode = ViewBag.CustomerCode, chkpending = ViewBag.ChkPending, chkapproved = ViewBag.ChkApproved, chkcanceled = ViewBag.ChkCanceled, page = Math.Max(0, pageCur - 1), recordcount = recordCount })">&laquo; Trước</a>
+                   href="@Url.Action("BindDataInvF_InventoryIn", "InventoryIn", new { ifInvInNo = ViewBag.IfInvInNo, refNo = ViewBag.RefNo, invCodeIn = ViewBag.InvCodeIn, customerCode = ViewBag.CustomerCode, createdTimeFrom = ViewBag.CreatedTimeFrom, createdTimeTo = ViewBag.CreatedTimeTo, chkpending = ViewBag.ChkPending, chkapproved = ViewBag.ChkApproved, chkcanceled = ViewBag.ChkCanceled, page = Math.Max(0, pageCur - 1), recordcount = recordCount })">&laquo; Trước</a>
                 <a class="btn btn-outline-secondary @(pageCur + 1 >= pageCount ? "disabled" : "")"
-                   href="@Url.Action("BindDataInvF_InventoryIn", "InventoryIn", new { ifInvInNo = ViewBag.IfInvInNo, refNo = ViewBag.RefNo, invCodeIn = ViewBag.InvCodeIn, customerCode = ViewBag.CustomerCode, chkpending = ViewBag.ChkPending, chkapproved = ViewBag.ChkApproved, chkcanceled = ViewBag.ChkCanceled, page = pageCur + 1, recordcount = recordCount })">Sau &raquo;</a>
+                   href="@Url.Action("BindDataInvF_InventoryIn", "InventoryIn", new { ifInvInNo = ViewBag.IfInvInNo, refNo = ViewBag.RefNo, invCodeIn = ViewBag.InvCodeIn, customerCode = ViewBag.CustomerCode, createdTimeFrom = ViewBag.CreatedTimeFrom, createdTimeTo = ViewBag.CreatedTimeTo, chkpending = ViewBag.ChkPending, chkapproved = ViewBag.ChkApproved, chkcanceled = ViewBag.ChkCanceled, page = pageCur + 1, recordcount = recordCount })">Sau &raquo;</a>
             </div>
         </div>
     </div>
@@ -143,6 +149,12 @@
                     <td class="text-nowrap">
                         @if (st == "PENDING")
                         {
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2"
+                                    data-id="@item.Id" data-no="@item.IF_InvInNo" data-user="@item.IF_InvInNo_User"
+                                    data-inv="@item.InvCodeIn" data-cust="@item.CustomerCode"
+                                    data-val="@item.TotalValIn" data-desc="@item.TotalValInDesc"
+                                    data-qr="@item.FlagQR" data-remark="@item.Remark"
+                                    onclick="openEditInModal(this)">Sửa</button>
                             <form method="post" asp-action="Approve" asp-controller="InventoryIn" asp-route-id="@item.Id" class="d-inline" onsubmit="return confirm('Duyệt phiếu nhập @item.IF_InvInNo?')">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Duyệt</button>
@@ -172,8 +184,46 @@
     </div>
 </div>
 
+<!-- Modal Sửa phiếu nhập PENDING -->
+<div class="modal fade" id="editInvInModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" asp-action="Edit" asp-controller="InventoryIn">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="eiId" />
+                <div class="modal-header"><h5 class="modal-title">Sửa phiếu nhập: <span id="eiNo"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body row g-2">
+                    <div class="col-md-4"><label class="form-label small text-muted">Số phiếu ND</label><input name="IF_InvInNo_User" id="eiUser" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Kho nhập</label><input name="InvCodeIn" id="eiInv" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Mã KH/NCC</label><input name="CustomerCode" id="eiCust" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Tổng tiền nhập</label><input name="TotalValIn" id="eiVal" type="number" step="any" min="0" class="form-control form-control-sm text-end" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Giảm giá</label><input name="TotalValInDesc" id="eiDesc" type="number" step="any" min="0" class="form-control form-control-sm text-end" /></div>
+                    <div class="col-md-4 d-flex align-items-end pb-1"><label class="form-check-label small"><input type="checkbox" name="FlagQR" id="eiQr" value="1" class="form-check-input me-1" />Xác thực QR</label></div>
+                    <div class="col-12"><label class="form-label small text-muted">Nội dung nhập (Remark)</label><input name="Remark" id="eiRemark" class="form-control form-control-sm" /></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
 <script>
+function openEditInModal(btn) {
+    document.getElementById('eiId').value = btn.dataset.id;
+    document.getElementById('eiNo').textContent = btn.dataset.no || '';
+    document.getElementById('eiUser').value = btn.dataset.user || '';
+    document.getElementById('eiInv').value = btn.dataset.inv || '';
+    document.getElementById('eiCust').value = btn.dataset.cust || '';
+    document.getElementById('eiVal').value = btn.dataset.val || '0';
+    document.getElementById('eiDesc').value = btn.dataset.desc || '0';
+    document.getElementById('eiQr').checked = btn.dataset.qr === '1';
+    document.getElementById('eiRemark').value = btn.dataset.remark || '';
+    new bootstrap.Modal(document.getElementById('editInvInModal')).show();
+}
 function CheckAll(master) {
     var list = document.querySelectorAll('.invin-chk');
     for (var i = 0; i < list.length; i++) list[i].checked = master.checked;

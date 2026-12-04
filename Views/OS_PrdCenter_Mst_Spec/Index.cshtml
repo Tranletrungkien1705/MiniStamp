@@ -1,0 +1,206 @@
+@model List<OSPrdCenterMstSpec>
+@{
+    ViewData["Title"] = "Danh mục hàng hóa Product Center (Mst_Spec)";
+    var nnts = ViewBag.NNTs as List<MstNNT> ?? [];
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? Model.Count;
+    int pageCount = ViewBag.PageCount ?? 1;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Danh mục hàng hóa &amp; Thông số kỹ thuật
+        <span class="text-muted fs-6 fw-normal">(port 1:1 OS_PrdCenter_Mst_Spec/Index.cshtml — Mst_Spec)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#createSpecBox">
+            <i class="bi bi-plus-circle me-1"></i>Tạo hàng hóa Spec
+        </button>
+        <a href="/api/v1/mst-spec" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (41 cột)</a>
+    </div>
+</div>
+
+<!-- Bộ lọc 1:1 strWhereClause_Mst_Spec -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" asp-action="Index" asp-controller="OS_PrdCenter_Mst_Spec" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Đơn vị (OrgID =)</label>
+                <select name="orgid" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (var n in nnts)
+                    {
+                        <option value="@n.OrgID" selected="@((string?)ViewBag.OrgID == n.OrgID)">@n.OrgID (@n.MST)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><label class="form-label small text-muted mb-1">Mã hàng hóa (LIKE)</label><input name="speccode" class="form-control form-control-sm" value="@ViewBag.SpecCode" placeholder="SPEC..." /></div>
+            <div class="col-md-3"><label class="form-label small text-muted mb-1">Tên hàng hóa (LIKE)</label><input name="specname" class="form-control form-control-sm" value="@ViewBag.SpecName" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted mb-1">Loại sản phẩm (=)</label><input name="spectype1" class="form-control form-control-sm" value="@ViewBag.SpecType1" placeholder="PHANBON / GIADUNG" /></div>
+            <div class="col-md-1">
+                <label class="form-label small text-muted mb-1">Trạng thái</label>
+                <select name="flagactive" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="1" selected="@((string?)ViewBag.FlagActive == "1")">Active</option>
+                    <option value="0" selected="@((string?)ViewBag.FlagActive == "0")">Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm</button>
+                <a href="/OS_PrdCenter_Mst_Spec/Index" class="btn btn-sm btn-outline-secondary">Xóa</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Form tạo mới Spec -->
+<div class="collapse mb-3" id="createSpecBox">
+    <div class="card border-primary">
+        <div class="card-header bg-white fw-bold">Tạo mới hàng hóa thông số (OS_PrdCenter_Mst_Spec)</div>
+        <div class="card-body">
+            <form method="post" asp-action="Create" asp-controller="OS_PrdCenter_Mst_Spec" class="row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-md-2"><label class="form-label small text-muted">Mã hàng hóa (SpecCode) *</label><input name="SpecCode" class="form-control form-control-sm" required placeholder="SPEC.001" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Tên hàng hóa (SpecName) *</label><input name="SpecName" class="form-control form-control-sm" required /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Đơn vị (OrgID)</label><input name="OrgID" class="form-control form-control-sm" value="ORG001" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Loại SP (SpecType1)</label><input name="SpecType1" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Tên loại SP</label><input name="mst1_SpecType1Name" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Màu sắc (Color)</label><input name="Color" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">ĐV thường dùng</label><input name="DefaultUnitCode" class="form-control form-control-sm" value="CAI" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">ĐV tiêu chuẩn</label><input name="StandardUnitCode" class="form-control form-control-sm" value="CAI" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Giá nhập</label><input name="msp_BuyPrice" type="number" step="any" min="0" class="form-control form-control-sm text-end" value="0" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Giá bán</label><input name="msp_SellPrice" type="number" step="any" min="0" class="form-control form-control-sm text-end" value="0" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Thương hiệu</label><input name="mb_BrandName" class="form-control form-control-sm" /></div>
+                <div class="col-md-6"><label class="form-label small text-muted">Mô tả (SpecDesc)</label><input name="SpecDesc" class="form-control form-control-sm" /></div>
+                <div class="col-md-4 d-flex align-items-end gap-3 pb-1">
+                    <label class="form-check-label small"><input type="checkbox" name="FlagHasSerial" value="1" class="form-check-input me-1" />QL Serial</label>
+                    <label class="form-check-label small"><input type="checkbox" name="FlagHasLOT" value="1" class="form-check-input me-1" />QL LOT</label>
+                    <label class="form-check-label small"><input type="checkbox" name="FlagActive" value="1" class="form-check-input me-1" checked />Active</label>
+                </div>
+                <div class="col-md-2 d-flex align-items-end"><button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-save me-1"></i>Lưu Spec</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Grid danh mục Spec -->
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center small text-muted">
+        <span>Tổng số <strong>@itemCount</strong> kết quả trong <strong>@pageCount</strong> trang</span>
+        <span>Trang @(pageCur + 1) / @Math.Max(1, pageCount)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center">STT</th>
+                    <th>Mã tổ chức</th>
+                    <th>Mã hàng hóa</th>
+                    <th>Tên hàng hóa</th>
+                    <th>Mô tả</th>
+                    <th>Loại sản phẩm</th>
+                    <th>Màu sắc</th>
+                    <th>ĐV thường dùng</th>
+                    <th>QL Serial / LOT</th>
+                    <th class="text-end">Giá bán</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="12" class="text-center text-muted py-4">Không có dữ liệu hàng hóa Spec.</td></tr>
+                }
+                else
+                {
+                    int idx = pageCur * recordCount + 1;
+                    foreach (var s in Model)
+                    {
+                        <tr>
+                            <td class="text-center text-muted">@(idx++)</td>
+                            <td>@s.OrgID</td>
+                            <td class="fw-semibold"><code>@s.SpecCode</code></td>
+                            <td>@s.SpecName</td>
+                            <td class="small text-muted">@s.SpecDesc</td>
+                            <td>@(s.mst1_SpecType1Name ?? s.SpecType1)</td>
+                            <td>@s.Color</td>
+                            <td>@s.DefaultUnitCode</td>
+                            <td class="small">S:@s.FlagHasSerial / L:@s.FlagHasLOT</td>
+                            <td class="text-end">@s.msp_SellPrice.ToString("N0")</td>
+                            <td>
+                                <span class="badge @(s.FlagActive == "1" ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                                    @(s.FlagActive == "1" ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        data-id="@s.Id" data-code="@s.SpecCode" data-name="@s.SpecName"
+                                        data-desc="@s.SpecDesc" data-color="@s.Color" data-unit="@s.DefaultUnitCode"
+                                        data-price="@s.msp_SellPrice" data-serial="@s.FlagHasSerial"
+                                        data-lot="@s.FlagHasLOT" data-active="@s.FlagActive"
+                                        onclick="openEditSpec(this)">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="post" asp-action="Delete" asp-controller="OS_PrdCenter_Mst_Spec" class="d-inline" onsubmit="return confirm('Xóa @s.SpecCode?')">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@s.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal sửa Spec -->
+<div class="modal fade" id="editSpecModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" asp-action="Edit" asp-controller="OS_PrdCenter_Mst_Spec">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="esId" />
+                <div class="modal-header"><h5 class="modal-title">Cập nhật hàng hóa Spec</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body row g-2">
+                    <div class="col-md-4"><label class="form-label small text-muted">SpecCode</label><input id="esCode" class="form-control form-control-sm" readonly /></div>
+                    <div class="col-md-8"><label class="form-label small text-muted">Tên hàng hóa *</label><input name="SpecName" id="esName" class="form-control form-control-sm" required /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Màu sắc</label><input name="Color" id="esColor" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">ĐV thường dùng</label><input name="DefaultUnitCode" id="esUnit" class="form-control form-control-sm" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Giá bán</label><input name="msp_SellPrice" id="esPrice" type="number" step="any" min="0" class="form-control form-control-sm text-end" /></div>
+                    <div class="col-12"><label class="form-label small text-muted">Mô tả</label><input name="SpecDesc" id="esDesc" class="form-control form-control-sm" /></div>
+                    <div class="col-12 d-flex gap-3 pt-1">
+                        <label class="form-check-label small"><input type="checkbox" name="FlagHasSerial" id="esSerial" value="1" class="form-check-input me-1" />QL Serial</label>
+                        <label class="form-check-label small"><input type="checkbox" name="FlagHasLOT" id="esLot" value="1" class="form-check-input me-1" />QL LOT</label>
+                        <label class="form-check-label small"><input type="checkbox" name="FlagActive" id="esActive" value="1" class="form-check-input me-1" />Active</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function openEditSpec(btn) {
+    document.getElementById('esId').value = btn.dataset.id;
+    document.getElementById('esCode').value = btn.dataset.code || '';
+    document.getElementById('esName').value = btn.dataset.name || '';
+    document.getElementById('esDesc').value = btn.dataset.desc || '';
+    document.getElementById('esColor').value = btn.dataset.color || '';
+    document.getElementById('esUnit').value = btn.dataset.unit || '';
+    document.getElementById('esPrice').value = btn.dataset.price || '0';
+    document.getElementById('esSerial').checked = btn.dataset.serial === '1';
+    document.getElementById('esLot').checked = btn.dataset.lot === '1';
+    document.getElementById('esActive').checked = btn.dataset.active === '1';
+    new bootstrap.Modal(document.getElementById('editSpecModal')).show();
+}
+</script>
+}

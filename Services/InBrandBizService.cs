@@ -57,6 +57,34 @@ public interface IInBrandBizService
     Task<BizResult<InvFInventoryIn>> ApproveInventoryInAsync(int id, string? remark, string actor = "api");
     Task<BizResult<InvFInventoryIn>> CancelInventoryInAsync(int id, string? remark, string actor = "api");
     Task<BizResult<bool>> DeleteInventoryInAsync(int id);
+
+    // ── Wave 3 (1/6): TrademarkProtection (Inv_GenTimes) ──
+    Task<TrademarkLicenseSummary> GetTrademarkLicenseSummaryAsync();
+    Task<BizResult<InvGenTimes>> CreateGenTimesAsync(InvGenTimes input, string actor = "api");
+    Task<BizResult<bool>> DeleteGenTimesAsync(int id);
+
+    // ── Wave 3 (2/6): OS_PrdCenter_Mst_Spec (Mst_Spec) ──
+    Task<BizResult<OSPrdCenterMstSpec>> CreateMstSpecAsync(OSPrdCenterMstSpec input, string actor = "api");
+    Task<BizResult<OSPrdCenterMstSpec>> UpdateMstSpecAsync(int id, MstSpecPatch patch, string actor = "api");
+    Task<BizResult<bool>> DeleteMstSpecAsync(int id);
+
+    // ── Wave 3 (3/6 & 5/6): Mst_NNT (Update & Detail) ──
+    Task<BizResult<MstNNT>> CreateMstNNTAsync(MstNNT input, string actor = "api");
+    Task<BizResult<MstNNT>> UpdateMstNNTAsync(int id, MstNNTPatch patch, string actor = "api");
+    Task<BizResult<bool>> DeleteMstNNTAsync(int id);
+
+    // ── Wave 3 (4/6): Ord_OrderTemp/LoadPromotion (Prm_Promotion + Prm_Promotion_Product_PrdPrice) ──
+    Task<BizResult<PrmPromotion>> CreatePromotionAsync(PrmPromotion input, string actor = "api");
+    Task<BizResult<PrmPromotion>> UpdatePromotionAsync(int id, PromotionPatch patch, string actor = "api");
+    Task<BizResult<bool>> DeletePromotionAsync(int id);
+    Task<List<LoadedPromotionBundle>> LoadOrderPromotionsAsync(string? q, string? prmMainType, string? prmStatus, int orderQty = 1);
+
+    // ── Wave 3 (6/6): Inv_InventoryVerifiedID ──
+    Task<BizResult<InvInventoryVerifiedID>> CreateVerifiedIDAsync(InvInventoryVerifiedID input, string actor = "api");
+    Task<BizResult<InvInventoryVerifiedID>> UpdateVerifiedIDAsync(int id, InventoryVerifiedIDPatch patch, string actor = "api");
+    Task<BizResult<InvInventoryVerifiedID>> ActivateWarrantyVerifiedIDAsync(int id, string? phoneNoUser, string? dealerNameUser, string? areaName, string? ipAddress, string actor = "api");
+    Task<List<VerifiedAreaCheckItem>> CheckAreaByVerifiedIDAsync(string? idNo, string? productCode);
+    Task<BizResult<bool>> DeleteVerifiedIDAsync(int id);
 }
 
 // ── Patch DTOs (mọi decimal/int là nullable để partial PUT không reset về 0) ──
@@ -278,9 +306,21 @@ public class PromotionProductPatch
 
 public class PrintTempPatch
 {
+    public string? PrintTempCodeUser { get; set; }
     public string? PrintTempName { get; set; }
     public string? PrintTempDesc { get; set; }
     public string? PrintTempBody { get; set; }
+    public string? LogoFilePath { get; set; }
+    public string? LogoFilePathBase64 { get; set; }
+    public string? LogoFilePathName { get; set; }
+    public string? FlagUploadLogoFilePathBase64 { get; set; }
+    public string? BackgroundFilePath { get; set; }
+    public string? BackgroundFilePathBase64 { get; set; }
+    public string? BackgroundFilePathName { get; set; }
+    public string? FlagUploadBackgroundFilePathBase64 { get; set; }
+    public string? PrintTempBUCode { get; set; }
+    public string? PrintTempBUPattern { get; set; }
+    public int? PrintTempLevel { get; set; }
     public string? NNTName { get; set; }
     public string? Remark { get; set; }
     public string? FlagActive { get; set; }
@@ -385,6 +425,158 @@ public class InventoryInPatch
     public string? InvFCFInCode08 { get; set; }
     public string? InvFCFInCode09 { get; set; }
     public string? InvFCFInCode10 { get; set; }
+}
+
+// ── Wave 3 DTOs & Patch DTOs ──
+public record TrademarkLicenseSummary(int TotalQty, int TotalQtyIssued, int TotalQtyUsed, int RemainingQty);
+
+public record LoadedPromotionLine(PrmPromotionProductPrdPrice Line, decimal NetUnitPrice, decimal DiscountPerUnit, decimal TotalDiscount);
+
+public record LoadedPromotionBundle(PrmPromotion Promotion, List<LoadedPromotionLine> Lines, string SummaryLabel);
+
+public record VerifiedAreaCheckItem(
+    int Id, string IDNo, string? ProductCode, string? ProductName,
+    string? CustomerCode, string? CustomerName,
+    string? AllocatedAreaCode, string? AllocatedAreaName,
+    string? ActualAreaName, bool IsOutOfArea,
+    string? WarrantyDateStart, string? IPAddress);
+
+public class MstSpecPatch
+{
+    public string? OrgID { get; set; }
+    public string? NetworkID { get; set; }
+    public string? SpecName { get; set; }
+    public string? SpecDesc { get; set; }
+    public string? ModelCode { get; set; }
+    public string? SpecType1 { get; set; }
+    public string? SpecType2 { get; set; }
+    public string? Color { get; set; }
+    public string? FlagHasSerial { get; set; }
+    public string? FlagHasLOT { get; set; }
+    public string? DefaultUnitCode { get; set; }
+    public string? StandardUnitCode { get; set; }
+    public string? NetworkSpecCode { get; set; }
+    public string? Remark { get; set; }
+    public string? FlagActive { get; set; }
+    public string? CustomField1 { get; set; }
+    public string? CustomField2 { get; set; }
+    public string? CustomField3 { get; set; }
+    public string? CustomField4 { get; set; }
+    public string? CustomField5 { get; set; }
+    public string? CustomField6 { get; set; }
+    public string? CustomField7 { get; set; }
+    public string? CustomField8 { get; set; }
+    public string? CustomField9 { get; set; }
+    public string? CustomField10 { get; set; }
+    public string? mst1_SpecType1Name { get; set; }
+    public string? mst2_SpecType2Name { get; set; }
+    public string? mb_BrandCode { get; set; }
+    public string? mb_BrandName { get; set; }
+    public string? msp_UnitCode { get; set; }
+    public decimal? msp_BuyPrice { get; set; }
+    public decimal? msp_SellPrice { get; set; }
+    public string? msp_UnitName { get; set; }
+}
+
+public class MstNNTPatch
+{
+    public string? OrgID { get; set; }
+    public string? NNTFullName { get; set; }
+    public string? MSTParent { get; set; }
+    public string? ProvinceCode { get; set; }
+    public string? mp_ProvinceName { get; set; }
+    public string? DistrictCode { get; set; }
+    public string? md_DistrictName { get; set; }
+    public string? DLCode { get; set; }
+    public string? NNTAddress { get; set; }
+    public string? NNTMobile { get; set; }
+    public string? NNTPhone { get; set; }
+    public string? NNTFax { get; set; }
+    public string? PresentBy { get; set; }
+    public string? BusinessRegNo { get; set; }
+    public string? NNTPosition { get; set; }
+    public string? PresentIDNo { get; set; }
+    public string? PresentIDType { get; set; }
+    public string? GovTaxID { get; set; }
+    public string? mgt_GovTaxName { get; set; }
+    public string? ContactName { get; set; }
+    public string? ContactPhone { get; set; }
+    public string? ContactEmail { get; set; }
+    public string? Website { get; set; }
+    public string? CANumber { get; set; }
+    public string? CAOrg { get; set; }
+    public string? CAEffDTimeUTCStart { get; set; }
+    public string? CAEffDTimeUTCEnd { get; set; }
+    public string? PackageCode { get; set; }
+    public string? AccNo { get; set; }
+    public string? AccHolder { get; set; }
+    public string? BankName { get; set; }
+    public string? BizType { get; set; }
+    public string? BizFieldCode { get; set; }
+    public string? BizSizeCode { get; set; }
+    public string? DealerType { get; set; }
+    public string? RegisterStatus { get; set; }
+    public string? TCTStatus { get; set; }
+    public string? FlagActive { get; set; }
+    public string? Remark { get; set; }
+    public string? DepartmentCode { get; set; }
+    public string? DepartmentName { get; set; }
+    public int? QtyLicense { get; set; }
+    public string? LogoFilePath { get; set; }
+    public string? LogoFilePathName { get; set; }
+    public string? GLN { get; set; }
+    public string? ma_AreaName { get; set; }
+}
+
+public class PromotionPatch
+{
+    public string? PRMCode { get; set; }
+    public string? PRMMainType { get; set; }
+    public string? PRMPrdType { get; set; }
+    public string? PRMName { get; set; }
+    public decimal? BudgetVal { get; set; }
+    public string? EffDTimeStart { get; set; }
+    public string? EffDTimeEnd { get; set; }
+    public string? FlagParallel { get; set; }
+    public string? FlagMulti { get; set; }
+    public string? FlagAllOrg { get; set; }
+    public string? PRMStatus { get; set; }
+    public string? FlagShow { get; set; }
+    public string? Remark { get; set; }
+    public string? mprmmt_PRMMainTypeName { get; set; }
+    public string? mprmpt_PRMPrmTypeName { get; set; }
+}
+
+public class InventoryVerifiedIDPatch
+{
+    public string? PIN { get; set; }
+    public string? ProductCode { get; set; }
+    public string? ProductionLotNo { get; set; }
+    public string? ProductionDate { get; set; }
+    public string? ShiftInCode { get; set; }
+    public string? UserKCS { get; set; }
+    public string? BoxNo { get; set; }
+    public string? CanNo { get; set; }
+    public string? IF_InvInNo { get; set; }
+    public string? IF_InvOutNo { get; set; }
+    public string? CustomerCode { get; set; }
+    public string? CustomerName { get; set; }
+    public string? InvCode { get; set; }
+    public string? InvName { get; set; }
+    public string? FlagNG { get; set; }
+    public string? FlagMap { get; set; }
+    public string? FlagBox { get; set; }
+    public string? FlagCan { get; set; }
+    public string? FlagSales { get; set; }
+    public string? mma_AreaCode { get; set; }
+    public string? mma_AreaName { get; set; }
+    public string? AreaName { get; set; }
+    public string? DealerNameUser { get; set; }
+    public string? PhoneNoUser { get; set; }
+    public string? PlateNo { get; set; }
+    public string? MoocNo { get; set; }
+    public string? DriverName { get; set; }
+    public string? DriverPhoneNo { get; set; }
 }
 
 public class InBrandBizService(AppDbContext db) : IInBrandBizService
@@ -1405,9 +1597,21 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
 
         // Port 1:1 Temp_PrintTemp_UpdateX (Biz/Temp.cs:4625-4634) & Tab_InfoTemp.cshtml
         var now = NowUtc();
+        if (r.PrintTempCodeUser != null) t.PrintTempCodeUser = r.PrintTempCodeUser.Trim();
         if (r.PrintTempName != null) t.PrintTempName = r.PrintTempName;
         if (r.PrintTempDesc != null) t.PrintTempDesc = r.PrintTempDesc;
         if (r.PrintTempBody != null) t.PrintTempBody = r.PrintTempBody;
+        if (r.LogoFilePath != null) t.LogoFilePath = r.LogoFilePath;
+        if (r.LogoFilePathBase64 != null) t.LogoFilePathBase64 = r.LogoFilePathBase64;
+        if (r.LogoFilePathName != null) t.LogoFilePathName = r.LogoFilePathName;
+        if (r.FlagUploadLogoFilePathBase64 != null) t.FlagUploadLogoFilePathBase64 = r.FlagUploadLogoFilePathBase64;
+        if (r.BackgroundFilePath != null) t.BackgroundFilePath = r.BackgroundFilePath;
+        if (r.BackgroundFilePathBase64 != null) t.BackgroundFilePathBase64 = r.BackgroundFilePathBase64;
+        if (r.BackgroundFilePathName != null) t.BackgroundFilePathName = r.BackgroundFilePathName;
+        if (r.FlagUploadBackgroundFilePathBase64 != null) t.FlagUploadBackgroundFilePathBase64 = r.FlagUploadBackgroundFilePathBase64;
+        if (r.PrintTempBUCode != null) t.PrintTempBUCode = r.PrintTempBUCode;
+        if (r.PrintTempBUPattern != null) t.PrintTempBUPattern = r.PrintTempBUPattern;
+        if (r.PrintTempLevel.HasValue && r.PrintTempLevel.Value > 0) t.PrintTempLevel = r.PrintTempLevel.Value;
         if (r.NNTName != null) t.NNTName = r.NNTName;
         if (r.Remark != null) t.Remark = r.Remark;
         if (r.FlagActive != null) t.FlagActive = NormFlag(r.FlagActive, t.FlagActive ?? "1");
@@ -1886,6 +2090,704 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
             return BizResult<bool>.Bad("ErridInBrand.InvF_InventoryIn_SaveX_InvalidStatus", $"Không thể xóa phiếu nhập {item.IF_InvInNo} đang ở trạng thái {item.IF_InvInStatus}!");
 
         db.InventoryIns.Remove(item);
+        await db.SaveChangesAsync();
+        return BizResult<bool>.Success(true);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 3 (1/6): TrademarkProtection — Inv_GenTimes (32 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    private static readonly Regex MstRx = new(@"^\d{10}(-\d{3})?$", RegexOptions.Compiled);
+    private static readonly HashSet<string> ValidQrTypes = new(StringComparer.OrdinalIgnoreCase)
+        { "PRODID", "BOX", "CARTON" };
+
+    public async Task<TrademarkLicenseSummary> GetTrademarkLicenseSummaryAsync()
+    {
+        var licenseSum = await db.MstNNTs.SumAsync(x => (int?)x.QtyLicense) ?? 0;
+        var totalQty = licenseSum > 0 ? licenseSum : 10000;
+        var issued = await db.GenTimes.SumAsync(x => (int?)x.Qty) ?? 0;
+        var usedVerified = await db.InventoryVerifiedIDs.CountAsync(x => x.WarrantyDateStart != null && x.WarrantyDateStart != "");
+        var usedStamps = await db.Stamps.CountAsync(x => x.Status == StampStatus.Activated);
+        var used = usedVerified + usedStamps;
+        var remain = Math.Max(0, totalQty - issued);
+        return new TrademarkLicenseSummary(totalQty, issued, used, remain);
+    }
+
+    public async Task<BizResult<InvGenTimes>> CreateGenTimesAsync(InvGenTimes input, string actor = "api")
+    {
+        if (input.Qty <= 0)
+            return BizResult<InvGenTimes>.Bad("ErridInBrand.Inv_GenTimes_InvalidQty", "Số lượng tem phát hành phải lớn hơn 0.");
+
+        var summary = await GetTrademarkLicenseSummaryAsync();
+        if (input.Qty > summary.RemainingQty)
+            return BizResult<InvGenTimes>.Bad("ErridInBrand.Inv_GenTimes_ExceedLicenseQuota",
+                $"Số lượng ({input.Qty}) vượt quá số tem license còn lại ({summary.RemainingQty}).");
+
+        var qrType = string.IsNullOrWhiteSpace(input.QRType) ? "PRODID" : input.QRType.Trim().ToUpperInvariant();
+        if (!ValidQrTypes.Contains(qrType))
+            return BizResult<InvGenTimes>.Bad("ErridInBrand.Inv_GenTimes_InvalidQRType", "Loại tem (QRType) phải là PRODID, BOX hoặc CARTON.");
+
+        var flagMap = NormFlag(input.FlagMap, "0");
+        var flagPin = NormFlag(input.FlagPIN, "0");
+
+        if (flagMap == "1")
+        {
+            var prodKey = (input.ProductCode ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(prodKey))
+                return BizResult<InvGenTimes>.Bad("ErridInBrand.Inv_GenTimes_ProductRequired", "Khi ghép thông tin xác thực phải nhập Mã sản phẩm!");
+            var prd = await db.Products.FirstOrDefaultAsync(p =>
+                p.Code == prodKey || p.ProductCode == prodKey || p.ProductCodeUser == prodKey);
+            if (prd == null)
+                return BizResult<InvGenTimes>.Bad("ErridInBrand.Inv_GenTimes_ProductNotFound", "Mã sản phẩm không tồn tại!");
+            input.ProductCode = prd.ProductCode ?? prd.Code;
+            input.ProductName = string.IsNullOrWhiteSpace(input.ProductName) ? (prd.ProductName ?? prd.Name) : input.ProductName.Trim();
+        }
+
+        var now = NowUtc();
+        if (!string.IsNullOrWhiteSpace(input.PrintTempCode))
+        {
+            var tplCode = input.PrintTempCode.Trim();
+            var tpl = await db.PrintTemps.FirstOrDefaultAsync(t => t.PrintTempCode == tplCode);
+            if (tpl != null)
+            {
+                input.PrintTempCode = tpl.PrintTempCode;
+                if (string.IsNullOrWhiteSpace(input.PrintTempBody)) input.PrintTempBody = tpl.PrintTempBody;
+                if (string.IsNullOrWhiteSpace(input.NNTName)) input.NNTName = tpl.NNTName;
+                if (string.IsNullOrWhiteSpace(input.LogoFilePath)) input.LogoFilePath = tpl.LogoFilePath;
+                if (string.IsNullOrWhiteSpace(input.BackgroundFilePath)) input.BackgroundFilePath = tpl.BackgroundFilePath;
+                tpl.FlagUsed = "1";
+                tpl.LastUsedDTimeUTC = now;
+            }
+        }
+
+        var genNo = string.IsNullOrWhiteSpace(input.GenTimesNo)
+            ? $"GT{DateTime.UtcNow:yyyyMMdd}{await db.GenTimes.CountAsync() + 1:D4}"
+            : input.GenTimesNo.Trim();
+        if (await db.GenTimes.AnyAsync(x => x.GenTimesNo == genNo))
+            return BizResult<InvGenTimes>.Bad("ErridInBrand.Inv_GenTimes_DuplicateNo", $"Số đợt sinh tem '{genNo}' đã tồn tại.");
+
+        input.GenTimesNo = genNo;
+        input.OrgID = string.IsNullOrWhiteSpace(input.OrgID) ? "ORG001" : input.OrgID.Trim();
+        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
+        input.QRType = qrType;
+        input.FlagMap = flagMap;
+        input.FlagPIN = flagPin;
+        input.QtyPrintStart = summary.TotalQtyIssued + 1;
+        input.QtyPrintEnd = summary.TotalQtyIssued + input.Qty;
+        input.QtyPrintTotal = input.Qty;
+        input.QtyPrintedTotal = input.Qty;
+        input.QtyPrintRemain = 0;
+        input.CreateBy = actor;
+        input.CreateDTimeUTC = now;
+        input.LogLUBy = actor;
+        input.LogLUDTimeUTC = now;
+
+        db.GenTimes.Add(input);
+
+        if (flagMap == "1" && !string.IsNullOrWhiteSpace(input.ProductCode))
+        {
+            var batchCount = Math.Min(input.Qty, 20);
+            var existingCnt = await db.InventoryVerifiedIDs.CountAsync();
+            for (int k = 1; k <= batchCount; k++)
+            {
+                var idNo = $"ID{DateTime.UtcNow:yyyyMMdd}{existingCnt + k:D6}";
+                if (await db.InventoryVerifiedIDs.AnyAsync(x => x.IDNo == idNo)) continue;
+                db.InventoryVerifiedIDs.Add(new InvInventoryVerifiedID
+                {
+                    IDNo = idNo,
+                    PIN = flagPin == "1" ? $"{Random.Shared.Next(100000, 999999)}" : null,
+                    NetworkID = input.NetworkID,
+                    OrgID = input.OrgID,
+                    ProductCode = input.ProductCode,
+                    mp_ProductCode = input.ProductCode,
+                    mp_ProductName = input.ProductName,
+                    ProductionLotNo = input.ProductionLotNo,
+                    ProductionDate = input.ProductionDate,
+                    ShiftInCode = input.ShiftInCode,
+                    UserKCS = input.UserKCS,
+                    FlagMap = "1",
+                    FlagPIN = flagPin,
+                    FlagUI = "1",
+                    FlagShow = "1",
+                    IDType = qrType == "BOX" ? "BOX" : "NORMAL",
+                    StampCode = idNo,
+                    StampType = qrType == "CARTON" ? "CAN" : qrType == "BOX" ? "BOX" : "ID",
+                    MapIDDTimeUTC = now,
+                    MapIDBy = actor,
+                    CreateBy = actor,
+                    CreateDTimeUTC = now,
+                    LUBy = actor,
+                    LUDTimeUTC = now,
+                    LogLUBy = actor,
+                    LogLUDTimeUTC = now
+                });
+            }
+        }
+
+        await db.SaveChangesAsync();
+        return BizResult<InvGenTimes>.Success(input);
+    }
+
+    public async Task<BizResult<bool>> DeleteGenTimesAsync(int id)
+    {
+        var item = await db.GenTimes.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<bool>.Missing("ErridInBrand.Inv_GenTimes_NotFound", "Không tìm thấy đợt sinh tem.");
+        db.GenTimes.Remove(item);
+        await db.SaveChangesAsync();
+        return BizResult<bool>.Success(true);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 3 (2/6): OS_PrdCenter_Mst_Spec — Mst_Spec (41 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    public async Task<BizResult<OSPrdCenterMstSpec>> CreateMstSpecAsync(OSPrdCenterMstSpec input, string actor = "api")
+    {
+        var code = (input.SpecCode ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(code))
+            return BizResult<OSPrdCenterMstSpec>.Bad("ErridInBrand.OS_PrdCenter_Mst_Spec_SpecCodeRequired", "Mã hàng hóa (SpecCode) không được để trống!");
+
+        var name = (input.SpecName ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(name))
+            return BizResult<OSPrdCenterMstSpec>.Bad("ErridInBrand.OS_PrdCenter_Mst_Spec_SpecNameRequired", "Tên hàng hóa (SpecName) không được để trống!");
+
+        if (input.msp_BuyPrice < 0 || input.msp_SellPrice < 0)
+            return BizResult<OSPrdCenterMstSpec>.Bad("ErridInBrand.OS_PrdCenter_Mst_Spec_InvalidPrice", "Giá mua / giá bán không được âm.");
+
+        if (await db.MstSpecs.AnyAsync(x => x.SpecCode == code))
+            return BizResult<OSPrdCenterMstSpec>.Bad("ErridInBrand.OS_PrdCenter_Mst_Spec_Add_DuplicateSpecCode", $"Mã hàng hóa '{code}' đã tồn tại!");
+
+        var now = NowUtc();
+        input.SpecCode = code;
+        input.SpecName = name;
+        input.OrgID = string.IsNullOrWhiteSpace(input.OrgID) ? "ORG001" : input.OrgID.Trim();
+        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
+        input.FlagHasSerial = NormFlag(input.FlagHasSerial, "0");
+        input.FlagHasLOT = NormFlag(input.FlagHasLOT, "0");
+        input.FlagActive = NormFlag(input.FlagActive, "1");
+        input.FlagExist = NormFlag(input.FlagExist, "1");
+        input.mst1_SpecType1 = input.SpecType1;
+        input.mst2_SpecType2 = input.SpecType2;
+        input.mm_ModelCode = input.ModelCode;
+        input.msp_UnitCode = string.IsNullOrWhiteSpace(input.msp_UnitCode) ? input.DefaultUnitCode : input.msp_UnitCode;
+        input.LogLUBy = actor;
+        input.LogLUDTimeUTC = now;
+
+        db.MstSpecs.Add(input);
+        await db.SaveChangesAsync();
+        return BizResult<OSPrdCenterMstSpec>.Success(input);
+    }
+
+    public async Task<BizResult<OSPrdCenterMstSpec>> UpdateMstSpecAsync(int id, MstSpecPatch patch, string actor = "api")
+    {
+        var item = await db.MstSpecs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<OSPrdCenterMstSpec>.Missing("ErridInBrand.Mst_Spec_CheckDB_SpecNotFound", "Không tìm thấy hàng hóa thông số kỹ thuật.");
+
+        if (patch.SpecName != null)
+        {
+            if (string.IsNullOrWhiteSpace(patch.SpecName))
+                return BizResult<OSPrdCenterMstSpec>.Bad("ErridInBrand.OS_PrdCenter_Mst_Spec_SpecNameRequired", "Tên hàng hóa (SpecName) không được để trống!");
+            item.SpecName = patch.SpecName.Trim();
+        }
+        if (patch.msp_BuyPrice.HasValue && patch.msp_BuyPrice.Value < 0)
+            return BizResult<OSPrdCenterMstSpec>.Bad("ErridInBrand.OS_PrdCenter_Mst_Spec_InvalidPrice", "Giá mua không được âm.");
+        if (patch.msp_SellPrice.HasValue && patch.msp_SellPrice.Value < 0)
+            return BizResult<OSPrdCenterMstSpec>.Bad("ErridInBrand.OS_PrdCenter_Mst_Spec_InvalidPrice", "Giá bán không được âm.");
+
+        if (patch.OrgID != null) item.OrgID = patch.OrgID.Trim();
+        if (patch.NetworkID != null) item.NetworkID = patch.NetworkID.Trim();
+        if (patch.SpecDesc != null) item.SpecDesc = patch.SpecDesc;
+        if (patch.ModelCode != null) { item.ModelCode = patch.ModelCode.Trim(); item.mm_ModelCode = item.ModelCode; }
+        if (patch.SpecType1 != null) { item.SpecType1 = patch.SpecType1.Trim(); item.mst1_SpecType1 = item.SpecType1; }
+        if (patch.SpecType2 != null) { item.SpecType2 = patch.SpecType2.Trim(); item.mst2_SpecType2 = item.SpecType2; }
+        if (patch.Color != null) item.Color = patch.Color.Trim();
+        if (patch.FlagHasSerial != null) item.FlagHasSerial = NormFlag(patch.FlagHasSerial, item.FlagHasSerial ?? "0");
+        if (patch.FlagHasLOT != null) item.FlagHasLOT = NormFlag(patch.FlagHasLOT, item.FlagHasLOT ?? "0");
+        if (patch.DefaultUnitCode != null) item.DefaultUnitCode = patch.DefaultUnitCode.Trim();
+        if (patch.StandardUnitCode != null) item.StandardUnitCode = patch.StandardUnitCode.Trim();
+        if (patch.NetworkSpecCode != null) item.NetworkSpecCode = patch.NetworkSpecCode.Trim();
+        if (patch.Remark != null) item.Remark = patch.Remark;
+        if (patch.FlagActive != null) item.FlagActive = NormFlag(patch.FlagActive, item.FlagActive ?? "1");
+        if (patch.CustomField1 != null) item.CustomField1 = patch.CustomField1;
+        if (patch.CustomField2 != null) item.CustomField2 = patch.CustomField2;
+        if (patch.CustomField3 != null) item.CustomField3 = patch.CustomField3;
+        if (patch.CustomField4 != null) item.CustomField4 = patch.CustomField4;
+        if (patch.CustomField5 != null) item.CustomField5 = patch.CustomField5;
+        if (patch.CustomField6 != null) item.CustomField6 = patch.CustomField6;
+        if (patch.CustomField7 != null) item.CustomField7 = patch.CustomField7;
+        if (patch.CustomField8 != null) item.CustomField8 = patch.CustomField8;
+        if (patch.CustomField9 != null) item.CustomField9 = patch.CustomField9;
+        if (patch.CustomField10 != null) item.CustomField10 = patch.CustomField10;
+        if (patch.mst1_SpecType1Name != null) item.mst1_SpecType1Name = patch.mst1_SpecType1Name;
+        if (patch.mst2_SpecType2Name != null) item.mst2_SpecType2Name = patch.mst2_SpecType2Name;
+        if (patch.mb_BrandCode != null) item.mb_BrandCode = patch.mb_BrandCode.Trim();
+        if (patch.mb_BrandName != null) item.mb_BrandName = patch.mb_BrandName;
+        if (patch.msp_UnitCode != null) item.msp_UnitCode = patch.msp_UnitCode.Trim();
+        if (patch.msp_BuyPrice.HasValue) item.msp_BuyPrice = patch.msp_BuyPrice.Value;
+        if (patch.msp_SellPrice.HasValue) item.msp_SellPrice = patch.msp_SellPrice.Value;
+        if (patch.msp_UnitName != null) item.msp_UnitName = patch.msp_UnitName;
+
+        item.LogLUBy = actor;
+        item.LogLUDTimeUTC = NowUtc();
+        await db.SaveChangesAsync();
+        return BizResult<OSPrdCenterMstSpec>.Success(item);
+    }
+
+    public async Task<BizResult<bool>> DeleteMstSpecAsync(int id)
+    {
+        var item = await db.MstSpecs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<bool>.Missing("ErridInBrand.Mst_Spec_CheckDB_SpecNotFound", "Không tìm thấy hàng hóa thông số kỹ thuật.");
+        db.MstSpecs.Remove(item);
+        await db.SaveChangesAsync();
+        return BizResult<bool>.Success(true);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 3 (3/6 & 5/6): Mst_NNT (Update & Detail — 64 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    public async Task<BizResult<MstNNT>> CreateMstNNTAsync(MstNNT input, string actor = "api")
+    {
+        var mst = (input.MST ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(mst) || !MstRx.IsMatch(mst))
+            return BizResult<MstNNT>.Bad("ErridInBrand.Mst_NNT_InvalidMST", "Mã số thuế (MST) bắt buộc gồm 10 chữ số (hoặc 10-3 chữ số chi nhánh)!");
+
+        var fullName = (input.NNTFullName ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(fullName))
+            return BizResult<MstNNT>.Bad("ErridInBrand.Mst_NNT_InvalidNNTFullName", "Tên doanh nghiệp / người nộp thuế (NNTFullName) không được trống!");
+
+        if (!string.IsNullOrWhiteSpace(input.ContactEmail) && !EmailRx.IsMatch(input.ContactEmail.Trim()))
+            return BizResult<MstNNT>.Bad("ErridInBrand.Mst_NNT_InvalidEmail", "Email liên hệ (ContactEmail) không đúng định dạng!");
+
+        foreach (var ph in new[] { input.NNTMobile, input.NNTPhone, input.ContactPhone })
+            if (!string.IsNullOrWhiteSpace(ph) && !PhoneRx.IsMatch(ph.Trim()))
+                return BizResult<MstNNT>.Bad("ErridInBrand.Mst_NNT_InvalidPhone", $"Số điện thoại '{ph}' không hợp lệ!");
+
+        if (await db.MstNNTs.AnyAsync(x => x.MST == mst))
+            return BizResult<MstNNT>.Bad("ErridInBrand.Mst_NNT_DuplicateMST", $"Mã số thuế '{mst}' đã tồn tại trong hệ thống!");
+
+        var now = NowUtc();
+        input.MST = mst;
+        input.NNTFullName = fullName;
+        input.OrgID = string.IsNullOrWhiteSpace(input.OrgID) ? $"ORG-{mst}" : input.OrgID.Trim();
+        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
+        input.FlagActive = NormFlag(input.FlagActive, "1");
+        input.CreatedDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        input.CreateDTime = now;
+        input.CreateBy = actor;
+        input.LogLUBy = actor;
+        input.LogLUDTimeUTC = now;
+
+        db.MstNNTs.Add(input);
+        await db.SaveChangesAsync();
+        return BizResult<MstNNT>.Success(input);
+    }
+
+    public async Task<BizResult<MstNNT>> UpdateMstNNTAsync(int id, MstNNTPatch patch, string actor = "api")
+    {
+        var item = await db.MstNNTs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<MstNNT>.Missing("ErridInBrand.Mst_NNT_NotFound", "Không tìm thấy đơn vị / người nộp thuế (Mst_NNT).");
+
+        if (patch.NNTFullName != null)
+        {
+            if (string.IsNullOrWhiteSpace(patch.NNTFullName))
+                return BizResult<MstNNT>.Bad("ErridInBrand.Mst_NNT_InvalidNNTFullName", "Tên doanh nghiệp (NNTFullName) không được để trống!");
+            item.NNTFullName = patch.NNTFullName.Trim();
+        }
+        if (!string.IsNullOrWhiteSpace(patch.ContactEmail) && !EmailRx.IsMatch(patch.ContactEmail.Trim()))
+            return BizResult<MstNNT>.Bad("ErridInBrand.Mst_NNT_InvalidEmail", "Email liên hệ (ContactEmail) không đúng định dạng!");
+        foreach (var ph in new[] { patch.NNTMobile, patch.NNTPhone, patch.ContactPhone })
+            if (!string.IsNullOrWhiteSpace(ph) && !PhoneRx.IsMatch(ph.Trim()))
+                return BizResult<MstNNT>.Bad("ErridInBrand.Mst_NNT_InvalidPhone", $"Số điện thoại '{ph}' không hợp lệ!");
+        if (patch.QtyLicense.HasValue && patch.QtyLicense.Value < 0)
+            return BizResult<MstNNT>.Bad("ErridInBrand.Mst_NNT_InvalidQtyLicense", "Số lượng license không được âm.");
+
+        if (patch.OrgID != null) item.OrgID = patch.OrgID.Trim();
+        if (patch.MSTParent != null) item.MSTParent = patch.MSTParent.Trim();
+        if (patch.ProvinceCode != null) { item.ProvinceCode = patch.ProvinceCode.Trim(); item.mp_ProvinceCode = item.ProvinceCode; }
+        if (patch.mp_ProvinceName != null) item.mp_ProvinceName = patch.mp_ProvinceName;
+        if (patch.DistrictCode != null) { item.DistrictCode = patch.DistrictCode.Trim(); item.md_DistrictCode = item.DistrictCode; }
+        if (patch.md_DistrictName != null) item.md_DistrictName = patch.md_DistrictName;
+        if (patch.DLCode != null) item.DLCode = patch.DLCode.Trim();
+        if (patch.NNTAddress != null) item.NNTAddress = patch.NNTAddress.Trim();
+        if (patch.NNTMobile != null) item.NNTMobile = patch.NNTMobile.Trim();
+        if (patch.NNTPhone != null) item.NNTPhone = patch.NNTPhone.Trim();
+        if (patch.NNTFax != null) item.NNTFax = patch.NNTFax.Trim();
+        if (patch.PresentBy != null) item.PresentBy = patch.PresentBy.Trim();
+        if (patch.BusinessRegNo != null) item.BusinessRegNo = patch.BusinessRegNo.Trim();
+        if (patch.NNTPosition != null) item.NNTPosition = patch.NNTPosition.Trim();
+        if (patch.PresentIDNo != null) item.PresentIDNo = patch.PresentIDNo.Trim();
+        if (patch.PresentIDType != null) item.PresentIDType = patch.PresentIDType.Trim();
+        if (patch.GovTaxID != null) { item.GovTaxID = patch.GovTaxID.Trim(); item.mgt_GovTaxID = item.GovTaxID; }
+        if (patch.mgt_GovTaxName != null) item.mgt_GovTaxName = patch.mgt_GovTaxName;
+        if (patch.ContactName != null) item.ContactName = patch.ContactName.Trim();
+        if (patch.ContactPhone != null) item.ContactPhone = patch.ContactPhone.Trim();
+        if (patch.ContactEmail != null) item.ContactEmail = patch.ContactEmail.Trim();
+        if (patch.Website != null) item.Website = patch.Website.Trim();
+        if (patch.CANumber != null) item.CANumber = patch.CANumber.Trim();
+        if (patch.CAOrg != null) item.CAOrg = patch.CAOrg.Trim();
+        if (patch.CAEffDTimeUTCStart != null) item.CAEffDTimeUTCStart = patch.CAEffDTimeUTCStart;
+        if (patch.CAEffDTimeUTCEnd != null) item.CAEffDTimeUTCEnd = patch.CAEffDTimeUTCEnd;
+        if (patch.PackageCode != null) item.PackageCode = patch.PackageCode.Trim();
+        if (patch.AccNo != null) item.AccNo = patch.AccNo.Trim();
+        if (patch.AccHolder != null) item.AccHolder = patch.AccHolder.Trim();
+        if (patch.BankName != null) item.BankName = patch.BankName.Trim();
+        if (patch.BizType != null) item.BizType = patch.BizType.Trim();
+        if (patch.BizFieldCode != null) item.BizFieldCode = patch.BizFieldCode.Trim();
+        if (patch.BizSizeCode != null) item.BizSizeCode = patch.BizSizeCode.Trim();
+        if (patch.DealerType != null) item.DealerType = patch.DealerType.Trim();
+        if (patch.RegisterStatus != null) item.RegisterStatus = patch.RegisterStatus.Trim();
+        if (patch.TCTStatus != null) item.TCTStatus = patch.TCTStatus.Trim();
+        if (patch.FlagActive != null) item.FlagActive = NormFlag(patch.FlagActive, item.FlagActive ?? "1");
+        if (patch.Remark != null) item.Remark = patch.Remark;
+        if (patch.DepartmentCode != null) item.DepartmentCode = patch.DepartmentCode.Trim();
+        if (patch.DepartmentName != null) item.DepartmentName = patch.DepartmentName;
+        if (patch.QtyLicense.HasValue) item.QtyLicense = patch.QtyLicense.Value;
+        if (patch.LogoFilePath != null) item.LogoFilePath = patch.LogoFilePath;
+        if (patch.LogoFilePathName != null) item.LogoFilePathName = patch.LogoFilePathName;
+        if (patch.GLN != null) item.GLN = patch.GLN.Trim();
+        if (patch.ma_AreaName != null) item.ma_AreaName = patch.ma_AreaName;
+
+        item.LogLUBy = actor;
+        item.LogLUDTimeUTC = NowUtc();
+        await db.SaveChangesAsync();
+        return BizResult<MstNNT>.Success(item);
+    }
+
+    public async Task<BizResult<bool>> DeleteMstNNTAsync(int id)
+    {
+        var item = await db.MstNNTs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<bool>.Missing("ErridInBrand.Mst_NNT_NotFound", "Không tìm thấy đơn vị / người nộp thuế.");
+        db.MstNNTs.Remove(item);
+        await db.SaveChangesAsync();
+        return BizResult<bool>.Success(true);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 3 (4/6): Ord_OrderTemp/LoadPromotion — Prm_Promotion (37 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    public async Task<BizResult<PrmPromotion>> CreatePromotionAsync(PrmPromotion input, string actor = "api")
+    {
+        var prmCode = (input.PRMCode ?? "").Trim();
+        var prmName = (input.PRMName ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(prmCode) || string.IsNullOrWhiteSpace(prmName))
+            return BizResult<PrmPromotion>.Bad("ErridInBrand.Prm_Promotion_InvalidInput", "Mã chương trình (PRMCode) và Tên chương trình (PRMName) không được trống!");
+
+        if (input.BudgetVal < 0)
+            return BizResult<PrmPromotion>.Bad("ErridInBrand.Prm_Promotion_InvalidBudget", "Ngân sách khuyến mãi không được âm.");
+
+        if (!string.IsNullOrWhiteSpace(input.EffDTimeStart) && !string.IsNullOrWhiteSpace(input.EffDTimeEnd)
+            && string.CompareOrdinal(input.EffDTimeStart.Trim(), input.EffDTimeEnd.Trim()) > 0)
+            return BizResult<PrmPromotion>.Bad("ErridInBrand.Prm_Promotion_InvalidDateRange", "Ngày bắt đầu hiệu lực phải nhỏ hơn hoặc bằng ngày kết thúc!");
+
+        var codeSys = string.IsNullOrWhiteSpace(input.PRMCodeSys)
+            ? $"PRMSYS.{DateTime.UtcNow:yyyyMMdd}.{await db.Promotions.CountAsync() + 1:D3}"
+            : input.PRMCodeSys.Trim();
+        if (await db.Promotions.AnyAsync(x => x.PRMCodeSys == codeSys))
+            return BizResult<PrmPromotion>.Bad("ErridInBrand.Prm_Promotion_DuplicateCode", $"Mã CTKM hệ thống '{codeSys}' đã tồn tại!");
+
+        var now = NowUtc();
+        input.PRMCodeSys = codeSys;
+        input.PRMCode = prmCode;
+        input.PRMName = prmName;
+        input.OrgID = string.IsNullOrWhiteSpace(input.OrgID) ? "ORG001" : input.OrgID.Trim();
+        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
+        input.PRMMainType = string.IsNullOrWhiteSpace(input.PRMMainType) ? "PRODUCT" : input.PRMMainType.Trim().ToUpperInvariant();
+        input.PRMPrdType = string.IsNullOrWhiteSpace(input.PRMPrdType) ? "PRODUCTUPDCBYQTY" : input.PRMPrdType.Trim().ToUpperInvariant();
+        input.FlagParallel = NormFlag(input.FlagParallel, "0");
+        input.FlagMulti = NormFlag(input.FlagMulti, "1");
+        input.FlagAllOrg = NormFlag(input.FlagAllOrg, "1");
+        input.FlagShow = NormFlag(input.FlagShow, "1");
+        input.PRMStatus = string.IsNullOrWhiteSpace(input.PRMStatus) ? "ACTIVE" : input.PRMStatus.Trim().ToUpperInvariant();
+        input.CreateBy = actor;
+        input.CreateDTimeUTC = now;
+        input.LUBy = actor;
+        input.LUDTimeUTC = now;
+        input.LogLUBy = actor;
+        input.LogLUDTimeUTC = now;
+
+        db.Promotions.Add(input);
+        await db.SaveChangesAsync();
+        return BizResult<PrmPromotion>.Success(input);
+    }
+
+    public async Task<BizResult<PrmPromotion>> UpdatePromotionAsync(int id, PromotionPatch patch, string actor = "api")
+    {
+        var item = await db.Promotions.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<PrmPromotion>.Missing("ErridInBrand.Prm_Promotion_NotFound", "Không tìm thấy chương trình khuyến mãi.");
+
+        if (patch.BudgetVal.HasValue && patch.BudgetVal.Value < 0)
+            return BizResult<PrmPromotion>.Bad("ErridInBrand.Prm_Promotion_InvalidBudget", "Ngân sách khuyến mãi không được âm.");
+
+        var nextStart = patch.EffDTimeStart ?? item.EffDTimeStart;
+        var nextEnd = patch.EffDTimeEnd ?? item.EffDTimeEnd;
+        if (!string.IsNullOrWhiteSpace(nextStart) && !string.IsNullOrWhiteSpace(nextEnd)
+            && string.CompareOrdinal(nextStart.Trim(), nextEnd.Trim()) > 0)
+            return BizResult<PrmPromotion>.Bad("ErridInBrand.Prm_Promotion_InvalidDateRange", "Ngày bắt đầu hiệu lực phải nhỏ hơn hoặc bằng ngày kết thúc!");
+
+        if (patch.PRMCode != null) item.PRMCode = patch.PRMCode.Trim();
+        if (patch.PRMName != null && !string.IsNullOrWhiteSpace(patch.PRMName)) item.PRMName = patch.PRMName.Trim();
+        if (patch.PRMMainType != null) item.PRMMainType = patch.PRMMainType.Trim().ToUpperInvariant();
+        if (patch.PRMPrdType != null) item.PRMPrdType = patch.PRMPrdType.Trim().ToUpperInvariant();
+        if (patch.BudgetVal.HasValue) item.BudgetVal = patch.BudgetVal.Value;
+        if (patch.EffDTimeStart != null) item.EffDTimeStart = patch.EffDTimeStart.Trim();
+        if (patch.EffDTimeEnd != null) item.EffDTimeEnd = patch.EffDTimeEnd.Trim();
+        if (patch.FlagParallel != null) item.FlagParallel = NormFlag(patch.FlagParallel, item.FlagParallel ?? "0");
+        if (patch.FlagMulti != null) item.FlagMulti = NormFlag(patch.FlagMulti, item.FlagMulti ?? "1");
+        if (patch.FlagAllOrg != null) item.FlagAllOrg = NormFlag(patch.FlagAllOrg, item.FlagAllOrg ?? "1");
+        if (patch.PRMStatus != null)
+        {
+            item.PRMStatus = patch.PRMStatus.Trim().ToUpperInvariant();
+            if (item.PRMStatus == "INACTIVE") { item.InActiveBy = actor; item.InActiveDTimeUTC = NowUtc(); }
+        }
+        if (patch.FlagShow != null) item.FlagShow = NormFlag(patch.FlagShow, item.FlagShow ?? "1");
+        if (patch.Remark != null) item.Remark = patch.Remark;
+        if (patch.mprmmt_PRMMainTypeName != null) item.mprmmt_PRMMainTypeName = patch.mprmmt_PRMMainTypeName;
+        if (patch.mprmpt_PRMPrmTypeName != null) item.mprmpt_PRMPrmTypeName = patch.mprmpt_PRMPrmTypeName;
+
+        var now = NowUtc();
+        item.LUBy = actor;
+        item.LUDTimeUTC = now;
+        item.LogLUBy = actor;
+        item.LogLUDTimeUTC = now;
+        await db.SaveChangesAsync();
+        return BizResult<PrmPromotion>.Success(item);
+    }
+
+    public async Task<BizResult<bool>> DeletePromotionAsync(int id)
+    {
+        var item = await db.Promotions.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<bool>.Missing("ErridInBrand.Prm_Promotion_NotFound", "Không tìm thấy chương trình khuyến mãi.");
+        db.Promotions.Remove(item);
+        await db.SaveChangesAsync();
+        return BizResult<bool>.Success(true);
+    }
+
+    public async Task<List<LoadedPromotionBundle>> LoadOrderPromotionsAsync(string? q, string? prmMainType, string? prmStatus, int orderQty = 1)
+    {
+        if (orderQty <= 0) orderQty = 1;
+        var pq = db.Promotions.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pat = $"%{q.Trim()}%";
+            pq = pq.Where(x => EF.Functions.Like(x.PRMCode, pat)
+                            || EF.Functions.Like(x.PRMCodeSys, pat)
+                            || EF.Functions.Like(x.PRMName, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(prmMainType))
+            pq = pq.Where(x => x.PRMMainType != null && x.PRMMainType == prmMainType.Trim().ToUpperInvariant());
+        if (!string.IsNullOrWhiteSpace(prmStatus))
+            pq = pq.Where(x => x.PRMStatus != null && x.PRMStatus == prmStatus.Trim().ToUpperInvariant());
+
+        var promos = await pq.OrderBy(x => x.PRMCodeSys).ToListAsync();
+        var prmCodes = promos.Select(x => x.PRMCodeSys).ToList();
+        var allLines = await db.PromotionProducts
+            .Where(x => prmCodes.Contains(x.PRMCodeSys))
+            .OrderBy(x => x.Idx)
+            .ThenBy(x => x.Id)
+            .ToListAsync();
+
+        var result = new List<LoadedPromotionBundle>();
+        foreach (var prm in promos)
+        {
+            var lines = allLines.Where(l => string.Equals(l.PRMCodeSys, prm.PRMCodeSys, StringComparison.OrdinalIgnoreCase)).ToList();
+            var calcLines = new List<LoadedPromotionLine>();
+            foreach (var line in lines)
+            {
+                var netUnit = CalcPromotionNetUnitPrice(line);
+                var discUnit = Math.Max(0, line.ValPrice - netUnit);
+                var minQty = line.Qty > 0 ? line.Qty : 1m;
+                var times = prm.FlagMulti == "1" ? Math.Floor(orderQty / minQty) : (orderQty >= minQty ? 1m : 0m);
+                var totalDisc = discUnit * times;
+                calcLines.Add(new LoadedPromotionLine(line, netUnit, discUnit, totalDisc));
+            }
+            var lbl = lines.Count == 0
+                ? "Chưa gán sản phẩm"
+                : $"{lines.Count} sản phẩm / nhóm hàng";
+            result.Add(new LoadedPromotionBundle(prm, calcLines, lbl));
+        }
+        return result;
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 3 (6/6): Inv_InventoryVerifiedID (74 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    public async Task<BizResult<InvInventoryVerifiedID>> CreateVerifiedIDAsync(InvInventoryVerifiedID input, string actor = "api")
+    {
+        var idNo = (input.IDNo ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(idNo))
+            return BizResult<InvInventoryVerifiedID>.Bad("ErridInBrand.Inv_InventoryVerifiedID_IDNoRequired", "Mã xác thực (IDNo) không được trống!");
+
+        if (await db.InventoryVerifiedIDs.AnyAsync(x => x.IDNo == idNo))
+            return BizResult<InvInventoryVerifiedID>.Bad("ErridInBrand.Inv_InventoryVerifiedID_DuplicateIDNo", $"Mã xác thực '{idNo}' đã tồn tại!");
+
+        if (!string.IsNullOrWhiteSpace(input.PhoneNoUser) && !PhoneRx.IsMatch(input.PhoneNoUser.Trim()))
+            return BizResult<InvInventoryVerifiedID>.Bad("ErridInBrand.Inv_InventoryVerifiedID_InvalidPhone", "SĐT khách hàng kích hoạt bảo hành không hợp lệ!");
+
+        if (!string.IsNullOrWhiteSpace(input.ProductCode))
+        {
+            var pKey = input.ProductCode.Trim();
+            var prd = await db.Products.FirstOrDefaultAsync(p => p.Code == pKey || p.ProductCode == pKey || p.ProductCodeUser == pKey);
+            if (prd != null)
+            {
+                input.ProductCode = prd.ProductCode ?? prd.Code;
+                input.mp_ProductCode = input.ProductCode;
+                input.mp_ProductCodeUser ??= prd.ProductCodeUser ?? prd.Code;
+                input.mp_ProductName ??= prd.ProductName ?? prd.Name;
+            }
+        }
+
+        var now = NowUtc();
+        input.IDNo = idNo;
+        input.OrgID = string.IsNullOrWhiteSpace(input.OrgID) ? "ORG001" : input.OrgID.Trim();
+        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
+        input.FlagPIN = NormFlag(input.FlagPIN, string.IsNullOrWhiteSpace(input.PIN) ? "0" : "1");
+        input.FlagMap = NormFlag(input.FlagMap, string.IsNullOrWhiteSpace(input.ProductCode) ? "0" : "1");
+        input.FlagBox = NormFlag(input.FlagBox, string.IsNullOrWhiteSpace(input.BoxNo) ? "0" : "1");
+        input.FlagCan = NormFlag(input.FlagCan, string.IsNullOrWhiteSpace(input.CanNo) ? "0" : "1");
+        input.FlagNG = NormFlag(input.FlagNG, "0");
+        input.FlagSales = NormFlag(input.FlagSales, "0");
+        input.FlagUI = NormFlag(input.FlagUI, "1");
+        input.FlagShow = NormFlag(input.FlagShow, "1");
+        input.StampCode ??= idNo;
+        input.StampType ??= "ID";
+        if (input.FlagMap == "1" && string.IsNullOrWhiteSpace(input.MapIDDTimeUTC))
+        {
+            input.MapIDDTimeUTC = now;
+            input.MapIDBy = actor;
+        }
+        input.CreateBy = actor;
+        input.CreateDTimeUTC = now;
+        input.LUBy = actor;
+        input.LUDTimeUTC = now;
+        input.LogLUBy = actor;
+        input.LogLUDTimeUTC = now;
+
+        db.InventoryVerifiedIDs.Add(input);
+        await db.SaveChangesAsync();
+        return BizResult<InvInventoryVerifiedID>.Success(input);
+    }
+
+    public async Task<BizResult<InvInventoryVerifiedID>> UpdateVerifiedIDAsync(int id, InventoryVerifiedIDPatch patch, string actor = "api")
+    {
+        var item = await db.InventoryVerifiedIDs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<InvInventoryVerifiedID>.Missing("ErridInBrand.Inv_InventoryVerifiedID_NotFound", "Không tìm thấy thông tin xác thực kho.");
+
+        if (!string.IsNullOrWhiteSpace(patch.PhoneNoUser) && !PhoneRx.IsMatch(patch.PhoneNoUser.Trim()))
+            return BizResult<InvInventoryVerifiedID>.Bad("ErridInBrand.Inv_InventoryVerifiedID_InvalidPhone", "SĐT khách hàng không hợp lệ!");
+
+        if (patch.PIN != null) { item.PIN = patch.PIN.Trim(); item.FlagPIN = string.IsNullOrWhiteSpace(item.PIN) ? "0" : "1"; }
+        if (patch.ProductCode != null) { item.ProductCode = patch.ProductCode.Trim(); item.mp_ProductCode = item.ProductCode; }
+        if (patch.ProductionLotNo != null) item.ProductionLotNo = patch.ProductionLotNo.Trim();
+        if (patch.ProductionDate != null) item.ProductionDate = patch.ProductionDate.Trim();
+        if (patch.ShiftInCode != null) item.ShiftInCode = patch.ShiftInCode.Trim();
+        if (patch.UserKCS != null) item.UserKCS = patch.UserKCS.Trim();
+        if (patch.BoxNo != null) { item.BoxNo = patch.BoxNo.Trim(); item.FlagBox = string.IsNullOrWhiteSpace(item.BoxNo) ? "0" : "1"; }
+        if (patch.CanNo != null) { item.CanNo = patch.CanNo.Trim(); item.FlagCan = string.IsNullOrWhiteSpace(item.CanNo) ? "0" : "1"; }
+        if (patch.IF_InvInNo != null) item.IF_InvInNo = patch.IF_InvInNo.Trim();
+        if (patch.IF_InvOutNo != null) item.IF_InvOutNo = patch.IF_InvOutNo.Trim();
+        if (patch.CustomerCode != null) { item.CustomerCode = patch.CustomerCode.Trim(); item.CustomerCodeCurr = item.CustomerCode; item.mc_CustomerCode = item.CustomerCode; }
+        if (patch.CustomerName != null) { item.CustomerName = patch.CustomerName.Trim(); item.mc_CustomerName = item.CustomerName; }
+        if (patch.InvCode != null) item.InvCode = patch.InvCode.Trim();
+        if (patch.InvName != null) item.InvName = patch.InvName;
+        if (patch.FlagNG != null) item.FlagNG = NormFlag(patch.FlagNG, item.FlagNG ?? "0");
+        if (patch.FlagMap != null) item.FlagMap = NormFlag(patch.FlagMap, item.FlagMap ?? "0");
+        if (patch.FlagBox != null) item.FlagBox = NormFlag(patch.FlagBox, item.FlagBox ?? "0");
+        if (patch.FlagCan != null) item.FlagCan = NormFlag(patch.FlagCan, item.FlagCan ?? "0");
+        if (patch.FlagSales != null) item.FlagSales = NormFlag(patch.FlagSales, item.FlagSales ?? "0");
+        if (patch.mma_AreaCode != null) item.mma_AreaCode = patch.mma_AreaCode.Trim();
+        if (patch.mma_AreaName != null) item.mma_AreaName = patch.mma_AreaName;
+        if (patch.AreaName != null) item.AreaName = patch.AreaName;
+        if (patch.DealerNameUser != null) item.DealerNameUser = patch.DealerNameUser.Trim();
+        if (patch.PhoneNoUser != null) item.PhoneNoUser = patch.PhoneNoUser.Trim();
+        if (patch.PlateNo != null) item.PlateNo = patch.PlateNo.Trim();
+        if (patch.MoocNo != null) item.MoocNo = patch.MoocNo.Trim();
+        if (patch.DriverName != null) item.DriverName = patch.DriverName.Trim();
+        if (patch.DriverPhoneNo != null) item.DriverPhoneNo = patch.DriverPhoneNo.Trim();
+
+        var now = NowUtc();
+        item.LUBy = actor;
+        item.LUDTimeUTC = now;
+        item.LogLUBy = actor;
+        item.LogLUDTimeUTC = now;
+        await db.SaveChangesAsync();
+        return BizResult<InvInventoryVerifiedID>.Success(item);
+    }
+
+    public async Task<BizResult<InvInventoryVerifiedID>> ActivateWarrantyVerifiedIDAsync(
+        int id, string? phoneNoUser, string? dealerNameUser, string? areaName, string? ipAddress, string actor = "api")
+    {
+        var item = await db.InventoryVerifiedIDs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<InvInventoryVerifiedID>.Missing("ErridInBrand.Inv_InventoryVerifiedID_NotFound", "Không tìm thấy mã xác thực kho.");
+
+        if (!string.IsNullOrWhiteSpace(item.WarrantyDateStart))
+            return BizResult<InvInventoryVerifiedID>.Bad("ErridInBrand.Inv_InventoryVerifiedID_AlreadyActivated", $"Mã '{item.IDNo}' đã được kích hoạt bảo hành trước đó!");
+
+        if (!string.IsNullOrWhiteSpace(phoneNoUser) && !PhoneRx.IsMatch(phoneNoUser.Trim()))
+            return BizResult<InvInventoryVerifiedID>.Bad("ErridInBrand.Inv_InventoryVerifiedID_InvalidPhone", "SĐT kích hoạt bảo hành không hợp lệ!");
+
+        var now = NowUtc();
+        item.WarrantyDateStart = now;
+        item.WarrantyNo = $"BH-{DateTime.UtcNow:yyyyMMdd}-{item.Id:D4}";
+        if (!string.IsNullOrWhiteSpace(phoneNoUser)) item.PhoneNoUser = phoneNoUser.Trim();
+        if (!string.IsNullOrWhiteSpace(dealerNameUser)) item.DealerNameUser = dealerNameUser.Trim();
+        if (!string.IsNullOrWhiteSpace(areaName)) item.AreaName = areaName.Trim();
+        if (!string.IsNullOrWhiteSpace(ipAddress)) item.IPAddress = ipAddress.Trim();
+        item.FlagSales = "1";
+        item.LUBy = actor;
+        item.LUDTimeUTC = now;
+        item.LogLUBy = actor;
+        item.LogLUDTimeUTC = now;
+        await db.SaveChangesAsync();
+        return BizResult<InvInventoryVerifiedID>.Success(item);
+    }
+
+    public async Task<List<VerifiedAreaCheckItem>> CheckAreaByVerifiedIDAsync(string? idNo, string? productCode)
+    {
+        var q = db.InventoryVerifiedIDs.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(idNo))
+        {
+            var key = idNo.Trim();
+            q = q.Where(x => EF.Functions.Like(x.IDNo, $"%{key}%"));
+        }
+        if (!string.IsNullOrWhiteSpace(productCode))
+        {
+            var pk = productCode.Trim();
+            q = q.Where(x => x.ProductCode == pk || x.mp_ProductCodeUser == pk);
+        }
+
+        var rows = await q.OrderByDescending(x => x.Id).Take(50).ToListAsync();
+        return rows.Select(x =>
+        {
+            var isOut = !string.IsNullOrWhiteSpace(x.mma_AreaName)
+                        && !string.IsNullOrWhiteSpace(x.AreaName)
+                        && !string.Equals(x.mma_AreaName.Trim(), x.AreaName.Trim(), StringComparison.OrdinalIgnoreCase);
+            return new VerifiedAreaCheckItem(
+                x.Id, x.IDNo, x.ProductCode, x.mp_ProductName,
+                x.CustomerCode, x.CustomerName ?? x.mc_CustomerName,
+                x.mma_AreaCode, x.mma_AreaName, x.AreaName, isOut,
+                x.WarrantyDateStart, x.IPAddress);
+        }).ToList();
+    }
+
+    public async Task<BizResult<bool>> DeleteVerifiedIDAsync(int id)
+    {
+        var item = await db.InventoryVerifiedIDs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<bool>.Missing("ErridInBrand.Inv_InventoryVerifiedID_NotFound", "Không tìm thấy mã xác thực kho.");
+        db.InventoryVerifiedIDs.Remove(item);
         await db.SaveChangesAsync();
         return BizResult<bool>.Success(true);
     }

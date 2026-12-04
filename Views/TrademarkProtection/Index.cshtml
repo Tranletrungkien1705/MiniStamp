@@ -1,0 +1,235 @@
+@model List<InvGenTimes>
+@{
+    ViewData["Title"] = "Bảo vệ thương hiệu";
+    var summary = ViewBag.Summary as TrademarkLicenseSummary ?? new TrademarkLicenseSummary(10000, 0, 0, 10000);
+    var printTemps = ViewBag.PrintTemps as List<TempPrintTemp> ?? [];
+    var products = ViewBag.Products as List<Product> ?? [];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Bảo vệ thương hiệu &amp; Phát hành tem
+        <span class="text-muted fs-6 fw-normal">(port 1:1 TrademarkProtection/Index.cshtml — Inv_GenTimes)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/PrintTemp/Tab_InfoTemp" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer me-1"></i>Quản lý mẫu tem</a>
+        <a href="/api/v1/trademark-protection/gen-times" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (32 cột)</a>
+    </div>
+</div>
+
+<!-- Thông tin quota bản quyền tem (WA_Invoice_license_Get_By_MST) -->
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <div class="card"><div class="card-body py-2">
+            <div class="small text-muted">Đã mua (TotalQty)</div>
+            <div class="stat-num text-dark">@summary.TotalQty.ToString("N0")</div>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card"><div class="card-body py-2">
+            <div class="small text-muted">Đã phát hành (TotalQtyIssued)</div>
+            <div class="stat-num text-primary">@summary.TotalQtyIssued.ToString("N0")</div>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card"><div class="card-body py-2">
+            <div class="small text-muted">Đã kích hoạt dùng (TotalQtyUsed)</div>
+            <div class="stat-num text-success">@summary.TotalQtyUsed.ToString("N0")</div>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card"><div class="card-body py-2">
+            <div class="small text-muted">Còn lại (TongSoLuongConLai)</div>
+            <div class="stat-num text-danger">@summary.RemainingQty.ToString("N0")</div>
+        </div></div>
+    </div>
+</div>
+
+<!-- Quy trình 4 bước (01 Loại tem -> 02 Hình thức in -> 03 Mẫu tem -> 04 Số lượng & Ghép xác thực) -->
+<div class="card mb-3 border-primary">
+    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+        <span>Quy trình 4 bước tạo đợt phát hành tem (Inv_GenTimes)</span>
+        <span class="badge bg-danger-subtle text-danger">4 bước 1:1</span>
+    </div>
+    <div class="card-body">
+        <form method="post" asp-action="CreateInvGenTimes" asp-controller="TrademarkProtection" class="row g-3">
+            @Html.AntiForgeryToken()
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">01. Loại tem (QRType) *</label>
+                <select name="QRType" id="tpQrType" class="form-select form-select-sm" onchange="syncTpStep()">
+                    <option value="PRODID">Tem QR sản phẩm (PRODID)</option>
+                    <option value="BOX">Tem hộp (BOX)</option>
+                    <option value="CARTON">Tem thùng (CARTON)</option>
+                </select>
+                <div class="form-check mt-2">
+                    <input type="checkbox" class="form-check-input" id="tpFlagPin" name="FlagPIN" value="1" checked />
+                    <label class="form-check-label small" for="tpFlagPin">Sinh kèm mã PIN phủ cào (FlagPIN)</label>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">02. Hình thức in &amp; Đơn hàng</label>
+                <select name="QRTemplate" class="form-select form-select-sm">
+                    <option value="QR_PIN_V2">Tự in (ReportBro / QR_PIN_V2)</option>
+                    <option value="DAT_NHA_IN">Đặt nhà in đối tác</option>
+                </select>
+                <label class="form-label small text-muted mt-2 mb-1">Số đơn đặt in (PrintOrdNo)</label>
+                <input name="PrintOrdNo" class="form-control form-control-sm" placeholder="PO-IN-2026..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">03. Chọn mẫu tem (PrintTempCode)</label>
+                <select name="PrintTempCode" id="tpPrintTempCode" class="form-select form-select-sm" onchange="syncTpTemp()">
+                    <option value="">-- Chọn mẫu tem từ Temp_PrintTemp --</option>
+                    @foreach (var t in printTemps)
+                    {
+                        <option value="@t.PrintTempCode" data-nnt="@t.NNTName">@t.PrintTempCode — @t.PrintTempName</option>
+                    }
+                </select>
+                <label class="form-label small text-muted mt-2 mb-1">Tên công ty in trên tem (NNTName)</label>
+                <input name="NNTName" id="tpNntName" class="form-control form-control-sm" placeholder="Supe Lâm Thao" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">04. Số lượng tem (Qty) *</label>
+                <input name="Qty" id="tpQty" type="number" min="1" max="@Math.Max(1, summary.RemainingQty)" class="form-control form-control-sm" value="50" required />
+                <label class="form-label small text-muted mt-2 mb-1">Ghi chú (Remark)</label>
+                <input name="Remark" class="form-control form-control-sm" placeholder="Đợt phát hành mới..." />
+            </div>
+
+            <div class="col-12 border-top pt-2">
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" id="tpFlagMap" name="FlagMap" value="1" onchange="toggleTpMap()" />
+                    <label class="form-check-label small fw-bold" for="tpFlagMap">Ghép thông tin xác thực ngay (FlagMap = 1 → sinh kèm Inv_InventoryVerifiedID)</label>
+                </div>
+                <div id="tpMapFields" class="row g-2 d-none">
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted mb-1">Sản phẩm (ProductCode) *</label>
+                        <select name="ProductCode" id="tpProductCode" class="form-select form-select-sm">
+                            <option value="">-- Chọn sản phẩm --</option>
+                            @foreach (var p in products)
+                            {
+                                <option value="@(p.ProductCode ?? p.Code)">@(p.ProductCodeUser ?? p.Code) — @(p.ProductName ?? p.Name)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2"><label class="form-label small text-muted mb-1">Lô sản xuất</label><input name="ProductionLotNo" class="form-control form-control-sm" placeholder="L2026-01" /></div>
+                    <div class="col-md-2"><label class="form-label small text-muted mb-1">Ngày sản xuất</label><input name="ProductionDate" type="date" class="form-control form-control-sm" /></div>
+                    <div class="col-md-2"><label class="form-label small text-muted mb-1">Ca sản xuất</label><input name="ShiftInCode" class="form-control form-control-sm" placeholder="CA1" /></div>
+                    <div class="col-md-3"><label class="form-label small text-muted mb-1">KCS</label><input name="UserKCS" class="form-control form-control-sm" placeholder="Tên KCS" /></div>
+                </div>
+            </div>
+
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <span class="small text-muted" id="tpPreviewLabel">Sẵn sàng phát hành tem PRODID</span>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-check2-circle me-1"></i>Phát hành đợt tem</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Bộ lọc danh sách đợt sinh tem -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" asp-action="Index" asp-controller="TrademarkProtection" class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label small text-muted mb-1">Từ khóa (GenTimesNo / Sản phẩm / Mẫu tem)</label><input name="q" class="form-control form-control-sm" value="@ViewBag.Q" /></div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Loại tem (QRType)</label>
+                <select name="qrType" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="PRODID" selected="@((string?)ViewBag.QrType == "PRODID")">PRODID</option>
+                    <option value="BOX" selected="@((string?)ViewBag.QrType == "BOX")">BOX</option>
+                    <option value="CARTON" selected="@((string?)ViewBag.QrType == "CARTON")">CARTON</option>
+                </select>
+            </div>
+            <div class="col-md-5 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+                <a href="/TrademarkProtection/Index" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Lưới Inv_GenTimes -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center">STT</th>
+                    <th>Số đợt (GenTimesNo)</th>
+                    <th>Loại tem</th>
+                    <th>Mẫu tem</th>
+                    <th>Công ty trên tem</th>
+                    <th>Sản phẩm ghép</th>
+                    <th class="text-end">Số lượng</th>
+                    <th class="text-center">Dải in</th>
+                    <th>PIN / Map</th>
+                    <th>Người tạo / Ngày</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="11" class="text-center text-muted py-4">Chưa có đợt sinh tem nào.</td></tr>
+                }
+                else
+                {
+                    int idx = 1;
+                    foreach (var g in Model)
+                    {
+                        <tr>
+                            <td class="text-center text-muted">@(idx++)</td>
+                            <td class="fw-semibold">@g.GenTimesNo</td>
+                            <td><span class="badge bg-info-subtle text-info-emphasis">@g.QRType</span></td>
+                            <td>@g.PrintTempCode</td>
+                            <td>@g.NNTName</td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(g.ProductCode))
+                                {
+                                    <div><code>@g.ProductCode</code></div>
+                                    <div class="small text-muted">@g.ProductName</div>
+                                }
+                                else { <span class="text-muted small">Tem trắng</span> }
+                            </td>
+                            <td class="text-end fw-bold">@g.Qty.ToString("N0")</td>
+                            <td class="text-center small">@g.QtyPrintStart - @g.QtyPrintEnd</td>
+                            <td class="small">
+                                <span class="badge @(g.FlagPIN == "1" ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">PIN:@g.FlagPIN</span>
+                                <span class="badge @(g.FlagMap == "1" ? "bg-primary-subtle text-primary" : "bg-secondary-subtle text-secondary")">Map:@g.FlagMap</span>
+                            </td>
+                            <td class="small text-muted">@g.CreateBy<br />@g.CreateDTimeUTC</td>
+                            <td class="text-end">
+                                <form method="post" asp-action="Delete" asp-controller="TrademarkProtection" class="d-inline" onsubmit="return confirm('Xóa đợt sinh tem @g.GenTimesNo?')">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@g.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function toggleTpMap() {
+    var checked = document.getElementById('tpFlagMap').checked;
+    var box = document.getElementById('tpMapFields');
+    if (box) box.classList.toggle('d-none', !checked);
+}
+function syncTpTemp() {
+    var sel = document.getElementById('tpPrintTempCode');
+    var opt = sel && sel.options[sel.selectedIndex];
+    var nnt = opt ? opt.getAttribute('data-nnt') : '';
+    var inp = document.getElementById('tpNntName');
+    if (nnt && inp && !inp.value) inp.value = nnt;
+}
+function syncTpStep() {
+    var qr = document.getElementById('tpQrType').value;
+    var lbl = document.getElementById('tpPreviewLabel');
+    if (lbl) lbl.textContent = 'Sẵn sàng phát hành tem ' + qr;
+}
+</script>
+}

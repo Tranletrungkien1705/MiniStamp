@@ -456,6 +456,223 @@ public class InBrandBizTests
             Assert.True(await db.PrintTemps.AnyAsync());
             Assert.True(await db.InventoryOuts.AnyAsync());
             Assert.True(await db.InventoryIns.AnyAsync());
+            Assert.True(await db.GenTimes.AnyAsync());
+            Assert.True(await db.MstSpecs.AnyAsync());
+            Assert.True(await db.MstNNTs.AnyAsync());
+            Assert.True(await db.Promotions.AnyAsync());
+            Assert.True(await db.InventoryVerifiedIDs.AnyAsync());
+        }
+    }
+
+    // ── Wave 2 Audit Fix: PrintTempPatch 11 cột + PrintTempCodeUser ────────
+
+    [Fact]
+    public async Task PrintTemp_PartialUpdate_PreservesAndUpdates11LogoBgBuCols()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            var created = await biz.CreatePrintTempAsync(new TempPrintTemp
+            {
+                PrintTempCode = "TMP.W2.FIX", PrintTempCodeUser = "USER-01",
+                PrintTempName = "Mẫu tem W2", FlagPIN = "1",
+                LogoFilePath = "/img/logo.png", LogoFilePathName = "logo.png",
+                BackgroundFilePath = "/img/bg.png", BackgroundFilePathName = "bg.png",
+                PrintTempBUCode = "BU01", PrintTempBUPattern = "BU01.*", PrintTempLevel = 2
+            });
+            Assert.True(created.Ok);
+
+            // Partial update chỉ sửa PrintTempName -> không wipe 11 cột
+            var upd = await biz.UpdatePrintTempAsync(created.Data!.Id, new PrintTempPatch
+            {
+                PrintTempName = "Mẫu tem W2 đã sửa"
+            });
+            Assert.True(upd.Ok);
+            var t = await db.PrintTemps.AsNoTracking().FirstAsync(x => x.Id == created.Data.Id);
+            Assert.Equal("USER-01", t.PrintTempCodeUser);
+            Assert.Equal("/img/logo.png", t.LogoFilePath);
+            Assert.Equal("/img/bg.png", t.BackgroundFilePath);
+            Assert.Equal("BU01", t.PrintTempBUCode);
+            Assert.Equal(2, t.PrintTempLevel);
+
+            // Update PrintTempCodeUser & PrintTempLevel
+            var upd2 = await biz.UpdatePrintTempAsync(created.Data.Id, new PrintTempPatch
+            {
+                PrintTempCodeUser = "USER-02", PrintTempLevel = 3
+            });
+            Assert.True(upd2.Ok);
+            Assert.Equal("USER-02", upd2.Data!.PrintTempCodeUser);
+            Assert.Equal(3, upd2.Data.PrintTempLevel);
+        }
+    }
+
+    // ── Wave 3 (1/6): TrademarkProtection (Inv_GenTimes) ─────────────────────
+
+    [Fact]
+    public async Task TrademarkProtection_GenTimes_QuotaGuard_And_AutoMapVerifiedID()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            db.MstNNTs.Add(new MstNNT { MST = "0106881234", NNTFullName = "Supe Lâm Thao", QtyLicense = 100 });
+            db.Products.Add(new Product { Code = "SP01", ProductCode = "PRD.SP01", ProductCodeUser = "SP01", Name = "Phân bón A", ProductName = "Phân bón A" });
+            await db.SaveChangesAsync();
+
+            var badQty = await biz.CreateGenTimesAsync(new InvGenTimes { Qty = 0 });
+            Assert.False(badQty.Ok);
+            Assert.Equal("ErridInBrand.Inv_GenTimes_InvalidQty", badQty.ErrorCode);
+
+            var overQuota = await biz.CreateGenTimesAsync(new InvGenTimes { Qty = 150 });
+            Assert.False(overQuota.Ok);
+            Assert.Equal("ErridInBrand.Inv_GenTimes_ExceedLicenseQuota", overQuota.ErrorCode);
+
+            var missingPrd = await biz.CreateGenTimesAsync(new InvGenTimes { Qty = 5, FlagMap = "1", ProductCode = "UNKNOWN" });
+            Assert.False(missingPrd.Ok);
+            Assert.Equal("ErridInBrand.Inv_GenTimes_ProductNotFound", missingPrd.ErrorCode);
+
+            var ok = await biz.CreateGenTimesAsync(new InvGenTimes
+            {
+                Qty = 5, QRType = "PRODID", FlagMap = "1", FlagPIN = "1",
+                ProductCode = "SP01", ProductionLotNo = "LOT-W3"
+            });
+            Assert.True(ok.Ok);
+            Assert.Equal(5, await db.InventoryVerifiedIDs.CountAsync(x => x.ProductionLotNo == "LOT-W3"));
+            var sum = await biz.GetTrademarkLicenseSummaryAsync();
+            Assert.Equal(95, sum.RemainingQty);
+        }
+    }
+
+    // ── Wave 3 (2/6): OS_PrdCenter_Mst_Spec ──────────────────────────────────
+
+    [Fact]
+    public async Task MstSpec_Guards_Duplicate_And_PartialUpdate_AntiWipe()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            var bad = await biz.CreateMstSpecAsync(new OSPrdCenterMstSpec { SpecCode = "", SpecName = "X" });
+            Assert.False(bad.Ok);
+            Assert.Equal("ErridInBrand.OS_PrdCenter_Mst_Spec_SpecCodeRequired", bad.ErrorCode);
+
+            var c1 = await biz.CreateMstSpecAsync(new OSPrdCenterMstSpec
+            {
+                SpecCode = "SPEC-W3", SpecName = "Máy lọc nước W3",
+                msp_BuyPrice = 3000000, msp_SellPrice = 4500000, Color = "Đen", DefaultUnitCode = "CAI"
+            });
+            Assert.True(c1.Ok);
+
+            var dup = await biz.CreateMstSpecAsync(new OSPrdCenterMstSpec { SpecCode = "SPEC-W3", SpecName = "Trùng" });
+            Assert.False(dup.Ok);
+            Assert.Equal("ErridInBrand.OS_PrdCenter_Mst_Spec_Add_DuplicateSpecCode", dup.ErrorCode);
+
+            // Partial update chỉ đổi SpecName -> không wipe msp_BuyPrice / msp_SellPrice / Color
+            var upd = await biz.UpdateMstSpecAsync(c1.Data!.Id, new MstSpecPatch { SpecName = "Máy lọc nước W3 Pro" });
+            Assert.True(upd.Ok);
+            var s = await db.MstSpecs.AsNoTracking().FirstAsync(x => x.Id == c1.Data.Id);
+            Assert.Equal("Máy lọc nước W3 Pro", s.SpecName);
+            Assert.Equal(3000000, s.msp_BuyPrice);
+            Assert.Equal(4500000, s.msp_SellPrice);
+            Assert.Equal("Đen", s.Color);
+        }
+    }
+
+    // ── Wave 3 (3/6 & 5/6): Mst_NNT Update & Detail ──────────────────────────
+
+    [Fact]
+    public async Task MstNNT_Validation_And_PartialUpdate_PreservesHiddenCols()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            var badMst = await biz.CreateMstNNTAsync(new MstNNT { MST = "ABC", NNTFullName = "Test" });
+            Assert.False(badMst.Ok);
+            Assert.Equal("ErridInBrand.Mst_NNT_InvalidMST", badMst.ErrorCode);
+
+            var badEmail = await biz.CreateMstNNTAsync(new MstNNT { MST = "0109998888", NNTFullName = "Test", ContactEmail = "bad" });
+            Assert.False(badEmail.Ok);
+            Assert.Equal("ErridInBrand.Mst_NNT_InvalidEmail", badEmail.ErrorCode);
+
+            var created = await biz.CreateMstNNTAsync(new MstNNT
+            {
+                MST = "0109998888", NNTFullName = "Công ty W3",
+                CANumber = "CA-999", CAOrg = "VNPT-CA", QtyLicense = 2500, LogoFilePath = "/img/w3.png"
+            });
+            Assert.True(created.Ok);
+
+            // Partial update chỉ đổi NNTAddress -> KHÔNG wipe CANumber, CAOrg, QtyLicense, LogoFilePath
+            var upd = await biz.UpdateMstNNTAsync(created.Data!.Id, new MstNNTPatch { NNTAddress = "Hà Nội mới" });
+            Assert.True(upd.Ok);
+            var n = await db.MstNNTs.AsNoTracking().FirstAsync(x => x.Id == created.Data.Id);
+            Assert.Equal("Hà Nội mới", n.NNTAddress);
+            Assert.Equal("CA-999", n.CANumber);
+            Assert.Equal("VNPT-CA", n.CAOrg);
+            Assert.Equal(2500, n.QtyLicense);
+            Assert.Equal("/img/w3.png", n.LogoFilePath);
+        }
+    }
+
+    // ── Wave 3 (4/6): Ord_OrderTemp/LoadPromotion ────────────────────────────
+
+    [Fact]
+    public async Task LoadPromotion_DateGuard_And_FlagMultiCalculation()
+    {
+        var (_, biz, conn) = NewEnv(); using (conn)
+        {
+            var badDate = await biz.CreatePromotionAsync(new PrmPromotion
+            {
+                PRMCode = "KM-BAD", PRMName = "Sai ngày",
+                EffDTimeStart = "2026-12-31", EffDTimeEnd = "2026-01-01"
+            });
+            Assert.False(badDate.Ok);
+            Assert.Equal("ErridInBrand.Prm_Promotion_InvalidDateRange", badDate.ErrorCode);
+
+            var prm = await biz.CreatePromotionAsync(new PrmPromotion
+            {
+                PRMCodeSys = "PRMSYS.W3", PRMCode = "KM-W3", PRMName = "KM Wave 3",
+                FlagMulti = "1", EffDTimeStart = "2026-01-01", EffDTimeEnd = "2026-12-31"
+            });
+            Assert.True(prm.Ok);
+
+            var line = await biz.CreatePromotionProductAsync(new PrmPromotionProductPrdPrice
+            {
+                PRMCodeSys = "PRMSYS.W3", PRMCode = "KM-W3", ProductCode = "SP-W3",
+                ProductName = "SP W3", RefType = "PRODUCT", RefCode = "SP-W3",
+                Qty = 2, ValPrice = 100000, UPDc = 10000
+            });
+            Assert.True(line.Ok);
+
+            var bundles = await biz.LoadOrderPromotionsAsync("KM-W3", null, "ACTIVE", orderQty: 5);
+            Assert.Single(bundles);
+            Assert.Single(bundles[0].Lines);
+            // orderQty = 5, line.Qty = 2, FlagMulti = 1 => floor(5/2) = 2 lần giảm * 10,000 = 20,000
+            Assert.Equal(20000m, bundles[0].Lines[0].TotalDiscount);
+        }
+    }
+
+    // ── Wave 3 (6/6): Inv_InventoryVerifiedID ────────────────────────────────
+
+    [Fact]
+    public async Task VerifiedID_WarrantyActivation_And_OutOfAreaDetection()
+    {
+        var (_, biz, conn) = NewEnv(); using (conn)
+        {
+            var created = await biz.CreateVerifiedIDAsync(new InvInventoryVerifiedID
+            {
+                IDNo = "ID-W3-001", PIN = "654321", ProductCode = "PRD.W3",
+                mma_AreaCode = "MB", mma_AreaName = "Miền Bắc"
+            });
+            Assert.True(created.Ok);
+
+            var act = await biz.ActivateWarrantyVerifiedIDAsync(
+                created.Data!.Id, "0912345678", "DL.MN", "Miền Nam", "1.2.3.4");
+            Assert.True(act.Ok);
+            Assert.NotNull(act.Data!.WarrantyDateStart);
+
+            // Chặn kích hoạt lần 2
+            var act2 = await biz.ActivateWarrantyVerifiedIDAsync(created.Data.Id, "0912345678", null, null, null);
+            Assert.False(act2.Ok);
+            Assert.Equal("ErridInBrand.Inv_InventoryVerifiedID_AlreadyActivated", act2.ErrorCode);
+
+            // Kiểm tra cảnh báo lấn vùng
+            var area = await biz.CheckAreaByVerifiedIDAsync("ID-W3-001", null);
+            Assert.Single(area);
+            Assert.True(area[0].IsOutOfArea);
         }
     }
 }

@@ -401,6 +401,200 @@ public static class Seeder
                 });
             await db.SaveChangesAsync();
         }
+
+        // ── Wave 3 Seed: MstNNTs (Đơn vị / NNT) ──
+        if (!await db.MstNNTs.AnyAsync())
+        {
+            db.MstNNTs.AddRange(
+                new MstNNT
+                {
+                    MST = "0106881234", OrgID = "ORG001", NetworkID = "NET001",
+                    NNTFullName = "Công ty CP Supe Phốt phát và Hóa chất Lâm Thao",
+                    MSTParent = "0100100001", MSTBUCode = "X", MSTBUPattern = "X", MSTLevel = "1",
+                    ProvinceCode = "25", mp_ProvinceCode = "25", mp_ProvinceName = "Phú Thọ",
+                    DistrictCode = "237", md_DistrictCode = "237", md_DistrictName = "Huyện Lâm Thao",
+                    DLCode = "DL.MB.01", DealerType = "NCC",
+                    NNTAddress = "Khu Phương Lai, Thị trấn Lâm Thao, Phú Thọ",
+                    NNTMobile = "0912345678", NNTPhone = "02103825139", NNTFax = "02103825125",
+                    PresentBy = "Phạm Thanh Tùng", NNTPosition = "Tổng Giám đốc",
+                    BusinessRegNo = "2600108456", PresentIDNo = "025075001234", PresentIDType = "CCCD",
+                    GovTaxID = "2500", mgt_GovTaxID = "2500", mgt_GovTaxName = "Cục Thuế tỉnh Phú Thọ",
+                    ContactName = "Nguyễn Thu Hà", ContactPhone = "0988112233", ContactEmail = "contact@lamthao.vn",
+                    Website = "https://lamthao.vn",
+                    CANumber = "5401001122334455", CAOrg = "VNPT-CA",
+                    CAEffDTimeUTCStart = "2025-01-01 00:00:00", CAEffDTimeUTCEnd = "2028-01-01 00:00:00",
+                    PackageCode = "PKG-ENTERPRISE", CreatedDate = "2026-01-01", CreateDTime = nowUtc, CreateBy = "seed",
+                    AccNo = "12010000123456", AccHolder = "Cong ty CP Supe Phot phat Lam Thao", BankName = "BIDV Phú Thọ",
+                    BizType = "CTCP", BizFieldCode = "HOA_CHAT", BizSizeCode = "LON",
+                    RegisterStatus = "APPROVE", TCTStatus = "ACTIVE", FlagActive = "1",
+                    DepartmentCode = "PB.CNTT", DepartmentName = "Phòng Công nghệ thông tin",
+                    QtyLicense = 10000, LogoFilePath = "/images/logo-lamthao.png", LogoFilePathName = "logo-lamthao.png",
+                    OrgIDSln = "SLN.ORG001", TplNWType = "ETEM_V2", ELTSMSTId = "ELT-0106881234",
+                    GLN = "8936012340000", ma_AreaName = "Miền Bắc", SolutionCode = "INBRAND",
+                    Remark = "Đơn vị chủ quản phát hành tem chống giả",
+                    LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                },
+                new MstNNT
+                {
+                    MST = "0312456789", OrgID = "ORG002", NetworkID = "NET001",
+                    NNTFullName = "Chi nhánh Miền Nam - Công ty CP Tập đoàn Karofi",
+                    MSTParent = "0106881234", MSTBUCode = "X", MSTBUPattern = "X", MSTLevel = "2",
+                    ProvinceCode = "79", mp_ProvinceCode = "79", mp_ProvinceName = "TP Hồ Chí Minh",
+                    DistrictCode = "760", md_DistrictCode = "760", md_DistrictName = "Quận 1",
+                    DLCode = "DL.MN.01", DealerType = "NPP",
+                    NNTAddress = "Số 88 Nguyễn Du, Quận 1, TP Hồ Chí Minh",
+                    NNTMobile = "0903456789", NNTPhone = "02838221234",
+                    PresentBy = "Trần Quốc Bảo", NNTPosition = "Giám đốc chi nhánh",
+                    BusinessRegNo = "0312456789-001", PresentIDNo = "079082004567", PresentIDType = "CCCD",
+                    GovTaxID = "7901", mgt_GovTaxID = "7901", mgt_GovTaxName = "Chi cục Thuế Quận 1",
+                    ContactName = "Lê Minh Anh", ContactPhone = "0903456780", ContactEmail = "mn@karofi.vn",
+                    Website = "https://karofi.com",
+                    CANumber = "5402009988776655", CAOrg = "Viettel-CA",
+                    CAEffDTimeUTCStart = "2025-06-01 00:00:00", CAEffDTimeUTCEnd = "2027-06-01 00:00:00",
+                    PackageCode = "PKG-PRO", CreatedDate = "2026-02-01", CreateDTime = nowUtc, CreateBy = "seed",
+                    AccNo = "0071000998877", AccHolder = "CN Mien Nam Karofi", BankName = "Vietcombank TP HCM",
+                    BizType = "CTCP", BizFieldCode = "GIA_DUNG", BizSizeCode = "VUA",
+                    RegisterStatus = "APPROVE", TCTStatus = "ACTIVE", FlagActive = "1",
+                    QtyLicense = 5000, GLN = "8936056780001", ma_AreaName = "Miền Nam", SolutionCode = "INBRAND",
+                    Remark = "Chi nhánh phân phối khu vực phía Nam",
+                    LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 3 Seed: OSPrdCenterMstSpecs (Danh mục hàng hóa / thông số kỹ thuật) ──
+        if (!await db.MstSpecs.AnyAsync())
+        {
+            db.MstSpecs.AddRange(
+                new OSPrdCenterMstSpec
+                {
+                    OrgID = "ORG001", NetworkID = "NET001", SpecCode = "SPEC.NPK.20KG", NetworkSpecCode = "NET.NPK.20KG",
+                    SpecName = "Phân bón NPK 16-16-8 Lâm Thao 20kg", SpecDesc = "Bao PP dệt chống ẩm, có lớp lót PE, dán tem QR chống giả",
+                    ModelCode = "MDL.NPK20", mm_ModelCode = "MDL.NPK20",
+                    SpecType1 = "PHANBON", mst1_SpecType1 = "PHANBON", mst1_SpecType1Name = "Phân bón vô cơ",
+                    SpecType2 = "NPK", mst2_SpecType2 = "NPK", mst2_SpecType2Name = "Phân bón NPK hỗn hợp",
+                    Color = "Xanh lá - Trắng", FlagHasSerial = "0", FlagHasLOT = "1",
+                    DefaultUnitCode = "BAO", StandardUnitCode = "KG",
+                    mb_BrandCode = "BR.LAMTHAO", mb_BrandName = "Supe Lâm Thao",
+                    msp_UnitCode = "BAO", msp_UnitName = "Bao 20kg", msp_BuyPrice = 210000, msp_SellPrice = 265000,
+                    CustomField1 = "N 16% - P2O5 16% - K2O 8%", CustomField2 = "TCVN 1078:2018",
+                    FlagActive = "1", FlagExist = "1", Remark = "Chuẩn sản phẩm xuất kho kèm tem PIN",
+                    LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                },
+                new OSPrdCenterMstSpec
+                {
+                    OrgID = "ORG001", NetworkID = "NET001", SpecCode = "SPEC.KRF.RO10", NetworkSpecCode = "NET.KRF.RO10",
+                    SpecName = "Máy lọc nước Karofi Optimus Plus 10 lõi", SpecDesc = "Tủ kính cường lực, kích hoạt bảo hành điện tử bằng mã QR",
+                    ModelCode = "MDL.KRF10", mm_ModelCode = "MDL.KRF10",
+                    SpecType1 = "GIADUNG", mst1_SpecType1 = "GIADUNG", mst1_SpecType1Name = "Thiết bị lọc nước",
+                    SpecType2 = "RO", mst2_SpecType2 = "RO", mst2_SpecType2Name = "Máy lọc nước RO",
+                    Color = "Đen - Xám titan", FlagHasSerial = "1", FlagHasLOT = "0",
+                    DefaultUnitCode = "CAI", StandardUnitCode = "CAI",
+                    mb_BrandCode = "BR.KAROFI", mb_BrandName = "Karofi",
+                    msp_UnitCode = "CAI", msp_UnitName = "Cái", msp_BuyPrice = 4200000, msp_SellPrice = 5890000,
+                    CustomField1 = "10 lõi Smax", CustomField2 = "Bảo hành 36 tháng",
+                    FlagActive = "1", FlagExist = "1", Remark = "Quản lý theo Serial + QR bảo hành",
+                    LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 3 Seed: PrmPromotions (Chương trình khuyến mãi) ──
+        if (!await db.Promotions.AnyAsync())
+        {
+            db.Promotions.AddRange(
+                new PrmPromotion
+                {
+                    PRMCodeSys = "PRMSYS.2026.01", PRMCode = "KM-MUAXUAN-2026",
+                    OrgID = "ORG001", NetworkID = "NET001",
+                    PRMMainType = "PRODUCT", mprmmt_PRMMainType = "PRODUCT", mprmmt_PRMMainTypeName = "Khuyến mãi theo sản phẩm",
+                    PRMPrdType = "PRODUCTUPDCBYQTY", mprmpt_PRMPrmType = "PRODUCTUPDCBYQTY", mprmpt_PRMPrmTypeName = "Giảm đơn giá theo số lượng mua",
+                    PRMName = "Ưu đãi đại lý Vụ Xuân 2026", BudgetVal = 500000000,
+                    EffDTimeStart = "2026-01-01", EffDTimeEnd = "2026-12-31",
+                    FlagParallel = "1", FlagMulti = "1", FlagAllOrg = "1", FlagAllUserCode = "1", FlagAllCustomerGrp = "1",
+                    PRMStatus = "ACTIVE", FlagShow = "1", Remark = "Áp dụng cho NPK Lâm Thao & Vang Đà Lạt",
+                    CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc,
+                    LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                },
+                new PrmPromotion
+                {
+                    PRMCodeSys = "PRMSYS.2026.02", PRMCode = "KM-BAOHANH-QR",
+                    OrgID = "ORG001", NetworkID = "NET001",
+                    PRMMainType = "PRODUCT", mprmmt_PRMMainType = "PRODUCT", mprmmt_PRMMainTypeName = "Khuyến mãi theo nhóm hàng",
+                    PRMPrdType = "PRODUCTUPDCBYQTY", mprmpt_PRMPrmType = "PRODUCTUPDCBYQTY", mprmpt_PRMPrmTypeName = "Chiết khấu nhóm Điện gia dụng",
+                    PRMName = "Combo bảo hành QR điện gia dụng 2026", BudgetVal = 300000000,
+                    EffDTimeStart = "2026-02-01", EffDTimeEnd = "2026-12-31",
+                    FlagParallel = "0", FlagMulti = "1", FlagAllOrg = "1", FlagAllUserCode = "1", FlagAllCustomerGrp = "1",
+                    PRMStatus = "ACTIVE", FlagShow = "1", Remark = "Mở rộng nhóm hàng gia dụng",
+                    CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc,
+                    LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 3 Seed: InvGenTimes (Đợt sinh tem bảo vệ thương hiệu) ──
+        if (!await db.GenTimes.AnyAsync())
+        {
+            db.GenTimes.Add(new InvGenTimes
+            {
+                GenTimesNo = "GT20260001", NetworkID = "NET001", OrgID = "ORG001",
+                PrintTempCode = "TMP.QR40X30.001", ConfigDomain = "https://verify.ministamp.vn/q/",
+                NNTName = "Supe Lâm Thao", LogoFilePath = "/images/tem-npk-40x30.png",
+                ProductCode = "PRD.SP001", ProductName = "Phân bón NPK Lâm Thao 20kg",
+                QRType = "PRODID", QRTemplate = "QR_PIN_V2", FlagMap = "1", FlagPIN = "1",
+                Qty = 500, QtyPrintStart = 1, QtyPrintEnd = 500, QtyPrintTotal = 500, QtyPrintedTotal = 500, QtyPrintRemain = 0,
+                ProductionLotNo = "L2026-001", ProductionDate = "2026-03-01", ShiftInCode = "CA1", UserKCS = "Nguyễn Văn KCS",
+                PrintOrdNo = "PO-IN-2026001", OrderSRNoSys = "ORD-2026-001",
+                Remark = "Đợt phát hành tem QR phủ cào vụ Đông Xuân",
+                CreateBy = "seed", CreateDTimeUTC = nowUtc, LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 3 Seed: InvInventoryVerifiedIDs (Quản lý thông tin xác thực kho) ──
+        if (!await db.InventoryVerifiedIDs.AnyAsync())
+        {
+            db.InventoryVerifiedIDs.AddRange(
+                new InvInventoryVerifiedID
+                {
+                    IDNo = "ID2026000001", PIN = "849201", NetworkID = "NET001", OrgID = "ORG001",
+                    ProductCode = "PRD.SP001", mp_ProductCode = "PRD.SP001", mp_ProductCodeUser = "SP001", mp_ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    ProductionLotNo = "L2026-001", ProductionDate = "2026-03-01", ShiftInCode = "CA1", UserKCS = "Nguyễn Văn KCS",
+                    BoxNo = "BOX2026001", CanNo = "CAN2026001",
+                    IF_InvInNo = "PNK20260001", InvInDTime = nowUtc, InvBy = "seed",
+                    IF_InvOutNo = "PXK20260001", InvOutDTime = nowUtc, InvOutBy = "seed",
+                    CustomerCode = "KH001", CustomerCodeCurr = "KH001", mc_CustomerCode = "KH001", mc_CustomerCodeSys = "CTMSYS.KH001", mc_CustomerName = "Công ty TNHH Phân phối Minh Phát",
+                    CustomerName = "Công ty TNHH Phân phối Minh Phát",
+                    mg_MST = "0106881234", mg_NNTFullName = "Supe Lâm Thao",
+                    InvCode = "KHO.HN.A01", InvName = "Kho Hà Nội - Kệ A01", OrgID_Inv = "ORG001",
+                    mma_AreaCode = "MB", mma_AreaName = "Miền Bắc", AreaName = "Miền Bắc",
+                    FlagMap = "1", FlagPIN = "1", FlagBox = "1", FlagCan = "1", FlagSales = "1", FlagNG = "0", FlagUI = "1", FlagShow = "1",
+                    IDType = "NORMAL", StampCode = "ID2026000001", StampType = "ID",
+                    MapIDDTimeUTC = nowUtc, MapIDBy = "seed", MapBoxDTimeUTC = nowUtc, MapBoxBy = "seed", MapCanDTimeUTC = nowUtc, MapCanBy = "seed",
+                    CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc, LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                },
+                new InvInventoryVerifiedID
+                {
+                    IDNo = "ID2026000002", PIN = "391045", NetworkID = "NET001", OrgID = "ORG001",
+                    ProductCode = "PRD.SP003", mp_ProductCode = "PRD.SP003", mp_ProductCodeUser = "SP003", mp_ProductName = "Máy lọc nước Karofi",
+                    ProductionLotNo = "KRF2026-02", ProductionDate = "2026-03-10", ShiftInCode = "CA2", UserKCS = "Trần KCS",
+                    BoxNo = "BOX2026002", CanNo = "CAN2026002",
+                    IF_InvInNo = "PNK20260002", InvInDTime = nowUtc, InvBy = "seed",
+                    IF_InvOutNo = "PXK20260001", InvOutDTime = nowUtc, InvOutBy = "seed",
+                    CustomerCode = "KH002", CustomerCodeCurr = "KH002", mc_CustomerCode = "KH002", mc_CustomerCodeSys = "CTMSYS.KH002", mc_CustomerName = "Đại lý Vật tư Nông nghiệp Hòa Bình",
+                    CustomerName = "Đại lý Vật tư Nông nghiệp Hòa Bình",
+                    mg_MST = "0106881234", mg_NNTFullName = "Supe Lâm Thao",
+                    InvCode = "KHO.HN.B02", InvName = "Kho Hà Nội - Kệ B02", OrgID_Inv = "ORG001",
+                    mma_AreaCode = "MB", mma_AreaName = "Miền Bắc", AreaName = "Miền Nam",
+                    WarrantyDateStart = nowUtc, WarrantyNo = "BH-2026-0001", PhoneNoUser = "0903456789", DealerNameUser = "DL.MN.01",
+                    IPAddress = "14.161.22.10", MapLatitude = "10.7769", MapLongitude = "106.7009",
+                    FlagMap = "1", FlagPIN = "1", FlagBox = "1", FlagCan = "1", FlagSales = "1", FlagNG = "0", FlagUI = "1", FlagShow = "1",
+                    IDType = "NORMAL", StampCode = "ID2026000002", StampType = "ID",
+                    MapIDDTimeUTC = nowUtc, MapIDBy = "seed",
+                    CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc, LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                });
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>
