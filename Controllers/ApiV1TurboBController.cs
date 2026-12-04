@@ -39,7 +39,7 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
     {
         var c = await db.Customers.FirstOrDefaultAsync(x => x.Id == id);
         return c == null
-            ? NotFound(new { errorCode = "Mst_Customer_CheckDB_CustomerCodeSysNotFound", error = "Không tìm thấy khách hàng." })
+            ? NotFound(new { errorCode = "Mst_Customer_CheckDB_CustomerNotFound", error = "Không tìm thấy khách hàng." })
             : Ok(ProjectCustomerAdditional(c));
     }
 
@@ -154,7 +154,7 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
             q = q.Where(x => x.InvCode == code);
         }
         var rows = await q.OrderBy(x => x.InvCode).ThenBy(x => x.UserCode).ToListAsync();
-        return Ok(rows.Select(x => new { x.Id, x.OrgID, x.InvCode, x.UserCode, x.Remark, x.LogLUDTimeUTC, x.LogLUBy }));
+        return Ok(rows.Select(x => new { x.Id, x.OrgID, x.NetworkID, x.InvCode, x.UserCode, x.Remark, x.LogLUDTimeUTC, x.LogLUBy }));
     }
 
     public record SaveUserMapReq(string InvCode, List<string>? UserCodes, string? Remark);
@@ -162,7 +162,7 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
     [HttpPost("user-map-inventory/save")]
     public async Task<IActionResult> SaveUserMapInventory([FromBody] SaveUserMapReq req)
         => FromBiz(await tb.SaveUserMapInventoryAsync(req.InvCode, req.UserCodes ?? [], req.Remark, "api"),
-            list => list.Select(x => new { x.Id, x.OrgID, x.InvCode, x.UserCode, x.Remark, x.LogLUDTimeUTC, x.LogLUBy }));
+            list => list.Select(x => new { x.Id, x.OrgID, x.NetworkID, x.InvCode, x.UserCode, x.Remark, x.LogLUDTimeUTC, x.LogLUBy }));
 
     // ── 4. Mst_ColumnConfigGroup (9 cột) ─────────────────────────────────────
     private static object ProjectColumnConfigGroup(MstColumnConfigGroup x) => new
@@ -177,8 +177,9 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
         var query = db.MstColumnConfigGroups.AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var pat = $"%{q.Trim()}%";
-            query = query.Where(x => EF.Functions.Like(x.ColumnConfigGrpCode, pat) || EF.Functions.Like(x.ColumnGrpName, pat));
+            var code = q.Trim();
+            var pat = $"%{code}%";
+            query = query.Where(x => x.ColumnConfigGrpCode == code || EF.Functions.Like(x.ColumnGrpName, pat));
         }
         var rows = await query.OrderBy(x => x.ColumnConfigGrpCode).ToListAsync();
         return Ok(rows.Select(ProjectColumnConfigGroup));

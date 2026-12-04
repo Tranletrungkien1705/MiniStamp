@@ -97,12 +97,12 @@
         <div class="d-flex gap-1 align-items-center">
             @if (pageCur > 0)
             {
-                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("BindDataRpt_Inv_InventoryBalance", new { productcode = productCode, reportdateutc = reportDateUtc, page = pageCur - 1, recordcount = recordCount })">Trước</a>
+                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("BindDataRpt_Inv_InventoryBalance", new { invcode = selectedInvs, productcode = productCode, reportdateutc = reportDateUtc, page = pageCur - 1, recordcount = recordCount })">Trước</a>
             }
             <span class="px-2">Trang @(pageCount == 0 ? 0 : pageCur + 1)/@pageCount</span>
             @if (pageCur + 1 < pageCount)
             {
-                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("BindDataRpt_Inv_InventoryBalance", new { productcode = productCode, reportdateutc = reportDateUtc, page = pageCur + 1, recordcount = recordCount })">Sau</a>
+                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("BindDataRpt_Inv_InventoryBalance", new { invcode = selectedInvs, productcode = productCode, reportdateutc = reportDateUtc, page = pageCur + 1, recordcount = recordCount })">Sau</a>
             }
         </div>
     </div>

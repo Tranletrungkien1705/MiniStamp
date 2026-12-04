@@ -203,11 +203,11 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
             {
                 using var doc = JsonDocument.Parse(input.ListOfCustDynamicFieldValue);
                 if (doc.RootElement.ValueKind != JsonValueKind.Object && doc.RootElement.ValueKind != JsonValueKind.Array)
-                    return BizResult<MstCustomer>.Bad("Mst_Customer_InvalidDynamicFieldJson", "ListOfCustDynamicFieldValue phải là JSON hợp lệ.");
+                    return BizResult<MstCustomer>.Bad("Customer_DynamicField_SaveX_Input_TblInvalid", "ListOfCustDynamicFieldValue phải là JSON hợp lệ.");
             }
             catch (JsonException)
             {
-                return BizResult<MstCustomer>.Bad("Mst_Customer_InvalidDynamicFieldJson", "ListOfCustDynamicFieldValue không đúng định dạng JSON.");
+                return BizResult<MstCustomer>.Bad("Customer_DynamicField_SaveX_Input_TblInvalid", "ListOfCustDynamicFieldValue không đúng định dạng JSON.");
             }
         }
 
@@ -216,7 +216,7 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
             var gCode = input.GovIDType.Trim();
             var existsGov = await db.MstGovIDTypes.AnyAsync(g => g.GovIDType == gCode && g.FlagActive == "1");
             if (!existsGov)
-                return BizResult<MstCustomer>.Bad("Mst_GovIDType_NotFound", $"Loại giấy tờ '{gCode}' không tồn tại hoặc đã ngừng hoạt động.");
+                return BizResult<MstCustomer>.Bad("Mst_GovIDType_CheckDB_GovIDTypeNotFound", $"Loại giấy tờ '{gCode}' không tồn tại hoặc đã ngừng hoạt động.");
         }
 
         var patch = new CustomerPatch
@@ -260,11 +260,11 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
         var code = input.Code?.Trim() ?? "";
         var title = input.Title?.Trim() ?? "";
         if (string.IsNullOrWhiteSpace(code))
-            return BizResult<CustomerDynamicField>.Bad("Customer_DynamicField_InvalidCode", "Mã trường bổ sung không được để trống.");
+            return BizResult<CustomerDynamicField>.Bad("Customer_DynamicField_SaveX_Input_TblInvalid", "Mã trường bổ sung không được để trống.");
         if (string.IsNullOrWhiteSpace(title))
-            return BizResult<CustomerDynamicField>.Bad("Customer_DynamicField_InvalidTitle", "Tên trường bổ sung không được để trống.");
+            return BizResult<CustomerDynamicField>.Bad("Customer_DynamicField_SaveX_Input_TblInvalid", "Tên trường bổ sung không được để trống.");
         if (await db.CustomerDynamicFields.AnyAsync(x => x.Code == code))
-            return BizResult<CustomerDynamicField>.Bad("Customer_DynamicField_Exist", $"Mã trường '{code}' đã tồn tại.");
+            return BizResult<CustomerDynamicField>.Bad("Customer_DynamicField_SaveX_Input_TblInvalid", $"Mã trường '{code}' đã tồn tại.");
 
         input.Code = code;
         input.Title = title;
@@ -370,7 +370,7 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
         if (string.IsNullOrWhiteSpace(invName))
             return BizResult<MstInventory>.Bad("Mst_Inventory_Create_InvalidInvName", "Tên kho không được để trống.");
         if (await db.MstInventories.AnyAsync(x => x.InvCode == invCode))
-            return BizResult<MstInventory>.Bad("Mst_Inventory_Create_Exist", $"Mã kho '{invCode}' đã tồn tại.");
+            return BizResult<MstInventory>.Bad("Mst_Inventory_CheckDB_InventoryExist", $"Mã kho '{invCode}' đã tồn tại.");
 
         input.InvCode = invCode;
         input.InvName = invName;
@@ -393,14 +393,19 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
             return BizResult<List<MstUserMapInventory>>.Bad("Mst_UserMapInventory_Save_Mst_UserMapInventoryTblInvalid", "Mã kho không được để trống.");
 
         var inv = await db.MstInventories.FirstOrDefaultAsync(x => x.InvCode == code);
-        if (inv == null || inv.FlagActive != "1")
-            return BizResult<List<MstUserMapInventory>>.Bad("Mst_UserMapInventory_Save_MstUserMapInventoryTblNotFound", $"Kho '{code}' không tồn tại hoặc không hoạt động.");
+        if (inv == null)
+            return BizResult<List<MstUserMapInventory>>.Bad("Mst_UserMapInventory_Save_MstUserMapInventoryTblNotFound", $"Kho '{code}' không tồn tại.");
+        if (inv.FlagActive != "1" || inv.FlagIn_Out != "1")
+            return BizResult<List<MstUserMapInventory>>.Bad("Mst_Inventory_CheckDB_InventoryStatusNotMatched", $"Kho '{code}' không ở trạng thái hoạt động nhập/xuất (FlagActive=1, FlagIn_Out=1).");
 
         var distinctUsers = userCodes
             .Where(u => !string.IsNullOrWhiteSpace(u))
             .Select(u => u.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+        if (distinctUsers.Count < 1)
+            return BizResult<List<MstUserMapInventory>>.Bad("Mst_UserMapInventory_Save_Mst_UserMapInventoryTblInvalid", "Cần chọn ít nhất 1 người dùng để gán vào kho.");
 
         foreach (var uc in distinctUsers)
         {
@@ -416,6 +421,7 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
         var added = distinctUsers.Select(uc => new MstUserMapInventory
         {
             OrgID = inv.OrgID ?? "ORG001",
+            NetworkID = inv.NetworkID ?? "NET001",
             InvCode = code,
             UserCode = uc,
             Remark = remark ?? "",
@@ -435,15 +441,13 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
         var name = input.ColumnGrpName?.Trim() ?? "";
         if (string.IsNullOrWhiteSpace(code))
             return BizResult<MstColumnConfigGroup>.Bad("Mst_ColumnConfigGroup_Create_InvalidColumnConfigGrpCode", "Mã nhóm cấu hình không được để trống.");
-        if (string.IsNullOrWhiteSpace(name))
-            return BizResult<MstColumnConfigGroup>.Bad("Mst_ColumnConfigGroup_Create_InvalidColumnGrpName", "Tên nhóm cấu hình không được để trống.");
-        if (input.ColumnGrpFormat < 0 || input.ColumnGrpFormat > 10)
-            return BizResult<MstColumnConfigGroup>.Bad("Mst_ColumnConfigGroup_Create_Invalid_GrpFormat", "Số chữ số phần thập phân phải từ 0 đến 10.");
+        if (input.ColumnGrpFormat < 0)
+            return BizResult<MstColumnConfigGroup>.Bad("Mst_ColumnConfigGroup_Create_Invalid_GrpFormat", "Số chữ số phần thập phân phải >= 0.");
         if (await db.MstColumnConfigGroups.AnyAsync(x => x.ColumnConfigGrpCode == code))
             return BizResult<MstColumnConfigGroup>.Bad("Mst_ColumnConfigGroup_CheckDB_ColumnConfigGrpCodeExist", $"Mã nhóm '{code}' đã tồn tại.");
 
         input.ColumnConfigGrpCode = code;
-        input.ColumnGrpName = name;
+        input.ColumnGrpName = string.IsNullOrWhiteSpace(name) ? code : name;
         input.OrgID ??= "ORG001";
         input.NetworkID ??= "NET001";
         input.FlagActive = input.FlagActive == "0" ? "0" : "1";
@@ -462,16 +466,12 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
 
         if (patch.ColumnGrpFormat.HasValue)
         {
-            if (patch.ColumnGrpFormat.Value < 0 || patch.ColumnGrpFormat.Value > 10)
-                return BizResult<MstColumnConfigGroup>.Bad("Mst_ColumnConfigGroup_Update_Invalid_GrpFormat", "Số chữ số phần thập phân phải từ 0 đến 10.");
+            if (patch.ColumnGrpFormat.Value < 0)
+                return BizResult<MstColumnConfigGroup>.Bad("Mst_ColumnConfigGroup_Update_Invalid_GrpFormat", "Số chữ số phần thập phân phải >= 0.");
             item.ColumnGrpFormat = patch.ColumnGrpFormat.Value;
         }
         if (patch.ColumnGrpName != null)
-        {
-            if (string.IsNullOrWhiteSpace(patch.ColumnGrpName))
-                return BizResult<MstColumnConfigGroup>.Bad("Mst_ColumnConfigGroup_Update_InvalidColumnGrpName", "Tên nhóm cấu hình không được để trống.");
-            item.ColumnGrpName = patch.ColumnGrpName.Trim();
-        }
+            item.ColumnGrpName = string.IsNullOrWhiteSpace(patch.ColumnGrpName) ? item.ColumnGrpName : patch.ColumnGrpName.Trim();
         if (patch.ColumnGrpDesc != null) item.ColumnGrpDesc = patch.ColumnGrpDesc;
         if (patch.FlagActive != null) item.FlagActive = patch.FlagActive == "1" ? "1" : "0";
         if (patch.OrgID != null) item.OrgID = patch.OrgID;
@@ -614,18 +614,18 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
     }
 
     // ── 7. Mst_TemplateNWType ────────────────────────────────────────────────
+    private static bool ValidNWTypeStatus(string? s) => s is "PENDING" or "APPROVE" or "CANCEL";
+
     public async Task<BizResult<MstTemplateNWType>> CreateTemplateNWTypeAsync(MstTemplateNWType input, string actor = "api")
     {
         var code = input.TplNWType?.Trim() ?? "";
         var desc = input.TplNWTDesc?.Trim() ?? "";
         if (string.IsNullOrWhiteSpace(code))
             return BizResult<MstTemplateNWType>.Bad("Mst_TemplateNWType_SaveX_InvalidTplNWType", "Mã loại tổ chức mẫu (TplNWType) không được để trống.");
-        if (string.IsNullOrWhiteSpace(desc))
-            return BizResult<MstTemplateNWType>.Bad("Mst_TemplateNWType_SaveX_InvalidDesc", "Mô tả loại tổ chức mẫu không được để trống.");
 
-        var status = string.IsNullOrWhiteSpace(input.TplNWTStatus) ? "1" : input.TplNWTStatus.Trim();
-        if (status != "1" && status != "0")
-            return BizResult<MstTemplateNWType>.Bad("Mst_TemplateNWType_SaveX_InvalidStatus", "Trạng thái TplNWTStatus chỉ nhận '1' hoặc '0'.");
+        var status = string.IsNullOrWhiteSpace(input.TplNWTStatus) ? "PENDING" : input.TplNWTStatus.Trim().ToUpperInvariant();
+        if (!ValidNWTypeStatus(status))
+            return BizResult<MstTemplateNWType>.Bad("Mst_TemplateNWType_SaveX_InvalidStatus", "Trạng thái TplNWTStatus chỉ nhận PENDING / APPROVE / CANCEL.");
 
         if (await db.MstTemplateNWTypes.AnyAsync(x => x.TplNWType == code))
             return BizResult<MstTemplateNWType>.Bad("Mst_TemplateNWType_CheckDB_TemplateNWTypeExist", $"Loại tổ chức '{code}' đã tồn tại.");
@@ -651,18 +651,16 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
         var item = await db.MstTemplateNWTypes.FirstOrDefaultAsync(x => x.Id == id);
         if (item == null)
             return BizResult<MstTemplateNWType>.Missing("Mst_TemplateNWType_CheckDB_TemplateNWTypeNotFound", "Không tìm thấy loại tổ chức mẫu.");
+        if (!string.Equals(item.TplNWTStatus, "PENDING", StringComparison.OrdinalIgnoreCase))
+            return BizResult<MstTemplateNWType>.Bad("Mst_TemplateNWType_SaveX_InvalidStatus", $"Chỉ được sửa loại tổ chức ở trạng thái PENDING (hiện tại: {item.TplNWTStatus}).");
 
         if (patch.TplNWTDesc != null)
-        {
-            if (string.IsNullOrWhiteSpace(patch.TplNWTDesc))
-                return BizResult<MstTemplateNWType>.Bad("Mst_TemplateNWType_SaveX_InvalidDesc", "Mô tả không được để trống.");
             item.TplNWTDesc = patch.TplNWTDesc.Trim();
-        }
         if (patch.TplNWTStatus != null)
         {
-            var st = patch.TplNWTStatus.Trim();
-            if (st != "1" && st != "0")
-                return BizResult<MstTemplateNWType>.Bad("Mst_TemplateNWType_SaveX_InvalidStatus", "Trạng thái TplNWTStatus chỉ nhận '1' hoặc '0'.");
+            var st = patch.TplNWTStatus.Trim().ToUpperInvariant();
+            if (!ValidNWTypeStatus(st))
+                return BizResult<MstTemplateNWType>.Bad("Mst_TemplateNWType_SaveX_InvalidStatus", "Trạng thái TplNWTStatus chỉ nhận PENDING / APPROVE / CANCEL.");
             item.TplNWTStatus = st;
         }
         if (patch.Remark != null) item.Remark = patch.Remark;
@@ -682,6 +680,8 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
         var item = await db.MstTemplateNWTypes.FirstOrDefaultAsync(x => x.Id == id);
         if (item == null)
             return BizResult<bool>.Missing("Mst_TemplateNWType_CheckDB_TemplateNWTypeNotFound", "Không tìm thấy loại tổ chức mẫu.");
+        if (!string.Equals(item.TplNWTStatus, "PENDING", StringComparison.OrdinalIgnoreCase))
+            return BizResult<bool>.Bad("Mst_TemplateNWType_SaveX_InvalidStatus", $"Chỉ được xóa loại tổ chức ở trạng thái PENDING (hiện tại: {item.TplNWTStatus}).");
         db.MstTemplateNWTypes.Remove(item);
         await db.SaveChangesAsync();
         return BizResult<bool>.Success(true);
@@ -698,9 +698,10 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
 
         if (!string.IsNullOrWhiteSpace(productCode))
         {
-            var pat = $"%{productCode.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.ProductCode, pat)
-                          || (x.mp_ProductCodeUser != null && EF.Functions.Like(x.mp_ProductCodeUser, pat))
+            var pCode = productCode.Trim();
+            var pat = $"%{pCode}%";
+            q = q.Where(x => x.ProductCode == pCode
+                          || (x.mp_ProductCodeUser != null && x.mp_ProductCodeUser == pCode)
                           || (x.mp_ProductName != null && EF.Functions.Like(x.mp_ProductName, pat)));
         }
 
@@ -795,11 +796,11 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
     public async Task<BizResult<RptInvInventoryBalance>> CreateInventoryBalanceAsync(RptInvInventoryBalance input)
     {
         if (string.IsNullOrWhiteSpace(input.InvCode))
-            return BizResult<RptInvInventoryBalance>.Bad("Rpt_Inv_InventoryBalance_InvalidInvCode", "Mã kho không được để trống.");
+            return BizResult<RptInvInventoryBalance>.Bad("Rpt_Inv_InventoryBalance", "Mã kho không được để trống.");
         if (string.IsNullOrWhiteSpace(input.ProductCode))
-            return BizResult<RptInvInventoryBalance>.Bad("Rpt_Inv_InventoryBalance_InvalidProductCode", "Mã hàng hóa không được để trống.");
+            return BizResult<RptInvInventoryBalance>.Bad("Rpt_Inv_InventoryBalance", "Mã hàng hóa không được để trống.");
         if (input.QtyTotalOK < 0)
-            return BizResult<RptInvInventoryBalance>.Bad("Rpt_Inv_InventoryBalance_InvalidQty", "Số lượng tồn không được âm.");
+            return BizResult<RptInvInventoryBalance>.Bad("Rpt_Inv_InventoryBalance", "Số lượng tồn không được âm.");
 
         input.InvCode = input.InvCode.Trim();
         input.ProductCode = input.ProductCode.Trim();
@@ -912,17 +913,17 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
     {
         var reportDate = input.ReportDate?.Trim() ?? "";
         if (string.IsNullOrWhiteSpace(reportDate))
-            return BizResult<RptProductionAndBroken>.Bad("Rpt_ProductionAndBroken_InvalidReportDate", "Thời gian báo cáo không được để trống.");
+            return BizResult<RptProductionAndBroken>.Bad("Rpt_ProductionAndBroken", "Thời gian báo cáo không được để trống.");
         if (input.ToTalQtyProduction < 0 || input.ToTalQtyBrokenPrd < 0 || input.ToTalQtyBrokenNK < 0 || input.ToTalQtyBrokenInv < 0)
-            return BizResult<RptProductionAndBroken>.Bad("Rpt_ProductionAndBroken_InvalidQty", "Sản lượng không được âm.");
+            return BizResult<RptProductionAndBroken>.Bad("Rpt_ProductionAndBroken", "Sản lượng không được âm.");
 
         var rptType = (input.RptType ?? "DAY").Trim().ToUpperInvariant();
         if (rptType != "DAY" && rptType != "MONTH" && rptType != "YEAR")
-            return BizResult<RptProductionAndBroken>.Bad("Rpt_ProductionAndBroken_InvalidRptType", "Loại báo cáo chỉ nhận DAY / MONTH / YEAR.");
+            return BizResult<RptProductionAndBroken>.Bad("Rpt_ProductionAndBroken", "Loại báo cáo chỉ nhận DAY / MONTH / YEAR.");
 
         var shift = string.IsNullOrWhiteSpace(input.ShiftCode) ? "ShiftAll" : input.ShiftCode.Trim();
         if (shift != "Shift1" && shift != "Shift2" && shift != "Shift3" && shift != "ShiftAll")
-            return BizResult<RptProductionAndBroken>.Bad("Rpt_ProductionAndBroken_InvalidShiftCode", "Mã ca chỉ nhận Shift1 / Shift2 / Shift3 / ShiftAll.");
+            return BizResult<RptProductionAndBroken>.Bad("Rpt_ProductionAndBroken", "Mã ca chỉ nhận Shift1 / Shift2 / Shift3 / ShiftAll.");
 
         input.ReportDate = reportDate;
         input.RptType = rptType;

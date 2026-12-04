@@ -57,13 +57,15 @@
                 <div class="col-md-2"><label class="form-label small text-muted">TplNWType *</label><input name="TplNWType" class="form-control form-control-sm" required placeholder="FRUIT" /></div>
                 <div class="col-md-4"><label class="form-label small text-muted">Mô tả *</label><input name="TplNWTDesc" class="form-control form-control-sm" required /></div>
                 <div class="col-md-3"><label class="form-label small text-muted">Ghi chú</label><input name="Remark" class="form-control form-control-sm" /></div>
-                <div class="col-md-1">
-                    <label class="form-check-label small">
-                        <input type="checkbox" name="TplNWTStatus" value="1" class="form-check-input me-1" checked />Active
-                        <input type="hidden" name="TplNWTStatus" value="0" />
-                    </label>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Trạng thái</label>
+                    <select name="TplNWTStatus" class="form-select form-select-sm">
+                        <option value="PENDING" selected>PENDING</option>
+                        <option value="APPROVE">APPROVE</option>
+                        <option value="CANCEL">CANCEL</option>
+                    </select>
                 </div>
-                <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Lưu</button></div>
+                <div class="col-md-1"><button type="submit" class="btn btn-sm btn-primary w-100">Lưu</button></div>
             </form>
         </div>
     </div>
@@ -113,8 +115,9 @@
                         <td class="fw-semibold">@item.TplNWType</td>
                         <td>@item.TplNWTDesc</td>
                         <td>
-                            @if (item.TplNWTStatus == "1") { <span class="badge bg-success">Active</span> }
-                            else { <span class="badge bg-secondary">Inactive</span> }
+                            @if (item.TplNWTStatus == "APPROVE") { <span class="badge bg-success">APPROVE</span> }
+                            else if (item.TplNWTStatus == "CANCEL") { <span class="badge bg-danger">CANCEL</span> }
+                            else { <span class="badge bg-warning text-dark">PENDING</span> }
                         </td>
                         <td class="small text-muted">@item.Remark</td>
                     </tr>
@@ -137,10 +140,12 @@
                 <div class="col-12"><label class="form-label small">Mô tả *</label><input name="TplNWTDesc" id="edNwtDesc" class="form-control form-control-sm" required /></div>
                 <div class="col-12"><label class="form-label small">Ghi chú</label><input name="Remark" id="edNwtRemark" class="form-control form-control-sm" /></div>
                 <div class="col-12">
-                    <label class="form-check-label small">
-                        <input type="checkbox" name="TplNWTStatus" id="edNwtStatus" value="1" class="form-check-input me-1" />Hoạt động
-                        <input type="hidden" name="TplNWTStatus" value="0" />
-                    </label>
+                    <label class="form-label small">Trạng thái (chỉ sửa được khi đang PENDING)</label>
+                    <select name="TplNWTStatus" id="edNwtStatus" class="form-select form-select-sm">
+                        <option value="PENDING">PENDING</option>
+                        <option value="APPROVE">APPROVE</option>
+                        <option value="CANCEL">CANCEL</option>
+                    </select>
                 </div>
             </div>
             <div class="modal-footer">
@@ -160,7 +165,7 @@ document.addEventListener("DOMContentLoaded", function () {
             document.getElementById("edNwtCodeLabel").textContent = btn.dataset.code || "";
             document.getElementById("edNwtDesc").value = btn.dataset.desc || "";
             document.getElementById("edNwtRemark").value = btn.dataset.remark || "";
-            document.getElementById("edNwtStatus").checked = btn.dataset.status === "1";
+            document.getElementById("edNwtStatus").value = btn.dataset.status || "PENDING";
         });
     });
 });

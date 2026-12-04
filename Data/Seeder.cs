@@ -720,6 +720,7 @@ public static class Seeder
             await db.SaveChangesAsync();
         }
         await TurboBSeeder.SeedAsync(db);
+        await TurboBWave2Seeder.SeedAsync(db);
     }
 
     /// <summary>

@@ -1,0 +1,118 @@
+@model RptProductionAndBrokenYearUI
+@{
+    ViewData["Title"] = "Báo cáo sản lượng sản xuất và rách vỡ (Theo năm)";
+    string workShopCode = ViewBag.WorkShopCode ?? "";
+    string yearFrom = ViewBag.YearFrom ?? "";
+    string yearTo = ViewBag.YearTo ?? "";
+    var workShops = ViewBag.WorkShops as List<string> ?? new List<string>();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Báo cáo sản lượng sản xuất &amp; rách vỡ — Theo năm
+        <span class="text-muted fs-6 fw-normal">(port 1:1 BindDataRpt_ProductionAndBroken_YEAR.cshtml — Rpt_ProductionAndBroken)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Reports/BindDataRpt_ProductionAndBroken_DAY" class="btn btn-sm btn-outline-secondary">Theo ngày</a>
+        <a href="/Reports/BindDataRpt_ProductionAndBroken_MONTH" class="btn btn-sm btn-outline-secondary">Theo tháng</a>
+        <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#createYearRptBox">
+            <i class="bi bi-plus-circle me-1"></i>Ghi nhận sản lượng
+        </button>
+        <a href="/api/v1/turbo-b/w2/reports/production-broken-year" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" asp-action="BindDataRpt_ProductionAndBroken_YEAR" asp-controller="Reports" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Dây chuyền</label>
+                <select name="workshopcode" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    @foreach (var ws in workShops)
+                    {
+                        <option value="@ws" selected="@(workShopCode == ws)">@ws</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Từ năm</label>
+                <input name="yearfrom" class="form-control form-control-sm" value="@yearFrom" placeholder="VD: 2025" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Đến năm</label>
+                <input name="yearto" class="form-control form-control-sm" value="@yearTo" placeholder="VD: 2026" />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+                <a href="/Reports/BindDataRpt_ProductionAndBroken_YEAR" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="collapse mb-3" id="createYearRptBox">
+    <div class="card border-primary">
+        <div class="card-header bg-white fw-bold">Ghi nhận sản lượng theo năm (YEAR)</div>
+        <div class="card-body">
+            <form method="post" asp-action="CreateProductionAndBrokenYear" asp-controller="Reports" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <div class="col-md-2"><label class="form-label small text-muted">Dây chuyền</label><input name="WorkShopCode" class="form-control form-control-sm" value="LINE01" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Năm *</label><input name="ReportDate" class="form-control form-control-sm" value="@DateTime.Today.Year" required /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">SL sản xuất</label><input name="ToTalQtyProduction" type="number" min="0" value="0" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">RV khu SX URE</label><input name="ToTalQtyBrokenPrd" type="number" min="0" value="0" class="form-control form-control-sm" /></div>
+                <div class="col-md-1"><label class="form-label small text-muted">RV nhập kho</label><input name="ToTalQtyBrokenNK" type="number" min="0" value="0" class="form-control form-control-sm" /></div>
+                <div class="col-md-1"><label class="form-label small text-muted">RV xuất kho</label><input name="ToTalQtyBrokenInv" type="number" min="0" value="0" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Lưu</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle mb-0">
+            <thead>
+                <tr class="text-center">
+                    <th style="width:60px">STT</th>
+                    <th>Năm</th>
+                    <th>Sản lượng sản xuất</th>
+                    <th>Sản lượng rách vỡ tại khu SX URE</th>
+                    <th>Sản lượng rách vỡ tại nhập kho TP</th>
+                    @if (string.IsNullOrWhiteSpace(workShopCode))
+                    {
+                        <th>Sản lượng rách vỡ tại chuyển kho nội bộ và xuất hàng tại kho TP</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @{ int stt = 1; }
+                @foreach (var item in Model.ListYear)
+                {
+                    <tr>
+                        <td class="text-center">@stt</td>
+                        <td class="text-center fw-semibold">@item.ReportDate</td>
+                        <td class="text-center">@item.ToTalQtyProduction</td>
+                        <td class="text-center">@item.ToTalQtyBrokenPrd</td>
+                        <td class="text-center">@item.ToTalQtyBrokenNK</td>
+                        @if (string.IsNullOrWhiteSpace(workShopCode))
+                        {
+                            <td class="text-center">@item.ToTalQtyBrokenInv</td>
+                        }
+                    </tr>
+                    stt++;
+                }
+                <tr class="table-light fw-bold">
+                    <td colspan="2" class="text-center">Tổng cộng</td>
+                    <td class="text-center">@Model.SumOfToTalQtyProduction</td>
+                    <td class="text-center">@Model.SumOfToTalQtyBrokenPrd</td>
+                    <td class="text-center">@Model.SumOfToTalQtyBrokenNK</td>
+                    @if (string.IsNullOrWhiteSpace(workShopCode))
+                    {
+                        <td class="text-center">@Model.SumOfToTalQtyBrokenInv</td>
+                    }
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

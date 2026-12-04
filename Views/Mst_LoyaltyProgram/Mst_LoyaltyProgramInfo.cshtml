@@ -1,0 +1,262 @@
+@model List<MstLoyaltyProgram>
+@{
+    ViewData["Title"] = "Chương trình tích điểm";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? Model.Count;
+    int pageCount = ViewBag.PageCount ?? 1;
+    var showText = itemCount > 0
+        ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}"
+        : "0 trong số 0";
+    string programNo = ViewBag.ProgramNo ?? "";
+    var selected = ViewBag.Selected as MstLoyaltyProgram;
+    var details = ViewBag.Details as List<MstLoyaltyProgramDtl> ?? new List<MstLoyaltyProgramDtl>();
+    var products = ViewBag.Products as List<Product> ?? new List<Product>();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Chương trình tích điểm
+        <span class="text-muted fs-6 fw-normal">(port 1:1 Mst_LoyaltyProgramInfo.cshtml — Mst_LoyaltyProgram)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#createLoyaltyBox">
+            <i class="bi bi-plus-circle me-1"></i>Tạo chương trình
+        </button>
+        <a href="/api/v1/turbo-b/w2/loyalty-programs" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" asp-action="Mst_LoyaltyProgramInfo" asp-controller="Mst_LoyaltyProgram" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small text-muted mb-1">Mã / tên chương trình</label>
+                <input name="programno" class="form-control form-control-sm" value="@programNo" placeholder="Tìm chương trình..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Số dòng/trang</label>
+                <select name="recordcount" class="form-select form-select-sm">
+                    @foreach (var rc in new[] { 10, 20, 50 })
+                    {
+                        <option value="@rc" selected="@(recordCount == rc)">@rc dòng</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+                <a href="/Mst_LoyaltyProgram/Mst_LoyaltyProgramInfo" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="collapse mb-3" id="createLoyaltyBox">
+    <div class="card border-primary">
+        <div class="card-header bg-white fw-bold">Tạo mới chương trình tích điểm (Mst_LoyaltyProgram)</div>
+        <div class="card-body">
+            <form method="post" asp-action="Create" asp-controller="Mst_LoyaltyProgram" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <div class="col-md-2"><label class="form-label small text-muted">Mã chương trình *</label><input name="ProgramNo" class="form-control form-control-sm" required /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Tên chương trình *</label><input name="ProgramName" class="form-control form-control-sm" required /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">CT từ ngày</label><input name="EffDateProgramStart" type="date" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">CT đến ngày</label><input name="EffDateProgramEnd" type="date" class="form-control form-control-sm" /></div>
+                <div class="col-md-1"><label class="form-label small text-muted">Điểm từ</label><input name="EffDatePointStart" type="date" class="form-control form-control-sm" /></div>
+                <div class="col-md-1"><label class="form-label small text-muted">Điểm đến</label><input name="EffDatePointEnd" type="date" class="form-control form-control-sm" /></div>
+                <div class="col-md-1">
+                    <label class="form-check-label small">
+                        <input type="checkbox" name="FlagActive" value="1" class="form-check-input me-1" checked />Active
+                        <input type="hidden" name="FlagActive" value="0" />
+                    </label>
+                </div>
+                <div class="col-md-10"><label class="form-label small text-muted">Ghi chú</label><input name="Remark" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Lưu</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center small text-muted">
+                <span>Hiển thị: <strong>@showText</strong></span>
+                <div class="d-flex gap-1 align-items-center">
+                    @if (pageCur > 0)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Mst_LoyaltyProgramInfo", new { programno = programNo, selectedId = selected?.Id, page = pageCur - 1, recordcount = recordCount })">Trước</a>
+                    }
+                    <span class="px-2">Trang @(pageCount == 0 ? 0 : pageCur + 1)/@pageCount</span>
+                    @if (pageCur + 1 < pageCount)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Mst_LoyaltyProgramInfo", new { programno = programNo, selectedId = selected?.Id, page = pageCur + 1, recordcount = recordCount })">Sau</a>
+                    }
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Thao tác</th>
+                            <th>Mã CT</th>
+                            <th>Tên chương trình</th>
+                            <th>Thời gian</th>
+                            <th>TT</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            var activeRow = selected != null && selected.Id == item.Id;
+                            <tr class="@(activeRow ? "table-danger" : "")">
+                                <td class="text-nowrap">
+                                    <a class="btn btn-xs btn-outline-secondary" href="@Url.Action("Mst_LoyaltyProgramInfo", new { programno = programNo, selectedId = item.Id, page = pageCur, recordcount = recordCount })">Xem</a>
+                                    <button type="button" class="btn btn-xs btn-outline-primary btn-edit-lp"
+                                            data-id="@item.Id" data-no="@item.ProgramNo" data-name="@item.ProgramName"
+                                            data-pstart="@item.EffDateProgramStart" data-pend="@item.EffDateProgramEnd"
+                                            data-ptstart="@item.EffDatePointStart" data-ptend="@item.EffDatePointEnd"
+                                            data-remark="@item.Remark" data-active="@item.FlagActive"
+                                            data-bs-toggle="modal" data-bs-target="#editLoyaltyModal">Sửa</button>
+                                    <form method="post" asp-action="Delete" asp-controller="Mst_LoyaltyProgram" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <button type="submit" class="btn btn-xs btn-outline-danger">Xóa</button>
+                                    </form>
+                                </td>
+                                <td class="fw-semibold">@item.ProgramNo</td>
+                                <td>@item.ProgramName</td>
+                                <td class="small">@item.EffDateProgramStart → @item.EffDateProgramEnd</td>
+                                <td>
+                                    @if (item.FlagActive == "1") { <span class="badge bg-success">Active</span> }
+                                    else { <span class="badge bg-secondary">Inactive</span> }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                <span>Chi tiết sản phẩm tích điểm @(selected != null ? $"— {selected.ProgramNo}" : "")</span>
+            </div>
+            <div class="card-body">
+                @if (selected != null)
+                {
+                    <form method="post" asp-action="AddDetail" asp-controller="Mst_LoyaltyProgram" class="row g-2 align-items-end mb-3">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="programId" value="@selected.Id" />
+                        <div class="col-md-5">
+                            <label class="form-label small text-muted">Sản phẩm *</label>
+                            <select name="ProductCode" class="form-select form-select-sm" required>
+                                @foreach (var pr in products)
+                                {
+                                    <option value="@pr.ProductCode">@pr.Code — @pr.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2"><label class="form-label small text-muted">Nhóm SP</label><input name="ProductGrpCode" class="form-control form-control-sm" value="GRP.PHANBON" /></div>
+                        <div class="col-md-2"><label class="form-label small text-muted">Điểm *</label><input name="ValPoint" type="number" step="0.01" min="0" value="10" class="form-control form-control-sm" required /></div>
+                        <div class="col-md-2"><label class="form-label small text-muted">eTEM Coin</label><input name="ValeTEMCoin" type="number" step="0.01" min="0" value="1000" class="form-control form-control-sm" /></div>
+                        <div class="col-md-1"><button type="submit" class="btn btn-sm btn-primary w-100">+</button></div>
+                    </form>
+                }
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Nhóm SP</th>
+                                <th>Mã SP</th>
+                                <th>Tên SP</th>
+                                <th class="text-end">Điểm</th>
+                                <th class="text-end">eTEM Coin</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int dstt = 1; }
+                            @foreach (var d in details)
+                            {
+                                <tr>
+                                    <td class="text-center">@dstt</td>
+                                    <td>@d.ProductGrpCode</td>
+                                    <td class="fw-semibold">@d.ProductCode</td>
+                                    <td>@(d.md_ProductName ?? d.ProductName)</td>
+                                    <td class="text-end">@d.ValPoint</td>
+                                    <td class="text-end">@d.ValeTEMCoin</td>
+                                    <td class="text-center">
+                                        @if (selected != null)
+                                        {
+                                            <form method="post" asp-action="DeleteDetail" asp-controller="Mst_LoyaltyProgram" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="dtlId" value="@d.Id" />
+                                                <input type="hidden" name="programId" value="@selected.Id" />
+                                                <button type="submit" class="btn btn-xs btn-outline-danger">Xóa</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                                dstt++;
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editLoyaltyModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <form method="post" asp-action="Edit" asp-controller="Mst_LoyaltyProgram" class="modal-content">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="edLpId" />
+            <div class="modal-header">
+                <h5 class="modal-title">Cập nhật chương trình tích điểm <span id="edLpNoLabel" class="text-primary"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body row g-2">
+                <div class="col-md-6"><label class="form-label small">Tên chương trình *</label><input name="ProgramName" id="edLpName" class="form-control form-control-sm" required /></div>
+                <div class="col-md-6"><label class="form-label small">Ghi chú</label><input name="Remark" id="edLpRemark" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small">CT từ ngày</label><input name="EffDateProgramStart" id="edLpPStart" type="date" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small">CT đến ngày</label><input name="EffDateProgramEnd" id="edLpPEnd" type="date" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small">Điểm từ ngày</label><input name="EffDatePointStart" id="edLpPtStart" type="date" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small">Điểm đến ngày</label><input name="EffDatePointEnd" id="edLpPtEnd" type="date" class="form-control form-control-sm" /></div>
+                <div class="col-12">
+                    <label class="form-check-label small">
+                        <input type="checkbox" name="FlagActive" id="edLpActive" value="1" class="form-check-input me-1" />Trạng thái Active
+                        <input type="hidden" name="FlagActive" value="0" />
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="submit" class="btn btn-sm btn-primary">Lưu</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".btn-edit-lp").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            document.getElementById("edLpId").value = btn.dataset.id || "";
+            document.getElementById("edLpNoLabel").textContent = btn.dataset.no || "";
+            document.getElementById("edLpName").value = btn.dataset.name || "";
+            document.getElementById("edLpRemark").value = btn.dataset.remark || "";
+            document.getElementById("edLpPStart").value = btn.dataset.pstart || "";
+            document.getElementById("edLpPEnd").value = btn.dataset.pend || "";
+            document.getElementById("edLpPtStart").value = btn.dataset.ptstart || "";
+            document.getElementById("edLpPtEnd").value = btn.dataset.ptend || "";
+            document.getElementById("edLpActive").checked = btn.dataset.active === "1";
+        });
+    });
+});
+</script>
+}

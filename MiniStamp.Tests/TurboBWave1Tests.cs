@@ -41,7 +41,7 @@ public class TurboBWave1Tests
                 ListOfCustDynamicFieldValue = "{not-valid-json"
             });
             Assert.False(badJson.Ok);
-            Assert.Equal("Mst_Customer_InvalidDynamicFieldJson", badJson.ErrorCode);
+            Assert.Equal("Customer_DynamicField_SaveX_Input_TblInvalid", badJson.ErrorCode);
 
             // Guard: unknown GovIDType
             var badGov = await tb.UpdateCustomerAdditionalInfoAsync(c.Data.Id, new CustomerAdditionalInfoInput
@@ -49,7 +49,7 @@ public class TurboBWave1Tests
                 GovIDType = "UNKNOWN_DOC"
             });
             Assert.False(badGov.Ok);
-            Assert.Equal("Mst_GovIDType_NotFound", badGov.ErrorCode);
+            Assert.Equal("Mst_GovIDType_CheckDB_GovIDTypeNotFound", badGov.ErrorCode);
 
             // Positive update + preserves CustomerName & CustomerCode
             var ok = await tb.UpdateCustomerAdditionalInfoAsync(c.Data.Id, new CustomerAdditionalInfoInput
@@ -133,9 +133,20 @@ public class TurboBWave1Tests
             Assert.False(badUser.Ok);
             Assert.Equal("Mst_UserMapInventory_Save_Mst_UserMapInventoryTblInvalid", badUser.ErrorCode);
 
+            var badEmpty = await tb.SaveUserMapInventoryAsync("KHO.01", Array.Empty<string>(), null);
+            Assert.False(badEmpty.Ok);
+            Assert.Equal("Mst_UserMapInventory_Save_Mst_UserMapInventoryTblInvalid", badEmpty.ErrorCode);
+
+            var invClosed = await tb.CreateInventoryAsync(new MstInventory { InvCode = "KHO.NOINOUT", InvName = "Kho đóng", FlagActive = "1", FlagIn_Out = "0" });
+            Assert.True(invClosed.Ok);
+            var badInOut = await tb.SaveUserMapInventoryAsync("KHO.NOINOUT", new[] { "kien" }, null);
+            Assert.False(badInOut.Ok);
+            Assert.Equal("Mst_Inventory_CheckDB_InventoryStatusNotMatched", badInOut.ErrorCode);
+
             var ok = await tb.SaveUserMapInventoryAsync("KHO.01", new[] { "kien", "admin", "kien" }, "Gán test");
             Assert.True(ok.Ok);
             Assert.Equal(2, ok.Data!.Count);
+            Assert.All(ok.Data, x => Assert.Equal("NET001", x.NetworkID));
         }
     }
 
@@ -147,10 +158,16 @@ public class TurboBWave1Tests
         {
             var badFmt = await tb.CreateColumnConfigGroupAsync(new MstColumnConfigGroup
             {
-                ColumnConfigGrpCode = "QTY", ColumnGrpName = "SL", ColumnGrpFormat = 12
+                ColumnConfigGrpCode = "QTY", ColumnGrpName = "SL", ColumnGrpFormat = -1
             });
             Assert.False(badFmt.Ok);
             Assert.Equal("Mst_ColumnConfigGroup_Create_Invalid_GrpFormat", badFmt.ErrorCode);
+
+            var bigFmt = await tb.CreateColumnConfigGroupAsync(new MstColumnConfigGroup
+            {
+                ColumnConfigGrpCode = "QTY12", ColumnGrpName = "SL 12", ColumnGrpFormat = 12
+            });
+            Assert.True(bigFmt.Ok);
 
             var c = await tb.CreateColumnConfigGroupAsync(new MstColumnConfigGroup
             {
@@ -229,7 +246,7 @@ public class TurboBWave1Tests
 
             var ok = await tb.CreateTemplateNWTypeAsync(new MstTemplateNWType
             {
-                TplNWType = "FRUIT", TplNWTDesc = "Hoa quả", TplNWTStatus = "1", Remark = "R1"
+                TplNWType = "FRUIT", TplNWTDesc = "Hoa quả", TplNWTStatus = "PENDING", Remark = "R1"
             });
             Assert.True(ok.Ok);
 
@@ -238,6 +255,18 @@ public class TurboBWave1Tests
             Assert.Equal("Trái cây sạch", upd.Data!.TplNWTDesc);
             Assert.Equal("R1", upd.Data.Remark);
             Assert.True((await tb.DeleteTemplateNWTypeAsync(ok.Data.Id)).Ok);
+
+            var approved = await tb.CreateTemplateNWTypeAsync(new MstTemplateNWType
+            {
+                TplNWType = "AGRO2", TplNWTDesc = "Đã duyệt", TplNWTStatus = "APPROVE"
+            });
+            Assert.True(approved.Ok);
+            var updBlocked = await tb.UpdateTemplateNWTypeAsync(approved.Data!.Id, new TemplateNWTypePatch { TplNWTDesc = "Sửa" });
+            Assert.False(updBlocked.Ok);
+            Assert.Equal("Mst_TemplateNWType_SaveX_InvalidStatus", updBlocked.ErrorCode);
+            var delBlocked = await tb.DeleteTemplateNWTypeAsync(approved.Data.Id);
+            Assert.False(delBlocked.Ok);
+            Assert.Equal("Mst_TemplateNWType_SaveX_InvalidStatus", delBlocked.ErrorCode);
         }
     }
 
@@ -274,7 +303,7 @@ public class TurboBWave1Tests
         {
             var neg = await tb.CreateProductionAndBrokenAsync(new RptProductionAndBroken { ReportDate = "2026-12-04", ToTalQtyProduction = -1 });
             Assert.False(neg.Ok);
-            Assert.Equal("Rpt_ProductionAndBroken_InvalidQty", neg.ErrorCode);
+            Assert.Equal("Rpt_ProductionAndBroken", neg.ErrorCode);
 
             await tb.CreateProductionAndBrokenAsync(new RptProductionAndBroken { ReportDate = "2026-12-04", ShiftCode = "Shift3", ToTalQtyProduction = 100, ToTalQtyBrokenPrd = 1, ToTalQtyBrokenNK = 1, RptType = "DAY" });
             await tb.CreateProductionAndBrokenAsync(new RptProductionAndBroken { ReportDate = "2026-12-04", ShiftCode = "Shift1", ToTalQtyProduction = 200, ToTalQtyBrokenPrd = 2, ToTalQtyBrokenNK = 1, RptType = "DAY" });

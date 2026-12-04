@@ -109,6 +109,7 @@ public class MstUserMapInventory : IOrgOwned
     public Guid OrgId { get; set; }                     // Khóa tenant nội bộ (cột DB "TenantOrgId")
 
     public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:10)
+    public string? NetworkID { get; set; }              // Mã mạng lưới
     public string UserCode { get; set; } = "";          // Mã người dùng (:11)
     public string InvCode { get; set; } = "";           // Mã kho được gán (:12)
     public string? Remark { get; set; }                 // Ghi chú (:13)
@@ -182,7 +183,7 @@ public class MstTemplateNWType : IOrgOwned
     public string? CreateBy { get; set; }               // Người tạo (:18)
     public string? LUDTimeUTC { get; set; }             // Thời điểm cập nhật cuối UTC (:20)
     public string? LUBy { get; set; }                   // Người cập nhật cuối (:22)
-    public string? TplNWTStatus { get; set; } = "1";    // Trạng thái mẫu: 1/0 (:24)
+    public string? TplNWTStatus { get; set; } = "PENDING"; // Trạng thái mẫu: PENDING / APPROVE / CANCEL (:24)
     public string? Remark { get; set; }                 // Ghi chú (:26)
     public string? LogLUDTimeUTC { get; set; }          // Vết cập nhật cuối UTC (:28)
     public string? LogLUBy { get; set; }                // Người cập nhật cuối (:30)

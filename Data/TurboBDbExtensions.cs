@@ -204,8 +204,8 @@ public static class TurboBSeeder
         if (!await db.MstUserMapInventories.AnyAsync())
         {
             db.MstUserMapInventories.AddRange(
-                new MstUserMapInventory { OrgID = "ORG001", InvCode = "KHO.HN.A01", UserCode = "admin@lamthao.vn", Remark = "Quản trị toàn kho HN", LogLUBy = "seed", LogLUDTimeUTC = nowUtc },
-                new MstUserMapInventory { OrgID = "ORG001", InvCode = "KHO.HCM.C01", UserCode = "mn@karofi.vn", Remark = "Thủ kho miền Nam", LogLUBy = "seed", LogLUDTimeUTC = nowUtc }
+                new MstUserMapInventory { OrgID = "ORG001", NetworkID = "NET001", InvCode = "KHO.HN.A01", UserCode = "admin@lamthao.vn", Remark = "Quản trị toàn kho HN", LogLUBy = "seed", LogLUDTimeUTC = nowUtc },
+                new MstUserMapInventory { OrgID = "ORG001", NetworkID = "NET001", InvCode = "KHO.HCM.C01", UserCode = "mn@karofi.vn", Remark = "Thủ kho miền Nam", LogLUBy = "seed", LogLUDTimeUTC = nowUtc }
             );
             await db.SaveChangesAsync();
         }
@@ -243,9 +243,9 @@ public static class TurboBSeeder
         if (!await db.MstTemplateNWTypes.AnyAsync())
         {
             db.MstTemplateNWTypes.AddRange(
-                new MstTemplateNWType { TplNWType = "AGRO", NetworkID = "NET001", TplNWTDesc = "Nông nghiệp - Phân bón - Vật tư", TplNWTStatus = "1", Remark = "Áp dụng cho ngành phân bón, thuốc BVTV", CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc, LogLUBy = "seed", LogLUDTimeUTC = nowUtc },
-                new MstTemplateNWType { TplNWType = "BEVERAGE", NetworkID = "NET001", TplNWTDesc = "Đồ uống - Thực phẩm đóng chai", TplNWTStatus = "1", Remark = "Truy xuất nguồn gốc đồ uống", CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc, LogLUBy = "seed", LogLUDTimeUTC = nowUtc },
-                new MstTemplateNWType { TplNWType = "ELECTRONICS", NetworkID = "NET001", TplNWTDesc = "Điện gia dụng - Bảo hành điện tử", TplNWTStatus = "1", Remark = "Quản lý Serial & kích hoạt bảo hành", CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc, LogLUBy = "seed", LogLUDTimeUTC = nowUtc }
+                new MstTemplateNWType { TplNWType = "AGRO", NetworkID = "NET001", TplNWTDesc = "Nông nghiệp - Phân bón - Vật tư", TplNWTStatus = "PENDING", Remark = "Áp dụng cho ngành phân bón, thuốc BVTV", CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc, LogLUBy = "seed", LogLUDTimeUTC = nowUtc },
+                new MstTemplateNWType { TplNWType = "BEVERAGE", NetworkID = "NET001", TplNWTDesc = "Đồ uống - Thực phẩm đóng chai", TplNWTStatus = "PENDING", Remark = "Truy xuất nguồn gốc đồ uống", CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc, LogLUBy = "seed", LogLUDTimeUTC = nowUtc },
+                new MstTemplateNWType { TplNWType = "ELECTRONICS", NetworkID = "NET001", TplNWTDesc = "Điện gia dụng - Bảo hành điện tử", TplNWTStatus = "APPROVE", Remark = "Quản lý Serial & kích hoạt bảo hành", CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc, LogLUBy = "seed", LogLUDTimeUTC = nowUtc }
             );
             await db.SaveChangesAsync();
         }

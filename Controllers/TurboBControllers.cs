@@ -190,8 +190,9 @@ public class Mst_ColumnConfigGroupController(AppDbContext db, ITurboBService tb)
         var query = db.MstColumnConfigGroups.AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var pat = $"%{q.Trim()}%";
-            query = query.Where(x => EF.Functions.Like(x.ColumnConfigGrpCode, pat) || EF.Functions.Like(x.ColumnGrpName, pat));
+            var code = q.Trim();
+            var pat = $"%{code}%";
+            query = query.Where(x => x.ColumnConfigGrpCode == code || EF.Functions.Like(x.ColumnGrpName, pat));
         }
         var total = await query.CountAsync();
         var (p, rc, ic, pc) = TurboBPagination.Compute(total, page, recordcount);
@@ -374,7 +375,8 @@ public class Mst_TemplateNWTypeController(AppDbContext db, ITurboBService tb) : 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(MstTemplateNWType input)
     {
-        input.TplNWTStatus = TurboBPagination.FormFlag(Request, "TplNWTStatus");
+        input.TplNWTStatus = Request.Form["TplNWTStatus"].FirstOrDefault()?.Trim();
+        if (string.IsNullOrWhiteSpace(input.TplNWTStatus)) input.TplNWTStatus = "PENDING";
         var res = await tb.CreateTemplateNWTypeAsync(input, "web");
         if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
         else TempData["Success"] = $"Đã tạo loại tổ chức mẫu '{res.Data!.TplNWType}'.";
@@ -384,7 +386,7 @@ public class Mst_TemplateNWTypeController(AppDbContext db, ITurboBService tb) : 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, TemplateNWTypePatch input)
     {
-        input.TplNWTStatus = TurboBPagination.FormFlag(Request, "TplNWTStatus");
+        input.TplNWTStatus = Request.Form["TplNWTStatus"].FirstOrDefault()?.Trim();
         var res = await tb.UpdateTemplateNWTypeAsync(id, input, "web");
         if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
         else TempData["Success"] = $"Đã cập nhật loại tổ chức mẫu '{res.Data!.TplNWType}'.";
@@ -402,7 +404,7 @@ public class Mst_TemplateNWTypeController(AppDbContext db, ITurboBService tb) : 
 }
 
 // ── 8, 9, 10. Views/Reports/BindDataRpt_Inv_InventoryBalance & ProductionAndBroken_DAY / MONTH ──
-public class ReportsController(AppDbContext db, ITurboBService tb) : Controller
+public partial class ReportsController(AppDbContext db, ITurboBService tb) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Rpt_Inv_InventoryBalance(
