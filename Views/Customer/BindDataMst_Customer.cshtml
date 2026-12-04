@@ -1,0 +1,243 @@
+@model List<MstCustomer>
+@{
+    ViewData["Title"] = "Quản lý đối tác / khách hàng";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? Model.Count;
+    int pageCount = ViewBag.PageCount ?? 1;
+    var showText = itemCount > 0
+        ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}"
+        : "0 trong số 0";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Quản lý đối tác / khách hàng
+        <span class="text-muted fs-6 fw-normal">(port 1:1 BindDataMst_Customer.cshtml — Mst_Customer)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#createCustomerBox">
+            <i class="bi bi-plus-circle me-1"></i>Tạo khách hàng
+        </button>
+        <a href="/api/v1/customers" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (76 cột)</a>
+    </div>
+</div>
+
+<!-- Form tìm kiếm 1:1 Mst_Customer/Index.cshtml + StrWhereClauseMst_CustomerSearch -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" asp-action="BindDataMst_Customer" asp-controller="Customer" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Khách hàng (Mã / Tên)</label>
+                <input name="customerName" class="form-control form-control-sm" value="@ViewBag.CustomerName" placeholder="LIKE tên hoặc mã..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Loại khách hàng (=)</label>
+                <select name="customerType" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="TOCHUC" selected="@((string?)ViewBag.CustomerType == "TOCHUC")">Tổ chức (TOCHUC)</option>
+                    <option value="CANHAN" selected="@((string?)ViewBag.CustomerType == "CANHAN")">Cá nhân (CANHAN)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Nhóm KH (=)</label>
+                <input name="customerGrpCode" class="form-control form-control-sm" value="@ViewBag.CustomerGrpCode" placeholder="VD: GRP.DAILY" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Nguồn khách (=)</label>
+                <input name="customerSourceCode" class="form-control form-control-sm" value="@ViewBag.CustomerSourceCode" placeholder="VD: SRC.DIRECT" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">ĐT di động (LIKE)</label>
+                <input name="customerMobilePhone" class="form-control form-control-sm" value="@ViewBag.CustomerMobilePhone" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Email liên hệ (LIKE)</label>
+                <input name="contactEmail" class="form-control form-control-sm" value="@ViewBag.ContactEmail" />
+            </div>
+            <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2">
+                <div class="d-flex flex-wrap gap-3 small">
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="flagDealer" value="1" checked="@((string?)ViewBag.FlagDealer == "1")" />Đại lý</label>
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="flagSupplier" value="1" checked="@((string?)ViewBag.FlagSupplier == "1")" />Nhà cung cấp</label>
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="flagShipper" value="1" checked="@((string?)ViewBag.FlagShipper == "1")" />Đơn vị giao hàng</label>
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="flagEndUser" value="1" checked="@((string?)ViewBag.FlagEndUser == "1")" />Khách hàng cuối</label>
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="flagBank" value="1" checked="@((string?)ViewBag.FlagBank == "1")" />Ngân hàng</label>
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="flagInsurrance" value="1" checked="@((string?)ViewBag.FlagInsurrance == "1")" />Bảo hiểm</label>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+                    <a href="/Customer/BindDataMst_Customer" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Form tạo mới khách hàng (đầy đủ nhóm trường Mst_Customer) -->
+<div class="collapse mb-3" id="createCustomerBox">
+    <div class="card border-primary">
+        <div class="card-header bg-white fw-bold">Thêm mới đối tác / khách hàng (Mst_Customer)</div>
+        <div class="card-body">
+            <form method="post" asp-action="Create" asp-controller="Customer" class="row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-md-2"><label class="form-label small text-muted">Mã KH *</label><input name="CustomerCode" class="form-control form-control-sm" required placeholder="KH004" /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">Tên khách hàng *</label><input name="CustomerName" class="form-control form-control-sm" required /></div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Loại KH</label>
+                    <select name="CustomerType" class="form-select form-select-sm"><option value="TOCHUC">Tổ chức</option><option value="CANHAN">Cá nhân</option></select>
+                </div>
+                <div class="col-md-2"><label class="form-label small text-muted">Tên loại KH</label><input name="mct_CustomerTypeName" class="form-control form-control-sm" value="Tổ chức" /></div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Giới tính</label>
+                    <select name="CustomerGender" class="form-select form-select-sm"><option value="male">Nam</option><option value="female">Nữ</option><option value="other">Khác</option></select>
+                </div>
+                <div class="col-md-2"><label class="form-label small text-muted">Mã nhóm KH</label><input name="CustomerGrpCode" class="form-control form-control-sm" placeholder="GRP.DAILY" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Tên nhóm KH</label><input name="mcg_CustomerGrpName" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Nguồn khách</label><input name="CustomerSourceCode" class="form-control form-control-sm" placeholder="SRC.DIRECT" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">ĐT di động</label><input name="CustomerMobilePhone" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">ĐT cố định</label><input name="CustomerPhoneNo" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Email liên hệ</label><input name="ContactEmail" type="email" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Tỉnh/Thành</label><input name="mp_ProvinceName" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Quận/Huyện</label><input name="md_DistrictName" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Phường/Xã</label><input name="mw_WardName" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Khu vực</label><input name="ma_AreaName" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">Địa chỉ</label><input name="CustomerAddress" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Người đại diện</label><input name="RepresentName" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Chức vụ</label><input name="RepresentPosition" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Số giấy tờ</label><input name="GovIDCardNo" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">MST</label><input name="MST" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Số TK NH</label><input name="BankAccountNo" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Tên ngân hàng</label><input name="BankName" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Người mua hàng (HĐ)</label><input name="InvoiceCustomerName" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Tên tổ chức (HĐ)</label><input name="InvoiceOrgName" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Địa chỉ nhận HĐ</label><input name="InvoiceCustomerAddress" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Email nhận HĐ</label><input name="InvoiceEmailSend" type="email" class="form-control form-control-sm" /></div>
+                <div class="col-12 d-flex flex-wrap gap-3 small pt-1">
+                    <label><input type="checkbox" name="FlagDealer" value="1" class="form-check-input me-1" />Đại lý</label>
+                    <label><input type="checkbox" name="FlagSupplier" value="1" class="form-check-input me-1" />Nhà cung cấp</label>
+                    <label><input type="checkbox" name="FlagShipper" value="1" class="form-check-input me-1" />Đơn vị giao hàng</label>
+                    <label><input type="checkbox" name="FlagEndUser" value="1" class="form-check-input me-1" />Khách hàng cuối</label>
+                    <label><input type="checkbox" name="FlagBank" value="1" class="form-check-input me-1" />Ngân hàng</label>
+                    <label><input type="checkbox" name="FlagInsurrance" value="1" class="form-check-input me-1" />Bảo hiểm</label>
+                </div>
+                <div class="col-12 pt-2">
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-save me-1"></i>Lưu khách hàng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Lưới 35 cột 1:1 BindDataMst_Customer.cshtml:76-189 -->
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center small text-muted">
+        <span>Hiển thị: <strong>@showText</strong></span>
+        <span>Trang @(pageCur + 1) / @(Math.Max(pageCount, 1))</span>
+    </div>
+    <div class="table-responsive">
+        <table id="dynamic-table-thead" class="table table-bordered table-hover table-sm align-middle mb-0 text-nowrap">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th>
+                    <th>Mã khách hàng</th>
+                    <th>Tên khách hàng</th>
+                    <th>Tỉnh/Thành</th>
+                    <th>Quận/Huyện</th>
+                    <th>Phường/Xã</th>
+                    <th>Khu vực</th>
+                    <th>Giới tính</th>
+                    <th>Trạng thái</th>
+                    <th>Điện thoại cố định</th>
+                    <th>Loại khách hàng</th>
+                    <th>Nguồn khách</th>
+                    <th>Nhóm khách hàng</th>
+                    <th>ĐT di động</th>
+                    <th>Email liên hệ</th>
+                    <th>Địa chỉ</th>
+                    <th>Sở hữu</th>
+                    <th>Người đại diện</th>
+                    <th>Chức vụ</th>
+                    <th>Số giấy tờ</th>
+                    <th>Loại giấy tờ</th>
+                    <th>Số tài khoản</th>
+                    <th>Tên ngân hàng</th>
+                    <th>Người liên hệ</th>
+                    <th>ĐT liên hệ</th>
+                    <th>Fax</th>
+                    <th>Ngày sinh/Thành lập</th>
+                    <th>Facebook</th>
+                    <th>Người mua hàng</th>
+                    <th>Tên tổ chức</th>
+                    <th>MST</th>
+                    <th>Địa chỉ nhận HĐ</th>
+                    <th>Email nhận HĐ</th>
+                    <th>OrgID</th>
+                    <th>NetworkID</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="table-tbodyID">
+            @{
+                var idx = pageCur * recordCount + 1;
+            }
+            @foreach (var item in Model)
+            {
+                var g = (item.CustomerGender ?? "").Trim().ToLowerInvariant();
+                var genderText = g == "male" ? "Nam" : g == "female" ? "Nữ" : string.IsNullOrEmpty(g) ? "" : "Khác";
+                <tr>
+                    <td class="text-center">@(idx++)</td>
+                    <td class="fw-semibold">@item.CustomerCode</td>
+                    <td>@item.CustomerName</td>
+                    <td>@item.mp_ProvinceName</td>
+                    <td>@item.md_DistrictName</td>
+                    <td>@item.mw_WardName</td>
+                    <td>@item.ma_AreaName</td>
+                    <td>@genderText</td>
+                    <td>
+                        @if (item.FlagActive == "1")
+                        { <span class="badge bg-success">Đang hoạt động</span> }
+                        else
+                        { <span class="badge bg-secondary">Ngừng hoạt động</span> }
+                    </td>
+                    <td>@item.CustomerPhoneNo</td>
+                    <td>@(item.mct_CustomerTypeName ?? item.CustomerType)</td>
+                    <td>@(item.mcs_CustomerSourceName ?? item.CustomerSourceCode)</td>
+                    <td>@(item.mcg_CustomerGrpName ?? item.CustomerGrpCode)</td>
+                    <td>@item.CustomerMobilePhone</td>
+                    <td>@item.ContactEmail</td>
+                    <td>@item.CustomerAddress</td>
+                    <td>@item.UserCodeOwner</td>
+                    <td>@item.RepresentName</td>
+                    <td>@item.RepresentPosition</td>
+                    <td>@item.GovIDCardNo</td>
+                    <td>@(item.mg_GovIDTypeName ?? item.GovIDType)</td>
+                    <td>@item.BankAccountNo</td>
+                    <td>@item.BankName</td>
+                    <td>@item.ContactName</td>
+                    <td>@item.ContactPhone</td>
+                    <td>@item.Fax</td>
+                    <td>@item.CustomerDateOfBirth</td>
+                    <td>@item.Facebook</td>
+                    <td>@item.InvoiceCustomerName</td>
+                    <td>@item.InvoiceOrgName</td>
+                    <td>@item.MST</td>
+                    <td>@item.InvoiceCustomerAddress</td>
+                    <td>@item.InvoiceEmailSend</td>
+                    <td>@item.OrgID</td>
+                    <td>@item.NetworkID</td>
+                    <td>
+                        <form method="post" asp-action="Delete" asp-controller="Customer" asp-route-id="@item.Id" class="d-inline" onsubmit="return confirm('Xóa khách hàng @item.CustomerCode?')">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="36" class="text-center text-muted py-4">Không có dữ liệu khách hàng phù hợp.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

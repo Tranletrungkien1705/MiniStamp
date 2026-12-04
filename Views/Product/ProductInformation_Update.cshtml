@@ -1,0 +1,238 @@
+@model Product
+@{
+    ViewData["Title"] = "Thông tin hàng hóa — Cập nhật";
+    var allProducts = ViewBag.AllProducts as List<Product> ?? [];
+    var isL2 = string.Equals(Model.ProductLevelSys, "L2PRD", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Thông tin hàng hóa — Cập nhật
+        <span class="text-muted fs-6 fw-normal">(port 1:1 ProductInformation_Update.cshtml — Mst_Product)</span>
+    </h1>
+    <div class="d-flex align-items-center gap-2">
+        @if (allProducts.Count > 0)
+        {
+            <select class="form-select form-select-sm" style="width:260px" onchange="if(this.value) location.href='/Product/ProductInformation_Update/' + this.value">
+                @foreach (var item in allProducts)
+                {
+                    <option value="@item.Id" selected="@(item.Id == Model.Id)">@(item.ProductCodeUser ?? item.Code) — @(item.ProductName ?? item.Name)</option>
+                }
+            </select>
+        }
+        <a href="/Product/ProductInformation" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tạo mới</a>
+        <a href="/api/v1/products/@Model.Id" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON</a>
+    </div>
+</div>
+
+<form asp-action="ProductInformation_Update" asp-controller="Product" asp-route-id="@Model.Id" method="post" id="manageFormUpdate">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="OrgID" id="OrgID" value="@Model.OrgID" />
+    <input type="hidden" name="NetworkID" id="NetworkID" value="@Model.NetworkID" />
+    <input type="hidden" name="ProductCode" id="ProductCode" value="@Model.ProductCode" />
+    <input type="hidden" name="ProductCodeBase" id="ProductCodeBase" value="@Model.ProductCodeBase" />
+    <input type="hidden" name="ProductCodeRoot" id="ProductCodeRoot" value="@Model.ProductCodeRoot" />
+    <input type="hidden" name="ProductLevelSys" id="ProductLevelSys" value="@Model.ProductLevelSys" />
+
+    <!-- Thông tin chung (#prdct_generalinfo) -->
+    <div id="prdct_generalinfo" class="card mb-3">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-bold">1. Thông tin chung (Mst_Product — ID #@Model.Id)</span>
+            <span class="badge @(Model.FlagActive == "1" ? "bg-success" : "bg-secondary")">
+                @(Model.FlagActive == "1" ? "Đang kinh doanh" : "Ngừng kinh doanh")
+            </span>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Loại sản phẩm (ProductType) <span class="text-danger">*</span></label>
+                    <select id="ProductType" name="ProductType" class="form-select @(isL2 ? "bg-light" : "")" required>
+                        <option value="PRODUCT" selected="@(Model.ProductType == "PRODUCT")">Hàng hóa (PRODUCT)</option>
+                        <option value="COMBO" selected="@(Model.ProductType == "COMBO")">Combo (COMBO)</option>
+                        <option value="SERVICE" selected="@(Model.ProductType == "SERVICE")">Dịch vụ (SERVICE)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Mã hàng hóa (ProductCodeUser) <span class="text-danger">*</span></label>
+                    <input type="text" id="ProductCodeUser" name="ProductCodeUser" class="form-control" value="@(Model.ProductCodeUser ?? Model.Code)" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Mã vạch (ProductBarCode)</label>
+                    <input type="text" id="ProductBarCode" name="ProductBarCode" class="form-control" value="@Model.ProductBarCode" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Mã hệ thống / Cấp SP</label>
+                    <input type="text" class="form-control bg-light" value="@Model.ProductCode (@(Model.ProductLevelSys ?? "ROOTPRD"))" readonly />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label small text-muted">Tên hàng hóa (ProductName) <span class="text-danger">*</span></label>
+                    <input type="text" id="ProductName" name="ProductName" class="form-control" value="@(Model.ProductName ?? Model.Name)" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small text-muted">Tên hàng hóa tiếng Anh (ProductNameEN)</label>
+                    <input type="text" id="ProductNameEN" name="ProductNameEN" class="form-control" value="@Model.ProductNameEN" />
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Nhóm hàng hóa (ProductGrpCode) <span class="text-danger">*</span></label>
+                    <input type="text" id="ProductGrpCode" name="ProductGrpCode" class="form-control" value="@Model.ProductGrpCode" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Tên nhóm hàng (mpg_ProductGrpName)</label>
+                    <input type="text" name="mpg_ProductGrpName" class="form-control" value="@Model.mpg_ProductGrpName" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Thương hiệu (BrandCode)</label>
+                    <input type="text" id="BrandCode" name="BrandCode" class="form-control" value="@Model.BrandCode" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Tên thương hiệu (mb_BrandName)</label>
+                    <input type="text" name="mb_BrandName" class="form-control" value="@(Model.mb_BrandName ?? Model.Manufacturer)" />
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Giá mua (UPBuy)</label>
+                    <input type="number" step="any" min="0" id="UPBuy" name="UPBuy" class="form-control text-end" value="@Model.UPBuy" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Giá bán (UPSell)</label>
+                    <input type="number" step="any" min="0" id="UPSell" name="UPSell" class="form-control text-end" value="@Model.UPSell" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Thuế suất VAT</label>
+                    <select id="VATRateCode" name="VATRateCode" class="form-select">
+                        <option value="VAT0" selected="@(Model.VATRateCode == "VAT0")">0% (VAT0)</option>
+                        <option value="VAT5" selected="@(Model.VATRateCode == "VAT5")">5% (VAT5)</option>
+                        <option value="VAT8" selected="@(Model.VATRateCode == "VAT8")">8% (VAT8)</option>
+                        <option value="VAT10" selected="@(Model.VATRateCode == "VAT10")">10% (VAT10)</option>
+                        <option value="KCT" selected="@(Model.VATRateCode == "KCT")">Không chịu thuế</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Tồn tối thiểu (QtyMinSt)</label>
+                    <input type="number" step="any" min="0" id="QtyMinSt" name="QtyMinSt" class="form-control text-end" value="@Model.QtyMinSt" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Tồn tối ưu (QtyEffSt)</label>
+                    <input type="number" step="any" min="0" id="QtyEffSt" name="QtyEffSt" class="form-control text-end" value="@Model.QtyEffSt" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Tồn tối đa (QtyMaxSt)</label>
+                    <input type="number" step="any" min="0" id="QtyMaxSt" name="QtyMaxSt" class="form-control text-end" value="@Model.QtyMaxSt" />
+                </div>
+
+                <div class="col-md-3" id="div-StatusActive">
+                    <label class="form-label small text-muted d-block">Trạng thái kinh doanh (FlagActive)</label>
+                    <div class="form-check form-switch mt-1">
+                        <input class="form-check-input" type="checkbox" id="FlagActive" name="FlagActive" value="1" checked="@(Model.FlagActive == "1")" />
+                        <label class="form-check-label" for="FlagActive">@(Model.FlagActive == "1" ? "Đang kinh doanh (1)" : "Ngừng kinh doanh (0)")</label>
+                    </div>
+                </div>
+                <div class="col-md-9">
+                    <label class="form-label small text-muted">Ghi chú (Remark)</label>
+                    <textarea id="Remark" name="Remark" class="form-control" rows="2">@Model.Remark</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Đơn vị tính & Cờ quản lý -->
+    <div id="prdct_unit" class="card mb-3">
+        <div class="card-header bg-white fw-bold">2. Đơn vị tính &amp; Thuộc tính</div>
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Đơn vị cơ bản (UnitCode)</label>
+                    <input type="text" id="Unit_Root" name="UnitCode" class="form-control" value="@Model.UnitCode" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Hệ số quy đổi (ValConvert)</label>
+                    <input type="number" step="any" min="1" id="ValConvert" name="ValConvert" class="form-control text-end" value="@Model.ValConvert" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Bảo hành (tháng)</label>
+                    <input type="number" min="0" name="WarrantyMonths" class="form-control text-end" value="@Model.WarrantyMonths" />
+                </div>
+                <div class="col-md-6 d-flex flex-wrap gap-3 pb-1">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="FlagSell_Root" name="FlagSell" value="1" checked="@(Model.FlagSell == "1")" />
+                        <label class="form-check-label" for="FlagSell_Root">Có thể bán (FlagSell)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="FlagBuy_Root" name="FlagBuy" value="1" checked="@(Model.FlagBuy == "1")" />
+                        <label class="form-check-label" for="FlagBuy_Root">Có thể mua (FlagBuy)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="FlagLot" name="FlagLot" value="1" checked="@(Model.FlagLot == "1")" />
+                        <label class="form-check-label" for="FlagLot">Quản lý Lô (FlagLot)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="FlagSerial" name="FlagSerial" value="1" checked="@(Model.FlagSerial == "1")" />
+                        <label class="form-check-label" for="FlagSerial">Quản lý Serial (FlagSerial)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="FlagFG" name="FlagFG" value="1" checked="@(Model.FlagFG == "1")" />
+                        <label class="form-check-label" for="FlagFG">Thành phẩm (FlagFG)</label>
+                    </div>
+                </div>
+                <div class="col-md-6" id="prdct_properties">
+                    <label class="form-label small text-muted">Danh sách thuộc tính (ListAttribute)</label>
+                    <input type="text" name="ListAttribute" class="form-control" value="@Model.ListAttribute" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small text-muted">Danh sách BOM (ListBOM)</label>
+                    <input type="text" name="ListBOM" class="form-control" value="@Model.ListBOM" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông tin bổ sung -->
+    <div id="prdct_additionalinfo" class="card mb-3">
+        <div class="card-header bg-white fw-bold">3. Thông tin bổ sung &amp; Vết kiểm toán</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3"><label class="form-label small text-muted">Tiêu chuẩn (ProductStd)</label><input type="text" name="ProductStd" class="form-control" value="@Model.ProductStd" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Hạn sử dụng (ProductExpiry)</label><input type="text" name="ProductExpiry" class="form-control" value="@Model.ProductExpiry" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Quy cách (ProductQuyCach)</label><input type="text" name="ProductQuyCach" class="form-control" value="@Model.ProductQuyCach" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Xuất xứ (ProductOrigin)</label><input type="text" name="ProductOrigin" class="form-control" value="@Model.ProductOrigin" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">GTIN</label><input type="text" name="GTIN" class="form-control" value="@Model.GTIN" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">SSCCType</label><input type="text" name="SSCCType" class="form-control" value="@Model.SSCCType" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">ProductMnfUrl</label><input type="text" name="ProductMnfUrl" class="form-control" value="@Model.ProductMnfUrl" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">ProductDrawing</label><input type="text" name="ProductDrawing" class="form-control" value="@Model.ProductDrawing" /></div>
+                <div class="col-md-6"><label class="form-label small text-muted">Giới thiệu (ProductIntro)</label><textarea name="ProductIntro" class="form-control" rows="2">@Model.ProductIntro</textarea></div>
+                <div class="col-md-6"><label class="form-label small text-muted">Hướng dẫn sử dụng (ProductUserGuide)</label><textarea name="ProductUserGuide" class="form-control" rows="2">@Model.ProductUserGuide</textarea></div>
+                <div class="col-md-12"><label class="form-label small text-muted">Trường động (ListOfPrdDynamicFieldValue)</label><input type="text" name="ListOfPrdDynamicFieldValue" class="form-control" value="@Model.ListOfPrdDynamicFieldValue" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">CustomField1</label><input type="text" name="CustomField1" class="form-control" value="@Model.CustomField1" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">CustomField2</label><input type="text" name="CustomField2" class="form-control" value="@Model.CustomField2" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">CustomField3</label><input type="text" name="CustomField3" class="form-control" value="@Model.CustomField3" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">CustomField4</label><input type="text" name="CustomField4" class="form-control" value="@Model.CustomField4" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">CustomField5</label><input type="text" name="CustomField5" class="form-control" value="@Model.CustomField5" /></div>
+                <div class="col-12 small text-muted pt-2 border-top">
+                    Tạo bởi: <strong>@(Model.CreateBy ?? "—")</strong> (@(Model.CreateDTimeUTC ?? "—")) ·
+                    Cập nhật cuối: <strong>@(Model.LUBy ?? "—")</strong> (@(Model.LUDTimeUTC ?? "—")) ·
+                    OrgID: <code>@Model.OrgID</code> · NetworkID: <code>@Model.NetworkID</code>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Cập nhật</button>
+        <a href="/Product" class="btn btn-outline-secondary">Quay lại danh sách</a>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+document.getElementById('manageFormUpdate').addEventListener('submit', function (e) {
+    var flagSerial = document.getElementById('FlagSerial').checked;
+    var valConvert = parseFloat(document.getElementById('ValConvert').value || '1');
+    if (flagSerial && valConvert !== 1) {
+        e.preventDefault();
+        alert('Cờ quản lý Serial không có đơn vị quy đổi!');
+    }
+});
+</script>
+}

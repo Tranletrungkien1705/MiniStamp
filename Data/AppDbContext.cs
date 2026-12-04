@@ -16,6 +16,8 @@ public class AppDbContext : DbContext
     public DbSet<Stamp> Stamps => Set<Stamp>();
     public DbSet<ScanLog> ScanLogs => Set<ScanLog>();
     public DbSet<LotteryReward> Rewards => Set<LotteryReward>();
+    public DbSet<MstCustomer> Customers => Set<MstCustomer>();
+    public DbSet<InvFInventoryOutDtl> InventoryOutDtls => Set<InvFInventoryOutDtl>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -24,6 +26,7 @@ public class AppDbContext : DbContext
 
         b.Entity<Product>(e =>
         {
+            e.Property(x => x.OrgID).HasColumnName("MstOrgID");   // tránh đụng cột tenant "OrgId" (SQLite/Postgres không phân biệt hoa-thường)
             e.HasIndex(x => new { x.OrgId, x.Code }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
@@ -42,6 +45,22 @@ public class AppDbContext : DbContext
         });
         b.Entity<ScanLog>().HasQueryFilter(x => x.OrgId == _orgId);
         b.Entity<LotteryReward>().HasQueryFilter(x => x.OrgId == _orgId);
+
+        b.Entity<MstCustomer>(e =>
+        {
+            e.ToTable("MstCustomers");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.CustomerCodeSys }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.CustomerCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryOutDtl>(e =>
+        {
+            e.ToTable("InvFInventoryOutDtls");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.IF_InvOutNo });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
     }
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }
