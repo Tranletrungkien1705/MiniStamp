@@ -1,0 +1,200 @@
+@model InvFInventoryOut
+@{
+    ViewData["Title"] = "Tạo phiếu xuất kho (InvF_InventoryOut)";
+    var inventories = ViewBag.Inventories as List<MstInventory> ?? new();
+    var customers = ViewBag.Customers as List<MstCustomer> ?? new();
+    var products = ViewBag.Products as List<Product> ?? new();
+    var stockMap = ViewBag.StockMap as Dictionary<string, decimal> ?? new(StringComparer.OrdinalIgnoreCase);
+    var submitted = ViewBag.SubmittedDetails as List<InvFInventoryOutDtl> ?? new();
+    if (submitted.Count == 0 && products.Count > 0)
+    {
+        var p0 = products[0];
+        var pc0 = p0.ProductCode ?? p0.Code;
+        var st0 = stockMap.TryGetValue(pc0, out var q0) ? q0 : 100m;
+        submitted.Add(new InvFInventoryOutDtl { ProductCode = pc0, UnitCode = p0.UnitCode, Qty = 1, QtyInv = st0, UPOut = p0.UPSell, UPOutDesc = 0 });
+    }
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Tạo phiếu xuất kho <span class="text-muted fs-6 fw-normal">(port 1:1 InvF_InventoryOut/Create.cshtml — InvF_InventoryOut)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/InventoryOut/BindDataInFInventoryOut" class="btn btn-sm btn-outline-secondary">Danh sách phiếu xuất</a>
+    </div>
+</div>
+
+<form asp-action="Create" asp-controller="InventoryOut" method="post" id="invOutCreateForm">
+    @Html.AntiForgeryToken()
+
+    <div class="card mb-3">
+        <div class="card-header bg-white fw-bold">1. Thông tin chung phiếu xuất kho</div>
+        <div class="card-body row g-2">
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Số phiếu xuất (IF_InvOutNo) *</label>
+                <input name="IF_InvOutNo" value="@Model.IF_InvOutNo" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Loại xuất kho (InvOutType) *</label>
+                <select name="InvOutType" class="form-select form-select-sm" required>
+                    <option value="XUATBAN" selected="@(Model.InvOutType == "XUATBAN")">XUATBAN — Xuất bán đại lý</option>
+                    <option value="XUATCHUYEN" selected="@(Model.InvOutType == "XUATCHUYEN")">XUATCHUYEN — Xuất chuyển kho</option>
+                    <option value="XUATNOIBO" selected="@(Model.InvOutType == "XUATNOIBO")">XUATNOIBO — Xuất nội bộ</option>
+                    <option value="XUATTRA" selected="@(Model.InvOutType == "XUATTRA")">XUATTRA — Xuất trả NCC</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Kho xuất (InvCodeOut) *</label>
+                <select name="InvCodeOut" class="form-select form-select-sm" required>
+                    @foreach (var inv in inventories)
+                    {
+                        <option value="@inv.InvCode" selected="@(Model.InvCodeOut == inv.InvCode)">@inv.InvCode — @inv.InvName</option>
+                    }
+                    @if (inventories.Count == 0)
+                    {
+                        <option value="KHO.HN">KHO.HN — Kho tổng Hà Nội</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Khách hàng (CustomerCode)</label>
+                <select name="CustomerCode" class="form-select form-select-sm">
+                    <option value="">-- Chọn khách hàng --</option>
+                    @foreach (var c in customers)
+                    {
+                        <option value="@c.CustomerCode" selected="@(Model.CustomerCode == c.CustomerCode)">@c.CustomerCode — @c.CustomerName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-2"><label class="form-label small text-muted">RefType</label><input name="RefType" value="@Model.RefType" class="form-control form-control-sm" placeholder="ORDERDL" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">Số RefNo</label><input name="RefNo" value="@Model.RefNo" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">Mã vùng (AreaCode)</label><input name="AreaCode" value="@Model.AreaCode" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">ĐV vận tải</label><input name="ShippingCustomerCode" value="@Model.ShippingCustomerCode" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">Số Container (CF02)</label><input name="InvFCFOutCode02" value="@Model.InvFCFOutCode02" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small text-muted">Biển số xe (CF03)</label><input name="InvFCFOutCode03" value="@Model.InvFCFOutCode03" class="form-control form-control-sm" /></div>
+            <div class="col-md-12"><label class="form-label small text-muted">Nội dung xuất (Remark)</label><input name="Remark" value="@Model.Remark" class="form-control form-control-sm" /></div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-bold">2. Danh sách hàng hóa xuất kho (InvF_InventoryOutDtl)</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddOutRow"><i class="bi bi-plus-lg me-1"></i>Thêm dòng hàng</button>
+        </div>
+        <div class="card-body table-responsive p-2">
+            <table class="table table-sm table-bordered align-middle mb-0" id="tblOutDetails">
+                <thead class="table-light small">
+                    <tr>
+                        <th style="min-width:220px">Hàng hóa *</th>
+                        <th style="width:90px">ĐVT</th>
+                        <th style="width:95px" class="text-end">Tồn kho</th>
+                        <th style="width:95px" class="text-end">SL xuất *</th>
+                        <th style="width:120px" class="text-end">Đơn giá</th>
+                        <th style="width:105px" class="text-end">Giảm giá/ĐV</th>
+                        <th style="width:130px" class="text-end">Thành tiền</th>
+                        <th style="width:110px">Số Lô / Serial</th>
+                        <th>Ghi chú</th>
+                        <th style="width:45px"></th>
+                    </tr>
+                </thead>
+                <tbody id="outDtlBody">
+                @foreach (var d in submitted)
+                {
+                    <tr>
+                        <td>
+                            <select name="dtlProductCode" class="form-select form-select-sm dtl-prd" required>
+                                @foreach (var p in products)
+                                {
+                                    var pc = p.ProductCode ?? p.Code;
+                                    var st = stockMap.TryGetValue(pc, out var sq) ? sq : 100m;
+                                    <option value="@pc" data-unit="@(p.UnitCode ?? "CAI")" data-price="@p.UPSell" data-stock="@st" selected="@(d.ProductCode == pc)">@(p.ProductCodeUser ?? p.Code) — @(p.ProductName ?? p.Name)</option>
+                                }
+                            </select>
+                        </td>
+                        <td><input name="dtlUnitCode" value="@d.UnitCode" class="form-control form-control-sm dtl-unit" /></td>
+                        <td><input name="dtlQtyInv" type="number" step="any" min="0" value="@d.QtyInv" class="form-control form-control-sm text-end dtl-stock bg-light" readonly /></td>
+                        <td><input name="dtlQty" type="number" step="any" min="0.01" value="@d.Qty" class="form-control form-control-sm text-end dtl-qty" required /></td>
+                        <td><input name="dtlUPOut" type="number" step="any" min="0" value="@d.UPOut" class="form-control form-control-sm text-end dtl-price" /></td>
+                        <td><input name="dtlUPOutDesc" type="number" step="any" min="0" value="@d.UPOutDesc" class="form-control form-control-sm text-end dtl-desc" /></td>
+                        <td class="text-end fw-semibold dtl-line-total">@(((d.UPOut - d.UPOutDesc) * d.Qty).ToString("N0"))</td>
+                        <td><input name="dtlProductLotNo" value="@d.ProductLotNo" class="form-control form-control-sm" placeholder="LOT01" /><input type="hidden" name="dtlSerialNo" value="@d.SerialNo" /></td>
+                        <td><input name="dtlRemark" value="@d.Remark" class="form-control form-control-sm" /></td>
+                        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-rm-row">&times;</button></td>
+                    </tr>
+                }
+                </tbody>
+                <tfoot>
+                    <tr class="table-light fw-bold">
+                        <td colspan="6" class="text-end">Tổng tiền sau giảm:</td>
+                        <td class="text-end text-danger" id="outGrandTotal">0</td>
+                        <td colspan="3"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end align-items-center gap-3">
+        <label class="form-check-label small">
+            <input type="checkbox" name="approveNow" value="true" class="form-check-input me-1" />
+            <input type="hidden" name="approveNow" value="false" />
+            Duyệt &amp; trừ tồn kho ngay (Save &amp; Approve)
+        </label>
+        <a href="/InventoryOut/BindDataInFInventoryOut" class="btn btn-sm btn-outline-secondary">Hủy</a>
+        <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-save me-1"></i>Lưu phiếu xuất kho</button>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+(function () {
+    var body = document.getElementById('outDtlBody');
+    function recalc() {
+        var sum = 0;
+        body.querySelectorAll('tr').forEach(function (tr) {
+            var q = parseFloat(tr.querySelector('.dtl-qty').value || '0') || 0;
+            var p = parseFloat(tr.querySelector('.dtl-price').value || '0') || 0;
+            var d = parseFloat(tr.querySelector('.dtl-desc').value || '0') || 0;
+            var line = Math.max(0, (p - d) * q);
+            tr.querySelector('.dtl-line-total').textContent = line.toLocaleString('vi-VN');
+            sum += line;
+        });
+        document.getElementById('outGrandTotal').textContent = sum.toLocaleString('vi-VN') + ' đ';
+    }
+    function bindRow(tr) {
+        var sel = tr.querySelector('.dtl-prd');
+        sel.addEventListener('change', function () {
+            var opt = sel.options[sel.selectedIndex];
+            if (opt) {
+                tr.querySelector('.dtl-unit').value = opt.dataset.unit || 'CAI';
+                tr.querySelector('.dtl-price').value = opt.dataset.price || '0';
+                tr.querySelector('.dtl-stock').value = opt.dataset.stock || '100';
+            }
+            recalc();
+        });
+        tr.querySelectorAll('.dtl-qty,.dtl-price,.dtl-desc').forEach(function (inp) {
+            inp.addEventListener('input', recalc);
+        });
+        tr.querySelector('.btn-rm-row').addEventListener('click', function () {
+            if (body.querySelectorAll('tr').length > 1) {
+                tr.remove();
+                recalc();
+            }
+        });
+    }
+    body.querySelectorAll('tr').forEach(bindRow);
+    document.getElementById('btnAddOutRow').addEventListener('click', function () {
+        var first = body.querySelector('tr');
+        if (!first) return;
+        var clone = first.cloneNode(true);
+        clone.querySelector('.dtl-qty').value = '1';
+        clone.querySelector('.dtl-desc').value = '0';
+        bindRow(clone);
+        body.appendChild(clone);
+        recalc();
+    });
+    recalc();
+})();
+</script>
+}

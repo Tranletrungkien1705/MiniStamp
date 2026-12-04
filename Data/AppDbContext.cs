@@ -32,6 +32,10 @@ public class AppDbContext : DbContext
     public DbSet<MstNetwork> MstNetworks => Set<MstNetwork>();
     public DbSet<SysUser> SysUsers => Set<SysUser>();
     public DbSet<InosLicOrder> InosLicOrders => Set<InosLicOrder>();
+    public DbSet<MstInventory> MstInventories => Set<MstInventory>();
+    public DbSet<MstKde> MstKDEs => Set<MstKde>();
+    public DbSet<MstCte> MstCTEs => Set<MstCte>();
+    public DbSet<MstCustomerType> MstCustomerTypes => Set<MstCustomerType>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -173,6 +177,34 @@ public class AppDbContext : DbContext
             e.ToTable("InosLicOrders");
             e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
             e.HasIndex(x => new { x.OrgId, x.OrderNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstInventory>(e =>
+        {
+            e.ToTable("MstInventories");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.InvCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstKde>(e =>
+        {
+            e.ToTable("MstKDEs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.KDECode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstCte>(e =>
+        {
+            e.ToTable("MstCTEs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.CTECode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstCustomerType>(e =>
+        {
+            e.ToTable("MstCustomerTypes");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.CustomerType }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

@@ -1,0 +1,125 @@
+@model List<MstCustomerType>
+@{
+    ViewData["Title"] = "Quản lý loại khách hàng (Mst_CustomerType)";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    string customerType = ViewBag.CustomerType ?? "";
+    string customerTypeName = ViewBag.CustomerTypeName ?? "";
+    string flagActive = ViewBag.FlagActive ?? "";
+    var showText = itemCount > 0 ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}" : "0 trong số 0";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Quản lý loại khách hàng <span class="text-muted fs-6 fw-normal">(port 1:1 Mst_CustomerType/Index.cshtml — Mst_CustomerType)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Mst_CustomerType/Create" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tạo loại KH</a>
+        <a href="/api/v1/customer-types" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (7 cột)</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/Mst_CustomerType/Index" class="row g-2 align-items-end">
+            <input type="hidden" name="page" value="0" />
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Mã loại KH (CustomerType =)</label>
+                <input name="customerType" value="@customerType" class="form-control form-control-sm" placeholder="TOCHUC" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small text-muted mb-1">Tên loại KH (LIKE)</label>
+                <input name="customerTypeName" value="@customerTypeName" class="form-control form-control-sm" placeholder="Tổ chức..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Trạng thái</label>
+                <select name="flagActive" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="1" selected="@(flagActive == "1")">Active (1)</option>
+                    <option value="0" selected="@(flagActive == "0")">Inactive (0)</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search me-1"></i>Tìm</button>
+                <a href="/Mst_CustomerType/Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a>
+            </div>
+
+            <div class="col-12 d-flex justify-content-between align-items-center pt-2 border-top mt-2 flex-wrap gap-2">
+                <div class="d-flex gap-2 align-items-center small text-muted">
+                    <span>Hiển thị: <strong>@showText</strong> · Trang <strong>@(pageCount == 0 ? 0 : pageCur + 1)/@pageCount</strong></span>
+                    <select name="recordcount" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+                        @foreach (var sz in new[] { 10, 20, 50, 100 })
+                        {
+                            <option value="@sz" selected="@(recordCount == sz)">@sz dòng</option>
+                        }
+                    </select>
+                </div>
+                <div class="btn-group btn-group-sm">
+                    <a class="btn btn-outline-secondary @(pageCur <= 0 ? "disabled" : "")"
+                       href="@Url.Action("Index", "Mst_CustomerType", new { customerType, customerTypeName, flagActive, page = Math.Max(0, pageCur - 1), recordcount = recordCount })">&laquo; Trước</a>
+                    <a class="btn btn-outline-secondary @(pageCur + 1 >= pageCount ? "disabled" : "")"
+                       href="@Url.Action("Index", "Mst_CustomerType", new { customerType, customerTypeName, flagActive, page = pageCur + 1, recordcount = recordCount })">Sau &raquo;</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Mã loại KH (CustomerType)</th>
+                    <th>Tên loại KH (CustomerTypeName)</th>
+                    <th>Mô tả (CustomerTypeDesc)</th>
+                    <th>Cập nhật cuối</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+            @{ int stt = pageCur * recordCount + 1; }
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@(stt++)</td>
+                    <td class="fw-semibold">@item.CustomerType</td>
+                    <td>@item.CustomerTypeName</td>
+                    <td class="small text-muted">@item.CustomerTypeDesc</td>
+                    <td class="small text-muted">@item.LogLUBy · @item.LogLUDTimeUTC</td>
+                    <td class="text-center">
+                        @if (item.FlagActive == "1") { <span class="badge bg-success">Active</span> }
+                        else { <span class="badge bg-secondary">Inactive</span> }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="/Mst_CustomerType/Detail/@item.Id" class="btn btn-sm btn-outline-secondary py-0 px-2">Chi tiết</a>
+                        <a href="/Mst_CustomerType/Update/@item.Id" class="btn btn-sm btn-outline-primary py-0 px-2">Sửa</a>
+                        <form method="post" action="/Mst_CustomerType/Delete/@item.Id" class="d-inline ct-del-form" data-code="@item.CustomerType">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">Không tìm thấy loại khách hàng phù hợp.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.ct-del-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+        if (!confirm('Xóa loại khách hàng ' + (f.getAttribute('data-code') || '') + '?')) e.preventDefault();
+    });
+});
+</script>
+}

@@ -286,6 +286,184 @@ public class InventoryOutController(AppDbContext db, IInBrandBizService biz) : C
         return RedirectToAction(nameof(BindDataInFInventoryOut));
     }
 
+    // ── Wave 5 (6/6): InvF_InventoryOut Create / Update / Detail (Master + Details + Trừ tồn kho) ──
+    private async Task PopulateInvOutLookupsAsync()
+    {
+        ViewBag.Inventories = await db.MstInventories.AsNoTracking()
+            .Where(i => i.FlagActive == "1" && i.FlagIn_Out == "1")
+            .OrderBy(i => i.InvCode).ToListAsync();
+        ViewBag.Customers = await db.Customers.AsNoTracking().OrderBy(c => c.CustomerCode).ToListAsync();
+        var products = await db.Products.AsNoTracking()
+            .Where(p => p.FlagActive == "1" && p.ProductType != "SERVICE")
+            .OrderBy(p => p.Code).ToListAsync();
+        ViewBag.Products = products;
+
+        var inRows = await db.InventoryInDtls.AsNoTracking()
+            .Where(d => d.IF_InvInStatusDtl == "APPROVE")
+            .Select(d => new { d.ProductCode, d.Qty })
+            .ToListAsync();
+        var outRows = await db.InventoryOutDtls.AsNoTracking()
+            .Where(d => d.IF_InvOutStatusDtl == "APPROVE")
+            .Select(d => new { d.ProductCode, d.Qty })
+            .ToListAsync();
+        var inMap = inRows.GroupBy(x => x.ProductCode, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Qty), StringComparer.OrdinalIgnoreCase);
+        var outMap = outRows.GroupBy(x => x.ProductCode, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Qty), StringComparer.OrdinalIgnoreCase);
+        var stockMap = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in products)
+        {
+            var pc = p.ProductCode ?? p.Code;
+            var net = (inMap.TryGetValue(pc, out var iq) ? iq : 0m) - (outMap.TryGetValue(pc, out var oq) ? oq : 0m);
+            stockMap[pc] = net > 0 ? net : (p.QtyEffSt > 0 ? p.QtyEffSt : 100m);
+        }
+        ViewBag.StockMap = stockMap;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Create()
+    {
+        await PopulateInvOutLookupsAsync();
+        var nextNo = await db.InventoryOuts.CountAsync() + 1;
+        return View("Create", new InvFInventoryOut
+        {
+            IF_InvOutNo = $"PXK{DateTime.UtcNow:yyyy}{nextNo:D4}",
+            InvOutType = "XUATBAN",
+            miot_InvOutTypeName = "Xuất bán đại lý",
+            InvCodeOut = "KHO.HN"
+        });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(
+        InvFInventoryOut master,
+        [FromForm] string[]? dtlProductCode,
+        [FromForm] string[]? dtlUnitCode,
+        [FromForm] decimal[]? dtlQty,
+        [FromForm] decimal[]? dtlQtyInv,
+        [FromForm] decimal[]? dtlUPOut,
+        [FromForm] decimal[]? dtlUPOutDesc,
+        [FromForm] string[]? dtlProductLotNo,
+        [FromForm] string[]? dtlSerialNo,
+        [FromForm] string[]? dtlRemark,
+        bool approveNow = false)
+    {
+        var details = BuildOutDetailsFromForm(master.InvCodeOut, dtlProductCode, dtlUnitCode, dtlQty, dtlQtyInv, dtlUPOut, dtlUPOutDesc, dtlProductLotNo, dtlSerialNo, dtlRemark);
+        var res = await biz.CreateInventoryOutFullAsync(new InvOutFullRequest
+        {
+            Master = master,
+            Details = details,
+            ApproveNow = approveNow
+        }, "web");
+
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            await PopulateInvOutLookupsAsync();
+            ViewBag.SubmittedDetails = details;
+            return View("Create", master);
+        }
+
+        TempData["Success"] = approveNow
+            ? $"Đã tạo và duyệt xuất kho '{res.Data!.Master.IF_InvOutNo}' (đã trừ tồn kho)."
+            : $"Đã tạo phiếu xuất kho '{res.Data!.Master.IF_InvOutNo}' ({res.Data.Details.Count} dòng, PENDING).";
+        return RedirectToAction(nameof(Detail), new { id = res.Data.Master.Id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Update(int id)
+    {
+        var master = await db.InventoryOuts.FirstOrDefaultAsync(x => x.Id == id);
+        if (master == null) return NotFound();
+        await PopulateInvOutLookupsAsync();
+        ViewBag.Details = await db.InventoryOutDtls.Where(d => d.IF_InvOutNo == master.IF_InvOutNo).OrderBy(d => d.Id).ToListAsync();
+        return View("Update", master);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Update(
+        int id,
+        InvFInventoryOut master,
+        [FromForm] string[]? dtlProductCode,
+        [FromForm] string[]? dtlUnitCode,
+        [FromForm] decimal[]? dtlQty,
+        [FromForm] decimal[]? dtlQtyInv,
+        [FromForm] decimal[]? dtlUPOut,
+        [FromForm] decimal[]? dtlUPOutDesc,
+        [FromForm] string[]? dtlProductLotNo,
+        [FromForm] string[]? dtlSerialNo,
+        [FromForm] string[]? dtlRemark,
+        bool approveNow = false)
+    {
+        var details = BuildOutDetailsFromForm(master.InvCodeOut, dtlProductCode, dtlUnitCode, dtlQty, dtlQtyInv, dtlUPOut, dtlUPOutDesc, dtlProductLotNo, dtlSerialNo, dtlRemark);
+        var res = await biz.UpdateInventoryOutFullAsync(id, new InvOutFullRequest
+        {
+            Master = master,
+            Details = details,
+            ApproveNow = approveNow
+        }, "web");
+
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            return RedirectToAction(nameof(Update), new { id });
+        }
+
+        TempData["Success"] = approveNow
+            ? $"Đã cập nhật và duyệt xuất kho '{res.Data!.Master.IF_InvOutNo}' (đã trừ tồn kho)."
+            : $"Đã cập nhật phiếu xuất kho '{res.Data!.Master.IF_InvOutNo}'.";
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Detail(int id)
+    {
+        var master = await db.InventoryOuts.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (master == null) return NotFound();
+        ViewBag.Details = await db.InventoryOutDtls.AsNoTracking()
+            .Where(d => d.IF_InvOutNo == master.IF_InvOutNo)
+            .OrderBy(d => d.Id).ToListAsync();
+        return View("Detail", master);
+    }
+
+    private static List<InvFInventoryOutDtl> BuildOutDetailsFromForm(
+        string? invCodeOut,
+        string[]? productCodes,
+        string[]? unitCodes,
+        decimal[]? qtys,
+        decimal[]? qtyInvs,
+        decimal[]? upOuts,
+        decimal[]? upOutDescs,
+        string[]? lotNos,
+        string[]? serialNos,
+        string[]? remarks)
+    {
+        var list = new List<InvFInventoryOutDtl>();
+        if (productCodes == null) return list;
+        for (int i = 0; i < productCodes.Length; i++)
+        {
+            var pc = (productCodes[i] ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(pc)) continue;
+            var qty = qtys != null && i < qtys.Length ? qtys[i] : 0m;
+            var qInv = qtyInvs != null && i < qtyInvs.Length ? qtyInvs[i] : 0m;
+            list.Add(new InvFInventoryOutDtl
+            {
+                InvCodeOutActual = invCodeOut,
+                ProductCode = pc,
+                UnitCode = unitCodes != null && i < unitCodes.Length ? unitCodes[i] : null,
+                Qty = qty,
+                QtyInv = qInv,
+                QtyTotalOK = qInv,
+                UPOut = upOuts != null && i < upOuts.Length ? upOuts[i] : 0m,
+                UPOutDesc = upOutDescs != null && i < upOutDescs.Length ? upOutDescs[i] : 0m,
+                ProductLotNo = lotNos != null && i < lotNos.Length ? lotNos[i] : null,
+                SerialNo = serialNos != null && i < serialNos.Length ? serialNos[i] : null,
+                Remark = remarks != null && i < remarks.Length ? remarks[i] : null
+            });
+        }
+        return list;
+    }
+
     // ── Wave 1 (Audit Fixed): Chi tiết phiếu xuất kho (Load_Table_InvF_InventoryOutDtl.cshtml) ──
     [HttpGet]
     public async Task<IActionResult> Load_Table_InvF_InventoryOutDtl(string? ifInvOutNo, string? productCode, string? invCodeOutActual, string? status)
@@ -943,7 +1121,7 @@ public class Mst_NNTController(AppDbContext db, IInBrandBizService biz) : Contro
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Update(int id, MstNNTPatch input)
     {
-        input.FlagActive = Request.Form.ContainsKey("FlagActive") ? "1" : "0";
+        input.FlagActive = Request.Form["FlagActive"].Any(v => v is "1" or "true" or "on") ? "1" : "0";
         var res = await biz.UpdateMstNNTAsync(id, input, "web");
         if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
         else TempData["Success"] = $"Sửa chi nhánh / NNT '{res.Data!.MST}' thành công!";
@@ -964,7 +1142,7 @@ public class Mst_NNTController(AppDbContext db, IInBrandBizService biz) : Contro
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(MstNNT input)
     {
-        input.FlagActive = Request.Form.ContainsKey("FlagActive") ? "1" : "0";
+        input.FlagActive = Request.Form["FlagActive"].Any(v => v is "1" or "true" or "on") ? "1" : "0";
         var res = await biz.CreateMstNNTAsync(input, "web");
         if (!res.Ok)
         {
@@ -1184,6 +1362,130 @@ public class Mst_ProductController(AppDbContext db, IInBrandBizService biz) : Co
         else TempData["Success"] = $"Đã xóa {res.Data} hàng hóa.";
         return RedirectToAction(nameof(Index));
     }
+
+    // ── Wave 5 (1/6): Mst_Product Create / Update / Detail (3 tabs V21 + chống mất dữ liệu ẩn) ──
+    private string FormFlag(string key, string fallback = "0")
+    {
+        if (!Request.Form.ContainsKey(key)) return fallback;
+        return Request.Form[key].Any(v => v is "1" or "true" or "on") ? "1" : "0";
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Create()
+    {
+        var nextNo = await db.Products.CountAsync() + 1;
+        ViewBag.AllProducts = await db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
+        return View(new Product
+        {
+            OrgID = "ORG001",
+            NetworkID = "NET001",
+            ProductCode = $"PRD.SP{nextNo:D3}",
+            ProductCodeBase = $"PRD.SP{nextNo:D3}",
+            ProductCodeRoot = $"PRD.SP{nextNo:D3}",
+            ProductLevelSys = "ROOTPRD",
+            ProductType = "PRODUCT",
+            ValConvert = 1,
+            FlagSell = "1",
+            FlagBuy = "1",
+            FlagActive = "1",
+            FlagProduct = "1",
+            WarrantyMonths = 12
+        });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(Product input)
+    {
+        input.FlagActive = FormFlag("FlagActive", "1");
+        input.FlagSell = FormFlag("FlagSell", "1");
+        input.FlagBuy = FormFlag("FlagBuy", "1");
+        input.FlagFG = FormFlag("FlagFG", "0");
+        input.FlagSerial = FormFlag("FlagSerial", "0");
+        input.FlagLot = FormFlag("FlagLot", "0");
+        var res = await biz.ValidateAndCreateProductAsync(input, "web");
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            ViewBag.AllProducts = await db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
+            return View(input);
+        }
+        TempData["Success"] = $"Đã tạo mới hàng hóa '{res.Data!.ProductCodeUser} — {res.Data.ProductName}'.";
+        return RedirectToAction(nameof(Detail), new { id = res.Data.Id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Update(int? id)
+    {
+        var all = await db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
+        ViewBag.AllProducts = all;
+        var item = (id.HasValue && id.Value > 0 ? all.FirstOrDefault(p => p.Id == id.Value) : null) ?? all.FirstOrDefault();
+        if (item == null)
+        {
+            TempData["Error"] = "Chưa có hàng hóa nào để cập nhật.";
+            return RedirectToAction(nameof(Create));
+        }
+        return View(item);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Update(int id, ProductPatch input)
+    {
+        var existing = await db.Products.FirstOrDefaultAsync(p => p.Id == id);
+        if (existing == null) return NotFound();
+
+        var isL2 = string.Equals(existing.ProductLevelSys, "L2PRD", StringComparison.OrdinalIgnoreCase);
+        var hasUsed = !string.IsNullOrWhiteSpace(existing.DTimeUsed);
+
+        input.FlagActive = FormFlag("FlagActive", existing.FlagActive ?? "1");
+        input.FlagSell = FormFlag("FlagSell", existing.FlagSell ?? "1");
+        input.FlagBuy = FormFlag("FlagBuy", existing.FlagBuy ?? "1");
+        input.FlagFG = FormFlag("FlagFG", existing.FlagFG ?? "0");
+        if (!hasUsed)
+        {
+            input.FlagSerial = FormFlag("FlagSerial", existing.FlagSerial ?? "0");
+            input.FlagLot = FormFlag("FlagLot", existing.FlagLot ?? "0");
+        }
+        else
+        {
+            input.FlagSerial = null;
+            input.FlagLot = null;
+        }
+        if (isL2)
+        {
+            if (!Request.Form.ContainsKey("ProductType")) input.ProductType = null;
+            if (!Request.Form.ContainsKey("ProductGrpCode")) input.ProductGrpCode = null;
+            if (!Request.Form.ContainsKey("UnitCode")) input.UnitCode = null;
+        }
+
+        if (!Request.Form.ContainsKey("ProductImagePathList")) input.ProductImagePathList = null;
+        if (!Request.Form.ContainsKey("ProductFilePathList")) input.ProductFilePathList = null;
+        if (!Request.Form.ContainsKey("ProductCodeNetwork")) input.ProductCodeNetwork = null;
+        if (!Request.Form.ContainsKey("mpt_ProductTypeName")) input.mpt_ProductTypeName = null;
+        if (!Request.Form.ContainsKey("mvat_VATRate")) input.mvat_VATRate = null;
+        if (!Request.Form.ContainsKey("ProductDelType")) input.ProductDelType = null;
+        if (!Request.Form.ContainsKey("DTimeUsed")) input.DTimeUsed = null;
+        if (!Request.Form.ContainsKey("SolutionCode")) input.SolutionCode = null;
+        if (!Request.Form.ContainsKey("ppdtl_ValPrice")) input.ppdtl_ValPrice = null;
+        if (!Request.Form.ContainsKey("ELTSMSTId")) input.ELTSMSTId = null;
+
+        var res = await biz.ValidateAndUpdateProductAsync(id, input, "web");
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            ViewBag.AllProducts = await db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
+            return View(existing);
+        }
+        TempData["Success"] = $"Đã cập nhật hàng hóa '{res.Data!.ProductCodeUser} — {res.Data.ProductName}'.";
+        return RedirectToAction(nameof(Detail), new { id = res.Data.Id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Detail(int id)
+    {
+        var item = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        if (item == null) return NotFound();
+        return View(item);
+    }
 }
 
 /// <summary>
@@ -1224,10 +1526,12 @@ public class Inv_InventoryBoxController(AppDbContext db, IInBrandBizService biz)
             q = q.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, toStr) <= 0);
         }
 
-        var itemCount = await q.CountAsync();
+        if (qty <= 0) qty = 100;
+        var baseQuery = q.OrderByDescending(x => x.Id).Take(qty);
+        var itemCount = await baseQuery.CountAsync();
         var pageCount = itemCount == 0 ? 0 : (itemCount % recordcount == 0 ? itemCount / recordcount : itemCount / recordcount + 1);
         if (pageCount > 0 && page >= pageCount) page = pageCount - 1;
-        var items = await q.OrderByDescending(x => x.Id).Skip(page * recordcount).Take(recordcount).ToListAsync();
+        var items = await baseQuery.Skip(page * recordcount).Take(recordcount).ToListAsync();
 
         ViewBag.OrgID = orgid ?? "ORG001";
         ViewBag.Qty = qty;
@@ -1372,5 +1676,462 @@ public class RegisterController(AppDbContext db, IInBrandBizService biz) : Contr
         if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
         else TempData["Success"] = $"Đã xác nhận thanh toán đơn '{res.Data!.OrderNo}' ({res.Data.PaymentMethod} → PAID).";
         return RedirectToAction(returnAction is "CreateNetwork" or "CreateNetworkNoCreateOrg" ? returnAction : nameof(Create));
+    }
+}
+
+/// <summary>
+/// Wave 5 (2/6): Port 1:1 Mst_InventoryController (23 cột nguồn).
+/// </summary>
+public class Mst_InventoryController(AppDbContext db, IInBrandBizService biz) : Controller
+{
+    private string FormFlag(string key)
+        => Request.Form.ContainsKey(key) && Request.Form[key].Any(v => v is "1" or "true" or "on") ? "1" : "0";
+
+    [HttpGet]
+    public async Task<IActionResult> Index(
+        string? invCode, string? invName, string? invType, string? flagActive, string? flagInOut,
+        int page = 0, int recordcount = 10)
+    {
+        if (page < 0) page = 0;
+        if (recordcount <= 0) recordcount = 10;
+
+        var q = db.MstInventories.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(invCode))
+        {
+            var code = invCode.Trim();
+            q = q.Where(x => x.InvCode == code);
+        }
+        if (!string.IsNullOrWhiteSpace(invName))
+            q = q.Where(x => EF.Functions.Like(x.InvName, $"%{invName.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(invType))
+        {
+            var t = invType.Trim();
+            q = q.Where(x => x.InvType == t);
+        }
+        if (!string.IsNullOrWhiteSpace(flagActive))
+        {
+            var fa = flagActive.Trim();
+            q = q.Where(x => x.FlagActive == fa);
+        }
+        if (!string.IsNullOrWhiteSpace(flagInOut))
+        {
+            var fio = flagInOut.Trim();
+            q = q.Where(x => x.FlagIn_Out == fio);
+        }
+
+        var itemCount = await q.CountAsync();
+        var pageCount = itemCount == 0 ? 0 : (itemCount % recordcount == 0 ? itemCount / recordcount : itemCount / recordcount + 1);
+        if (pageCount > 0 && page >= pageCount) page = pageCount - 1;
+        var items = await q.OrderBy(x => x.InvBUCode).ThenBy(x => x.InvCode).Skip(page * recordcount).Take(recordcount).ToListAsync();
+
+        ViewBag.PageCur = page;
+        ViewBag.RecordCount = recordcount;
+        ViewBag.ItemCount = itemCount;
+        ViewBag.PageCount = pageCount;
+        ViewBag.InvCode = invCode ?? "";
+        ViewBag.InvName = invName ?? "";
+        ViewBag.InvType = invType ?? "";
+        ViewBag.FlagActive = flagActive ?? "";
+        ViewBag.FlagInOut = flagInOut ?? "";
+        return View(items);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Create()
+    {
+        ViewBag.Parents = await db.MstInventories.AsNoTracking().Where(x => x.FlagActive == "1").OrderBy(x => x.InvCode).ToListAsync();
+        return View(new MstInventory { OrgID = "ORG001", NetworkID = "NET001", InvType = "KHOBAN", InvLevelType = "CN", FlagActive = "1", FlagIn_Out = "1" });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(MstInventory input)
+    {
+        input.FlagActive = FormFlag("FlagActive");
+        input.FlagIn_Out = FormFlag("FlagIn_Out");
+        var res = await biz.CreateInventoryAsync(input, "web");
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            ViewBag.Parents = await db.MstInventories.AsNoTracking().Where(x => x.FlagActive == "1").OrderBy(x => x.InvCode).ToListAsync();
+            return View(input);
+        }
+        TempData["Success"] = $"Đã tạo mới kho '{res.Data!.InvCode} — {res.Data.InvName}'.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Update(int id)
+    {
+        var item = await db.MstInventories.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null) return NotFound();
+        ViewBag.Parents = await db.MstInventories.AsNoTracking().Where(x => x.Id != id && x.FlagActive == "1").OrderBy(x => x.InvCode).ToListAsync();
+        return View(item);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Update(int id, MstInventoryPatch input)
+    {
+        input.FlagActive = FormFlag("FlagActive");
+        input.FlagIn_Out = FormFlag("FlagIn_Out");
+        var res = await biz.UpdateInventoryAsync(id, input, "web");
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            return RedirectToAction(nameof(Update), new { id });
+        }
+        TempData["Success"] = $"Đã cập nhật kho '{res.Data!.InvCode}'.";
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Detail(int id)
+    {
+        var item = await db.MstInventories.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null) return NotFound();
+        return View(item);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var res = await biz.DeleteInventoryAsync(id);
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = "Đã xóa kho thành công.";
+        return RedirectToAction(nameof(Index));
+    }
+}
+
+/// <summary>
+/// Wave 5 (3/6): Port 1:1 Mst_KDEController (16 cột nguồn).
+/// </summary>
+public class Mst_KDEController(AppDbContext db, IInBrandBizService biz) : Controller
+{
+    private string FormFlag(string key)
+        => Request.Form.ContainsKey(key) && Request.Form[key].Any(v => v is "1" or "true" or "on") ? "1" : "0";
+
+    [HttpGet]
+    public async Task<IActionResult> Index(
+        string? kdeCode, string? kdedesc, string? dataType, string? flagActive,
+        int page = 0, int recordcount = 10)
+    {
+        if (page < 0) page = 0;
+        if (recordcount <= 0) recordcount = 10;
+
+        var q = db.MstKDEs.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(kdeCode))
+        {
+            var code = kdeCode.Trim();
+            q = q.Where(x => x.KDECode == code);
+        }
+        if (!string.IsNullOrWhiteSpace(kdedesc))
+        {
+            var pat = $"%{kdedesc.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.KDECode, pat) || EF.Functions.Like(x.KDEDesc, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(dataType))
+        {
+            var dt = dataType.Trim().ToUpperInvariant();
+            q = q.Where(x => x.DataType == dt);
+        }
+        if (!string.IsNullOrWhiteSpace(flagActive))
+        {
+            var fa = flagActive.Trim();
+            q = q.Where(x => x.FlagActive == fa);
+        }
+
+        var itemCount = await q.CountAsync();
+        var pageCount = itemCount == 0 ? 0 : (itemCount % recordcount == 0 ? itemCount / recordcount : itemCount / recordcount + 1);
+        if (pageCount > 0 && page >= pageCount) page = pageCount - 1;
+        var items = await q.OrderBy(x => x.KDECode).Skip(page * recordcount).Take(recordcount).ToListAsync();
+
+        ViewBag.PageCur = page;
+        ViewBag.RecordCount = recordcount;
+        ViewBag.ItemCount = itemCount;
+        ViewBag.PageCount = pageCount;
+        ViewBag.KDECode = kdeCode ?? "";
+        ViewBag.KDEDesc = kdedesc ?? "";
+        ViewBag.DataType = dataType ?? "";
+        ViewBag.FlagActive = flagActive ?? "";
+        return View(items);
+    }
+
+    [HttpGet]
+    public IActionResult Create()
+        => View(new MstKde { NetworkID = "NET001", DataType = "STRING", FlagList = "1", FlagQuery = "1", FlagActive = "1" });
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(MstKde input)
+    {
+        input.FlagList = FormFlag("FlagList");
+        input.FlagQuery = FormFlag("FlagQuery");
+        input.FlagActive = FormFlag("FlagActive");
+        input.FlagOSOrgView = FormFlag("FlagOSOrgView");
+        input.FlagKey = FormFlag("FlagKey");
+        var res = await biz.CreateKdeAsync(input, "web");
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            return View(input);
+        }
+        TempData["Success"] = $"Đã tạo mới KDE '{res.Data!.KDECode}'.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Update(int id)
+    {
+        var item = await db.MstKDEs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null) return NotFound();
+        return View(item);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Update(int id, MstKdePatch input)
+    {
+        input.FlagList = FormFlag("FlagList");
+        input.FlagQuery = FormFlag("FlagQuery");
+        input.FlagActive = FormFlag("FlagActive");
+        input.FlagOSOrgView = FormFlag("FlagOSOrgView");
+        input.FlagKey = FormFlag("FlagKey");
+        var res = await biz.UpdateKdeAsync(id, input, "web");
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            return RedirectToAction(nameof(Update), new { id });
+        }
+        TempData["Success"] = $"Đã cập nhật KDE '{res.Data!.KDECode}'.";
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Detail(int id)
+    {
+        var item = await db.MstKDEs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null) return NotFound();
+        return View(item);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var res = await biz.DeleteKdeAsync(id);
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = "Đã xóa KDE thành công.";
+        return RedirectToAction(nameof(Index));
+    }
+}
+
+/// <summary>
+/// Wave 5 (4/6): Port 1:1 Mst_CTEController (12 cột nguồn).
+/// </summary>
+public class Mst_CTEController(AppDbContext db, IInBrandBizService biz) : Controller
+{
+    private string FormFlag(string key)
+        => Request.Form.ContainsKey(key) && Request.Form[key].Any(v => v is "1" or "true" or "on") ? "1" : "0";
+
+    [HttpGet]
+    public async Task<IActionResult> Index(
+        string? cteCode, string? ctedesc, string? tplVECode, string? flagActive,
+        int page = 0, int recordcount = 10)
+    {
+        if (page < 0) page = 0;
+        if (recordcount <= 0) recordcount = 10;
+
+        var q = db.MstCTEs.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(cteCode))
+        {
+            var code = cteCode.Trim();
+            q = q.Where(x => x.CTECode == code);
+        }
+        if (!string.IsNullOrWhiteSpace(ctedesc))
+        {
+            var pat = $"%{ctedesc.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.CTECode, pat) || EF.Functions.Like(x.CTEDesc, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(tplVECode))
+        {
+            var tv = tplVECode.Trim();
+            q = q.Where(x => x.TplVECode == tv);
+        }
+        if (!string.IsNullOrWhiteSpace(flagActive))
+        {
+            var fa = flagActive.Trim();
+            q = q.Where(x => x.FlagActive == fa);
+        }
+
+        var itemCount = await q.CountAsync();
+        var pageCount = itemCount == 0 ? 0 : (itemCount % recordcount == 0 ? itemCount / recordcount : itemCount / recordcount + 1);
+        if (pageCount > 0 && page >= pageCount) page = pageCount - 1;
+        var items = await q.OrderBy(x => x.CTECode).Skip(page * recordcount).Take(recordcount).ToListAsync();
+
+        ViewBag.PageCur = page;
+        ViewBag.RecordCount = recordcount;
+        ViewBag.ItemCount = itemCount;
+        ViewBag.PageCount = pageCount;
+        ViewBag.CTECode = cteCode ?? "";
+        ViewBag.CTEDesc = ctedesc ?? "";
+        ViewBag.TplVECode = tplVECode ?? "";
+        ViewBag.FlagActive = flagActive ?? "";
+        return View(items);
+    }
+
+    [HttpGet]
+    public IActionResult Create()
+        => View(new MstCte { NetworkID = "NET001", TplVECode = "TPLVE01", FlagActive = "1" });
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(MstCte input)
+    {
+        input.FlagActive = FormFlag("FlagActive");
+        var res = await biz.CreateCteAsync(input, "web");
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            return View(input);
+        }
+        TempData["Success"] = $"Đã tạo mới CTE '{res.Data!.CTECode}'.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Update(int id)
+    {
+        var item = await db.MstCTEs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null) return NotFound();
+        return View(item);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Update(int id, MstCtePatch input)
+    {
+        input.FlagActive = FormFlag("FlagActive");
+        var res = await biz.UpdateCteAsync(id, input, "web");
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            return RedirectToAction(nameof(Update), new { id });
+        }
+        TempData["Success"] = $"Đã cập nhật CTE '{res.Data!.CTECode}'.";
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Detail(int id)
+    {
+        var item = await db.MstCTEs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null) return NotFound();
+        return View(item);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var res = await biz.DeleteCteAsync(id);
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = "Đã xóa CTE thành công.";
+        return RedirectToAction(nameof(Index));
+    }
+}
+
+/// <summary>
+/// Wave 5 (5/6): Port 1:1 Mst_CustomerTypeController (7 cột nguồn).
+/// </summary>
+public class Mst_CustomerTypeController(AppDbContext db, IInBrandBizService biz) : Controller
+{
+    private string FormFlag(string key)
+        => Request.Form.ContainsKey(key) && Request.Form[key].Any(v => v is "1" or "true" or "on") ? "1" : "0";
+
+    [HttpGet]
+    public async Task<IActionResult> Index(
+        string? customerType, string? customerTypeName, string? flagActive,
+        int page = 0, int recordcount = 10)
+    {
+        if (page < 0) page = 0;
+        if (recordcount <= 0) recordcount = 10;
+
+        var q = db.MstCustomerTypes.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(customerType))
+        {
+            var code = customerType.Trim();
+            q = q.Where(x => x.CustomerType == code);
+        }
+        if (!string.IsNullOrWhiteSpace(customerTypeName))
+            q = q.Where(x => EF.Functions.Like(x.CustomerTypeName, $"%{customerTypeName.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(flagActive))
+        {
+            var fa = flagActive.Trim();
+            q = q.Where(x => x.FlagActive == fa);
+        }
+
+        var itemCount = await q.CountAsync();
+        var pageCount = itemCount == 0 ? 0 : (itemCount % recordcount == 0 ? itemCount / recordcount : itemCount / recordcount + 1);
+        if (pageCount > 0 && page >= pageCount) page = pageCount - 1;
+        var items = await q.OrderBy(x => x.CustomerType).Skip(page * recordcount).Take(recordcount).ToListAsync();
+
+        ViewBag.PageCur = page;
+        ViewBag.RecordCount = recordcount;
+        ViewBag.ItemCount = itemCount;
+        ViewBag.PageCount = pageCount;
+        ViewBag.CustomerType = customerType ?? "";
+        ViewBag.CustomerTypeName = customerTypeName ?? "";
+        ViewBag.FlagActive = flagActive ?? "";
+        return View(items);
+    }
+
+    [HttpGet]
+    public IActionResult Create()
+        => View(new MstCustomerType { NetworkID = "NET001", FlagActive = "1" });
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(MstCustomerType input)
+    {
+        input.FlagActive = FormFlag("FlagActive");
+        var res = await biz.CreateCustomerTypeAsync(input, "web");
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            return View(input);
+        }
+        TempData["Success"] = $"Đã tạo mới loại khách hàng '{res.Data!.CustomerType}'.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Update(int id)
+    {
+        var item = await db.MstCustomerTypes.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null) return NotFound();
+        return View(item);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Update(int id, MstCustomerTypePatch input)
+    {
+        input.FlagActive = FormFlag("FlagActive");
+        var res = await biz.UpdateCustomerTypeAsync(id, input, "web");
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            return RedirectToAction(nameof(Update), new { id });
+        }
+        TempData["Success"] = $"Đã cập nhật loại khách hàng '{res.Data!.CustomerType}'.";
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Detail(int id)
+    {
+        var item = await db.MstCustomerTypes.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null) return NotFound();
+        return View(item);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var res = await biz.DeleteCustomerTypeAsync(id);
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = "Đã xóa loại khách hàng thành công.";
+        return RedirectToAction(nameof(Index));
     }
 }

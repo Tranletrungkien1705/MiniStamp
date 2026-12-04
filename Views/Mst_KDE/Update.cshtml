@@ -1,0 +1,71 @@
+@model MstKde
+@{
+    ViewData["Title"] = "Cập nhật KDE (Mst_KDE)";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Cập nhật KDE: @Model.KDECode <span class="text-muted fs-6 fw-normal">(port 1:1 Mst_KDE/Update.cshtml — Mst_KDE)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Mst_KDE/Detail/@Model.Id" class="btn btn-sm btn-outline-secondary">Chi tiết</a>
+        <a href="/Mst_KDE/Index" class="btn btn-sm btn-outline-secondary">Danh sách</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Update" asp-controller="Mst_KDE" asp-route-id="@Model.Id" method="post" class="row g-3">
+            @Html.AntiForgeryToken()
+
+            <div class="col-md-4"><label class="form-label small text-muted">Mã KDE (KDECode)</label><input value="@Model.KDECode" class="form-control form-control-sm bg-light" readonly /></div>
+            <div class="col-md-4">
+                <label class="form-label small text-muted">DataType *</label>
+                <select name="DataType" class="form-select form-select-sm" required>
+                    @foreach (var dt in new[] { "STRING", "NUMBER", "DATE", "DATETIME", "SELECTLIST", "MASTER", "IMAGE", "FILE" })
+                    {
+                        <option value="@dt" selected="@(Model.DataType == dt)">@dt</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4"><label class="form-label small text-muted">Loại tổ chức (TplNWType)</label><input name="TplNWType" value="@Model.TplNWType" class="form-control form-control-sm" /></div>
+
+            <div class="col-md-6"><label class="form-label small text-muted">Mô tả (KDEDesc) *</label><textarea name="KDEDesc" rows="2" class="form-control form-control-sm" required>@Model.KDEDesc</textarea></div>
+            <div class="col-md-6"><label class="form-label small text-muted">RefNoList</label><textarea name="RefNoList" rows="2" class="form-control form-control-sm">@Model.RefNoList</textarea></div>
+
+            <div class="col-md-6"><label class="form-label small text-muted">APIsLink</label><input name="APIsLink" value="@Model.APIsLink" class="form-control form-control-sm" /></div>
+            <div class="col-md-6 d-flex flex-wrap align-items-end gap-3 pb-1">
+                <label class="form-check-label small">
+                    <input type="checkbox" name="FlagList" value="1" class="form-check-input me-1" checked="@(Model.FlagList == "1")" />
+                    <input type="hidden" name="FlagList" value="0" />
+                    FlagList
+                </label>
+                <label class="form-check-label small">
+                    <input type="checkbox" name="FlagQuery" value="1" class="form-check-input me-1" checked="@(Model.FlagQuery == "1")" />
+                    <input type="hidden" name="FlagQuery" value="0" />
+                    FlagQuery
+                </label>
+                <label class="form-check-label small">
+                    <input type="checkbox" name="FlagActive" value="1" class="form-check-input me-1" checked="@(Model.FlagActive == "1")" />
+                    <input type="hidden" name="FlagActive" value="0" />
+                    FlagActive
+                </label>
+                <label class="form-check-label small">
+                    <input type="checkbox" name="FlagOSOrgView" value="1" class="form-check-input me-1" checked="@(Model.FlagOSOrgView == "1")" />
+                    <input type="hidden" name="FlagOSOrgView" value="0" />
+                    FlagOSOrgView
+                </label>
+                <label class="form-check-label small">
+                    <input type="checkbox" name="FlagKey" value="1" class="form-check-input me-1" checked="@(Model.FlagKey == "1")" />
+                    <input type="hidden" name="FlagKey" value="0" />
+                    FlagKey
+                </label>
+            </div>
+
+            <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
+                <a href="/Mst_KDE/Detail/@Model.Id" class="btn btn-sm btn-outline-secondary">Hủy</a>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-save me-1"></i>Cập nhật KDE</button>
+            </div>
+        </form>
+    </div>
+</div>

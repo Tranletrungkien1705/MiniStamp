@@ -133,8 +133,11 @@
 
             <div class="col-md-9"><label class="form-label small text-muted">Ghi chú (Remark)</label><input name="Remark" class="form-control form-control-sm" value="@Model.Remark" /></div>
             <div class="col-md-3 d-flex align-items-end pb-1">
-                <input type="hidden" name="FlagActive" value="0" />
-                <label class="form-check-label small"><input type="checkbox" name="FlagActive" value="1" class="form-check-input me-1" checked="@(Model.FlagActive == "1")" />Trạng thái hoạt động (FlagActive)</label>
+                <label class="form-check-label small">
+                    <input type="checkbox" name="FlagActive" value="1" class="form-check-input me-1" checked="@(Model.FlagActive == "1")" />
+                    <input type="hidden" name="FlagActive" value="0" />
+                    Trạng thái hoạt động (FlagActive)
+                </label>
             </div>
 
             <div class="col-12 d-flex justify-content-between pt-2 border-top">

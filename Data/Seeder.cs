@@ -719,6 +719,150 @@ public static class Seeder
                 });
             await db.SaveChangesAsync();
         }
+
+        // ── Wave 5 Seed: Mst_Inventory (23 cột), Mst_KDE (16 cột), Mst_CTE (12 cột), Mst_CustomerType (7 cột) ──
+        if (!await db.MstInventories.AnyAsync())
+        {
+            db.MstInventories.AddRange(
+                new MstInventory
+                {
+                    OrgID = "ORG001", NetworkID = "NET001", InvCode = "KHO.TONG", InvCodeParent = "",
+                    InvBUCode = "001", InvBUPattern = "001.%", InvLevel = 1, InvLevelType = "TW", InvType = "KHOTP",
+                    InvName = "Kho tổng Trung ương", InvAddress = "KCN Lâm Thao, Phú Thọ",
+                    InvContactName = "Nguyễn Văn Hùng", InvContactPhone = "0912000111", InvContactEmail = "khotong@lamthao.vn",
+                    FlagIn_Out = "1", FlagActive = "1", GLNCode = "8936012340000", mgln_GLNName = "Trung tâm Logistics TW",
+                    mgln_GPSLat = "21.3189", mgln_GPSLong = "105.2912", Remark = "Kho tổng phân phối toàn quốc",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new MstInventory
+                {
+                    OrgID = "ORG001", NetworkID = "NET001", InvCode = "KHO.HN", InvCodeParent = "KHO.TONG",
+                    InvBUCode = "001.001", InvBUPattern = "001.001.%", InvLevel = 2, InvLevelType = "CN", InvType = "KHOBAN",
+                    InvName = "Kho tổng Hà Nội", InvAddress = "Số 18 Trần Thái Tông, Cầu Giấy, Hà Nội",
+                    InvContactName = "Trần Minh Tuấn", InvContactPhone = "0912345001", InvContactEmail = "khohn@lamthao.vn",
+                    FlagIn_Out = "1", FlagActive = "1", GLNCode = "8936012340001", mgln_GLNName = "Chi nhánh Hà Nội",
+                    mgln_GPSLat = "21.0313", mgln_GPSLong = "105.7885", Remark = "Kho xuất bán miền Bắc",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new MstInventory
+                {
+                    OrgID = "ORG001", NetworkID = "NET001", InvCode = "KHO.HCM", InvCodeParent = "KHO.TONG",
+                    InvBUCode = "001.002", InvBUPattern = "001.002.%", InvLevel = 2, InvLevelType = "CN", InvType = "KHOBAN",
+                    InvName = "Kho miền Nam TP.HCM", InvAddress = "KCN Tân Bình, TP. Hồ Chí Minh",
+                    InvContactName = "Lê Thị Mai", InvContactPhone = "0903456002", InvContactEmail = "khohcm@lamthao.vn",
+                    FlagIn_Out = "1", FlagActive = "1", GLNCode = "8936012340002", mgln_GLNName = "Chi nhánh TP.HCM",
+                    mgln_GPSLat = "10.8169", mgln_GPSLong = "106.6286", Remark = "Kho xuất bán miền Nam",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new MstInventory
+                {
+                    OrgID = "ORG001", NetworkID = "NET001", InvCode = "KHO.LOI", InvCodeParent = "KHO.TONG",
+                    InvBUCode = "001.003", InvBUPattern = "001.003.%", InvLevel = 2, InvLevelType = "CN", InvType = "KHONL",
+                    InvName = "Kho hàng lỗi / chờ hủy", InvAddress = "KCN Lâm Thao, Phú Thọ",
+                    InvContactName = "Phạm Văn Kiên", InvContactPhone = "0912000999", InvContactEmail = "kcs@lamthao.vn",
+                    FlagIn_Out = "0", FlagActive = "1", Remark = "Kho cách ly không cho xuất bán",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstKDEs.AnyAsync())
+        {
+            db.MstKDEs.AddRange(
+                new MstKde
+                {
+                    KDECode = "NGAY_SX", NetworkID = "NET001", KDEDesc = "Ngày sản xuất lô hàng",
+                    DataType = "DATE", RefNoList = "", TplNWType = "SX", FlagList = "1", FlagQuery = "1", FlagActive = "1",
+                    ELTSKDEId = "ELTS-KDE-001", FunctionActionType = "CREATE", APIsLink = "/api/v1/kdes",
+                    FlagOSOrgView = "1", FlagKey = "0", LogLUDTime = nowUtc, LogLUBy = "seed"
+                },
+                new MstKde
+                {
+                    KDECode = "SO_LO", NetworkID = "NET001", KDEDesc = "Số lô sản xuất (LotNo)",
+                    DataType = "STRING", RefNoList = "", TplNWType = "SX", FlagList = "1", FlagQuery = "1", FlagActive = "1",
+                    ELTSKDEId = "ELTS-KDE-002", FunctionActionType = "CREATE", APIsLink = "/api/v1/kdes",
+                    FlagOSOrgView = "1", FlagKey = "1", LogLUDTime = nowUtc, LogLUBy = "seed"
+                },
+                new MstKde
+                {
+                    KDECode = "KHO_XUAT", NetworkID = "NET001", KDEDesc = "Kho xuất hàng phân phối",
+                    DataType = "MASTER", RefNoList = "Mst_Inventory", TplNWType = "PP", FlagList = "1", FlagQuery = "1", FlagActive = "1",
+                    ELTSKDEId = "ELTS-KDE-003", FunctionActionType = "CREATE", APIsLink = "/api/v1/inventories",
+                    FlagOSOrgView = "1", FlagKey = "0", LogLUDTime = nowUtc, LogLUBy = "seed"
+                },
+                new MstKde
+                {
+                    KDECode = "TRANG_THAI_KCS", NetworkID = "NET001", KDEDesc = "Kết quả kiểm định chất lượng",
+                    DataType = "SELECTLIST", RefNoList = "Đạt chuẩn;Chờ kiểm;Không đạt", TplNWType = "SX", FlagList = "1", FlagQuery = "0", FlagActive = "1",
+                    ELTSKDEId = "ELTS-KDE-004", FunctionActionType = "CREATE",
+                    FlagOSOrgView = "1", FlagKey = "0", LogLUDTime = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstCTEs.AnyAsync())
+        {
+            db.MstCTEs.AddRange(
+                new MstCte
+                {
+                    CTECode = "CTE.SX", NetworkID = "NET001", CTEDesc = "Sản xuất & đóng gói tại nhà máy",
+                    TplNWType = "SX", TplVECode = "TPLVE01", APIsLink = "/api/v1/trace/sx", FlagActive = "1",
+                    ELTSCTEId = "ELTS-CTE-001", FunctionActionType = "CREATE",
+                    mtve_TplVEDetail = "Mẫu hiển thị thông tin lô sản xuất", LogLUDTime = nowUtc, LogLUBy = "seed"
+                },
+                new MstCte
+                {
+                    CTECode = "CTE.NHAPKHO", NetworkID = "NET001", CTEDesc = "Nhập kho thành phẩm",
+                    TplNWType = "KHO", TplVECode = "TPLVE02", APIsLink = "/api/v1/inventory-in", FlagActive = "1",
+                    ELTSCTEId = "ELTS-CTE-002", FunctionActionType = "CREATE",
+                    mtve_TplVEDetail = "Mẫu hiển thị sự kiện nhập kho", LogLUDTime = nowUtc, LogLUBy = "seed"
+                },
+                new MstCte
+                {
+                    CTECode = "CTE.XUATKHO", NetworkID = "NET001", CTEDesc = "Xuất kho giao đại lý phân phối",
+                    TplNWType = "PP", TplVECode = "TPLVE03", APIsLink = "/api/v1/inventory-out", FlagActive = "1",
+                    ELTSCTEId = "ELTS-CTE-003", FunctionActionType = "CREATE",
+                    mtve_TplVEDetail = "Mẫu hiển thị sự kiện xuất kho", LogLUDTime = nowUtc, LogLUBy = "seed"
+                },
+                new MstCte
+                {
+                    CTECode = "CTE.KICHHOAT", NetworkID = "NET001", CTEDesc = "Kích hoạt tem chống giả & bảo hành",
+                    TplNWType = "TD", TplVECode = "TPLVE04", APIsLink = "/api/verify", FlagActive = "1",
+                    ELTSCTEId = "ELTS-CTE-004", FunctionActionType = "CREATE",
+                    mtve_TplVEDetail = "Mẫu hiển thị xác thực tiêu dùng", LogLUDTime = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstCustomerTypes.AnyAsync())
+        {
+            db.MstCustomerTypes.AddRange(
+                new MstCustomerType
+                {
+                    CustomerType = "TOCHUC", NetworkID = "NET001", CustomerTypeName = "Tổ chức / Doanh nghiệp",
+                    CustomerTypeDesc = "Khách hàng doanh nghiệp, hợp tác xã có MST", FlagActive = "1",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new MstCustomerType
+                {
+                    CustomerType = "CANHAN", NetworkID = "NET001", CustomerTypeName = "Cá nhân / Hộ kinh doanh",
+                    CustomerTypeDesc = "Khách hàng cá nhân hoặc hộ kinh doanh cá thể", FlagActive = "1",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new MstCustomerType
+                {
+                    CustomerType = "DAILY", NetworkID = "NET001", CustomerTypeName = "Đại lý phân phối",
+                    CustomerTypeDesc = "Đại lý cấp 1, cấp 2 phân phối sản phẩm", FlagActive = "1",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new MstCustomerType
+                {
+                    CustomerType = "NHACUNGCAP", NetworkID = "NET001", CustomerTypeName = "Nhà cung cấp",
+                    CustomerTypeDesc = "Đối tác cung cấp nguyên vật liệu & bao bì", FlagActive = "1",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>

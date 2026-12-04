@@ -852,6 +852,7 @@ public class InvFInventoryInDtl : IOrgOwned
     public Guid OrgId { get; set; }                     // Khóa tenant nội bộ (cột DB "TenantOrgId" tránh đụng "OrgID")
 
     public string IF_InvInNo { get; set; } = "";        // Số phiếu nhập kho (:11)
+    public string? InvCodeIn { get; set; }              // Mã kho nhập nguồn (DVP:12)
     public string? InvCodeInActual { get; set; }        // Mã kho / vị trí nhập thực tế (:12)
     public string ProductCode { get; set; } = "";       // Mã sản phẩm (:13)
     public string? ProductCodeRoot { get; set; }        // Mã sản phẩm gốc
@@ -867,6 +868,7 @@ public class InvFInventoryInDtl : IOrgOwned
     public decimal ValInvIn { get; set; }               // Tiền nhập kho = Qty * UPIn (:19)
     public decimal ValInDesc { get; set; }              // Tiền giảm = Qty * UPInDesc (:20)
     public decimal ValInAfterDesc { get; set; }         // Thành tiền sau giảm = ValInvIn - ValInDesc (:21)
+    public decimal Price { get; set; }                  // Giá niêm yết (DVP:21)
     public decimal UserPrice { get; set; }              // Đơn giá user nhập (DVP:22)
     public string? UnitCode { get; set; }               // Đơn vị tính chuẩn (:22)
     public string? UserUnitCode { get; set; }           // Đơn vị tính user nhập (DVP:20)
@@ -876,6 +878,7 @@ public class InvFInventoryInDtl : IOrgOwned
     public string? ExpiredDate { get; set; }            // Hạn sử dụng lô
     public string? SerialNo { get; set; }               // Số Serial nhập
     public string? Remark { get; set; }                 // Ghi chú (:24)
+    public string? LogLUDTime { get; set; }             // Thời điểm cập nhật local (DVP:25)
     public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:25)
     public string? LogLUBy { get; set; }                // Người cập nhật cuối (:26)
     public string? mp_ProductCode { get; set; }         // Mã SP join (:27)
@@ -934,6 +937,7 @@ public class MstNetwork : IOrgOwned
     public string? OrgIDSln { get; set; }               // Mã OrgID giải pháp (:37)
     public string? MinVersion { get; set; }             // Phiên bản tối thiểu (:39)
     public string? SolutionCode { get; set; } = "INBRAND"; // Mã giải pháp (:43)
+    public string? FunctionActionType { get; set; }     // Loại thao tác chức năng
 }
 
 // ── Wave 4 (4/6): Tài khoản người dùng hệ thống (port 1:1 từ Sys_User.cs, 25 cột) ──
@@ -948,6 +952,12 @@ public class SysUser : IOrgOwned
     public string UserName { get; set; } = "";          // Họ tên người dùng (:16)
     [JsonIgnore]
     public string? UserPassword { get; set; }           // Mật khẩu (ẩn khỏi JSON trả ra) (:18)
+    [JsonIgnore]
+    public string? UserPasswordNew { get; set; }        // Mật khẩu mới khi đổi mật khẩu
+    public string? Avatar { get; set; }                 // Ảnh đại diện
+    public string? CustomerCodeSys { get; set; }        // Mã hệ thống khách hàng liên kết
+    public string? CustomerCode { get; set; }           // Mã khách hàng liên kết
+    public string? CustomerName { get; set; }           // Tên khách hàng liên kết
     public string? PhoneNo { get; set; }                // Số điện thoại (:22)
     public string? EMail { get; set; }                  // Email (:24)
     public string? MST { get; set; }                    // Mã số thuế đơn vị (:26)
@@ -969,6 +979,12 @@ public class SysUser : IOrgOwned
     public string? ACName { get; set; }                 // Tên hiển thị tài khoản tập trung (:64)
     public string? ACPhone { get; set; }                // SĐT tài khoản tập trung (:66)
     public string? ACTimeZone { get; set; } = "7";      // Múi giờ (:68)
+    public string? ACAvatar { get; set; }               // Avatar tài khoản tập trung
+    public string? mo_OrganCode { get; set; }           // Mã tổ chức join
+    public string? mo_OrganName { get; set; }           // Tên tổ chức join
+    public string? mdept_DepartmentCode { get; set; }   // Mã phòng ban join
+    public string? mdept_DepartmentName { get; set; }   // Tên phòng ban join
+    public string? mnnt_DealerType { get; set; }        // Loại đại lý NNT join
 }
 
 // ── Wave 4 (4/6, 5/6, 6/6): Đơn hàng đăng ký gói giải pháp (port 1:1 từ Inos_LicOrder.cs + Register/Create.cshtml, 21 cột) ──
@@ -994,9 +1010,107 @@ public class InosLicOrder : IOrgOwned
     public decimal TotalCost { get; set; }              // Tổng tiền thanh toán sau giảm (:14)
     public string? PaymentMethod { get; set; } = "VNPAY"; // Hình thức: VNPAY / CASH / BANK
     public string? PaymentStatus { get; set; } = "PENDING"; // Trạng thái: PENDING / PAID / CANCEL (:16)
+    public string? PaymentStatusDesc { get; set; }      // Mô tả trạng thái thanh toán
+    public string? Status { get; set; } = "PENDING";    // Trạng thái đơn hàng tổng quát
     public bool AgreeTerms { get; set; }                // Đồng ý điều khoản sử dụng
     public string? Remark { get; set; }                 // Ghi chú (:21)
     public string? CreateUserId { get; set; }           // Người tạo đơn (:20)
+    public string? CreateDTime { get; set; }            // Thời điểm tạo local
     public string? CreateDTimeUTC { get; set; }         // Thời điểm tạo UTC (:18)
+    public string? ApproveDTime { get; set; }           // Thời điểm duyệt local
     public string? ApproveDTimeUTC { get; set; }        // Thời điểm duyệt/thanh toán UTC (:19)
+}
+
+// ── Wave 5 (2/6): Danh mục kho (port 1:1 từ Mst_Inventory — Models/Mst_Inventory.cs:8-34, 23 cột) ──
+public class MstInventory : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ (cột DB "TenantOrgId" tránh đụng "OrgID")
+
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:10)
+    public string InvCode { get; set; } = "";           // Mã kho (khóa nghiệp vụ) (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string? InvCodeParent { get; set; }          // Mã kho cha (:13)
+    public string? InvBUCode { get; set; }              // Mã đơn vị kinh doanh kho (:14)
+    public string? InvBUPattern { get; set; }           // Mẫu phân cấp BU kho (:15)
+    public int InvLevel { get; set; } = 1;              // Cấp độ phân cấp kho (:16)
+    public string? InvLevelType { get; set; }           // Mã cấp kho: TW / CN / DL (:17)
+    public string? InvType { get; set; }                // Mã loại kho: KHOBAN / KHONL / KHOTP (:18)
+    public string InvName { get; set; } = "";           // Tên kho (:19)
+    public string? InvAddress { get; set; }             // Địa chỉ kho (:20)
+    public string? InvContactName { get; set; }         // Người quản lý / liên hệ (:21)
+    public string? InvContactPhone { get; set; }        // Số điện thoại liên hệ (:22)
+    public string? InvContactEmail { get; set; }        // Email liên hệ (:23)
+    public string? FlagIn_Out { get; set; } = "1";      // Cờ kho nhập/xuất 1/0 (:24)
+    public string? FlagActive { get; set; } = "1";      // Trạng thái hoạt động 1/0 (:25)
+    public string? Remark { get; set; }                 // Ghi chú (:26)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:27)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:28)
+    public string? GLNCode { get; set; }                // Mã địa chỉ toàn cầu GLN (:29)
+    public string? mgln_GLNName { get; set; }           // Tên địa chỉ GLN join (:31)
+    public string? mgln_GPSLat { get; set; }            // Vĩ độ GPS (:32)
+    public string? mgln_GPSLong { get; set; }           // Kinh độ GPS (:33)
+}
+
+// ── Wave 5 (3/6): Thành phần dữ liệu sự kiện KDE (port 1:1 từ Mst_KDE — Models/eTEMTruyXuat/Mst_KDE.cs:9-30, 16 cột) ──
+public class MstKde : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string KDECode { get; set; } = "";           // Mã KDE (thành phần dữ liệu) (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string KDEDesc { get; set; } = "";           // Mô tả thành phần KDE (:13)
+    public string? DataType { get; set; } = "STRING";   // Kiểu dữ liệu: STRING / NUMBER / DATE / SELECTLIST / MASTER (:14)
+    public string? RefNoList { get; set; }              // Danh sách giá trị chọn hoặc bảng tham chiếu (:15)
+    public string? TplNWType { get; set; }              // Loại tổ chức áp dụng (:16)
+    public string? FlagList { get; set; } = "0";        // Cờ hiển thị danh sách 1/0 (:17)
+    public string? FlagQuery { get; set; } = "0";       // Cờ cho phép truy vấn 1/0 (:18)
+    public string? FlagActive { get; set; } = "1";      // Trạng thái hoạt động 1/0 (:19)
+    public string? LogLUDTime { get; set; }             // Thời điểm cập nhật cuối (:20)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:21)
+    public string? ELTSKDEId { get; set; }              // Mã đồng bộ ElasticSearch (:22)
+    public string? FunctionActionType { get; set; }     // Loại thao tác chức năng (:24)
+    public string? APIsLink { get; set; }               // Liên kết API mapping CTE_KDE (:27)
+    public string? FlagOSOrgView { get; set; } = "0";   // Cờ hiển thị tổ chức ngoài (:28)
+    public string? FlagKey { get; set; } = "0";         // Cờ trường khóa CTE_KDE (:29)
+}
+
+// ── Wave 5 (4/6): Sự kiện theo dõi truy xuất CTE (port 1:1 từ Mst_CTE — Models/eTEMTruyXuat/Mst_CTE.cs:9-24, 12 cột) ──
+public class MstCte : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string CTECode { get; set; } = "";           // Mã CTE (sự kiện theo dõi) (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string CTEDesc { get; set; } = "";           // Mô tả sự kiện CTE (:13)
+    public string? TplNWType { get; set; }              // Loại tổ chức (:14)
+    public string? TplVECode { get; set; } = "TPLVE01"; // Mã Template hiển thị sự kiện (:15)
+    public string? APIsLink { get; set; }               // Liên kết API sự kiện (:16)
+    public string? FlagActive { get; set; } = "1";      // Trạng thái hoạt động 1/0 (:17)
+    public string? LogLUDTime { get; set; }             // Thời điểm cập nhật cuối (:18)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:19)
+    public string? ELTSCTEId { get; set; }              // Mã đồng bộ ElasticSearch (:20)
+    public string? FunctionActionType { get; set; }     // Loại thao tác chức năng (:22)
+    public string? mtve_TplVEDetail { get; set; }       // Chi tiết Template hiển thị (:23)
+}
+
+// ── Wave 5 (5/6): Loại khách hàng (port 1:1 từ Mst_CustomerType — Models/Customer/Mst_CustomerType.cs:9-18, 7 cột) ──
+public class MstCustomerType : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string CustomerType { get; set; } = "";      // Mã loại khách hàng (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string CustomerTypeName { get; set; } = "";  // Tên loại khách hàng (:13)
+    public string? CustomerTypeDesc { get; set; }       // Mô tả loại khách hàng (:14)
+    public string? FlagActive { get; set; } = "1";      // Trạng thái hoạt động 1/0 (:15)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:16)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:17)
 }

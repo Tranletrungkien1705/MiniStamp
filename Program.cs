@@ -168,6 +168,7 @@ app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
     return Results.Ok(new { orgId = org.Id, apiKey = org.ApiKey });
 });
 
+app.MapControllerRoute(name: "invf_out", pattern: "InvF_InventoryOut/{action=BindDataInFInventoryOut}/{id?}", defaults: new { controller = "InventoryOut" });
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 app.Run();
 

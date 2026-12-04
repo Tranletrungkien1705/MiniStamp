@@ -780,7 +780,7 @@ public class InBrandBizTests
 
             var badMax = await biz.GenerateInventoryBoxesAsync("ORG001", "NET001", 100001, null);
             Assert.False(badMax.Ok);
-            Assert.Equal("Inv_InventoryBox_MaxQtyExceeded", badMax.ErrorCode);
+            Assert.Equal("ErroriNOSInBrand.Inv_GenTimesBox_AddX_InvalidQty", badMax.ErrorCode);
 
             var gen = await biz.GenerateInventoryBoxesAsync("ORG001", "NET001", 3, "Đợt W4");
             Assert.True(gen.Ok);
@@ -973,4 +973,351 @@ public class InBrandBizTests
             Assert.Equal(1, await db.InosLicOrders.CountAsync());
         }
     }
+
+    // ── Wave 4 Audit Queue Fixes: InDtl UnitCode, InvBox FlagUsed, MstNNT/Register MVC POST ──
+
+    [Fact]
+    public async Task Wave4AuditFixes_InDtlUnitGuard_BoxFlagUsedGuard_And_MvcCheckboxFormPost()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            await biz.ValidateAndCreateProductAsync(new Product
+            {
+                ProductType = "PRODUCT", ProductCodeUser = "AU-SP1", ProductName = "SP Audit W4",
+                ProductGrpCode = "GRP.A", UnitCode = "THUNG", QtyEffSt = 50
+            });
+
+            // Guard UserQty < 0 / UserPrice < 0 & UnitCode mismatch
+            var badUserPrice = await biz.CreateInDtlAsync(new InvFInventoryInDtl
+            {
+                IF_InvInNo = "PNK-AU1", ProductCode = "AU-SP1", Qty = 2, UPIn = 1000, UserPrice = -5
+            });
+            Assert.False(badUserPrice.Ok);
+            Assert.Equal("InvF_InventoryInDtl_InvalidQty", badUserPrice.ErrorCode);
+
+            var badUnit = await biz.CreateInDtlAsync(new InvFInventoryInDtl
+            {
+                IF_InvInNo = "PNK-AU1", ProductCode = "AU-SP1", UnitCode = "CAI", Qty = 2, UPIn = 1000
+            });
+            Assert.False(badUnit.Ok);
+            Assert.Equal("ErridInBrand.InvF_InventoryIn_SaveX_InvF_InventoryInDtlTbl_UnitCodeNotEqualUnitCodeInMstProduct", badUnit.ErrorCode);
+
+            var okIn = await biz.CreateInDtlAsync(new InvFInventoryInDtl
+            {
+                IF_InvInNo = "PNK-AU1", ProductCode = "AU-SP1", UnitCode = "THUNG", Qty = 2, UPIn = 1000, InvCodeIn = "KHO.HN", Price = 1200
+            });
+            Assert.True(okIn.Ok);
+            Assert.Equal("KHO.HN", okIn.Data!.InvCodeIn);
+            Assert.Equal(1200m, okIn.Data.Price);
+            Assert.False(string.IsNullOrWhiteSpace(okIn.Data.LogLUDTime));
+
+            // Guard Inv_InventoryBox_UpdateFlagUsed_InvalidFlagUsed khi đã in (FlagUsed=1)
+            var boxes = await biz.GenerateInventoryBoxesAsync("ORG001", "NET001", 1, "Audit");
+            Assert.True(boxes.Ok);
+            var b1 = await biz.UpdateInventoryBoxAsync(boxes.Data![0].Id, new InventoryBoxPatch { FlagUsed = "1" });
+            Assert.True(b1.Ok);
+            var rePrint = await biz.UpdateInventoryBoxAsync(boxes.Data[0].Id, new InventoryBoxPatch { FlagUsed = "1" });
+            Assert.False(rePrint.Ok);
+            Assert.Equal("Inv_InventoryBox_UpdateFlagUsed_InvalidFlagUsed", rePrint.ErrorCode);
+
+            // MVC Form POST Mst_NNT/Update bỏ tick FlagActive (hidden "0" gửi lên) -> lưu FlagActive = "0"
+            var nnt = await biz.CreateMstNNTAsync(new MstNNT { MST = "0105556667", NNTFullName = "Cty Checkbox", FlagActive = "1" });
+            Assert.True(nnt.Ok);
+            var nntCtrl = new MiniStamp.Controllers.Mst_NNTController(db, biz)
+            {
+                TempData = new Microsoft.AspNetCore.Mvc.ViewFeatures.TempDataDictionary(
+                    new Microsoft.AspNetCore.Http.DefaultHttpContext(),
+                    new FakeTempDataProvider()),
+                ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext
+                {
+                    HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
+                    {
+                        Request = { Form = new Microsoft.AspNetCore.Http.FormCollection(new Dictionary<string, Microsoft.Extensions.Primitives.StringValues> { ["FlagActive"] = "0" }) }
+                    }
+                }
+            };
+            await nntCtrl.Update(nnt.Data!.Id, new MstNNTPatch { NNTFullName = "Cty Checkbox Updated" });
+            var nntDb = await db.MstNNTs.AsNoTracking().FirstAsync(x => x.Id == nnt.Data.Id);
+            Assert.Equal("0", nntDb.FlagActive);
+            Assert.Equal("Cty Checkbox Updated", nntDb.NNTFullName);
+
+            // MVC POST RegisterController.Create với AgreeTerms = true
+            var regCtrl = new MiniStamp.Controllers.RegisterController(db, biz)
+            {
+                TempData = new Microsoft.AspNetCore.Mvc.ViewFeatures.TempDataDictionary(
+                    new Microsoft.AspNetCore.Http.DefaultHttpContext(),
+                    new FakeTempDataProvider())
+            };
+            await regCtrl.Create(new RegisterCreateRequest
+            {
+                MST = "0105556668", NNTFullName = "Cty Reg MVC", ContactName = "Hải",
+                ContactEmail = "hai@regmvc.vn", Password = "password123", Repassword = "password123",
+                DLCode = "idocNet", AgreeTerms = true
+            });
+            Assert.True(await db.MstNNTs.AnyAsync(x => x.MST == "0105556668"));
+            var ord = await db.InosLicOrders.FirstAsync(o => o.MST == "0105556668");
+            Assert.Equal("Chờ thanh toán", ord.PaymentStatusDesc);
+            Assert.Equal("PENDING", ord.Status);
+        }
+    }
+
+    // ── Wave 5 (2/6): Mst_Inventory ──────────────────────────────────────────
+
+    [Fact]
+    public async Task MstInventory_Guards_Hierarchy_PartialUpdate_And_DeleteGuard()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            var emptyCode = await biz.CreateInventoryAsync(new MstInventory { InvCode = "", InvName = "Kho" });
+            Assert.False(emptyCode.Ok);
+            Assert.Equal("ErridInBrand.Mst_Inventory_Create_InvalidInvCode", emptyCode.ErrorCode);
+
+            var emptyName = await biz.CreateInventoryAsync(new MstInventory { InvCode = "KHO.1", InvName = "" });
+            Assert.False(emptyName.Ok);
+            Assert.Equal("ErridInBrand.Mst_Inventory_Create_InvalidInvName", emptyName.ErrorCode);
+
+            var missingParent = await biz.CreateInventoryAsync(new MstInventory { InvCode = "KHO.1", InvName = "Kho 1", InvCodeParent = "NOPE" });
+            Assert.False(missingParent.Ok);
+            Assert.Equal("ErridInBrand.Mst_Inventory_CheckDB_InventoryNotFound", missingParent.ErrorCode);
+
+            var parent = await biz.CreateInventoryAsync(new MstInventory
+            {
+                InvCode = "KHO.TW", InvName = "Kho Tổng", InvType = "KHOTP", InvLevelType = "TW",
+                InvAddress = "Hà Nội", GLNCode = "8930001", FlagIn_Out = "1", FlagActive = "1"
+            });
+            Assert.True(parent.Ok);
+            Assert.Equal("001", parent.Data!.InvBUCode);
+
+            var child = await biz.CreateInventoryAsync(new MstInventory
+            {
+                InvCode = "KHO.CN1", InvName = "Kho Chi nhánh 1", InvCodeParent = "KHO.TW", InvType = "KHOBAN", InvLevelType = "CN"
+            });
+            Assert.True(child.Ok);
+            Assert.Equal(2, child.Data!.InvLevel);
+            Assert.Equal("001.001", child.Data.InvBUCode);
+
+            var dup = await biz.CreateInventoryAsync(new MstInventory { InvCode = "KHO.CN1", InvName = "Trùng" });
+            Assert.False(dup.Ok);
+            Assert.Equal("ErridInBrand.Mst_Inventory_CheckDB_InventoryExist", dup.ErrorCode);
+
+            // Partial update chỉ đổi InvContactName -> KHÔNG wipe InvAddress / GLNCode / FlagIn_Out
+            var upd = await biz.UpdateInventoryAsync(parent.Data.Id, new MstInventoryPatch { InvContactName = "Nguyễn A" });
+            Assert.True(upd.Ok);
+            Assert.Equal("Hà Nội", upd.Data!.InvAddress);
+            Assert.Equal("8930001", upd.Data.GLNCode);
+            Assert.Equal("1", upd.Data.FlagIn_Out);
+
+            // Kho cha còn kho con -> không cho xóa
+            var delParent = await biz.DeleteInventoryAsync(parent.Data.Id);
+            Assert.False(delParent.Ok);
+            Assert.Equal("ErridInBrand.Mst_Inventory_Delete", delParent.ErrorCode);
+        }
+    }
+
+    // ── Wave 5 (3/6): Mst_KDE ────────────────────────────────────────────────
+
+    [Fact]
+    public async Task MstKde_Guards_SelectListRefNo_Duplicate_And_PartialUpdate()
+    {
+        var (_, biz, conn) = NewEnv(); using (conn)
+        {
+            var badCode = await biz.CreateKdeAsync(new MstKde { KDECode = "", KDEDesc = "Mô tả" });
+            Assert.False(badCode.Ok);
+            Assert.Equal("ErridInBrand.Mst_KDE_Create_InvalidKDECode", badCode.ErrorCode);
+
+            var badDesc = await biz.CreateKdeAsync(new MstKde { KDECode = "KDE1", KDEDesc = "" });
+            Assert.False(badDesc.Ok);
+            Assert.Equal("ErridInBrand.Mst_KDE_Create_InvalidKDEDesc", badDesc.ErrorCode);
+
+            var badSelect = await biz.CreateKdeAsync(new MstKde { KDECode = "KDE1", KDEDesc = "Chọn", DataType = "SELECTLIST", RefNoList = "" });
+            Assert.False(badSelect.Ok);
+            Assert.Equal("ErridInBrand.Mst_KDE_Create", badSelect.ErrorCode);
+
+            var badFlag = await biz.CreateKdeAsync(new MstKde { KDECode = "KDE1", KDEDesc = "Test", FlagList = "X" });
+            Assert.False(badFlag.Ok);
+            Assert.Equal("ErridInBrand.Mst_KDE_Create_InvalidFlagList", badFlag.ErrorCode);
+
+            var created = await biz.CreateKdeAsync(new MstKde
+            {
+                KDECode = "KDE_LO", KDEDesc = "Số lô", DataType = "SELECTLIST", RefNoList = "A;B;C",
+                FlagList = "1", FlagQuery = "1", APIsLink = "/api/v1/kdes"
+            });
+            Assert.True(created.Ok);
+
+            var dup = await biz.CreateKdeAsync(new MstKde { KDECode = "KDE_LO", KDEDesc = "Trùng" });
+            Assert.False(dup.Ok);
+            Assert.Equal("ErridInBrand.Mst_KDE_CheckDB_MstKDEExist", dup.ErrorCode);
+
+            var upd = await biz.UpdateKdeAsync(created.Data!.Id, new MstKdePatch { KDEDesc = "Số lô cập nhật" });
+            Assert.True(upd.Ok);
+            Assert.Equal("A;B;C", upd.Data!.RefNoList);
+            Assert.Equal("/api/v1/kdes", upd.Data.APIsLink);
+            Assert.Equal("1", upd.Data.FlagList);
+        }
+    }
+
+    // ── Wave 5 (4/6): Mst_CTE ────────────────────────────────────────────────
+
+    [Fact]
+    public async Task MstCte_Guards_TemplateRequired_Duplicate_And_PartialUpdate()
+    {
+        var (_, biz, conn) = NewEnv(); using (conn)
+        {
+            var badCode = await biz.CreateCteAsync(new MstCte { CTECode = "", CTEDesc = "D" });
+            Assert.False(badCode.Ok);
+            Assert.Equal("ErridInBrand.Mst_CTE_Create_InvalidCTECode", badCode.ErrorCode);
+
+            var badTpl = await biz.CreateCteAsync(new MstCte { CTECode = "CTE.1", CTEDesc = "Mô tả", TplVECode = "" });
+            Assert.False(badTpl.Ok);
+            Assert.Equal("ErridInBrand.Mst_CTE_Create_InvalidTplVECode", badTpl.ErrorCode);
+
+            var created = await biz.CreateCteAsync(new MstCte
+            {
+                CTECode = "CTE.TEST", CTEDesc = "Sự kiện kiểm định", TplVECode = "TPLVE01",
+                APIsLink = "/api/v1/trace", mtve_TplVEDetail = "Chi tiết mẫu"
+            });
+            Assert.True(created.Ok);
+
+            var dup = await biz.CreateCteAsync(new MstCte { CTECode = "CTE.TEST", CTEDesc = "Trùng", TplVECode = "TPLVE01" });
+            Assert.False(dup.Ok);
+            Assert.Equal("ErridInBrand.Mst_CTE_CheckDB_MstCTEExist", dup.ErrorCode);
+
+            var upd = await biz.UpdateCteAsync(created.Data!.Id, new MstCtePatch { CTEDesc = "Sự kiện KCS mới" });
+            Assert.True(upd.Ok);
+            Assert.Equal("TPLVE01", upd.Data!.TplVECode);
+            Assert.Equal("/api/v1/trace", upd.Data.APIsLink);
+            Assert.Equal("Chi tiết mẫu", upd.Data.mtve_TplVEDetail);
+        }
+    }
+
+    // ── Wave 5 (5/6): Mst_CustomerType ───────────────────────────────────────
+
+    [Fact]
+    public async Task MstCustomerType_Guards_Duplicate_PartialUpdate_And_DeleteInUseBlocked()
+    {
+        var (_, biz, conn) = NewEnv(); using (conn)
+        {
+            var badCode = await biz.CreateCustomerTypeAsync(new MstCustomerType { CustomerType = "", CustomerTypeName = "A" });
+            Assert.False(badCode.Ok);
+            Assert.Equal("ErrProductCenter.Mst_CustomerType_Create_InvalidCustomerType", badCode.ErrorCode);
+
+            var badName = await biz.CreateCustomerTypeAsync(new MstCustomerType { CustomerType = "VIP", CustomerTypeName = "" });
+            Assert.False(badName.Ok);
+            Assert.Equal("ErrProductCenter.Mst_CustomerType_Create_InvalidOrganName", badName.ErrorCode);
+
+            var created = await biz.CreateCustomerTypeAsync(new MstCustomerType
+            {
+                CustomerType = "VIP", CustomerTypeName = "Khách hàng VIP", CustomerTypeDesc = "Ưu tiên"
+            });
+            Assert.True(created.Ok);
+
+            var dup = await biz.CreateCustomerTypeAsync(new MstCustomerType { CustomerType = "VIP", CustomerTypeName = "Trùng" });
+            Assert.False(dup.Ok);
+            Assert.Equal("ErridInBrand.Mst_CustomerType_CheckDB_OrganExist", dup.ErrorCode);
+
+            var upd = await biz.UpdateCustomerTypeAsync(created.Data!.Id, new MstCustomerTypePatch { CustomerTypeName = "Khách hàng VIP Pro" });
+            Assert.True(upd.Ok);
+            Assert.Equal("Ưu tiên", upd.Data!.CustomerTypeDesc);
+
+            // Gán Customer dùng CustomerType=VIP -> chặn xóa
+            await biz.ValidateAndCreateCustomerAsync(new MstCustomer
+            {
+                CustomerCode = "KH-VIP1", CustomerName = "Nguyễn VIP", CustomerType = "VIP"
+            });
+            var delInUse = await biz.DeleteCustomerTypeAsync(created.Data.Id);
+            Assert.False(delInUse.Ok);
+            Assert.Equal("ErrProductCenter.Mst_CustomerType_Delete", delInUse.ErrorCode);
+        }
+    }
+
+    // ── Wave 5 (1/6 & 6/6): Mst_Product Create/Update/Detail & InvF_InventoryOut Full ──
+
+    [Fact]
+    public async Task InvOutFull_WarehouseGuard_RollbackOnBadDetail_And_ApproveDeductsStock()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            await biz.ValidateAndCreateProductAsync(new Product
+            {
+                ProductType = "PRODUCT", ProductCode = "PRD.W5", ProductCodeUser = "W5SP",
+                ProductName = "Phân bón W5", ProductGrpCode = "GRP.A", UnitCode = "BAO", UPSell = 200000
+            });
+            await biz.CreateInventoryAsync(new MstInventory { InvCode = "KHO.OK", InvName = "Kho Bán", FlagActive = "1", FlagIn_Out = "1" });
+            await biz.CreateInventoryAsync(new MstInventory { InvCode = "KHO.LOCK", InvName = "Kho Lỗi", FlagActive = "1", FlagIn_Out = "0" });
+
+            // Kho không cho phép nhập/xuất (FlagIn_Out = 0) -> 400
+            var badWh = await biz.CreateInventoryOutFullAsync(new InvOutFullRequest
+            {
+                Master = new InvFInventoryOut { IF_InvOutNo = "PXK-W5-BAD", InvCodeOut = "KHO.LOCK" },
+                Details = [new InvFInventoryOutDtl { ProductCode = "PRD.W5", UnitCode = "BAO", Qty = 2, QtyInv = 10, UPOut = 200000 }]
+            });
+            Assert.False(badWh.Ok);
+            Assert.Equal("ErridInBrand.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_InvCodeActualNotFound", badWh.ErrorCode);
+
+            // Rollback master nếu detail bị lỗi (vượt tồn)
+            var badDtl = await biz.CreateInventoryOutFullAsync(new InvOutFullRequest
+            {
+                Master = new InvFInventoryOut { IF_InvOutNo = "PXK-W5-RB", InvCodeOut = "KHO.OK" },
+                Details = [new InvFInventoryOutDtl { ProductCode = "PRD.W5", UnitCode = "BAO", Qty = 50, QtyInv = 10, UPOut = 200000 }]
+            });
+            Assert.False(badDtl.Ok);
+            Assert.False(await db.InventoryOuts.AnyAsync(x => x.IF_InvOutNo == "PXK-W5-RB"));
+
+            // Tạo & duyệt xuất kho ngay -> APPROVE + trừ tồn QtyInv (100 - 15 = 85)
+            var fullOk = await biz.CreateInventoryOutFullAsync(new InvOutFullRequest
+            {
+                Master = new InvFInventoryOut { IF_InvOutNo = "PXK-W5-01", InvCodeOut = "KHO.OK", InvOutType = "XUATBAN" },
+                Details = [new InvFInventoryOutDtl { ProductCode = "PRD.W5", UnitCode = "BAO", Qty = 15, QtyInv = 100, QtyTotalOK = 100, UPOut = 200000, UPOutDesc = 10000 }],
+                ApproveNow = true
+            });
+            Assert.True(fullOk.Ok);
+            Assert.Equal("APPROVE", fullOk.Data!.Master.IF_InvOutStatus);
+            Assert.Equal(2850000m, fullOk.Data.Master.TotalValOutAfterDesc);
+            Assert.Equal(85m, fullOk.Data.Details[0].QtyInv);
+            Assert.Equal(85m, fullOk.Data.Details[0].QtyTotalOK);
+        }
+    }
+
+    [Fact]
+    public async Task MigrateSqliteAuto_Wave5_CreatesNewTablesAndW4AuditColumns()
+    {
+        var conn = new SqliteConnection("DataSource=:memory:");
+        conn.Open();
+        using (conn)
+        {
+            await using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = """
+                    CREATE TABLE "InvFInventoryInDtls" ("Id" INTEGER PRIMARY KEY AUTOINCREMENT, "TenantOrgId" TEXT NOT NULL DEFAULT '', "IF_InvInNo" TEXT NOT NULL DEFAULT '', "ProductCode" TEXT NOT NULL DEFAULT '');
+                    CREATE TABLE "SysUsers" ("Id" INTEGER PRIMARY KEY AUTOINCREMENT, "TenantOrgId" TEXT NOT NULL DEFAULT '', "UserCode" TEXT NOT NULL DEFAULT '', "UserName" TEXT NOT NULL DEFAULT '');
+                    CREATE TABLE "InosLicOrders" ("Id" INTEGER PRIMARY KEY AUTOINCREMENT, "TenantOrgId" TEXT NOT NULL DEFAULT '', "OrderNo" TEXT NOT NULL DEFAULT '');
+                """;
+                await cmd.ExecuteNonQueryAsync();
+            }
+
+            var opt = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(conn).Options;
+            var db = new AppDbContext(opt, new TenantContext { OrgId = TenantContext.DefaultOrgId });
+            await Seeder.MigrateSqliteAutoAsync(db);
+
+            db.MstInventories.Add(new MstInventory { InvCode = "KHO.MIG", InvName = "Kho Migration" });
+            db.MstKDEs.Add(new MstKde { KDECode = "KDE_MIG", KDEDesc = "KDE Migration" });
+            db.MstCTEs.Add(new MstCte { CTECode = "CTE.MIG", CTEDesc = "CTE Migration", TplVECode = "TPLVE01" });
+            db.MstCustomerTypes.Add(new MstCustomerType { CustomerType = "CT_MIG", CustomerTypeName = "KH Migration" });
+            db.InventoryInDtls.Add(new InvFInventoryInDtl { IF_InvInNo = "PNK-MIG2", ProductCode = "SP1", InvCodeIn = "KHO.MIG", Price = 500, LogLUDTime = "2026-01-01" });
+            db.SysUsers.Add(new SysUser { UserCode = "u@mig.vn", UserName = "U", Avatar = "/a.png", CustomerCode = "KH01", mo_OrganCode = "ORG1" });
+            db.InosLicOrders.Add(new InosLicOrder { OrderNo = "ORD-MIG2", PaymentStatusDesc = "Chờ", Status = "PENDING", CreateDTime = "2026-01-01" });
+            await db.SaveChangesAsync();
+
+            Assert.Equal(1, await db.MstInventories.CountAsync());
+            Assert.Equal(1, await db.MstKDEs.CountAsync());
+            Assert.Equal(1, await db.MstCTEs.CountAsync());
+            Assert.Equal(1, await db.MstCustomerTypes.CountAsync());
+        }
+    }
+}
+
+internal sealed class FakeTempDataProvider : Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataProvider
+{
+    public IDictionary<string, object> LoadTempData(Microsoft.AspNetCore.Http.HttpContext context) => new Dictionary<string, object>();
+    public void SaveTempData(Microsoft.AspNetCore.Http.HttpContext context, IDictionary<string, object> values) { }
 }

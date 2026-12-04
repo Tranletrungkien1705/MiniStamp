@@ -108,6 +108,26 @@ public interface IInBrandBizService
     Task<BizResult<RegisterResult>> RegisterCreateNetworkAsync(RegisterCreateNetworkRequest req, string actor = "web");
     Task<BizResult<RegisterResult>> RegisterCreateNetworkNoCreateOrgAsync(RegisterCreateNetworkNoOrgRequest req, string actor = "web");
     Task<BizResult<InosLicOrder>> PayRegisterOrderAsync(int orderId, string paymentMethod, string actor = "web");
+
+    // ── Wave 5 (2/6..6/6): Mst_Inventory, Mst_KDE, Mst_CTE, Mst_CustomerType, InvF_InventoryOut (Full) ──
+    Task<BizResult<MstInventory>> CreateInventoryAsync(MstInventory input, string actor = "api");
+    Task<BizResult<MstInventory>> UpdateInventoryAsync(int id, MstInventoryPatch patch, string actor = "api");
+    Task<BizResult<bool>> DeleteInventoryAsync(int id);
+
+    Task<BizResult<MstKde>> CreateKdeAsync(MstKde input, string actor = "api");
+    Task<BizResult<MstKde>> UpdateKdeAsync(int id, MstKdePatch patch, string actor = "api");
+    Task<BizResult<bool>> DeleteKdeAsync(int id);
+
+    Task<BizResult<MstCte>> CreateCteAsync(MstCte input, string actor = "api");
+    Task<BizResult<MstCte>> UpdateCteAsync(int id, MstCtePatch patch, string actor = "api");
+    Task<BizResult<bool>> DeleteCteAsync(int id);
+
+    Task<BizResult<MstCustomerType>> CreateCustomerTypeAsync(MstCustomerType input, string actor = "api");
+    Task<BizResult<MstCustomerType>> UpdateCustomerTypeAsync(int id, MstCustomerTypePatch patch, string actor = "api");
+    Task<BizResult<bool>> DeleteCustomerTypeAsync(int id);
+
+    Task<BizResult<InvOutFullResult>> CreateInventoryOutFullAsync(InvOutFullRequest req, string actor = "api");
+    Task<BizResult<InvOutFullResult>> UpdateInventoryOutFullAsync(int id, InvOutFullRequest req, string actor = "api");
 }
 
 // ── Patch DTOs (mọi decimal/int là nullable để partial PUT không reset về 0) ──
@@ -615,6 +635,7 @@ public class InventoryVerifiedIDPatch
 public class InvInDtlPatch
 {
     public string? IF_InvInNo { get; set; }
+    public string? InvCodeIn { get; set; }
     public string? InvCodeInActual { get; set; }
     public string? ProductCode { get; set; }
     public string? UnitCode { get; set; }
@@ -624,6 +645,7 @@ public class InvInDtlPatch
     public decimal? QtyReturn { get; set; }
     public decimal? UPIn { get; set; }
     public decimal? UPInDesc { get; set; }
+    public decimal? Price { get; set; }
     public decimal? UserPrice { get; set; }
     public decimal? mp_ValConvert { get; set; }
     public string? LotNo { get; set; }
@@ -718,6 +740,83 @@ public class RegisterCreateNetworkNoOrgRequest
     public string? PaymentMethod { get; set; } = "VNPAY";
     public bool AgreeTerms { get; set; }
 }
+
+// ── Wave 5 Patch / Request DTOs ──
+public class MstInventoryPatch
+{
+    public string? OrgID { get; set; }
+    public string? InvCode { get; set; }
+    public string? NetworkID { get; set; }
+    public string? InvCodeParent { get; set; }
+    public string? InvBUCode { get; set; }
+    public string? InvBUPattern { get; set; }
+    public int? InvLevel { get; set; }
+    public string? InvLevelType { get; set; }
+    public string? InvType { get; set; }
+    public string? InvName { get; set; }
+    public string? InvAddress { get; set; }
+    public string? InvContactName { get; set; }
+    public string? InvContactPhone { get; set; }
+    public string? InvContactEmail { get; set; }
+    public string? FlagIn_Out { get; set; }
+    public string? FlagActive { get; set; }
+    public string? Remark { get; set; }
+    public string? GLNCode { get; set; }
+    public string? mgln_GLNName { get; set; }
+    public string? mgln_GPSLat { get; set; }
+    public string? mgln_GPSLong { get; set; }
+    public string? LogLUBy { get; set; }
+}
+
+public class MstKdePatch
+{
+    public string? NetworkID { get; set; }
+    public string? KDEDesc { get; set; }
+    public string? DataType { get; set; }
+    public string? RefNoList { get; set; }
+    public string? TplNWType { get; set; }
+    public string? FlagList { get; set; }
+    public string? FlagQuery { get; set; }
+    public string? FlagActive { get; set; }
+    public string? ELTSKDEId { get; set; }
+    public string? FunctionActionType { get; set; }
+    public string? APIsLink { get; set; }
+    public string? FlagOSOrgView { get; set; }
+    public string? FlagKey { get; set; }
+    public string? LogLUBy { get; set; }
+}
+
+public class MstCtePatch
+{
+    public string? NetworkID { get; set; }
+    public string? CTEDesc { get; set; }
+    public string? TplNWType { get; set; }
+    public string? TplVECode { get; set; }
+    public string? APIsLink { get; set; }
+    public string? FlagActive { get; set; }
+    public string? ELTSCTEId { get; set; }
+    public string? FunctionActionType { get; set; }
+    public string? mtve_TplVEDetail { get; set; }
+    public string? LogLUBy { get; set; }
+}
+
+public class MstCustomerTypePatch
+{
+    public string? NetworkID { get; set; }
+    public string? CustomerTypeName { get; set; }
+    public string? CustomerTypeDesc { get; set; }
+    public string? FlagActive { get; set; }
+    public string? LogLUBy { get; set; }
+}
+
+public class InvOutFullRequest
+{
+    public InvFInventoryOut Master { get; set; } = new();
+    public List<InvFInventoryOutDtl> Details { get; set; } = new();
+    public bool ApproveNow { get; set; }
+}
+
+public record InvOutFullResult(InvFInventoryOut Master, List<InvFInventoryOutDtl> Details);
 
 public class InBrandBizService(AppDbContext db) : IInBrandBizService
 {
@@ -3014,11 +3113,17 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
 
         if (input.Qty <= 0)
             return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidQty", "Số lượng nhập (Qty) phải lớn hơn 0!");
+        if (input.UserQty < 0 || input.UserPrice < 0)
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidQty", "Số lượng và đơn giá người dùng nhập (UserQty, UserPrice) không được âm!");
         if (input.UPIn < 0 || input.UPInDesc < 0 || input.UPInDesc > input.UPIn)
             return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidPrice", "Đơn giá nhập và giảm giá không hợp lệ (UPIn >= UPInDesc >= 0)!");
 
         var prod = await db.Products.AsNoTracking().FirstOrDefaultAsync(p =>
             p.ProductCode == prodCode || p.ProductCodeUser == prodCode || p.Code == prodCode);
+        if (prod != null && !string.IsNullOrWhiteSpace(input.UnitCode) && !string.IsNullOrWhiteSpace(prod.UnitCode)
+            && !string.Equals(input.UnitCode.Trim(), prod.UnitCode.Trim(), StringComparison.OrdinalIgnoreCase))
+            return BizResult<InvFInventoryInDtl>.Bad("ErridInBrand.InvF_InventoryIn_SaveX_InvF_InventoryInDtlTbl_UnitCodeNotEqualUnitCodeInMstProduct",
+                $"Đơn vị tính '{input.UnitCode}' không khớp với sản phẩm '{prod.ProductCodeUser ?? prod.Code}' ({prod.UnitCode})!");
 
         var flagLot = prod?.FlagLot == "1" || input.mp_FlagLot == "1" ? "1" : "0";
         var flagSerial = prod?.FlagSerial == "1" || input.mp_FlagSerial == "1" ? "1" : "0";
@@ -3036,11 +3141,13 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
         input.OrgID = string.IsNullOrWhiteSpace(input.OrgID) ? "ORG001" : input.OrgID.Trim();
         input.InvCodeInActual = string.IsNullOrWhiteSpace(input.InvCodeInActual) ? "KHO.HN" : input.InvCodeInActual.Trim();
+        input.InvCodeIn ??= input.InvCodeInActual;
         input.mii_InvCode ??= input.InvCodeInActual;
         input.mii_InvName ??= input.InvCodeInActual == "KHO.HCM" ? "Kho miền Nam TP.HCM" : "Kho tổng Hà Nội";
         input.UnitCode = string.IsNullOrWhiteSpace(input.UnitCode) ? (prod?.UnitCode ?? "CAI") : input.UnitCode.Trim();
         input.UserUnitCode = string.IsNullOrWhiteSpace(input.UserUnitCode) ? input.UnitCode : input.UserUnitCode.Trim();
         input.UserQty = input.UserQty > 0 ? input.UserQty : input.Qty;
+        input.Price = input.Price > 0 ? input.Price : input.UPIn;
         input.UserPrice = input.UserPrice > 0 ? input.UserPrice : input.UPIn;
         input.mp_ValConvert = input.mp_ValConvert > 0 ? input.mp_ValConvert : (prod?.ValConvert > 0 ? prod.ValConvert : 1);
         input.ValInvIn = input.Qty * input.UPIn;
@@ -3054,6 +3161,7 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         input.mp_FlagLot = flagLot;
         input.mp_FlagSerial = flagSerial;
         input.LogLUBy = actor;
+        input.LogLUDTime = now;
         input.LogLUDTimeUTC = now;
 
         db.InventoryInDtls.Add(input);
@@ -3072,13 +3180,25 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
 
         if (patch.Qty.HasValue && patch.Qty.Value <= 0)
             return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidQty", "Số lượng nhập (Qty) phải lớn hơn 0!");
+        if ((patch.UserQty.HasValue && patch.UserQty.Value < 0) || (patch.UserPrice.HasValue && patch.UserPrice.Value < 0))
+            return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidQty", "Số lượng và đơn giá người dùng nhập (UserQty, UserPrice) không được âm!");
         var nextUpIn = patch.UPIn ?? item.UPIn;
         var nextUpDesc = patch.UPInDesc ?? item.UPInDesc;
         if (nextUpIn < 0 || nextUpDesc < 0 || nextUpDesc > nextUpIn)
             return BizResult<InvFInventoryInDtl>.Bad("InvF_InventoryInDtl_InvalidPrice", "Đơn giá nhập và giảm giá không hợp lệ (UPIn >= UPInDesc >= 0)!");
 
+        var nextProdCode = string.IsNullOrWhiteSpace(patch.ProductCode) ? item.ProductCode : patch.ProductCode.Trim();
+        var nextUnit = patch.UnitCode != null ? patch.UnitCode.Trim() : item.UnitCode;
+        var prod = await db.Products.AsNoTracking().FirstOrDefaultAsync(p =>
+            p.ProductCode == nextProdCode || p.ProductCodeUser == nextProdCode || p.Code == nextProdCode);
+        if (prod != null && !string.IsNullOrWhiteSpace(nextUnit) && !string.IsNullOrWhiteSpace(prod.UnitCode)
+            && !string.Equals(nextUnit, prod.UnitCode.Trim(), StringComparison.OrdinalIgnoreCase))
+            return BizResult<InvFInventoryInDtl>.Bad("ErridInBrand.InvF_InventoryIn_SaveX_InvF_InventoryInDtlTbl_UnitCodeNotEqualUnitCodeInMstProduct",
+                $"Đơn vị tính '{nextUnit}' không khớp với sản phẩm '{prod.ProductCodeUser ?? prod.Code}' ({prod.UnitCode})!");
+
         if (patch.IF_InvInNo != null && !string.IsNullOrWhiteSpace(patch.IF_InvInNo))
             item.IF_InvInNo = patch.IF_InvInNo.Trim();
+        if (patch.InvCodeIn != null) item.InvCodeIn = patch.InvCodeIn.Trim();
         if (patch.InvCodeInActual != null)
         {
             item.InvCodeInActual = patch.InvCodeInActual.Trim();
@@ -3093,6 +3213,7 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (patch.QtyReturn.HasValue) item.QtyReturn = patch.QtyReturn.Value;
         if (patch.UPIn.HasValue) item.UPIn = patch.UPIn.Value;
         if (patch.UPInDesc.HasValue) item.UPInDesc = patch.UPInDesc.Value;
+        if (patch.Price.HasValue) item.Price = patch.Price.Value;
         if (patch.UserPrice.HasValue) item.UserPrice = patch.UserPrice.Value;
         if (patch.mp_ValConvert.HasValue && patch.mp_ValConvert.Value > 0) item.mp_ValConvert = patch.mp_ValConvert.Value;
         if (patch.LotNo != null) item.LotNo = patch.LotNo.Trim();
@@ -3112,7 +3233,9 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         item.ValInDesc = item.Qty * item.UPInDesc;
         item.ValInAfterDesc = item.ValInvIn - item.ValInDesc;
         item.LogLUBy = actor;
-        item.LogLUDTimeUTC = NowUtc();
+        var updNow = NowUtc();
+        item.LogLUDTime = updNow;
+        item.LogLUDTimeUTC = updNow;
 
         await db.SaveChangesAsync();
         return BizResult<InvFInventoryInDtl>.Success(item);
@@ -3225,7 +3348,7 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (qty <= 0)
             return BizResult<List<InvInventoryBox>>.Bad("Inv_InventoryBox_InvalidQty", "Số lượng mã hộp sinh ra phải > 0!");
         if (qty > 100000)
-            return BizResult<List<InvInventoryBox>>.Bad("Inv_InventoryBox_MaxQtyExceeded", "Số lượng mã hộp mỗi lần sinh tối đa là 100.000!");
+            return BizResult<List<InvInventoryBox>>.Bad("ErroriNOSInBrand.Inv_GenTimesBox_AddX_InvalidQty", "Số lượng mã hộp mỗi lần sinh tối đa là 100.000!");
 
         var effOrg = string.IsNullOrWhiteSpace(orgId) ? "ORG001" : orgId.Trim();
         var effNet = string.IsNullOrWhiteSpace(networkId) ? "NET001" : networkId.Trim();
@@ -3273,8 +3396,14 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (item == null)
             return BizResult<InvInventoryBox>.Missing("Inv_InventoryBox_NotFound", "Không tìm thấy mã hộp.");
 
+        if (patch.FlagUsed != null)
+        {
+            var nextUsed = NormFlag(patch.FlagUsed, item.FlagUsed ?? "0");
+            if (item.FlagUsed == "1" && nextUsed == "1")
+                return BizResult<InvInventoryBox>.Bad("Inv_InventoryBox_UpdateFlagUsed_InvalidFlagUsed", $"Mã hộp '{item.BoxNo}' đã ở trạng thái Đã in (FlagUsed=1), không thể đánh dấu in lại!");
+            item.FlagUsed = nextUsed;
+        }
         if (patch.FlagMap != null) item.FlagMap = NormFlag(patch.FlagMap, item.FlagMap ?? "0");
-        if (patch.FlagUsed != null) item.FlagUsed = NormFlag(patch.FlagUsed, item.FlagUsed ?? "0");
         if (patch.Remark != null) item.Remark = patch.Remark.Trim();
         item.LogLUBy = actor;
         item.LogLUDTimeUTC = NowUtc();
@@ -3361,6 +3490,7 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
             MST = mst,
             OrgIDSln = $"SLN.{orgId}",
             SolutionCode = "INBRAND",
+            FunctionActionType = "CREATE",
             FlagActive = "1",
             LogLUBy = actor,
             LogLUDTimeUTC = now
@@ -3403,6 +3533,8 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
             MST = mst,
             OrganCode = orgId,
             OrgID = orgId,
+            mo_OrganCode = orgId,
+            mo_OrganName = req.NNTFullName.Trim(),
             VerificationCode = req.VerificationCode?.Trim(),
             UUID = Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(),
             FlagNNTAdmin = "1",
@@ -3432,9 +3564,12 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
             TotalCost = disc.TotalAmountActual,
             PaymentMethod = string.IsNullOrWhiteSpace(req.PaymentMethod) ? "VNPAY" : req.PaymentMethod.Trim().ToUpperInvariant(),
             PaymentStatus = "PENDING",
+            PaymentStatusDesc = "Chờ thanh toán",
+            Status = "PENDING",
             AgreeTerms = true,
             Remark = $"Đăng ký mới tổ chức + mạng lưới {networkId}",
             CreateUserId = userCode,
+            CreateDTime = now,
             CreateDTimeUTC = now
         };
 
@@ -3492,6 +3627,7 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
             MST = mst,
             OrgIDSln = $"SLN.{orgId}",
             SolutionCode = string.IsNullOrWhiteSpace(req.SolutionCode) ? "INBRAND" : req.SolutionCode.Trim(),
+            FunctionActionType = "CREATE",
             FlagActive = "1",
             LogLUBy = actor,
             LogLUDTimeUTC = now
@@ -3539,9 +3675,12 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
             TotalCost = disc.TotalAmountActual,
             PaymentMethod = string.IsNullOrWhiteSpace(req.PaymentMethod) ? "VNPAY" : req.PaymentMethod.Trim().ToUpperInvariant(),
             PaymentStatus = "PENDING",
+            PaymentStatusDesc = "Chờ thanh toán",
+            Status = "PENDING",
             AgreeTerms = true,
             Remark = $"Tạo mạng lưới mới {networkId} + tổ chức {orgId} cho user {userCode}",
             CreateUserId = userCode,
+            CreateDTime = now,
             CreateDTimeUTC = now
         };
 
@@ -3635,9 +3774,12 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
             TotalCost = disc.TotalAmountActual,
             PaymentMethod = string.IsNullOrWhiteSpace(req.PaymentMethod) ? "VNPAY" : req.PaymentMethod.Trim().ToUpperInvariant(),
             PaymentStatus = "PENDING",
+            PaymentStatusDesc = "Chờ thanh toán",
+            Status = "PENDING",
             AgreeTerms = true,
             Remark = $"Gắn mạng lưới có sẵn {existingNet.NetworkID} (không tạo Org mới) cho user {userCode}",
             CreateUserId = userCode,
+            CreateDTime = now,
             CreateDTimeUTC = now
         };
 
@@ -3659,6 +3801,9 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         var now = NowUtc();
         order.PaymentMethod = string.IsNullOrWhiteSpace(paymentMethod) ? (order.PaymentMethod ?? "VNPAY") : paymentMethod.Trim().ToUpperInvariant();
         order.PaymentStatus = "PAID";
+        order.PaymentStatusDesc = "Đã thanh toán";
+        order.Status = "APPROVE";
+        order.ApproveDTime = now;
         order.ApproveDTimeUTC = now;
 
         if (!string.IsNullOrWhiteSpace(order.MST))
@@ -3673,5 +3818,528 @@ public class InBrandBizService(AppDbContext db) : IInBrandBizService
         }
         await db.SaveChangesAsync();
         return BizResult<InosLicOrder>.Success(order);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 5 (2/6): Mst_Inventory (23 cột nguồn)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    public async Task<BizResult<MstInventory>> CreateInventoryAsync(MstInventory input, string actor = "api")
+    {
+        var invCode = (input.InvCode ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(invCode))
+            return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_Create_InvalidInvCode", "Mã kho (InvCode) không được trống!");
+
+        var invName = (input.InvName ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(invName))
+            return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_Create_InvalidInvName", "Tên kho (InvName) không được trống!");
+
+        if (!string.IsNullOrWhiteSpace(input.InvContactEmail) && !EmailRx.IsMatch(input.InvContactEmail.Trim()))
+            return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_Create", "Email liên hệ kho không hợp lệ!");
+        if (!string.IsNullOrWhiteSpace(input.InvContactPhone) && !PhoneRx.IsMatch(input.InvContactPhone.Trim()))
+            return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_Create", "Số điện thoại liên hệ kho không hợp lệ!");
+
+        // Kiểm tra trùng mã kho bằng == chính xác
+        if (await db.MstInventories.AnyAsync(x => x.InvCode == invCode))
+            return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_CheckDB_InventoryExist", $"Mã kho '{invCode}' đã tồn tại!");
+
+        var parentCode = (input.InvCodeParent ?? "").Trim();
+        var level = 1;
+        var buPrefix = "";
+        if (!string.IsNullOrEmpty(parentCode))
+        {
+            if (string.Equals(parentCode, invCode, StringComparison.Ordinal))
+                return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_Create_InvalidInvCode", "Mã kho cha không được trùng với mã kho!");
+
+            var parent = await db.MstInventories.AsNoTracking().FirstOrDefaultAsync(x => x.InvCode == parentCode);
+            if (parent == null)
+                return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_CheckDB_InventoryNotFound", $"Kho cha '{parentCode}' không tồn tại!");
+            if (parent.FlagActive != "1")
+                return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_CheckDB_InventoryStatusNotMatched", $"Kho cha '{parentCode}' đang ngừng hoạt động!");
+
+            level = Math.Max(1, parent.InvLevel + 1);
+            buPrefix = string.IsNullOrWhiteSpace(parent.InvBUCode) ? "001" : parent.InvBUCode.Trim();
+        }
+
+        var siblingCount = await db.MstInventories.CountAsync(x => (x.InvCodeParent ?? "") == parentCode) + 1;
+        var buCode = string.IsNullOrEmpty(buPrefix) ? $"{siblingCount:D3}" : $"{buPrefix}.{siblingCount:D3}";
+
+        var now = NowUtc();
+        input.OrgID = string.IsNullOrWhiteSpace(input.OrgID) ? "ORG001" : input.OrgID.Trim();
+        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
+        input.InvCode = invCode;
+        input.InvCodeParent = parentCode;
+        input.InvName = invName;
+        input.InvLevel = !string.IsNullOrEmpty(parentCode) ? level : (input.InvLevel > 0 ? input.InvLevel : level);
+        input.InvLevelType = string.IsNullOrWhiteSpace(input.InvLevelType) ? (level == 1 ? "TW" : "CN") : input.InvLevelType.Trim();
+        input.InvType = string.IsNullOrWhiteSpace(input.InvType) ? "KHOBAN" : input.InvType.Trim();
+        input.InvBUCode = string.IsNullOrWhiteSpace(input.InvBUCode) ? buCode : input.InvBUCode.Trim();
+        input.InvBUPattern = string.IsNullOrWhiteSpace(input.InvBUPattern) ? $"{input.InvBUCode}.%" : input.InvBUPattern.Trim();
+        input.FlagIn_Out = NormFlag(input.FlagIn_Out, "1");
+        input.FlagActive = NormFlag(input.FlagActive, "1");
+        input.LogLUBy = string.IsNullOrWhiteSpace(input.LogLUBy) ? actor : input.LogLUBy;
+        input.LogLUDTimeUTC = now;
+
+        db.MstInventories.Add(input);
+        await db.SaveChangesAsync();
+        return BizResult<MstInventory>.Success(input);
+    }
+
+    public async Task<BizResult<MstInventory>> UpdateInventoryAsync(int id, MstInventoryPatch r, string actor = "api")
+    {
+        var item = await db.MstInventories.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<MstInventory>.Missing("ErridInBrand.Mst_Inventory_CheckDB_InventoryNotFound", "Không tìm thấy kho.");
+
+        if (r.InvName != null && string.IsNullOrWhiteSpace(r.InvName))
+            return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_Create_InvalidInvName", "Tên kho (InvName) không được trống!");
+        if (!string.IsNullOrWhiteSpace(r.InvContactEmail) && !EmailRx.IsMatch(r.InvContactEmail.Trim()))
+            return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_Update", "Email liên hệ kho không hợp lệ!");
+        if (!string.IsNullOrWhiteSpace(r.InvContactPhone) && !PhoneRx.IsMatch(r.InvContactPhone.Trim()))
+            return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_Update", "Số điện thoại liên hệ kho không hợp lệ!");
+
+        if (r.InvCodeParent != null)
+        {
+            var nextParent = r.InvCodeParent.Trim();
+            if (!string.IsNullOrEmpty(nextParent))
+            {
+                if (nextParent == item.InvCode)
+                    return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_Create_InvalidInvCode", "Mã kho cha không được trùng mã kho!");
+                var parent = await db.MstInventories.AsNoTracking().FirstOrDefaultAsync(x => x.InvCode == nextParent);
+                if (parent == null)
+                    return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_CheckDB_InventoryNotFound", $"Kho cha '{nextParent}' không tồn tại!");
+                if (parent.FlagActive != "1")
+                    return BizResult<MstInventory>.Bad("ErridInBrand.Mst_Inventory_CheckDB_InventoryStatusNotMatched", $"Kho cha '{nextParent}' đang ngừng hoạt động!");
+                item.InvLevel = parent.InvLevel + 1;
+            }
+            else
+            {
+                item.InvLevel = 1;
+            }
+            item.InvCodeParent = nextParent;
+        }
+
+        if (r.OrgID != null) item.OrgID = r.OrgID.Trim();
+        if (r.NetworkID != null) item.NetworkID = r.NetworkID.Trim();
+        if (r.InvBUCode != null) item.InvBUCode = r.InvBUCode.Trim();
+        if (r.InvBUPattern != null) item.InvBUPattern = r.InvBUPattern.Trim();
+        if (r.InvLevel.HasValue && r.InvLevel.Value > 0) item.InvLevel = r.InvLevel.Value;
+        if (r.InvLevelType != null) item.InvLevelType = r.InvLevelType.Trim();
+        if (r.InvType != null) item.InvType = r.InvType.Trim();
+        if (r.InvName != null) item.InvName = r.InvName.Trim();
+        if (r.InvAddress != null) item.InvAddress = r.InvAddress.Trim();
+        if (r.InvContactName != null) item.InvContactName = r.InvContactName.Trim();
+        if (r.InvContactPhone != null) item.InvContactPhone = r.InvContactPhone.Trim();
+        if (r.InvContactEmail != null) item.InvContactEmail = r.InvContactEmail.Trim();
+        if (r.FlagIn_Out != null) item.FlagIn_Out = NormFlag(r.FlagIn_Out, item.FlagIn_Out ?? "1");
+        if (r.FlagActive != null) item.FlagActive = NormFlag(r.FlagActive, item.FlagActive ?? "1");
+        if (r.Remark != null) item.Remark = r.Remark.Trim();
+        if (r.GLNCode != null) item.GLNCode = r.GLNCode.Trim();
+        if (r.mgln_GLNName != null) item.mgln_GLNName = r.mgln_GLNName.Trim();
+        if (r.mgln_GPSLat != null) item.mgln_GPSLat = r.mgln_GPSLat.Trim();
+        if (r.mgln_GPSLong != null) item.mgln_GPSLong = r.mgln_GPSLong.Trim();
+
+        item.LogLUBy = r.LogLUBy ?? actor;
+        item.LogLUDTimeUTC = NowUtc();
+        await db.SaveChangesAsync();
+        return BizResult<MstInventory>.Success(item);
+    }
+
+    public async Task<BizResult<bool>> DeleteInventoryAsync(int id)
+    {
+        var item = await db.MstInventories.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<bool>.Missing("ErridInBrand.Mst_Inventory_CheckDB_InventoryNotFound", "Không tìm thấy kho.");
+
+        if (await db.MstInventories.AnyAsync(x => x.InvCodeParent == item.InvCode))
+            return BizResult<bool>.Bad("ErridInBrand.Mst_Inventory_Delete", $"Kho '{item.InvCode}' đang có kho con trực thuộc, không thể xóa!");
+        if (await db.InventoryOuts.AnyAsync(x => x.InvCodeOut == item.InvCode)
+            || await db.InventoryIns.AnyAsync(x => x.InvCodeIn == item.InvCode))
+            return BizResult<bool>.Bad("ErridInBrand.Mst_Inventory_Delete", $"Kho '{item.InvCode}' đã phát sinh phiếu nhập/xuất kho, không thể xóa!");
+
+        db.MstInventories.Remove(item);
+        await db.SaveChangesAsync();
+        return BizResult<bool>.Success(true);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 5 (3/6): Mst_KDE (16 cột nguồn)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    private static readonly HashSet<string> ValidKdeDataTypes = new(StringComparer.OrdinalIgnoreCase)
+        { "STRING", "NUMBER", "DATE", "DATETIME", "SELECTLIST", "MASTER", "IMAGE", "FILE", "BOOL" };
+
+    public async Task<BizResult<MstKde>> CreateKdeAsync(MstKde input, string actor = "api")
+    {
+        var code = (input.KDECode ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(code))
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create_InvalidKDECode", "Mã KDE (KDECode) không được trống!");
+
+        var desc = (input.KDEDesc ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(desc))
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create_InvalidKDEDesc", "Mô tả KDE (KDEDesc) không được trống!");
+
+        var dataType = string.IsNullOrWhiteSpace(input.DataType) ? "STRING" : input.DataType.Trim().ToUpperInvariant();
+        if (!ValidKdeDataTypes.Contains(dataType))
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create", $"DataType '{dataType}' không hợp lệ!");
+
+        if ((dataType == "SELECTLIST" || dataType == "MASTER") && string.IsNullOrWhiteSpace(input.RefNoList))
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create", $"DataType '{dataType}' bắt buộc nhập RefNoList!");
+
+        if (input.FlagList is not (null or "0" or "1" or "on" or "true"))
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create_InvalidFlagList", "FlagList phải là '0' hoặc '1'!");
+        if (input.FlagQuery is not (null or "0" or "1" or "on" or "true"))
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create_InvalidFlagQuery", "FlagQuery phải là '0' hoặc '1'!");
+
+        if (await db.MstKDEs.AnyAsync(x => x.KDECode == code))
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_CheckDB_MstKDEExist", $"Mã KDE '{code}' đã tồn tại!");
+
+        var now = NowUtc();
+        input.KDECode = code;
+        input.KDEDesc = desc;
+        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
+        input.DataType = dataType;
+        input.RefNoList = input.RefNoList?.Trim() ?? "";
+        input.FlagList = NormFlag(input.FlagList, "0");
+        input.FlagQuery = NormFlag(input.FlagQuery, "0");
+        input.FlagActive = NormFlag(input.FlagActive, "1");
+        input.FlagOSOrgView = NormFlag(input.FlagOSOrgView, "0");
+        input.FlagKey = NormFlag(input.FlagKey, "0");
+        input.ELTSKDEId = string.IsNullOrWhiteSpace(input.ELTSKDEId) ? $"ELTS-KDE-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}" : input.ELTSKDEId.Trim();
+        input.FunctionActionType = string.IsNullOrWhiteSpace(input.FunctionActionType) ? "CREATE" : input.FunctionActionType;
+        input.LogLUBy = string.IsNullOrWhiteSpace(input.LogLUBy) ? actor : input.LogLUBy;
+        input.LogLUDTime = now;
+
+        db.MstKDEs.Add(input);
+        await db.SaveChangesAsync();
+        return BizResult<MstKde>.Success(input);
+    }
+
+    public async Task<BizResult<MstKde>> UpdateKdeAsync(int id, MstKdePatch r, string actor = "api")
+    {
+        var item = await db.MstKDEs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<MstKde>.Missing("ErridInBrand.Mst_KDE_CheckDB_MstKDENotFound", "Không tìm thấy KDE.");
+
+        if (r.KDEDesc != null && string.IsNullOrWhiteSpace(r.KDEDesc))
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update_InvalidKDEDesc", "Mô tả KDE (KDEDesc) không được trống!");
+
+        var nextDataType = r.DataType != null ? r.DataType.Trim().ToUpperInvariant() : (item.DataType ?? "STRING");
+        if (!ValidKdeDataTypes.Contains(nextDataType))
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update", $"DataType '{nextDataType}' không hợp lệ!");
+
+        var nextRef = r.RefNoList != null ? r.RefNoList.Trim() : (item.RefNoList ?? "");
+        if ((nextDataType == "SELECTLIST" || nextDataType == "MASTER") && string.IsNullOrWhiteSpace(nextRef))
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update", $"DataType '{nextDataType}' bắt buộc nhập RefNoList!");
+
+        if (r.FlagList != null && r.FlagList is not ("0" or "1" or "on" or "true"))
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update_InvalidFlagList", "FlagList phải là '0' hoặc '1'!");
+        if (r.FlagQuery != null && r.FlagQuery is not ("0" or "1" or "on" or "true"))
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update_InvalidFlagQuery", "FlagQuery phải là '0' hoặc '1'!");
+
+        if (r.NetworkID != null) item.NetworkID = r.NetworkID.Trim();
+        if (r.KDEDesc != null) item.KDEDesc = r.KDEDesc.Trim();
+        if (r.DataType != null) item.DataType = nextDataType;
+        if (r.RefNoList != null) item.RefNoList = nextRef;
+        if (r.TplNWType != null) item.TplNWType = r.TplNWType.Trim();
+        if (r.FlagList != null) item.FlagList = NormFlag(r.FlagList, item.FlagList ?? "0");
+        if (r.FlagQuery != null) item.FlagQuery = NormFlag(r.FlagQuery, item.FlagQuery ?? "0");
+        if (r.FlagActive != null) item.FlagActive = NormFlag(r.FlagActive, item.FlagActive ?? "1");
+        if (r.ELTSKDEId != null) item.ELTSKDEId = r.ELTSKDEId.Trim();
+        if (r.APIsLink != null) item.APIsLink = r.APIsLink.Trim();
+        if (r.FlagOSOrgView != null) item.FlagOSOrgView = NormFlag(r.FlagOSOrgView, item.FlagOSOrgView ?? "0");
+        if (r.FlagKey != null) item.FlagKey = NormFlag(r.FlagKey, item.FlagKey ?? "0");
+
+        item.FunctionActionType = r.FunctionActionType ?? "UPDATE";
+        item.LogLUBy = r.LogLUBy ?? actor;
+        item.LogLUDTime = NowUtc();
+        await db.SaveChangesAsync();
+        return BizResult<MstKde>.Success(item);
+    }
+
+    public async Task<BizResult<bool>> DeleteKdeAsync(int id)
+    {
+        var item = await db.MstKDEs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<bool>.Missing("ErridInBrand.Mst_KDE_CheckDB_MstKDENotFound", "Không tìm thấy KDE.");
+
+        db.MstKDEs.Remove(item);
+        await db.SaveChangesAsync();
+        return BizResult<bool>.Success(true);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 5 (4/6): Mst_CTE (12 cột nguồn)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    public async Task<BizResult<MstCte>> CreateCteAsync(MstCte input, string actor = "api")
+    {
+        var code = (input.CTECode ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(code))
+            return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Create_InvalidCTECode", "Mã CTE (CTECode) không được trống!");
+
+        var desc = (input.CTEDesc ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(desc))
+            return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Create_InvalidCTEDesc", "Mô tả CTE (CTEDesc) không được trống!");
+
+        var tplVECode = (input.TplVECode ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(tplVECode))
+            return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Create_InvalidTplVECode", "Mã Template (TplVECode) không được trống!");
+
+        if (await db.MstCTEs.AnyAsync(x => x.CTECode == code))
+            return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_CheckDB_MstCTEExist", $"Mã CTE '{code}' đã tồn tại!");
+
+        var now = NowUtc();
+        input.CTECode = code;
+        input.CTEDesc = desc;
+        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
+        input.TplVECode = tplVECode;
+        input.FlagActive = NormFlag(input.FlagActive, "1");
+        input.ELTSCTEId = string.IsNullOrWhiteSpace(input.ELTSCTEId) ? $"ELTS-CTE-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}" : input.ELTSCTEId.Trim();
+        input.FunctionActionType = string.IsNullOrWhiteSpace(input.FunctionActionType) ? "CREATE" : input.FunctionActionType;
+        input.LogLUBy = string.IsNullOrWhiteSpace(input.LogLUBy) ? actor : input.LogLUBy;
+        input.LogLUDTime = now;
+
+        db.MstCTEs.Add(input);
+        await db.SaveChangesAsync();
+        return BizResult<MstCte>.Success(input);
+    }
+
+    public async Task<BizResult<MstCte>> UpdateCteAsync(int id, MstCtePatch r, string actor = "api")
+    {
+        var item = await db.MstCTEs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<MstCte>.Missing("ErridInBrand.Mst_CTE_CheckDB_MstCTENotFound", "Không tìm thấy CTE.");
+
+        if (r.CTEDesc != null && string.IsNullOrWhiteSpace(r.CTEDesc))
+            return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Update_InvalidCTEDesc", "Mô tả CTE (CTEDesc) không được trống!");
+        if (r.TplVECode != null && string.IsNullOrWhiteSpace(r.TplVECode))
+            return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Update_InvalidTplVECode", "Mã Template (TplVECode) không được trống!");
+
+        if (r.NetworkID != null) item.NetworkID = r.NetworkID.Trim();
+        if (r.CTEDesc != null) item.CTEDesc = r.CTEDesc.Trim();
+        if (r.TplNWType != null) item.TplNWType = r.TplNWType.Trim();
+        if (r.TplVECode != null) item.TplVECode = r.TplVECode.Trim();
+        if (r.APIsLink != null) item.APIsLink = r.APIsLink.Trim();
+        if (r.FlagActive != null) item.FlagActive = NormFlag(r.FlagActive, item.FlagActive ?? "1");
+        if (r.ELTSCTEId != null) item.ELTSCTEId = r.ELTSCTEId.Trim();
+        if (r.mtve_TplVEDetail != null) item.mtve_TplVEDetail = r.mtve_TplVEDetail.Trim();
+
+        item.FunctionActionType = r.FunctionActionType ?? "UPDATE";
+        item.LogLUBy = r.LogLUBy ?? actor;
+        item.LogLUDTime = NowUtc();
+        await db.SaveChangesAsync();
+        return BizResult<MstCte>.Success(item);
+    }
+
+    public async Task<BizResult<bool>> DeleteCteAsync(int id)
+    {
+        var item = await db.MstCTEs.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<bool>.Missing("ErridInBrand.Mst_CTE_CheckDB_MstCTENotFound", "Không tìm thấy CTE.");
+
+        db.MstCTEs.Remove(item);
+        await db.SaveChangesAsync();
+        return BizResult<bool>.Success(true);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 5 (5/6): Mst_CustomerType (7 cột nguồn)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    public async Task<BizResult<MstCustomerType>> CreateCustomerTypeAsync(MstCustomerType input, string actor = "api")
+    {
+        var code = (input.CustomerType ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(code))
+            return BizResult<MstCustomerType>.Bad("ErrProductCenter.Mst_CustomerType_Create_InvalidCustomerType", "Mã loại khách hàng (CustomerType) không được trống!");
+
+        var name = (input.CustomerTypeName ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(name))
+            return BizResult<MstCustomerType>.Bad("ErrProductCenter.Mst_CustomerType_Create_InvalidOrganName", "Tên loại khách hàng (CustomerTypeName) không được trống!");
+
+        if (await db.MstCustomerTypes.AnyAsync(x => x.CustomerType == code))
+            return BizResult<MstCustomerType>.Bad("ErridInBrand.Mst_CustomerType_CheckDB_OrganExist", $"Loại khách hàng '{code}' đã tồn tại!");
+
+        var now = NowUtc();
+        input.CustomerType = code;
+        input.CustomerTypeName = name;
+        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
+        input.FlagActive = NormFlag(input.FlagActive, "1");
+        input.LogLUBy = string.IsNullOrWhiteSpace(input.LogLUBy) ? actor : input.LogLUBy;
+        input.LogLUDTimeUTC = now;
+
+        db.MstCustomerTypes.Add(input);
+        await db.SaveChangesAsync();
+        return BizResult<MstCustomerType>.Success(input);
+    }
+
+    public async Task<BizResult<MstCustomerType>> UpdateCustomerTypeAsync(int id, MstCustomerTypePatch r, string actor = "api")
+    {
+        var item = await db.MstCustomerTypes.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<MstCustomerType>.Missing("ErridInBrand.Mst_CustomerType_CheckDB_OrganNotFound", "Không tìm thấy loại khách hàng.");
+
+        if (r.CustomerTypeName != null && string.IsNullOrWhiteSpace(r.CustomerTypeName))
+            return BizResult<MstCustomerType>.Bad("ErrProductCenter.Mst_CustomerType_UpdateX_InvalidOrganName", "Tên loại khách hàng (CustomerTypeName) không được trống!");
+
+        if (r.NetworkID != null) item.NetworkID = r.NetworkID.Trim();
+        if (r.CustomerTypeName != null) item.CustomerTypeName = r.CustomerTypeName.Trim();
+        if (r.CustomerTypeDesc != null) item.CustomerTypeDesc = r.CustomerTypeDesc.Trim();
+        if (r.FlagActive != null) item.FlagActive = NormFlag(r.FlagActive, item.FlagActive ?? "1");
+
+        item.LogLUBy = r.LogLUBy ?? actor;
+        item.LogLUDTimeUTC = NowUtc();
+        await db.SaveChangesAsync();
+        return BizResult<MstCustomerType>.Success(item);
+    }
+
+    public async Task<BizResult<bool>> DeleteCustomerTypeAsync(int id)
+    {
+        var item = await db.MstCustomerTypes.FirstOrDefaultAsync(x => x.Id == id);
+        if (item == null)
+            return BizResult<bool>.Missing("ErridInBrand.Mst_CustomerType_CheckDB_OrganNotFound", "Không tìm thấy loại khách hàng.");
+
+        if (await db.Customers.AnyAsync(c => c.CustomerType == item.CustomerType))
+            return BizResult<bool>.Bad("ErrProductCenter.Mst_CustomerType_Delete", $"Loại khách hàng '{item.CustomerType}' đang được sử dụng bởi khách hàng, không thể xóa!");
+
+        db.MstCustomerTypes.Remove(item);
+        await db.SaveChangesAsync();
+        return BizResult<bool>.Success(true);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 5 (6/6): InvF_InventoryOut Full Create/Update + Kiểm tra kho & Trừ tồn
+    // ═════════════════════════════════════════════════════════════════════════
+
+    public async Task<BizResult<InvOutFullResult>> CreateInventoryOutFullAsync(InvOutFullRequest req, string actor = "api")
+    {
+        var master = req.Master;
+        var invCodeOut = (master.InvCodeOut ?? "").Trim();
+        if (!string.IsNullOrWhiteSpace(invCodeOut))
+        {
+            var inv = await db.MstInventories.AsNoTracking().FirstOrDefaultAsync(x => x.InvCode == invCodeOut);
+            if (inv != null)
+            {
+                if (inv.FlagActive != "1")
+                    return BizResult<InvOutFullResult>.Bad("ErridInBrand.Mst_Inventory_CheckDB_InventoryStatusNotMatched", $"Kho xuất '{invCodeOut}' đang ngừng hoạt động!");
+                if (inv.FlagIn_Out != "1")
+                    return BizResult<InvOutFullResult>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_InvCodeActualNotFound", $"Kho '{invCodeOut}' không cho phép nhập/xuất (FlagIn_Out != 1)!");
+                master.mii_InvName ??= inv.InvName;
+            }
+        }
+
+        if (req.Details.Count == 0)
+            return BizResult<InvOutFullResult>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound", "Phiếu xuất kho phải có ít nhất 1 dòng hàng hóa chi tiết!");
+
+        var resMaster = await CreateInventoryOutAsync(master, actor);
+        if (!resMaster.Ok)
+            return new BizResult<InvOutFullResult>(false, resMaster.StatusCode, resMaster.ErrorCode, resMaster.Error, null);
+
+        var savedDetails = new List<InvFInventoryOutDtl>();
+        foreach (var d in req.Details)
+        {
+            d.IF_InvOutNo = resMaster.Data!.IF_InvOutNo;
+            if (string.IsNullOrWhiteSpace(d.InvCodeOutActual))
+                d.InvCodeOutActual = resMaster.Data.InvCodeOut;
+            var resDtl = await ValidateAndCreateOutDtlAsync(d, actor);
+            if (!resDtl.Ok)
+            {
+                // Rollback master & lines đã tạo trong request này nếu 1 dòng lỗi
+                if (savedDetails.Count > 0) db.InventoryOutDtls.RemoveRange(savedDetails);
+                db.InventoryOuts.Remove(resMaster.Data);
+                await db.SaveChangesAsync();
+                return new BizResult<InvOutFullResult>(false, resDtl.StatusCode, resDtl.ErrorCode, resDtl.Error, null);
+            }
+            savedDetails.Add(resDtl.Data!);
+        }
+
+        if (req.ApproveNow)
+        {
+            var appr = await ApproveInventoryOutAsync(resMaster.Data!.Id, resMaster.Data.Remark, actor);
+            if (!appr.Ok)
+                return new BizResult<InvOutFullResult>(false, appr.StatusCode, appr.ErrorCode, appr.Error, null);
+            savedDetails = await db.InventoryOutDtls.Where(d => d.IF_InvOutNo == resMaster.Data.IF_InvOutNo).OrderBy(d => d.Id).ToListAsync();
+            return BizResult<InvOutFullResult>.Success(new InvOutFullResult(appr.Data!, savedDetails));
+        }
+
+        return BizResult<InvOutFullResult>.Success(new InvOutFullResult(resMaster.Data!, savedDetails));
+    }
+
+    public async Task<BizResult<InvOutFullResult>> UpdateInventoryOutFullAsync(int id, InvOutFullRequest req, string actor = "api")
+    {
+        var existing = await db.InventoryOuts.FirstOrDefaultAsync(x => x.Id == id);
+        if (existing == null)
+            return BizResult<InvOutFullResult>.Missing("ErridInBrand.InvF_InventoryOut_SaveX_InvalidIF_InvOutNo", "Không tìm thấy phiếu xuất kho.");
+        if (!string.Equals(existing.IF_InvOutStatus, "PENDING", StringComparison.OrdinalIgnoreCase))
+            return BizResult<InvOutFullResult>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvalidStatus", $"Phiếu xuất {existing.IF_InvOutNo} đang ở trạng thái {existing.IF_InvOutStatus}, chỉ được sửa phiếu PENDING!");
+
+        var invCodeOut = (req.Master.InvCodeOut ?? existing.InvCodeOut ?? "").Trim();
+        var inv = await db.MstInventories.AsNoTracking().FirstOrDefaultAsync(x => x.InvCode == invCodeOut);
+        if (inv != null && (inv.FlagActive != "1" || inv.FlagIn_Out != "1"))
+            return BizResult<InvOutFullResult>.Bad("ErridInBrand.Mst_Inventory_CheckDB_InventoryStatusNotMatched", $"Kho xuất '{invCodeOut}' không hợp lệ hoặc không cho phép xuất!");
+
+        var patch = new InventoryOutPatch
+        {
+            InvOutType = req.Master.InvOutType,
+            miot_InvOutTypeName = req.Master.miot_InvOutTypeName,
+            InvCodeOut = req.Master.InvCodeOut,
+            mii_InvName = inv?.InvName ?? req.Master.mii_InvName,
+            CustomerCode = req.Master.CustomerCode,
+            mct_CustomerName = req.Master.mct_CustomerName,
+            RefNo = req.Master.RefNo,
+            RefType = req.Master.RefType,
+            RefNoSys = req.Master.RefNoSys,
+            Remark = req.Master.Remark,
+            InvFCFOutCode01 = req.Master.InvFCFOutCode01,
+            InvFCFOutCode02 = req.Master.InvFCFOutCode02,
+            InvFCFOutCode03 = req.Master.InvFCFOutCode03,
+            ShippingCustomerCode = req.Master.ShippingCustomerCode,
+            ShippingAreaCode = req.Master.ShippingAreaCode,
+            AreaCode = req.Master.AreaCode
+        };
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var resMaster = await UpdateInventoryOutAsync(id, patch, actor);
+        if (!resMaster.Ok)
+            return new BizResult<InvOutFullResult>(false, resMaster.StatusCode, resMaster.ErrorCode, resMaster.Error, null);
+
+        if (req.Details.Count > 0)
+        {
+            var oldDtls = await db.InventoryOutDtls.Where(d => d.IF_InvOutNo == existing.IF_InvOutNo).ToListAsync();
+            if (oldDtls.Count > 0)
+            {
+                db.InventoryOutDtls.RemoveRange(oldDtls);
+                await db.SaveChangesAsync();
+            }
+
+            foreach (var d in req.Details)
+            {
+                d.IF_InvOutNo = existing.IF_InvOutNo;
+                if (string.IsNullOrWhiteSpace(d.InvCodeOutActual))
+                    d.InvCodeOutActual = existing.InvCodeOut;
+                var resDtl = await ValidateAndCreateOutDtlAsync(d, actor);
+                if (!resDtl.Ok)
+                {
+                    await tx.RollbackAsync();
+                    return new BizResult<InvOutFullResult>(false, resDtl.StatusCode, resDtl.ErrorCode, resDtl.Error, null);
+                }
+            }
+        }
+
+        if (req.ApproveNow)
+        {
+            var appr = await ApproveInventoryOutAsync(existing.Id, req.Master.Remark, actor);
+            if (!appr.Ok)
+            {
+                await tx.RollbackAsync();
+                return new BizResult<InvOutFullResult>(false, appr.StatusCode, appr.ErrorCode, appr.Error, null);
+            }
+        }
+
+        await SyncMasterInventoryOutTotalsAsync(existing.IF_InvOutNo);
+        await tx.CommitAsync();
+        var finalMaster = await db.InventoryOuts.AsNoTracking().FirstAsync(x => x.Id == id);
+        var finalDetails = await db.InventoryOutDtls.AsNoTracking().Where(d => d.IF_InvOutNo == existing.IF_InvOutNo).OrderBy(d => d.Id).ToListAsync();
+        return BizResult<InvOutFullResult>.Success(new InvOutFullResult(finalMaster, finalDetails));
     }
 }

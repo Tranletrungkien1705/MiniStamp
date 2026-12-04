@@ -689,6 +689,30 @@ public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbCon
         return FromBiz(res, ProjectInventoryOut);
     }
 
+    [HttpGet("inventory-out/{id:int}/full")]
+    public async Task<IActionResult> GetInventoryOutFull(int id)
+    {
+        var o = await db.InventoryOuts.FirstOrDefaultAsync(x => x.Id == id);
+        if (o == null)
+            return NotFound(new { errorCode = "ErridInBrand.InvF_InventoryOut_SaveX_InvalidIF_InvOutNo", error = "Không tìm thấy phiếu xuất kho." });
+        var dtls = await db.InventoryOutDtls.Where(d => d.IF_InvOutNo == o.IF_InvOutNo).OrderBy(d => d.Id).ToListAsync();
+        return Ok(new { master = ProjectInventoryOut(o), details = dtls });
+    }
+
+    [HttpPost("inventory-out/full")]
+    public async Task<IActionResult> CreateInventoryOutFull([FromBody] InvOutFullRequest req)
+    {
+        var res = await biz.CreateInventoryOutFullAsync(req, "api");
+        return FromBiz(res, r => new { id = r.Master.Id, master = ProjectInventoryOut(r.Master), details = r.Details });
+    }
+
+    [HttpPut("inventory-out/{id:int}/full")]
+    public async Task<IActionResult> UpdateInventoryOutFull(int id, [FromBody] InvOutFullRequest req)
+    {
+        var res = await biz.UpdateInventoryOutFullAsync(id, req, "api");
+        return FromBiz(res, r => new { master = ProjectInventoryOut(r.Master), details = r.Details });
+    }
+
     [HttpDelete("inventory-out/{id:int}")]
     public async Task<IActionResult> DeleteInventoryOut(int id)
     {
@@ -1184,11 +1208,11 @@ public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbCon
     private static object ProjectInDtl(InvFInventoryInDtl d) => new
     {
         d.Id,
-        d.IF_InvInNo, d.InvCodeInActual, d.ProductCode, d.ProductCodeRoot, d.ProductCodeBase,
+        d.IF_InvInNo, d.InvCodeIn, d.InvCodeInActual, d.ProductCode, d.ProductCodeRoot, d.ProductCodeBase,
         d.UserProductCode, d.NetworkID, d.OrgID, d.Qty, d.UserQty, d.QtyReturn,
-        d.UPIn, d.UPInDesc, d.ValInvIn, d.ValInDesc, d.ValInAfterDesc, d.UserPrice,
+        d.UPIn, d.UPInDesc, d.ValInvIn, d.ValInDesc, d.ValInAfterDesc, d.Price, d.UserPrice,
         d.UnitCode, d.UserUnitCode, d.IF_InvInStatusDtl, d.LotNo, d.ProductionDate,
-        d.ExpiredDate, d.SerialNo, d.Remark, d.LogLUDTimeUTC, d.LogLUBy,
+        d.ExpiredDate, d.SerialNo, d.Remark, d.LogLUDTime, d.LogLUDTimeUTC, d.LogLUBy,
         d.mp_ProductCode, d.mp_ProductName, d.mp_ProductCodeUser, d.mp_ProductCodeBase,
         d.mp_FlagLot, d.mp_FlagSerial, d.mp_ValConvert, d.mii_InvCode, d.mii_InvName
     };
@@ -1333,22 +1357,26 @@ public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbCon
     {
         n.Id, n.NetworkID, n.NetworkName, n.GroupNetworkID, n.CoreAddr, n.PingAddr, n.XSysAddr,
         n.WSUrlAddr, n.WSUrlAddrNew, n.DBUrlAddr, n.FlagActive, n.LogLUDTimeUTC, n.LogLUBy,
-        n.MST, n.OrgIDSln, n.MinVersion, n.SolutionCode
+        n.MST, n.OrgIDSln, n.MinVersion, n.SolutionCode, n.FunctionActionType
     };
 
     private static object ProjectSysUser(SysUser u) => new
     {
-        u.Id, u.UserCode, u.NetworkID, u.UserName, u.PhoneNo, u.EMail, u.MST, u.OrganCode,
+        u.Id, u.UserCode, u.NetworkID, u.UserName, u.Avatar,
+        u.CustomerCodeSys, u.CustomerCode, u.CustomerName,
+        u.PhoneNo, u.EMail, u.MST, u.OrganCode,
         u.DepartmentCode, u.Position, u.VerificationCode, u.UUID, u.FlagDLAdmin, u.FlagSysAdmin,
         u.FlagNNTAdmin, u.OrgID, u.FlagActive, u.LogLUDTimeUTC, u.LogLUBy,
-        u.ACId, u.ACEmail, u.ACLanguage, u.ACName, u.ACPhone, u.ACTimeZone
+        u.ACId, u.ACEmail, u.ACLanguage, u.ACName, u.ACPhone, u.ACTimeZone, u.ACAvatar,
+        u.mo_OrganCode, u.mo_OrganName, u.mdept_DepartmentCode, u.mdept_DepartmentName, u.mnnt_DealerType
     };
 
     private static object ProjectOrder(InosLicOrder o) => new
     {
         o.Id, o.OrderNo, o.PaymentCode, o.OrgIdRef, o.NetworkID, o.MST, o.PackageId, o.PackageName,
         o.PackagePrice, o.Qty, o.DLCode, o.DiscountCode, o.TotalAmount, o.DiscountAmount, o.TotalCost,
-        o.PaymentMethod, o.PaymentStatus, o.AgreeTerms, o.Remark, o.CreateUserId, o.CreateDTimeUTC, o.ApproveDTimeUTC
+        o.PaymentMethod, o.PaymentStatus, o.PaymentStatusDesc, o.Status, o.AgreeTerms, o.Remark,
+        o.CreateUserId, o.CreateDTime, o.CreateDTimeUTC, o.ApproveDTime, o.ApproveDTimeUTC
     };
 
     [HttpGet("register/discount-check")]
@@ -1423,6 +1451,247 @@ public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbCon
     [HttpPost("register/orders/{id:int}/pay")]
     public async Task<IActionResult> PayRegisterOrder(int id, [FromBody] PayOrderReq req)
         => FromBiz(await biz.PayRegisterOrderAsync(id, req.PaymentMethod ?? "VNPAY", "api"), ProjectOrder);
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 5 (2/6): Mst_Inventory (23 cột nguồn)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectInventory(MstInventory x) => new
+    {
+        x.Id,
+        x.OrgID, x.InvCode, x.NetworkID, x.InvCodeParent, x.InvBUCode, x.InvBUPattern,
+        x.InvLevel, x.InvLevelType, x.InvType, x.InvName, x.InvAddress,
+        x.InvContactName, x.InvContactPhone, x.InvContactEmail,
+        x.FlagIn_Out, x.FlagActive, x.Remark, x.LogLUDTimeUTC, x.LogLUBy,
+        x.GLNCode, x.mgln_GLNName, x.mgln_GPSLat, x.mgln_GPSLong
+    };
+
+    [HttpGet("inventories")]
+    public async Task<IActionResult> Inventories(
+        [FromQuery] string? invCode, [FromQuery] string? invName,
+        [FromQuery] string? invType, [FromQuery] string? flagActive, [FromQuery] string? flagInOut)
+    {
+        var q = db.MstInventories.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(invCode))
+        {
+            var code = invCode.Trim();
+            q = q.Where(x => x.InvCode == code);
+        }
+        if (!string.IsNullOrWhiteSpace(invName))
+            q = q.Where(x => EF.Functions.Like(x.InvName, $"%{invName.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(invType))
+        {
+            var t = invType.Trim();
+            q = q.Where(x => x.InvType == t);
+        }
+        if (!string.IsNullOrWhiteSpace(flagActive))
+        {
+            var fa = flagActive.Trim();
+            q = q.Where(x => x.FlagActive == fa);
+        }
+        if (!string.IsNullOrWhiteSpace(flagInOut))
+        {
+            var fio = flagInOut.Trim();
+            q = q.Where(x => x.FlagIn_Out == fio);
+        }
+        var rows = await q.OrderBy(x => x.InvBUCode).ThenBy(x => x.InvCode).ToListAsync();
+        return Ok(rows.Select(ProjectInventory));
+    }
+
+    [HttpGet("inventories/{id:int}")]
+    public async Task<IActionResult> GetInventory(int id)
+    {
+        var item = await db.MstInventories.FirstOrDefaultAsync(x => x.Id == id);
+        return item == null
+            ? NotFound(new { errorCode = "ErridInBrand.Mst_Inventory_CheckDB_InventoryNotFound", error = "Không tìm thấy kho." })
+            : Ok(ProjectInventory(item));
+    }
+
+    [HttpPost("inventories")]
+    public async Task<IActionResult> CreateInventory([FromBody] MstInventory input)
+        => FromBiz(await biz.CreateInventoryAsync(input, "api"), x => new { id = x.Id, item = ProjectInventory(x) });
+
+    [HttpPut("inventories/{id:int}")]
+    public async Task<IActionResult> UpdateInventory(int id, [FromBody] MstInventoryPatch patch)
+        => FromBiz(await biz.UpdateInventoryAsync(id, patch, "api"), ProjectInventory);
+
+    [HttpDelete("inventories/{id:int}")]
+    public async Task<IActionResult> DeleteInventory(int id)
+        => FromBiz(await biz.DeleteInventoryAsync(id), _ => new { ok = true, id });
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 5 (3/6): Mst_KDE (16 cột nguồn)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectKde(MstKde x) => new
+    {
+        x.Id,
+        x.KDECode, x.NetworkID, x.KDEDesc, x.DataType, x.RefNoList, x.TplNWType,
+        x.FlagList, x.FlagQuery, x.FlagActive, x.LogLUDTime, x.LogLUBy,
+        x.ELTSKDEId, x.FunctionActionType, x.APIsLink, x.FlagOSOrgView, x.FlagKey
+    };
+
+    [HttpGet("kdes")]
+    public async Task<IActionResult> Kdes(
+        [FromQuery] string? kdeCode, [FromQuery] string? kdedesc,
+        [FromQuery] string? dataType, [FromQuery] string? flagActive)
+    {
+        var q = db.MstKDEs.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(kdeCode))
+        {
+            var c = kdeCode.Trim();
+            q = q.Where(x => x.KDECode == c);
+        }
+        if (!string.IsNullOrWhiteSpace(kdedesc))
+        {
+            var pat = $"%{kdedesc.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.KDECode, pat) || EF.Functions.Like(x.KDEDesc, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(dataType))
+        {
+            var dt = dataType.Trim().ToUpperInvariant();
+            q = q.Where(x => x.DataType == dt);
+        }
+        if (!string.IsNullOrWhiteSpace(flagActive))
+        {
+            var fa = flagActive.Trim();
+            q = q.Where(x => x.FlagActive == fa);
+        }
+        var rows = await q.OrderBy(x => x.KDECode).ToListAsync();
+        return Ok(rows.Select(ProjectKde));
+    }
+
+    [HttpGet("kdes/{id:int}")]
+    public async Task<IActionResult> GetKde(int id)
+    {
+        var item = await db.MstKDEs.FirstOrDefaultAsync(x => x.Id == id);
+        return item == null
+            ? NotFound(new { errorCode = "ErridInBrand.Mst_KDE_CheckDB_MstKDENotFound", error = "Không tìm thấy KDE." })
+            : Ok(ProjectKde(item));
+    }
+
+    [HttpPost("kdes")]
+    public async Task<IActionResult> CreateKde([FromBody] MstKde input)
+        => FromBiz(await biz.CreateKdeAsync(input, "api"), x => new { id = x.Id, item = ProjectKde(x) });
+
+    [HttpPut("kdes/{id:int}")]
+    public async Task<IActionResult> UpdateKde(int id, [FromBody] MstKdePatch patch)
+        => FromBiz(await biz.UpdateKdeAsync(id, patch, "api"), ProjectKde);
+
+    [HttpDelete("kdes/{id:int}")]
+    public async Task<IActionResult> DeleteKde(int id)
+        => FromBiz(await biz.DeleteKdeAsync(id), _ => new { ok = true, id });
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 5 (4/6): Mst_CTE (12 cột nguồn)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectCte(MstCte x) => new
+    {
+        x.Id,
+        x.CTECode, x.NetworkID, x.CTEDesc, x.TplNWType, x.TplVECode, x.APIsLink,
+        x.FlagActive, x.LogLUDTime, x.LogLUBy, x.ELTSCTEId, x.FunctionActionType, x.mtve_TplVEDetail
+    };
+
+    [HttpGet("ctes")]
+    public async Task<IActionResult> Ctes(
+        [FromQuery] string? cteCode, [FromQuery] string? ctedesc,
+        [FromQuery] string? tplVECode, [FromQuery] string? flagActive)
+    {
+        var q = db.MstCTEs.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(cteCode))
+        {
+            var c = cteCode.Trim();
+            q = q.Where(x => x.CTECode == c);
+        }
+        if (!string.IsNullOrWhiteSpace(ctedesc))
+        {
+            var pat = $"%{ctedesc.Trim()}%";
+            q = q.Where(x => EF.Functions.Like(x.CTECode, pat) || EF.Functions.Like(x.CTEDesc, pat));
+        }
+        if (!string.IsNullOrWhiteSpace(tplVECode))
+        {
+            var tv = tplVECode.Trim();
+            q = q.Where(x => x.TplVECode == tv);
+        }
+        if (!string.IsNullOrWhiteSpace(flagActive))
+        {
+            var fa = flagActive.Trim();
+            q = q.Where(x => x.FlagActive == fa);
+        }
+        var rows = await q.OrderBy(x => x.CTECode).ToListAsync();
+        return Ok(rows.Select(ProjectCte));
+    }
+
+    [HttpGet("ctes/{id:int}")]
+    public async Task<IActionResult> GetCte(int id)
+    {
+        var item = await db.MstCTEs.FirstOrDefaultAsync(x => x.Id == id);
+        return item == null
+            ? NotFound(new { errorCode = "ErridInBrand.Mst_CTE_CheckDB_MstCTENotFound", error = "Không tìm thấy CTE." })
+            : Ok(ProjectCte(item));
+    }
+
+    [HttpPost("ctes")]
+    public async Task<IActionResult> CreateCte([FromBody] MstCte input)
+        => FromBiz(await biz.CreateCteAsync(input, "api"), x => new { id = x.Id, item = ProjectCte(x) });
+
+    [HttpPut("ctes/{id:int}")]
+    public async Task<IActionResult> UpdateCte(int id, [FromBody] MstCtePatch patch)
+        => FromBiz(await biz.UpdateCteAsync(id, patch, "api"), ProjectCte);
+
+    [HttpDelete("ctes/{id:int}")]
+    public async Task<IActionResult> DeleteCte(int id)
+        => FromBiz(await biz.DeleteCteAsync(id), _ => new { ok = true, id });
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 5 (5/6): Mst_CustomerType (7 cột nguồn)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectCustomerType(MstCustomerType x) => new
+    {
+        x.Id,
+        x.CustomerType, x.NetworkID, x.CustomerTypeName, x.CustomerTypeDesc,
+        x.FlagActive, x.LogLUDTimeUTC, x.LogLUBy
+    };
+
+    [HttpGet("customer-types")]
+    public async Task<IActionResult> CustomerTypes(
+        [FromQuery] string? customerType, [FromQuery] string? customerTypeName, [FromQuery] string? flagActive)
+    {
+        var q = db.MstCustomerTypes.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(customerType))
+        {
+            var c = customerType.Trim();
+            q = q.Where(x => x.CustomerType == c);
+        }
+        if (!string.IsNullOrWhiteSpace(customerTypeName))
+            q = q.Where(x => EF.Functions.Like(x.CustomerTypeName, $"%{customerTypeName.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(flagActive))
+        {
+            var fa = flagActive.Trim();
+            q = q.Where(x => x.FlagActive == fa);
+        }
+        var rows = await q.OrderBy(x => x.CustomerType).ToListAsync();
+        return Ok(rows.Select(ProjectCustomerType));
+    }
+
+    [HttpGet("customer-types/{id:int}")]
+    public async Task<IActionResult> GetCustomerType(int id)
+    {
+        var item = await db.MstCustomerTypes.FirstOrDefaultAsync(x => x.Id == id);
+        return item == null
+            ? NotFound(new { errorCode = "ErridInBrand.Mst_CustomerType_CheckDB_OrganNotFound", error = "Không tìm thấy loại khách hàng." })
+            : Ok(ProjectCustomerType(item));
+    }
+
+    [HttpPost("customer-types")]
+    public async Task<IActionResult> CreateCustomerType([FromBody] MstCustomerType input)
+        => FromBiz(await biz.CreateCustomerTypeAsync(input, "api"), x => new { id = x.Id, item = ProjectCustomerType(x) });
+
+    [HttpPut("customer-types/{id:int}")]
+    public async Task<IActionResult> UpdateCustomerType(int id, [FromBody] MstCustomerTypePatch patch)
+        => FromBiz(await biz.UpdateCustomerTypeAsync(id, patch, "api"), ProjectCustomerType);
+
+    [HttpDelete("customer-types/{id:int}")]
+    public async Task<IActionResult> DeleteCustomerType(int id)
+        => FromBiz(await biz.DeleteCustomerTypeAsync(id), _ => new { ok = true, id });
 
     // ═════════════════════════════════════════════════════════════════════════
     // Existing Batches / Stamps / Rewards / Verify

@@ -1,0 +1,55 @@
+@model Product
+@{
+    ViewData["Title"] = "Chi tiết hàng hóa (Mst_Product)";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Chi tiết hàng hóa: @(Model.ProductCodeUser ?? Model.Code) <span class="text-muted fs-6 fw-normal">(port 1:1 Mst_Product/Detail.cshtml — Mst_Product)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Mst_Product/Update/@Model.Id" class="btn btn-sm btn-primary"><i class="bi bi-pencil me-1"></i>Cập nhật</a>
+        <a href="/api/v1/products/@Model.Id" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON (68 cột)</a>
+        <a href="/Mst_Product/Index" class="btn btn-sm btn-outline-secondary">Danh sách</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header bg-white fw-bold d-flex justify-content-between">
+        <span>1. Thông tin chung (Mst_Product — @Model.ProductCode)</span>
+        <span class="badge @(Model.FlagActive == "1" ? "bg-success" : "bg-secondary")">@(Model.FlagActive == "1" ? "Đang kinh doanh" : "Ngừng kinh doanh")</span>
+    </div>
+    <div class="card-body row g-2 small">
+        <div class="col-md-3"><b>Mã hàng (ProductCodeUser):</b> @(Model.ProductCodeUser ?? Model.Code)</div>
+        <div class="col-md-3"><b>Mã hệ thống (ProductCode):</b> @Model.ProductCode</div>
+        <div class="col-md-3"><b>Cấp SP (ProductLevelSys):</b> @(Model.ProductLevelSys ?? "ROOTPRD")</div>
+        <div class="col-md-3"><b>Loại SP (ProductType):</b> @(Model.mpt_ProductTypeName ?? Model.ProductType)</div>
+        <div class="col-md-6"><b>Tên hàng hóa:</b> @(Model.ProductName ?? Model.Name)</div>
+        <div class="col-md-6"><b>Tên tiếng Anh:</b> @(Model.ProductNameEN ?? "—")</div>
+        <div class="col-md-3"><b>Nhóm hàng:</b> @(Model.mpg_ProductGrpName ?? Model.ProductGrpCode ?? "—")</div>
+        <div class="col-md-3"><b>Thương hiệu:</b> @(Model.mb_BrandName ?? Model.BrandCode ?? Model.Manufacturer ?? "—")</div>
+        <div class="col-md-3"><b>Đơn vị tính:</b> @(Model.UnitCode ?? "—") (x @Model.ValConvert)</div>
+        <div class="col-md-3"><b>Mã vạch / GTIN:</b> @(Model.ProductBarCode ?? "—") / @(Model.GTIN ?? "—")</div>
+        <div class="col-md-3"><b>Giá mua (UPBuy):</b> @Model.UPBuy.ToString("N0") đ</div>
+        <div class="col-md-3"><b>Giá bán (UPSell):</b> @Model.UPSell.ToString("N0") đ</div>
+        <div class="col-md-3"><b>Tồn Min/Tối ưu/Max:</b> @Model.QtyMinSt / @Model.QtyEffSt / @Model.QtyMaxSt</div>
+        <div class="col-md-3"><b>Thuế VAT / SSCC:</b> @(Model.VATRateCode ?? "—") / @(Model.SSCCType ?? "—")</div>
+        <div class="col-md-3"><b>Cờ bán / mua / TP:</b> @(Model.FlagSell) / @(Model.FlagBuy) / @(Model.FlagFG ?? "0")</div>
+        <div class="col-md-3"><b>Cờ Serial / Lô:</b> @(Model.FlagSerial ?? "0") / @(Model.FlagLot ?? "0")</div>
+        <div class="col-md-3"><b>Tiêu chuẩn / Xuất xứ:</b> @(Model.ProductStd ?? "—") / @(Model.ProductOrigin ?? "—")</div>
+        <div class="col-md-3"><b>Quy cách / HSD:</b> @(Model.ProductQuyCach ?? "—") / @(Model.ProductExpiry ?? "—")</div>
+        <div class="col-md-12"><b>Ghi chú:</b> @(Model.Remark ?? "—")</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white fw-bold">2. BOM / Thuộc tính / Vết hệ thống</div>
+    <div class="card-body row g-2 small">
+        <div class="col-md-6"><b>ListBOM:</b> <span class="font-monospace">@(Model.ListBOM ?? "—")</span></div>
+        <div class="col-md-6"><b>ListAttribute:</b> <span class="font-monospace">@(Model.ListAttribute ?? "—")</span></div>
+        <div class="col-md-3"><b>OrgID / NetworkID:</b> @Model.OrgID / @Model.NetworkID</div>
+        <div class="col-md-3"><b>Tạo bởi / lúc:</b> @Model.CreateBy · @Model.CreateDTimeUTC</div>
+        <div class="col-md-3"><b>Sửa cuối:</b> @Model.LogLUBy · @Model.LogLUDTimeUTC</div>
+        <div class="col-md-3"><b>DTimeUsed / ELTSMSTId:</b> @(Model.DTimeUsed ?? "—") / @(Model.ELTSMSTId ?? "—")</div>
+    </div>
+</div>

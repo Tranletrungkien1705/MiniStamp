@@ -53,9 +53,20 @@
                                 <input type="hidden" name="PackageName" id="noPkgName" value="@(Model.PackageName ?? "Gói Chuyên nghiệp InBrand Pro")" />
                                 <input type="hidden" name="PackagePrice" id="noPkgPrice" value="@Model.PackagePrice" />
                             </div>
-                            <div class="col-md-3"><label class="form-label small text-muted">Số lượng</label><input name="Qty" type="number" min="1" value="@(Model.Qty <= 0 ? 1 : Model.Qty)" class="form-control form-control-sm text-end" /></div>
-                            <div class="col-md-3"><label class="form-label small text-muted">Mã đại lý *</label><input name="DLCode" value="@(Model.DLCode ?? "idocNet")" class="form-control form-control-sm" required /></div>
-                            <div class="col-md-6"><label class="form-label small text-muted">Mã giảm giá</label><input name="DiscountCode" value="@Model.DiscountCode" class="form-control form-control-sm" placeholder="IDOCNET10 / WELCOME20" /></div>
+                            <div class="col-md-2"><label class="form-label small text-muted">Số lượng</label><input name="Qty" id="noQty" type="number" min="1" value="@(Model.Qty <= 0 ? 1 : Model.Qty)" class="form-control form-control-sm text-end" oninput="recalcNoTotal()" /></div>
+                            <div class="col-md-2"><label class="form-label small text-muted">Mã đại lý *</label><input name="DLCode" value="@(Model.DLCode ?? "idocNet")" class="form-control form-control-sm" required /></div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted">Mã giảm giá</label>
+                                <div class="input-group input-group-sm">
+                                    <input name="DiscountCode" id="noDiscountCode" value="@Model.DiscountCode" class="form-control" placeholder="IDOCNET10 / WELCOME20" />
+                                    <button type="button" class="btn btn-outline-primary" onclick="checkNoDiscount()">Áp dụng</button>
+                                </div>
+                                <div id="noDiscountMsg" class="small text-muted mt-1"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted">Tạm tính / Thanh toán</label>
+                                <div class="form-control form-control-sm bg-light fw-bold text-danger" id="noTotalDisplay">@((Model.PackagePrice * (Model.Qty <= 0 ? 1 : Model.Qty)).ToString("N0")) đ</div>
+                            </div>
                         </div>
                     </div>
 
@@ -74,12 +85,13 @@
                     <div class="col-12">
                         <h6 class="fw-bold mb-2 text-danger">Bước 3: Thanh toán &amp; Điều khoản</h6>
                         <div class="d-flex gap-3 mb-2">
-                            <label class="form-check-label small"><input type="radio" name="PaymentMethod" value="VNPAY" checked class="form-check-input me-1" />VNPay</label>
-                            <label class="form-check-label small"><input type="radio" name="PaymentMethod" value="CASH" class="form-check-input me-1" />Trả sau / Tiền mặt</label>
+                            <label class="form-check-label small"><input type="radio" name="PaymentMethod" value="VNPAY" checked="@(Model.PaymentMethod != "CASH" && Model.PaymentMethod != "BANK")" class="form-check-input me-1" />VNPay</label>
+                            <label class="form-check-label small"><input type="radio" name="PaymentMethod" value="CASH" checked="@(Model.PaymentMethod == "CASH")" class="form-check-input me-1" />Trả sau / Tiền mặt</label>
+                            <label class="form-check-label small"><input type="radio" name="PaymentMethod" value="BANK" checked="@(Model.PaymentMethod == "BANK")" class="form-check-input me-1" />Chuyển khoản</label>
                         </div>
                         <div class="form-check mb-2">
-                            <input type="hidden" name="AgreeTerms" value="false" />
                             <input type="checkbox" id="noAgreeChk" name="AgreeTerms" value="true" checked="@Model.AgreeTerms" class="form-check-input" />
+                            <input type="hidden" name="AgreeTerms" value="false" />
                             <label for="noAgreeChk" class="form-check-label small">Tôi đã đọc và đồng ý với Thỏa thuận sử dụng dịch vụ của InBrand</label>
                         </div>
                         <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-link-45deg me-1"></i>Gắn vào mạng lưới hiện có</button>
@@ -112,6 +124,27 @@ function syncNoPkg() {
     var opt = sel.options[sel.selectedIndex];
     document.getElementById('noPkgName').value = opt.dataset.name || '';
     document.getElementById('noPkgPrice').value = opt.dataset.price || '6000000';
+    recalcNoTotal();
+}
+function recalcNoTotal() {
+    var price = parseFloat(document.getElementById('noPkgPrice').value || '6000000');
+    var qty = parseInt(document.getElementById('noQty').value || '1', 10);
+    if (isNaN(qty) || qty < 1) qty = 1;
+    var total = price * qty;
+    document.getElementById('noTotalDisplay').textContent = total.toLocaleString('vi-VN') + ' đ';
+}
+async function checkNoDiscount() {
+    var price = parseFloat(document.getElementById('noPkgPrice').value || '6000000');
+    var qty = parseInt(document.getElementById('noQty').value || '1', 10) || 1;
+    var code = document.getElementById('noDiscountCode').value || '';
+    var resp = await fetch('/api/v1/register/discount-check?discountCode=' + encodeURIComponent(code) + '&totalAmount=' + (price * qty));
+    var data = await resp.json();
+    var msgEl = document.getElementById('noDiscountMsg');
+    msgEl.textContent = data.message || '';
+    msgEl.className = 'small mt-1 ' + (data.valid ? 'text-success' : 'text-danger');
+    if (data.valid && typeof data.totalAmountActual === 'number') {
+        document.getElementById('noTotalDisplay').textContent = data.totalAmountActual.toLocaleString('vi-VN') + ' đ (giảm ' + data.discountAmount.toLocaleString('vi-VN') + ' đ)';
+    }
 }
 </script>
 }

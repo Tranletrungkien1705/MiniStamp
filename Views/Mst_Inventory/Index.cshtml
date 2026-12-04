@@ -1,0 +1,159 @@
+@model List<MstInventory>
+@{
+    ViewData["Title"] = "Quản lý danh mục kho (Mst_Inventory)";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    string invCode = ViewBag.InvCode ?? "";
+    string invName = ViewBag.InvName ?? "";
+    string invType = ViewBag.InvType ?? "";
+    string flagActive = ViewBag.FlagActive ?? "";
+    string flagInOut = ViewBag.FlagInOut ?? "";
+    var showText = itemCount > 0 ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}" : "0 trong số 0";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Quản lý danh mục kho <span class="text-muted fs-6 fw-normal">(port 1:1 Mst_Inventory/Index.cshtml — Mst_Inventory)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Mst_Inventory/Create" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tạo kho mới</a>
+        <a href="/api/v1/inventories" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (23 cột)</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="/Mst_Inventory/Index" class="row g-2 align-items-end">
+            <input type="hidden" name="page" value="0" />
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Mã kho (=)</label>
+                <input name="invCode" value="@invCode" class="form-control form-control-sm" placeholder="KHO.HN" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Tên kho (LIKE)</label>
+                <input name="invName" value="@invName" class="form-control form-control-sm" placeholder="Hà Nội..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Loại kho</label>
+                <select name="invType" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="KHOBAN" selected="@(invType == "KHOBAN")">Kho bán (KHOBAN)</option>
+                    <option value="KHOTP" selected="@(invType == "KHOTP")">Kho thành phẩm (KHOTP)</option>
+                    <option value="KHONL" selected="@(invType == "KHONL")">Kho nguyên liệu / lỗi (KHONL)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Trạng thái</label>
+                <select name="flagActive" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="1" selected="@(flagActive == "1")">Active (1)</option>
+                    <option value="0" selected="@(flagActive == "0")">Inactive (0)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Kho nhập/xuất</label>
+                <select name="flagInOut" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="1" selected="@(flagInOut == "1")">Cho phép (1)</option>
+                    <option value="0" selected="@(flagInOut == "0")">Không (0)</option>
+                </select>
+            </div>
+            <div class="col-md-1 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search"></i></button>
+                <a href="/Mst_Inventory/Index" class="btn btn-sm btn-outline-secondary" title="Xóa lọc"><i class="bi bi-arrow-counterclockwise"></i></a>
+            </div>
+
+            <div class="col-12 d-flex justify-content-between align-items-center pt-2 border-top mt-2 flex-wrap gap-2">
+                <div class="d-flex gap-2 align-items-center small text-muted">
+                    <span>Hiển thị: <strong>@showText</strong> · Trang <strong>@(pageCount == 0 ? 0 : pageCur + 1)/@pageCount</strong></span>
+                    <select name="recordcount" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+                        @foreach (var sz in new[] { 10, 20, 50, 100 })
+                        {
+                            <option value="@sz" selected="@(recordCount == sz)">@sz dòng</option>
+                        }
+                    </select>
+                </div>
+                <div class="btn-group btn-group-sm">
+                    <a class="btn btn-outline-secondary @(pageCur <= 0 ? "disabled" : "")"
+                       href="@Url.Action("Index", "Mst_Inventory", new { invCode, invName, invType, flagActive, flagInOut, page = Math.Max(0, pageCur - 1), recordcount = recordCount })">&laquo; Trước</a>
+                    <a class="btn btn-outline-secondary @(pageCur + 1 >= pageCount ? "disabled" : "")"
+                       href="@Url.Action("Index", "Mst_Inventory", new { invCode, invName, invType, flagActive, flagInOut, page = pageCur + 1, recordcount = recordCount })">Sau &raquo;</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0 text-nowrap">
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Mã kho</th>
+                    <th>Tên kho</th>
+                    <th>Kho cha</th>
+                    <th>Địa chỉ</th>
+                    <th>Cấp kho</th>
+                    <th>Loại kho</th>
+                    <th>Người quản lý</th>
+                    <th>Email / SĐT</th>
+                    <th>BU</th>
+                    <th class="text-center">Nhập/Xuất</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+            @{ int stt = pageCur * recordCount + 1; }
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@(stt++)</td>
+                    <td class="fw-semibold">@item.InvCode</td>
+                    <td>@item.InvName</td>
+                    <td class="text-muted">@(string.IsNullOrEmpty(item.InvCodeParent) ? "—" : item.InvCodeParent)</td>
+                    <td class="small">@item.InvAddress</td>
+                    <td>@item.InvLevelType (@item.InvLevel)</td>
+                    <td>@item.InvType</td>
+                    <td>@item.InvContactName</td>
+                    <td class="small text-muted">@item.InvContactEmail · @item.InvContactPhone</td>
+                    <td class="small font-monospace">@item.InvBUCode</td>
+                    <td class="text-center">
+                        @if (item.FlagIn_Out == "1") { <span class="badge bg-info text-dark">1</span> }
+                        else { <span class="badge bg-secondary">0</span> }
+                    </td>
+                    <td class="text-center">
+                        @if (item.FlagActive == "1") { <span class="badge bg-success">Active</span> }
+                        else { <span class="badge bg-secondary">Inactive</span> }
+                    </td>
+                    <td class="text-end">
+                        <a href="/Mst_Inventory/Detail/@item.Id" class="btn btn-sm btn-outline-secondary py-0 px-2">Chi tiết</a>
+                        <a href="/Mst_Inventory/Update/@item.Id" class="btn btn-sm btn-outline-primary py-0 px-2">Sửa</a>
+                        <form method="post" action="/Mst_Inventory/Delete/@item.Id" class="d-inline inv-del-form" data-code="@item.InvCode">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="13" class="text-center text-muted py-4">Không tìm thấy kho phù hợp.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.inv-del-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+        if (!confirm('Xóa kho ' + (f.getAttribute('data-code') || '') + '?')) e.preventDefault();
+    });
+});
+</script>
+}

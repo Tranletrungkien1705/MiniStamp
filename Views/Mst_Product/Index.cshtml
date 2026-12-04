@@ -20,7 +20,7 @@
         Quản lý hàng hóa <span class="text-muted fs-6 fw-normal">(port 1:1 Mst_Product/Index.cshtml — Mst_Product)</span>
     </h1>
     <div class="d-flex gap-2">
-        <a href="/Product/ProductInformation" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tạo hàng hóa</a>
+        <a href="/Mst_Product/Create" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tạo hàng hóa</a>
         <a href="/Product" class="btn btn-sm btn-outline-secondary">Danh sách gọn</a>
     </div>
 </div>
@@ -171,8 +171,9 @@
                             @if (item.FlagActive == "0") { <span class="badge bg-secondary">Ngừng kinh doanh</span> }
                             else { <span class="badge bg-success">Đang kinh doanh</span> }
                         </td>
-                        <td class="text-end">
-                            <a href="/Product/ProductInformation_Update/@item.Id" class="btn btn-sm btn-outline-primary py-0 px-2">Sửa 1:1</a>
+                        <td class="text-end text-nowrap">
+                            <a href="/Mst_Product/Detail/@item.Id" class="btn btn-sm btn-outline-secondary py-0 px-2">Chi tiết</a>
+                            <a href="/Mst_Product/Update/@item.Id" class="btn btn-sm btn-outline-primary py-0 px-2">Sửa</a>
                         </td>
                     </tr>
                 }

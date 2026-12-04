@@ -89,8 +89,8 @@
                             <label class="form-check-label small"><input type="radio" name="PaymentMethod" value="BANK" checked="@(Model.PaymentMethod == "BANK")" class="form-check-input me-1" />Chuyển khoản ngân hàng</label>
                         </div>
                         <div class="form-check mb-2">
-                            <input type="hidden" name="AgreeTerms" value="false" />
                             <input type="checkbox" id="agreeTermsChk" name="AgreeTerms" value="true" checked="@Model.AgreeTerms" class="form-check-input" />
+                            <input type="hidden" name="AgreeTerms" value="false" />
                             <label for="agreeTermsChk" class="form-check-label small">Tôi đã đọc và đồng ý với Thỏa thuận sử dụng dịch vụ của InBrand</label>
                         </div>
                         <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check2-circle me-1"></i>Hoàn tất đăng ký &amp; Tạo đơn hàng</button>
