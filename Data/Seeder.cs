@@ -214,6 +214,193 @@ public static class Seeder
                 });
             await db.SaveChangesAsync();
         }
+
+        // ── Wave 2 Seed: PrmPromotionProductPrdPrices ──
+        if (!await db.PromotionProducts.AnyAsync())
+        {
+            db.PromotionProducts.AddRange(
+                new PrmPromotionProductPrdPrice
+                {
+                    OrgID = "ORG001", PRMCodeSys = "PRMSYS.2026.01", PRMCode = "KM-MUAXUAN-2026",
+                    PRMMainType = "GIAMGIA_SP", PRMPrdType = "TANGKEM",
+                    ProductCode = "PRD.SP001", ProductCodeUser = "SP001", ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    UnitCode = "BAO", VATRateCode = "VAT0", VATRate = 0, Idx = 1, MapIdx = 1,
+                    RefCode = "PRD.SP001", RefType = "PRODUCT", Qty = 1,
+                    UPDc = 15000, UPRateDc = 0, UPDcMax = 15000,
+                    ValOrdDc = 0, ValOrdRateDc = 0, ValOrdDcMax = 0,
+                    CurrencyCode = "VND", ExchangeRate = 1, FlagOverwriteUPSell = "0", FlagActive = "1",
+                    ValPrice = 265000, CommissionRate = 3.5m,
+                    ProductImagePath = "/images/npk-20kg.png", ProductImagePathList = "/images/npk-20kg.png",
+                    PrdPriceCode = "BG.DAILY.2026", CmsPolicyCodeSys = "CMS.2026.01"
+                },
+                new PrmPromotionProductPrdPrice
+                {
+                    OrgID = "ORG001", PRMCodeSys = "PRMSYS.2026.01", PRMCode = "KM-MUAXUAN-2026",
+                    PRMMainType = "GIAMGIA_SP", PRMPrdType = "GIAMGIA",
+                    ProductCode = "PRD.SP002", ProductCodeUser = "SP002", ProductName = "Rượu vang Đà Lạt 750ml",
+                    UnitCode = "CHAI", VATRateCode = "VAT10", VATRate = 10, Idx = 2, MapIdx = 1,
+                    RefCode = "PRD.SP002", RefType = "PRODUCT", Qty = 2,
+                    UPDc = 0, UPRateDc = 10, UPDcMax = 25000,
+                    ValOrdDc = 50000, ValOrdRateDc = 5, ValOrdDcMax = 200000,
+                    CurrencyCode = "VND", ExchangeRate = 1, FlagOverwriteUPSell = "0", FlagActive = "1",
+                    ValPrice = 185000, CommissionRate = 5m,
+                    ProductImagePath = "/images/vang-dalat.png", ProductImagePathList = "/images/vang-dalat.png",
+                    PrdPriceCode = "BG.DAILY.2026", CmsPolicyCodeSys = "CMS.2026.01"
+                },
+                new PrmPromotionProductPrdPrice
+                {
+                    OrgID = "ORG001", PRMCodeSys = "PRMSYS.2026.02", PRMCode = "KM-BAOHANH-QR",
+                    PRMMainType = "TANG_SP", PRMPrdType = "TANGKEM",
+                    ProductCode = "GRP.GIADUNG", ProductCodeUser = "GRP.GIADUNG", ProductName = "Nhóm Điện gia dụng (mở rộng theo nhóm)",
+                    UnitCode = "CAI", VATRateCode = "VAT10", VATRate = 10, Idx = 1, MapIdx = 1,
+                    RefCode = "GRP.GIADUNG", RefType = "PRODUCTGROUP", Qty = 1,
+                    UPDc = 0, UPRateDc = 8, UPDcMax = 500000,
+                    ValOrdDc = 0, ValOrdRateDc = 0, ValOrdDcMax = 0,
+                    CurrencyCode = "VND", ExchangeRate = 1, FlagOverwriteUPSell = "1", FlagActive = "1",
+                    ValPrice = 5890000, CommissionRate = 4m,
+                    ProductImagePath = "/images/karofi.png", ProductImagePathList = "/images/karofi.png",
+                    PrdPriceCode = "BG.LE.2026", CmsPolicyCodeSys = "CMS.2026.02"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 2 Seed: TempPrintTemps ──
+        if (!await db.PrintTemps.AnyAsync())
+        {
+            db.PrintTemps.AddRange(
+                new TempPrintTemp
+                {
+                    PrintTempCode = "TMP.QR40X30.001", PrintTempCodeUser = "TMP-NPK-40X30",
+                    NetworkID = "NET001", OrgID = "ORG001", DVSDNNTName = "Công ty CP Supe Phốt phát và Hóa chất Lâm Thao",
+                    PrintTempName = "Mẫu tem QR chống giả NPK 40x30mm", PrintTempDesc = "Tem phủ cào mã PIN dán miệng bao NPK 20kg",
+                    PrintTempType = "TEM", mptt_PrintTempType = "TEM", mptt_PrintTempTypeName = "Tem dán trực tiếp sản phẩm",
+                    BusinessType = "NONGNGHIEP", mbt_BusinessType = "NONGNGHIEP", mbt_BusinessTypeName = "Nông nghiệp - Phân bón",
+                    TempType = "TEM40X30", mttp_TempType = "TEM40X30", mttp_TempTypeName = "Tem chữ nhật 40x30 mm",
+                    NNTName = "Supe Lâm Thao", FlagPIN = "1", StampMaterial = "Decal vỡ chống bóc",
+                    GlueType = "Keo acrylic chịu ẩm", ManufactureType = "Cán màng + Phủ cào bạc",
+                    StampType = "Cuộn 5.000 tem", PrintInkType = "Mực UV chống phai",
+                    ImageUrl = "/images/tem-npk-40x30.png", ImageUrlName = "tem-npk-40x30.png",
+                    TempFilePath = "/files/tem-npk-40x30.pdf", TempFileName = "tem-npk-40x30.pdf",
+                    PrintTempParent = "GRP.TEM.QR", PrintTempBUCode = "X", PrintTempBUPattern = "X", PrintTempLevel = 1,
+                    LQRefNo = "SP001", LQRefNoSys = "PRD.SP001", LQOrgID = "ORG001",
+                    t_mpf_UPSell = 450, FlagUsed = "1", FlagActive = "1", PrintTempStatus = "APPROVE",
+                    Remark = "Mẫu tem chuẩn vụ Đông Xuân 2026",
+                    CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc,
+                    ApprBy = "seed", ApprDTimeUTC = nowUtc, LastUsedDTimeUTC = nowUtc,
+                    LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                },
+                new TempPrintTemp
+                {
+                    PrintTempCode = "TMP.QR25X25.002", PrintTempCodeUser = "TMP-KAROFI-25X25",
+                    NetworkID = "NET001", OrgID = "ORG001", DVSDNNTName = "Công ty CP Tập đoàn Karofi",
+                    PrintTempName = "Mẫu tem bảo hành điện tử 25x25mm", PrintTempDesc = "Tem QR kích hoạt bảo hành 24 tháng",
+                    PrintTempType = "TEM", mptt_PrintTempType = "TEM", mptt_PrintTempTypeName = "Tem dán trực tiếp sản phẩm",
+                    BusinessType = "GIADUNG", mbt_BusinessType = "GIADUNG", mbt_BusinessTypeName = "Điện gia dụng",
+                    TempType = "TEM25X25", mttp_TempType = "TEM25X25", mttp_TempTypeName = "Tem vuông 25x25 mm",
+                    NNTName = "Karofi", FlagPIN = "0", StampMaterial = "Decal xi bạc chống nước",
+                    GlueType = "Keo bám kim loại", ManufactureType = "Bế vuông góc bo tròn",
+                    StampType = "Tờ A4 48 tem", PrintInkType = "Mực nhiệt Resin",
+                    ImageUrl = "/images/tem-karofi-25x25.png", ImageUrlName = "tem-karofi-25x25.png",
+                    TempFilePath = "/files/tem-karofi-25x25.pdf", TempFileName = "tem-karofi-25x25.pdf",
+                    PrintTempParent = "GRP.TEM.BH", PrintTempBUCode = "X", PrintTempBUPattern = "X", PrintTempLevel = 1,
+                    LQRefNo = "SP003", LQRefNoSys = "PRD.SP003", LQOrgID = "ORG001",
+                    t_mpf_UPSell = 380, FlagUsed = "0", FlagActive = "1", PrintTempStatus = "PENDING",
+                    Remark = "Chờ duyệt in đợt 2",
+                    CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc,
+                    LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 2 Seed: InvFInventoryOuts (Master phiếu xuất kho ghép nối Wave 1 InvFInventoryOutDtls) ──
+        if (!await db.InventoryOuts.AnyAsync())
+        {
+            db.InventoryOuts.AddRange(
+                new InvFInventoryOut
+                {
+                    IF_InvOutNo = "PXK20260001", NetworkID = "NET001", OrgID = "ORG001",
+                    InvOutType = "XUATBAN", miot_InvOutType = "XUATBAN", miot_InvOutTypeName = "Xuất bán đại lý",
+                    InvCodeOut = "KHO.HN", mii_InvCode = "KHO.HN", mii_InvName = "Kho tổng Hà Nội",
+                    CustomerCode = "KH001", mct_CustomerCode = "KH001", mct_CustomerCodeSys = "CTMSYS.KH001",
+                    mct_CustomerName = "Công ty TNHH Phân phối Minh Phát",
+                    RefNo = "SO-2026-0001", RefNoSys = "SYS.SO.20260001", RefType = "ORDERSO",
+                    OrderNo = "SO-2026-0001", OrderNoSys = "SYS.SO.20260001", OrderType = "ORDERSO",
+                    UseReceive = "Nguyễn Văn Minh",
+                    TotalValOut = 40050000, TotalValOutDesc = 650000, TotalValOutAfterDesc = 39400000,
+                    ProfileStatus = "DONE", IF_InvOutStatus = "APPROVE",
+                    Remark = "Xuất giao đại lý Minh Phát đợt 1",
+                    InvFCFOutCode01 = "EXP-VN-001", InvFCFOutCode02 = "CONT-HN-8821", InvFCFOutCode03 = "29C-556.78",
+                    ShippingCustomerCode = "VANTAI.MB01", ShippingAreaCode = "MB", AreaCode = "MB",
+                    FlagCallInBrand = "1", FlagNotify = "1",
+                    CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc,
+                    ApprBy = "seed", ApprDTimeUTC = nowUtc, LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                },
+                new InvFInventoryOut
+                {
+                    IF_InvOutNo = "PXK20260002", NetworkID = "NET001", OrgID = "ORG001",
+                    InvOutType = "XUATMAU", miot_InvOutType = "XUATMAU", miot_InvOutTypeName = "Xuất đơn hàng mẫu",
+                    InvCodeOut = "KHO.HCM", mii_InvCode = "KHO.HCM", mii_InvName = "Kho miền Nam TP.HCM",
+                    CustomerCode = "KH003", mct_CustomerCode = "KH003", mct_CustomerCodeSys = "CTMSYS.KH003",
+                    mct_CustomerName = "Phạm Thị Thu Hương",
+                    RefNo = "SO-2026-0002", RefNoSys = "SYS.SO.20260002", RefType = "ORDERSO",
+                    UseReceive = "Phạm Thị Thu Hương",
+                    TotalValOut = 4440000, TotalValOutDesc = 0, TotalValOutAfterDesc = 4440000,
+                    ProfileStatus = "NEW", IF_InvOutStatus = "PENDING",
+                    Remark = "Xuất đơn hàng mẫu — chờ duyệt",
+                    InvFCFOutCode03 = "51D-234.56",
+                    ShippingCustomerCode = "VANTAI.MN02", ShippingAreaCode = "MN", AreaCode = "MN",
+                    FlagCallInBrand = "0", FlagNotify = "1",
+                    CreateBy = "seed", CreateDTimeUTC = nowUtc, LUBy = "seed", LUDTimeUTC = nowUtc,
+                    LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 2 Seed: InvFInventoryIns (Master phiếu nhập kho) ──
+        if (!await db.InventoryIns.AnyAsync())
+        {
+            db.InventoryIns.AddRange(
+                new InvFInventoryIn
+                {
+                    IF_InvInNo = "PNK20260001", IF_InvInNo_User = "NK-LAMTHAO-001",
+                    NetworkID = "NET001", OrgID = "ORG001",
+                    InvInType = "NHAPSX", miit_InvInType = "NHAPSX", miit_InvInTypeName = "Nhập kho thành phẩm sản xuất",
+                    InvCodeIn = "KHO.HN", mii_InvCode = "KHO.HN", mii_InvName = "Kho tổng Hà Nội",
+                    InvInDTime = nowUtc, CustomerCode = "KH002",
+                    mct_CustomerCode = "KH002", mct_CustomerCodeSys = "CTMSYS.KH002", mct_CustomerName = "Đại lý Vật tư Nông nghiệp Hòa Bình",
+                    AreaCode = "MB", RefNo = "PO-2026-0001", RefNoSys = "SYS.PO.20260001", RefType = "ORDERPO",
+                    InvoiceNo = "HD0001234", UserDeliver = "Lê Đức Hòa",
+                    TotalValIn = 52500000, TotalValInDesc = 500000, TotalValInAfterDesc = 52000000,
+                    FlagQR = "1", IF_InvInStatus = "APPROVE",
+                    Remark = "Nhập lô phân bón NPK Lâm Thao đã dán tem QR",
+                    InvFCFInCode01 = "HDKT-2026-01", InvFCFInCode02 = "CONT-LT-009", InvFCFInCode03 = "19C-112.23",
+                    su_UserCode_Create = "seed", su_UserName_Create = "Hệ thống Seed",
+                    CreateBy = "seed", CreateDTime = nowUtc, CreateDTimeUTC = nowUtc,
+                    LUBy = "seed", LUDTime = nowUtc, LUDTimeUTC = nowUtc,
+                    ApprBy = "seed", ApprDTime = nowUtc, ApprDTimeUTC = nowUtc,
+                    LogLUBy = "seed", LogLUDTime = nowUtc, LogLUDTimeUTC = nowUtc
+                },
+                new InvFInventoryIn
+                {
+                    IF_InvInNo = "PNK20260002", IF_InvInNo_User = "NK-KAROFI-002",
+                    NetworkID = "NET001", OrgID = "ORG001",
+                    InvInType = "NHAPMUA", miit_InvInType = "NHAPMUA", miit_InvInTypeName = "Nhập mua hàng hóa",
+                    InvCodeIn = "KHO.HCM", mii_InvCode = "KHO.HCM", mii_InvName = "Kho miền Nam TP.HCM",
+                    InvInDTime = nowUtc, CustomerCode = "KH001",
+                    mct_CustomerCode = "KH001", mct_CustomerCodeSys = "CTMSYS.KH001", mct_CustomerName = "Công ty TNHH Phân phối Minh Phát",
+                    AreaCode = "MN", RefNo = "PO-2026-0002", RefNoSys = "SYS.PO.20260002", RefType = "ORDERPO",
+                    UserDeliver = "Trần Thị Lan",
+                    TotalValIn = 126000000, TotalValInDesc = 1000000, TotalValInAfterDesc = 125000000,
+                    FlagQR = "1", IF_InvInStatus = "PENDING",
+                    Remark = "Nhập máy lọc nước Karofi chờ kiểm tra Serial + duyệt",
+                    InvFCFInCode01 = "HDKT-2026-02", InvFCFInCode03 = "51C-778.90",
+                    su_UserCode_Create = "seed", su_UserName_Create = "Hệ thống Seed",
+                    CreateBy = "seed", CreateDTime = nowUtc, CreateDTimeUTC = nowUtc,
+                    LUBy = "seed", LUDTime = nowUtc, LUDTimeUTC = nowUtc,
+                    LogLUBy = "seed", LogLUDTime = nowUtc, LogLUDTimeUTC = nowUtc
+                });
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>

@@ -18,6 +18,10 @@ public class AppDbContext : DbContext
     public DbSet<LotteryReward> Rewards => Set<LotteryReward>();
     public DbSet<MstCustomer> Customers => Set<MstCustomer>();
     public DbSet<InvFInventoryOutDtl> InventoryOutDtls => Set<InvFInventoryOutDtl>();
+    public DbSet<PrmPromotionProductPrdPrice> PromotionProducts => Set<PrmPromotionProductPrdPrice>();
+    public DbSet<TempPrintTemp> PrintTemps => Set<TempPrintTemp>();
+    public DbSet<InvFInventoryOut> InventoryOuts => Set<InvFInventoryOut>();
+    public DbSet<InvFInventoryIn> InventoryIns => Set<InvFInventoryIn>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -59,6 +63,34 @@ public class AppDbContext : DbContext
             e.ToTable("InvFInventoryOutDtls");
             e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
             e.HasIndex(x => new { x.OrgId, x.IF_InvOutNo });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<PrmPromotionProductPrdPrice>(e =>
+        {
+            e.ToTable("PrmPromotionProductPrdPrices");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.PRMCodeSys, x.ProductCode, x.Idx });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<TempPrintTemp>(e =>
+        {
+            e.ToTable("TempPrintTemps");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.PrintTempCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryOut>(e =>
+        {
+            e.ToTable("InvFInventoryOuts");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.IF_InvOutNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryIn>(e =>
+        {
+            e.ToTable("InvFInventoryIns");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
+            e.HasIndex(x => new { x.OrgId, x.IF_InvInNo }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

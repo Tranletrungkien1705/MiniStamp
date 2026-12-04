@@ -108,6 +108,14 @@
                 <input name="ProductLotNo" class="form-control form-control-sm" placeholder="Nếu quản lý Lô" />
             </div>
             <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">NSX (ProductionDate)</label>
+                <input name="ProductionDate" type="date" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">HSD (ExpiredDate)</label>
+                <input name="ExpiredDate" type="date" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
                 <label class="form-label small text-muted mb-1">Số Serial (SerialNo)</label>
                 <input name="SerialNo" class="form-control form-control-sm" placeholder="Nếu quản lý Serial" />
             </div>
@@ -173,13 +181,19 @@
                     <td class="text-nowrap">
                         @if (st == "PENDING")
                         {
-                            <form method="post" asp-action="ApproveDtl" asp-controller="InventoryOut" asp-route-id="@item.Id" class="d-inline">
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2"
+                                    onclick="openEditDtl(this)"
+                                    data-id="@item.Id" data-invno="@item.IF_InvOutNo" data-qty="@item.Qty"
+                                    data-upout="@item.UPOut" data-updesc="@item.UPOutDesc"
+                                    data-lot="@item.ProductLotNo" data-mfg="@item.ProductionDate"
+                                    data-exp="@item.ExpiredDate" data-serial="@item.SerialNo" data-remark="@item.Remark">Sửa</button>
+                            <form method="post" asp-action="ApproveDtl" asp-controller="InventoryOut" asp-route-id="@item.Id" class="d-inline" onsubmit="return confirm('Duyệt toàn bộ phiếu @item.IF_InvOutNo và trừ tồn kho?')">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Duyệt</button>
+                                <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Duyệt phiếu</button>
                             </form>
-                            <form method="post" asp-action="CancelDtl" asp-controller="InventoryOut" asp-route-id="@item.Id" class="d-inline">
+                            <form method="post" asp-action="CancelDtl" asp-controller="InventoryOut" asp-route-id="@item.Id" class="d-inline" onsubmit="return confirm('Hủy toàn bộ phiếu @item.IF_InvOutNo?')">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-outline-warning btn-sm py-0 px-2">Hủy</button>
+                                <button type="submit" class="btn btn-outline-warning btn-sm py-0 px-2">Hủy phiếu</button>
                             </form>
                             <form method="post" asp-action="DeleteDtl" asp-controller="InventoryOut" asp-route-id="@item.Id" class="d-inline">
                                 @Html.AntiForgeryToken()
@@ -240,6 +254,33 @@
     </div>
 </div>
 
+<!-- Modal Sửa dòng PENDING -->
+<div class="modal fade" id="editDtlModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" id="editDtlForm" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold">Sửa dòng chi tiết xuất kho (PENDING)</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body row g-2">
+                <div class="col-md-4"><label class="form-label small text-muted">Số lượng *</label><input name="Qty" id="edQty" type="number" step="any" min="0.01" class="form-control form-control-sm" required /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">Giá bán</label><input name="UPOut" id="edUpOut" type="number" step="any" min="0" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">Giảm giá</label><input name="UPOutDesc" id="edUpDesc" type="number" step="any" min="0" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">Số Lô</label><input name="ProductLotNo" id="edLot" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">NSX</label><input name="ProductionDate" id="edMfg" type="date" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">HSD</label><input name="ExpiredDate" id="edExp" type="date" class="form-control form-control-sm" /></div>
+                <div class="col-md-6"><label class="form-label small text-muted">SerialNo</label><input name="SerialNo" id="edSerial" class="form-control form-control-sm" /></div>
+                <div class="col-md-6"><label class="form-label small text-muted">Ghi chú</label><input name="Remark" id="edRemark" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="submit" class="btn btn-sm btn-primary">Lưu thay đổi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @section Scripts {
 <script>
 function fillProductDefaults(sel) {
@@ -255,6 +296,19 @@ function recalcPreview() {
     var upDesc = parseFloat(document.getElementById('UPOutDesc').value || '0');
     var total = qty * (upOut - upDesc);
     document.getElementById('ValOutAfterDescPreview').value = isNaN(total) ? '0' : total.toLocaleString('vi-VN');
+}
+function openEditDtl(btn) {
+    var d = btn.dataset;
+    document.getElementById('editDtlForm').action = '/InventoryOut/EditDtl/' + d.id;
+    document.getElementById('edQty').value = d.qty || '1';
+    document.getElementById('edUpOut').value = d.upout || '0';
+    document.getElementById('edUpDesc').value = d.updesc || '0';
+    document.getElementById('edLot').value = d.lot || '';
+    document.getElementById('edMfg').value = d.mfg || '';
+    document.getElementById('edExp').value = d.exp || '';
+    document.getElementById('edSerial').value = d.serial || '';
+    document.getElementById('edRemark').value = d.remark || '';
+    new bootstrap.Modal(document.getElementById('editDtlModal')).show();
 }
 </script>
 }

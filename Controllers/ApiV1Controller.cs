@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniStamp.Data;
@@ -8,16 +7,22 @@ using MiniStamp.Services;
 namespace MiniStamp.Controllers;
 
 /// <summary>
-/// API JSON cho SPA React (admin) và các màn hình port 1:1 từ InBrandCloud (Mst_Product, Mst_Customer, InvF_InventoryOutDtl).
-/// Đủ 3 tầng: Bảng & cột (100%), Nghiệp vụ (guard + mã lỗi Biz + công thức + vòng đời PENDING/APPROVE/CANCEL), Projection trả đủ cột.
+/// API JSON cho SPA React (admin) và toàn bộ màn hình port 1:1 từ InBrandCloud V21:
+/// - Wave 1 (đã vá Audit Fix Queue): Mst_Product (68+6 cột), Mst_Customer (76 cột), InvF_InventoryOutDtl (33 cột).
+/// - Wave 2: Prm_Promotion_Product_PrdPrice (32 cột), Temp_PrintTemp (61 cột), InvF_InventoryOut (52 cột), InvF_InventoryIn (58 cột).
 /// </summary>
 [ApiController]
 [Route("api/v1")]
 [Produces("application/json")]
-public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, ITenantContext tenant) : ControllerBase
+public class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbContext db, ICache cache, ITenantContext tenant) : ControllerBase
 {
-    private static readonly Regex EmailRx = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
-    private static readonly Regex PhoneRx = new(@"^[0-9+\-\s().]{7,18}$", RegexOptions.Compiled);
+    private IActionResult FromBiz<T>(BizResult<T> r, Func<T, object> map)
+    {
+        if (r.Ok) return Ok(map(r.Data!));
+        return r.StatusCode == 404
+            ? NotFound(new { errorCode = r.ErrorCode, error = r.Error })
+            : BadRequest(new { errorCode = r.ErrorCode, error = r.Error });
+    }
 
     [HttpGet("dashboard")]
     public async Task<IActionResult> Dashboard()
@@ -33,7 +38,9 @@ public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, I
         return Ok(dto);
     }
 
-    // ── Mst_Product (68 cột nguồn + 6 cột MiniStamp gốc) ─────────────────────────────────────
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 1 (AUDIT FIXED): Mst_Product (68 cột nguồn + 6 cột MiniStamp gốc)
+    // ═════════════════════════════════════════════════════════════════════════
     private static object ProjectProduct(Product p) => new
     {
         p.Id, p.Code, p.Name, p.Manufacturer, p.Description, p.WarrantyMonths,
@@ -85,7 +92,6 @@ public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, I
             : Ok(ProjectProduct(p));
     }
 
-    /// <summary>Đồng bộ danh mục sản phẩm từ MiniPIM (nguồn master data) — upsert theo mã.</summary>
     [HttpPost("products/import-pim")]
     public async Task<IActionResult> ImportFromPim()
     {
@@ -98,63 +104,43 @@ public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, I
     }
 
     [HttpPost("products")]
-    public async Task<IActionResult> CreateProduct([FromBody] ProductReq r)
+    public async Task<IActionResult> CreateProduct([FromBody] ProductPatch r)
     {
-        // Guard 1:1 từ Mst_Product.js:83-86,125 & Biz/Product/Product.cs:4218,4304
-        var prodName = (r.ProductName ?? r.Name ?? "").Trim();
-        if (string.IsNullOrWhiteSpace(prodName))
-            return BadRequest(new { errorCode = "Mst_Product_Input_ProductNameRequired", error = "Tên hàng không được trống!" });
-
-        var code = (r.ProductCodeUser ?? r.Code ?? "").Trim();
-        if (string.IsNullOrWhiteSpace(code)) code = $"SP{await db.Products.CountAsync() + 1:D3}";
-        var sysCode = string.IsNullOrWhiteSpace(r.ProductCode) ? "PRD." + code : r.ProductCode.Trim();
-
-        if (r.FlagSerial == "1" && r.ValConvert != 0 && r.ValConvert != 1)
-            return BadRequest(new { errorCode = "Mst_Product_InvalidSerialUnitConvert", error = "Cờ quản lý Serial không có đơn vị quy đổi!" });
-        if (r.UPBuy < 0 || r.UPSell < 0 || r.QtyMinSt < 0 || r.QtyEffSt < 0 || r.QtyMaxSt < 0)
-            return BadRequest(new { errorCode = "Mst_Product_InvalidNumericRange", error = "Giá mua/bán và định mức tồn kho không được âm!" });
-
-        if (await db.Products.AnyAsync(p => EF.Functions.Like(p.Code, code) || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, code))))
-            return BadRequest(new { errorCode = "Mst_Product_CheckDB_ProductCodeUserExist", error = $"Mã hàng hóa '{code}' đã tồn tại!" });
-        if (await db.Products.AnyAsync(p => p.ProductCode != null && EF.Functions.Like(p.ProductCode, sysCode)))
-            return BadRequest(new { errorCode = "Mst_Product_CheckDB_ProductCodeExist", error = $"Mã hệ thống '{sysCode}' đã tồn tại!" });
-
-        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
         var entity = new Product
         {
-            Code = code,
-            Name = prodName,
-            Manufacturer = r.Manufacturer ?? r.mb_BrandName,
-            Description = r.Description ?? r.Remark,
-            WarrantyMonths = r.WarrantyMonths <= 0 ? 12 : r.WarrantyMonths,
-            OrgID = string.IsNullOrWhiteSpace(r.OrgID) ? "ORG001" : r.OrgID.Trim(),
-            ProductCode = sysCode,
-            NetworkID = string.IsNullOrWhiteSpace(r.NetworkID) ? "NET001" : r.NetworkID.Trim(),
-            ProductLevelSys = string.IsNullOrWhiteSpace(r.ProductLevelSys) ? "ROOTPRD" : r.ProductLevelSys.Trim(),
-            ProductCodeUser = code,
+            Code = r.Code ?? r.ProductCodeUser ?? "",
+            Name = r.Name ?? r.ProductName ?? "",
+            Manufacturer = r.Manufacturer,
+            Description = r.Description,
+            WarrantyMonths = r.WarrantyMonths ?? 12,
+            OrgID = r.OrgID,
+            ProductCode = r.ProductCode,
+            NetworkID = r.NetworkID,
+            ProductLevelSys = r.ProductLevelSys,
+            ProductCodeUser = r.ProductCodeUser ?? r.Code,
             BrandCode = r.BrandCode,
-            ProductType = string.IsNullOrWhiteSpace(r.ProductType) ? "PRODUCT" : r.ProductType.Trim(),
+            ProductType = r.ProductType ?? "PRODUCT",
             ProductGrpCode = r.ProductGrpCode,
-            ProductName = prodName,
+            ProductName = r.ProductName ?? r.Name,
             ProductNameEN = r.ProductNameEN,
             ProductBarCode = r.ProductBarCode,
             ProductCodeNetwork = r.ProductCodeNetwork,
-            ProductCodeBase = string.IsNullOrWhiteSpace(r.ProductCodeBase) ? sysCode : r.ProductCodeBase.Trim(),
-            ProductCodeRoot = string.IsNullOrWhiteSpace(r.ProductCodeRoot) ? sysCode : r.ProductCodeRoot.Trim(),
+            ProductCodeBase = r.ProductCodeBase,
+            ProductCodeRoot = r.ProductCodeRoot,
             ProductImagePathList = r.ProductImagePathList,
             ProductFilePathList = r.ProductFilePathList,
             FlagSerial = r.FlagSerial ?? "0",
             FlagLot = r.FlagLot ?? "0",
-            ValConvert = r.ValConvert <= 0 ? 1 : r.ValConvert,
+            ValConvert = r.ValConvert ?? 1,
             VATRateCode = r.VATRateCode,
             UnitCode = r.UnitCode,
             FlagSell = r.FlagSell ?? "1",
             FlagBuy = r.FlagBuy ?? "1",
-            UPBuy = r.UPBuy,
-            UPSell = r.UPSell,
-            QtyMaxSt = r.QtyMaxSt,
-            QtyMinSt = r.QtyMinSt,
-            QtyEffSt = r.QtyEffSt,
+            UPBuy = r.UPBuy ?? 0,
+            UPSell = r.UPSell ?? 0,
+            QtyMaxSt = r.QtyMaxSt ?? 0,
+            QtyMinSt = r.QtyMinSt ?? 0,
+            QtyEffSt = r.QtyEffSt ?? 0,
             ListOfPrdDynamicFieldValue = r.ListOfPrdDynamicFieldValue,
             ProductStd = r.ProductStd,
             ProductExpiry = r.ProductExpiry,
@@ -165,20 +151,14 @@ public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, I
             ProductDrawing = r.ProductDrawing,
             ProductOrigin = r.ProductOrigin,
             FlagFG = r.FlagFG ?? "0",
-            CreateDTimeUTC = r.CreateDTimeUTC ?? nowUtc,
-            CreateBy = r.CreateBy ?? "api",
-            LUDTimeUTC = nowUtc,
-            LUBy = r.LUBy ?? "api",
             FlagActive = r.FlagActive ?? "1",
             Remark = r.Remark,
-            LogLUDTimeUTC = nowUtc,
-            LogLUBy = r.LogLUBy ?? "api",
             ListAttribute = r.ListAttribute,
             ListBOM = r.ListBOM,
             ProductDelType = r.ProductDelType,
             mb_BrandName = r.mb_BrandName,
             mpg_ProductGrpName = r.mpg_ProductGrpName,
-            mpt_ProductType = r.mpt_ProductType ?? r.ProductType,
+            mpt_ProductType = r.mpt_ProductType,
             mpt_ProductTypeName = r.mpt_ProductTypeName,
             mvat_VATRate = r.mvat_VATRate,
             DTimeUsed = r.DTimeUsed,
@@ -188,7 +168,7 @@ public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, I
             CustomField4 = r.CustomField4,
             CustomField5 = r.CustomField5,
             SolutionCode = r.SolutionCode,
-            CodeGuid = r.CodeGuid ?? Guid.NewGuid().ToString("N"),
+            CodeGuid = r.CodeGuid,
             GTIN = r.GTIN,
             SSCCType = r.SSCCType,
             FlagProduct = r.FlagProduct ?? "1",
@@ -196,109 +176,20 @@ public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, I
             ELTSMSTId = r.ELTSMSTId,
             FunctionActionType = r.FunctionActionType ?? "CREATE"
         };
-
-        var id = await svc.CreateProductAsync(entity);
-        return Ok(new { id, product = ProjectProduct(entity) });
+        var res = await biz.ValidateAndCreateProductAsync(entity, "api");
+        return FromBiz(res, p => new { id = p.Id, product = ProjectProduct(p) });
     }
 
     [HttpPut("products/{id:int}")]
-    public async Task<IActionResult> UpdateProduct(int id, [FromBody] ProductReq r)
+    public async Task<IActionResult> UpdateProduct(int id, [FromBody] ProductPatch r)
     {
-        var p = await db.Products.FirstOrDefaultAsync(x => x.Id == id);
-        if (p == null) return NotFound(new { errorCode = "Mst_Product_CheckDB_ProductCodeNotFound", error = "Không tìm thấy sản phẩm." });
-
-        var prodName = (r.ProductName ?? r.Name ?? p.ProductName ?? p.Name).Trim();
-        var code = (r.ProductCodeUser ?? r.Code ?? p.ProductCodeUser ?? p.Code).Trim();
-        if (string.IsNullOrWhiteSpace(prodName))
-            return BadRequest(new { errorCode = "Mst_Product_Input_ProductNameRequired", error = "Tên hàng không được trống!" });
-        if ((r.FlagSerial ?? p.FlagSerial) == "1" && r.ValConvert > 0 && r.ValConvert != 1)
-            return BadRequest(new { errorCode = "Mst_Product_InvalidSerialUnitConvert", error = "Cờ quản lý Serial không có đơn vị quy đổi!" });
-        if (r.UPBuy < 0 || r.UPSell < 0 || r.QtyMinSt < 0 || r.QtyEffSt < 0 || r.QtyMaxSt < 0)
-            return BadRequest(new { errorCode = "Mst_Product_InvalidNumericRange", error = "Giá mua/bán và định mức tồn kho không được âm!" });
-
-        if (!string.Equals(code, p.Code, StringComparison.OrdinalIgnoreCase) &&
-            await db.Products.AnyAsync(x => x.Id != id && EF.Functions.Like(x.Code, code)))
-            return BadRequest(new { errorCode = "Mst_Product_CheckDB_ProductCodeUserExist", error = $"Mã hàng hóa '{code}' đã tồn tại!" });
-
-        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        p.Code = code;
-        p.Name = prodName;
-        p.Manufacturer = r.Manufacturer ?? r.mb_BrandName ?? p.Manufacturer;
-        p.Description = r.Description ?? r.Remark ?? p.Description;
-        if (r.WarrantyMonths > 0) p.WarrantyMonths = r.WarrantyMonths;
-
-        if (r.OrgID != null) p.OrgID = r.OrgID;
-        if (r.ProductCode != null) p.ProductCode = r.ProductCode;
-        if (r.NetworkID != null) p.NetworkID = r.NetworkID;
-        if (r.ProductLevelSys != null) p.ProductLevelSys = r.ProductLevelSys;
-        p.ProductCodeUser = code;
-        if (r.BrandCode != null) p.BrandCode = r.BrandCode;
-        if (r.ProductType != null) p.ProductType = r.ProductType;
-        if (r.ProductGrpCode != null) p.ProductGrpCode = r.ProductGrpCode;
-        p.ProductName = prodName;
-        if (r.ProductNameEN != null) p.ProductNameEN = r.ProductNameEN;
-        if (r.ProductBarCode != null) p.ProductBarCode = r.ProductBarCode;
-        if (r.ProductCodeNetwork != null) p.ProductCodeNetwork = r.ProductCodeNetwork;
-        if (r.ProductCodeBase != null) p.ProductCodeBase = r.ProductCodeBase;
-        if (r.ProductCodeRoot != null) p.ProductCodeRoot = r.ProductCodeRoot;
-        if (r.ProductImagePathList != null) p.ProductImagePathList = r.ProductImagePathList;
-        if (r.ProductFilePathList != null) p.ProductFilePathList = r.ProductFilePathList;
-        if (r.FlagSerial != null) p.FlagSerial = r.FlagSerial;
-        if (r.FlagLot != null) p.FlagLot = r.FlagLot;
-        if (r.ValConvert > 0) p.ValConvert = r.ValConvert;
-        if (r.VATRateCode != null) p.VATRateCode = r.VATRateCode;
-        if (r.UnitCode != null) p.UnitCode = r.UnitCode;
-        if (r.FlagSell != null) p.FlagSell = r.FlagSell;
-        if (r.FlagBuy != null) p.FlagBuy = r.FlagBuy;
-        p.UPBuy = r.UPBuy;
-        p.UPSell = r.UPSell;
-        p.QtyMaxSt = r.QtyMaxSt;
-        p.QtyMinSt = r.QtyMinSt;
-        p.QtyEffSt = r.QtyEffSt;
-        if (r.ListOfPrdDynamicFieldValue != null) p.ListOfPrdDynamicFieldValue = r.ListOfPrdDynamicFieldValue;
-        if (r.ProductStd != null) p.ProductStd = r.ProductStd;
-        if (r.ProductExpiry != null) p.ProductExpiry = r.ProductExpiry;
-        if (r.ProductQuyCach != null) p.ProductQuyCach = r.ProductQuyCach;
-        if (r.ProductMnfUrl != null) p.ProductMnfUrl = r.ProductMnfUrl;
-        if (r.ProductIntro != null) p.ProductIntro = r.ProductIntro;
-        if (r.ProductUserGuide != null) p.ProductUserGuide = r.ProductUserGuide;
-        if (r.ProductDrawing != null) p.ProductDrawing = r.ProductDrawing;
-        if (r.ProductOrigin != null) p.ProductOrigin = r.ProductOrigin;
-        if (r.FlagFG != null) p.FlagFG = r.FlagFG;
-        if (r.FlagActive != null) p.FlagActive = r.FlagActive;
-        if (r.Remark != null) p.Remark = r.Remark;
-        if (r.ListAttribute != null) p.ListAttribute = r.ListAttribute;
-        if (r.ListBOM != null) p.ListBOM = r.ListBOM;
-        if (r.ProductDelType != null) p.ProductDelType = r.ProductDelType;
-        if (r.mb_BrandName != null) p.mb_BrandName = r.mb_BrandName;
-        if (r.mpg_ProductGrpName != null) p.mpg_ProductGrpName = r.mpg_ProductGrpName;
-        if (r.mpt_ProductType != null) p.mpt_ProductType = r.mpt_ProductType;
-        if (r.mpt_ProductTypeName != null) p.mpt_ProductTypeName = r.mpt_ProductTypeName;
-        if (r.mvat_VATRate != null) p.mvat_VATRate = r.mvat_VATRate;
-        if (r.DTimeUsed != null) p.DTimeUsed = r.DTimeUsed;
-        if (r.CustomField1 != null) p.CustomField1 = r.CustomField1;
-        if (r.CustomField2 != null) p.CustomField2 = r.CustomField2;
-        if (r.CustomField3 != null) p.CustomField3 = r.CustomField3;
-        if (r.CustomField4 != null) p.CustomField4 = r.CustomField4;
-        if (r.CustomField5 != null) p.CustomField5 = r.CustomField5;
-        if (r.SolutionCode != null) p.SolutionCode = r.SolutionCode;
-        if (r.CodeGuid != null) p.CodeGuid = r.CodeGuid;
-        if (r.GTIN != null) p.GTIN = r.GTIN;
-        if (r.SSCCType != null) p.SSCCType = r.SSCCType;
-        if (r.FlagProduct != null) p.FlagProduct = r.FlagProduct;
-        if (r.ppdtl_ValPrice != null) p.ppdtl_ValPrice = r.ppdtl_ValPrice;
-        if (r.ELTSMSTId != null) p.ELTSMSTId = r.ELTSMSTId;
-        p.FunctionActionType = r.FunctionActionType ?? "UPDATE";
-        p.LUBy = r.LUBy ?? "api";
-        p.LUDTimeUTC = nowUtc;
-        p.LogLUBy = r.LogLUBy ?? "api";
-        p.LogLUDTimeUTC = nowUtc;
-
-        await db.SaveChangesAsync();
-        return Ok(ProjectProduct(p));
+        var res = await biz.ValidateAndUpdateProductAsync(id, r, "api");
+        return FromBiz(res, ProjectProduct);
     }
 
-    // ── Mst_Customer (76 cột nguồn + guard Mst_Customer.js:111-191 + Biz/Customer/Customer.cs:969-1053) ──
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 1 (AUDIT FIXED): Mst_Customer (76 cột nguồn)
+    // ═════════════════════════════════════════════════════════════════════════
     private static object ProjectCustomer(MstCustomer c) => new
     {
         c.Id,
@@ -323,18 +214,6 @@ public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, I
         c.SolutionCode, c.FunctionActionType, c.OrgIDCTMInvoice, c.CTMCodeSysInvoice
     };
 
-    private static string? ValidateCustomerInput(CustomerReq r, bool requireCode)
-    {
-        if (requireCode && string.IsNullOrWhiteSpace(r.CustomerCode)) return "Mã khách hàng không được trống!";
-        if (string.IsNullOrWhiteSpace(r.CustomerName)) return "Tên khách hàng không được trống!";
-        if (!string.IsNullOrWhiteSpace(r.ContactEmail) && !EmailRx.IsMatch(r.ContactEmail.Trim())) return "Email liên hệ không hợp lệ!";
-        if (!string.IsNullOrWhiteSpace(r.InvoiceEmailSend) && !EmailRx.IsMatch(r.InvoiceEmailSend.Trim())) return "Email nhận HĐ không hợp lệ!";
-        if (!string.IsNullOrWhiteSpace(r.CustomerPhoneNo) && !PhoneRx.IsMatch(r.CustomerPhoneNo.Trim())) return "Số diện thoại cố dịnh không hợp lệ!";
-        if (!string.IsNullOrWhiteSpace(r.CustomerMobilePhone) && !PhoneRx.IsMatch(r.CustomerMobilePhone.Trim())) return "Số diện thoại di động không hợp lệ!";
-        if (!string.IsNullOrWhiteSpace(r.ContactPhone) && !PhoneRx.IsMatch(r.ContactPhone.Trim())) return "Số diện thoại người liên hệ không hợp lệ!";
-        return null;
-    }
-
     [HttpGet("customers")]
     public async Task<IActionResult> Customers(
         [FromQuery] string? customerName, [FromQuery] string? customerType,
@@ -344,11 +223,6 @@ public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, I
         [FromQuery] string? flagShipper, [FromQuery] string? flagEndUser,
         [FromQuery] string? flagBank, [FromQuery] string? flagInsurrance)
     {
-        // Toán tử 1:1 theo Mst_CustomerController.cs:345-429:
-        // - customerType / customerGrpCode / customerSourceCode: exact "=" (hỗ trợ nhiều giá trị cách nhau bởi dấu phẩy → OR)
-        // - customerName: LIKE %...% trên CustomerName OR CustomerCode
-        // - customerMobilePhone / contactEmail: LIKE %...%
-        // - 6 cờ FlagDealer..FlagInsurrance: "=" ghép OR khi có chọn
         var q = db.Customers.AsQueryable();
         if (!string.IsNullOrWhiteSpace(customerName))
         {
@@ -401,207 +275,29 @@ public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, I
     }
 
     [HttpPost("customers")]
-    public async Task<IActionResult> CreateCustomer([FromBody] CustomerReq r)
+    public async Task<IActionResult> CreateCustomer([FromBody] MstCustomer r)
     {
-        var err = ValidateCustomerInput(r, requireCode: true);
-        if (err != null) return BadRequest(new { errorCode = "Mst_Customer_Create_Input_Mst_CustomerTblInvalid", error = err });
-
-        var code = r.CustomerCode!.Trim();
-        var codeSys = string.IsNullOrWhiteSpace(r.CustomerCodeSys) ? $"CTMSYS.{code}" : r.CustomerCodeSys.Trim();
-        if (await db.Customers.AnyAsync(x => EF.Functions.Like(x.CustomerCode, code) || EF.Functions.Like(x.CustomerCodeSys, codeSys)))
-            return BadRequest(new { errorCode = "Mst_Customer_CheckDB_CustomerExist", error = $"Mã khách hàng '{code}' đã tồn tại!" });
-
-        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        var entity = new MstCustomer
-        {
-            OrgID = string.IsNullOrWhiteSpace(r.OrgID) ? "ORG001" : r.OrgID.Trim(),
-            CustomerCodeSys = codeSys,
-            NetworkID = string.IsNullOrWhiteSpace(r.NetworkID) ? "NET001" : r.NetworkID.Trim(),
-            CustomerCode = code,
-            CustomerType = r.CustomerType,
-            CustomerGrpCode = r.CustomerGrpCode,
-            CustomerSourceCode = r.CustomerSourceCode,
-            CustomerName = r.CustomerName!.Trim(),
-            CustomerNameEN = string.IsNullOrWhiteSpace(r.CustomerNameEN) ? r.CustomerName!.Trim() : r.CustomerNameEN.Trim(),
-            CustomerGender = r.CustomerGender,
-            CustomerPhoneNo = r.CustomerPhoneNo,
-            CustomerMobilePhone = r.CustomerMobilePhone,
-            ProvinceCode = r.ProvinceCode,
-            DistrictCode = r.DistrictCode,
-            WardCode = r.WardCode,
-            AreaCode = r.AreaCode,
-            CustomerAvatarName = r.CustomerAvatarName,
-            CustomerAvatarSpec = r.CustomerAvatarSpec,
-            FlagCustomerAvatarPath = r.FlagCustomerAvatarPath,
-            CustomerAvatarPath = r.CustomerAvatarPath,
-            CustomerAddress = r.CustomerAddress,
-            CustomerEmail = r.CustomerEmail,
-            CustomerDateOfBirth = r.CustomerDateOfBirth,
-            GovIDType = r.GovIDType,
-            GovIDCardNo = r.GovIDCardNo,
-            GovIDCardDate = r.GovIDCardDate,
-            GovIDCardPlace = r.GovIDCardPlace,
-            TaxCode = r.TaxCode,
-            BankCode = r.BankCode,
-            BankName = r.BankName,
-            BankAccountNo = r.BankAccountNo,
-            RepresentName = r.RepresentName,
-            RepresentPosition = r.RepresentPosition,
-            UserCodeOwner = r.UserCodeOwner,
-            ContactName = r.ContactName,
-            ContactPhone = r.ContactPhone,
-            ContactEmail = r.ContactEmail,
-            Fax = r.Fax,
-            Facebook = r.Facebook,
-            InvoiceCustomerName = r.InvoiceCustomerName,
-            InvoiceCustomerAddress = r.InvoiceCustomerAddress,
-            InvoiceOrgName = r.InvoiceOrgName,
-            // Side-effect 1:1 từ Mst_Customer.js:189-191
-            InvoiceEmailSend = string.IsNullOrWhiteSpace(r.InvoiceEmailSend) ? r.ContactEmail?.Trim() : r.InvoiceEmailSend.Trim(),
-            MST = r.MST,
-            ListOfCustDynamicFieldValue = r.ListOfCustDynamicFieldValue,
-            FlagDealer = r.FlagDealer ?? "0",
-            FlagSupplier = r.FlagSupplier ?? "0",
-            FlagEndUser = r.FlagEndUser ?? "0",
-            FlagShipper = r.FlagShipper ?? "0",
-            FlagBank = r.FlagBank ?? "0",
-            FlagInsurrance = r.FlagInsurrance ?? "0",
-            DTimeUsed = r.DTimeUsed,
-            CreateDTimeUTC = r.CreateDTimeUTC ?? nowUtc,
-            CreateBy = r.CreateBy ?? "api",
-            LUDTimeUTC = nowUtc,
-            LUBy = r.LUBy ?? "api",
-            FlagActive = r.FlagActive ?? "1",
-            GLN = r.GLN,
-            Remark = r.Remark,
-            Coordinates = r.Coordinates,
-            LogLUDTimeUTC = nowUtc,
-            LogLUBy = r.LogLUBy ?? "api",
-            Org_NNTFullName = r.Org_NNTFullName,
-            Network_NNTFullName = r.Network_NNTFullName,
-            mct_CustomerTypeName = r.mct_CustomerTypeName,
-            mcg_CustomerGrpName = r.mcg_CustomerGrpName,
-            mcs_CustomerSourceName = r.mcs_CustomerSourceName,
-            mp_ProvinceName = r.mp_ProvinceName,
-            md_DistrictName = r.md_DistrictName,
-            mw_WardName = r.mw_WardName,
-            ma_AreaName = r.ma_AreaName,
-            mg_GovIDTypeName = r.mg_GovIDTypeName,
-            SolutionCode = r.SolutionCode,
-            FunctionActionType = r.FunctionActionType ?? "CREATE",
-            OrgIDCTMInvoice = r.OrgIDCTMInvoice,
-            CTMCodeSysInvoice = r.CTMCodeSysInvoice
-        };
-
-        db.Customers.Add(entity);
-        await db.SaveChangesAsync();
-        return Ok(new { id = entity.Id, message = "Tạo mới khách hàng thành công!", customer = ProjectCustomer(entity) });
+        var res = await biz.ValidateAndCreateCustomerAsync(r, "api");
+        return FromBiz(res, c => new { id = c.Id, message = "Tạo mới khách hàng thành công!", customer = ProjectCustomer(c) });
     }
 
     [HttpPut("customers/{id:int}")]
-    public async Task<IActionResult> UpdateCustomer(int id, [FromBody] CustomerReq r)
+    public async Task<IActionResult> UpdateCustomer(int id, [FromBody] CustomerPatch r)
     {
-        var c = await db.Customers.FirstOrDefaultAsync(x => x.Id == id);
-        if (c == null) return NotFound(new { errorCode = "Mst_Customer_CheckDB_CustomerNotFound", error = "Không tìm thấy khách hàng." });
-
-        var err = ValidateCustomerInput(r, requireCode: false);
-        if (err != null) return BadRequest(new { errorCode = "Mst_Customer_Create_Input_Mst_CustomerTblInvalid", error = err });
-
-        if (!string.IsNullOrWhiteSpace(r.CustomerCode) &&
-            !string.Equals(r.CustomerCode.Trim(), c.CustomerCode, StringComparison.OrdinalIgnoreCase) &&
-            await db.Customers.AnyAsync(x => x.Id != id && EF.Functions.Like(x.CustomerCode, r.CustomerCode.Trim())))
-            return BadRequest(new { errorCode = "Mst_Customer_CheckDB_CustomerExist", error = $"Mã khách hàng '{r.CustomerCode.Trim()}' đã tồn tại!" });
-
-        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        c.OrgID = r.OrgID ?? c.OrgID;
-        c.NetworkID = r.NetworkID ?? c.NetworkID;
-        if (!string.IsNullOrWhiteSpace(r.CustomerCode)) c.CustomerCode = r.CustomerCode.Trim();
-        if (!string.IsNullOrWhiteSpace(r.CustomerName)) c.CustomerName = r.CustomerName.Trim();
-        c.CustomerType = r.CustomerType ?? c.CustomerType;
-        c.CustomerGrpCode = r.CustomerGrpCode ?? c.CustomerGrpCode;
-        c.CustomerSourceCode = r.CustomerSourceCode ?? c.CustomerSourceCode;
-        c.CustomerNameEN = r.CustomerNameEN ?? c.CustomerNameEN;
-        c.CustomerGender = r.CustomerGender ?? c.CustomerGender;
-        c.CustomerPhoneNo = r.CustomerPhoneNo ?? c.CustomerPhoneNo;
-        c.CustomerMobilePhone = r.CustomerMobilePhone ?? c.CustomerMobilePhone;
-        c.ProvinceCode = r.ProvinceCode ?? c.ProvinceCode;
-        c.DistrictCode = r.DistrictCode ?? c.DistrictCode;
-        c.WardCode = r.WardCode ?? c.WardCode;
-        c.AreaCode = r.AreaCode ?? c.AreaCode;
-        c.CustomerAvatarName = r.CustomerAvatarName ?? c.CustomerAvatarName;
-        c.CustomerAvatarSpec = r.CustomerAvatarSpec ?? c.CustomerAvatarSpec;
-        c.FlagCustomerAvatarPath = r.FlagCustomerAvatarPath ?? c.FlagCustomerAvatarPath;
-        c.CustomerAvatarPath = r.CustomerAvatarPath ?? c.CustomerAvatarPath;
-        c.CustomerAddress = r.CustomerAddress ?? c.CustomerAddress;
-        c.CustomerEmail = r.CustomerEmail ?? c.CustomerEmail;
-        c.CustomerDateOfBirth = r.CustomerDateOfBirth ?? c.CustomerDateOfBirth;
-        c.GovIDType = r.GovIDType ?? c.GovIDType;
-        c.GovIDCardNo = r.GovIDCardNo ?? c.GovIDCardNo;
-        c.GovIDCardDate = r.GovIDCardDate ?? c.GovIDCardDate;
-        c.GovIDCardPlace = r.GovIDCardPlace ?? c.GovIDCardPlace;
-        c.TaxCode = r.TaxCode ?? c.TaxCode;
-        c.BankCode = r.BankCode ?? c.BankCode;
-        c.BankName = r.BankName ?? c.BankName;
-        c.BankAccountNo = r.BankAccountNo ?? c.BankAccountNo;
-        c.RepresentName = r.RepresentName ?? c.RepresentName;
-        c.RepresentPosition = r.RepresentPosition ?? c.RepresentPosition;
-        c.UserCodeOwner = r.UserCodeOwner ?? c.UserCodeOwner;
-        c.ContactName = r.ContactName ?? c.ContactName;
-        c.ContactPhone = r.ContactPhone ?? c.ContactPhone;
-        c.ContactEmail = r.ContactEmail ?? c.ContactEmail;
-        c.Fax = r.Fax ?? c.Fax;
-        c.Facebook = r.Facebook ?? c.Facebook;
-        c.InvoiceCustomerName = r.InvoiceCustomerName ?? c.InvoiceCustomerName;
-        c.InvoiceCustomerAddress = r.InvoiceCustomerAddress ?? c.InvoiceCustomerAddress;
-        c.InvoiceOrgName = r.InvoiceOrgName ?? c.InvoiceOrgName;
-        c.InvoiceEmailSend = r.InvoiceEmailSend ?? c.InvoiceEmailSend;
-        c.MST = r.MST ?? c.MST;
-        c.ListOfCustDynamicFieldValue = r.ListOfCustDynamicFieldValue ?? c.ListOfCustDynamicFieldValue;
-        c.FlagDealer = r.FlagDealer ?? c.FlagDealer;
-        c.FlagSupplier = r.FlagSupplier ?? c.FlagSupplier;
-        c.FlagEndUser = r.FlagEndUser ?? c.FlagEndUser;
-        c.FlagShipper = r.FlagShipper ?? c.FlagShipper;
-        c.FlagBank = r.FlagBank ?? c.FlagBank;
-        c.FlagInsurrance = r.FlagInsurrance ?? c.FlagInsurrance;
-        c.DTimeUsed = r.DTimeUsed ?? c.DTimeUsed;
-        c.FlagActive = r.FlagActive ?? c.FlagActive;
-        c.GLN = r.GLN ?? c.GLN;
-        c.Remark = r.Remark ?? c.Remark;
-        c.Coordinates = r.Coordinates ?? c.Coordinates;
-        c.Org_NNTFullName = r.Org_NNTFullName ?? c.Org_NNTFullName;
-        c.Network_NNTFullName = r.Network_NNTFullName ?? c.Network_NNTFullName;
-        c.mct_CustomerTypeName = r.mct_CustomerTypeName ?? c.mct_CustomerTypeName;
-        c.mcg_CustomerGrpName = r.mcg_CustomerGrpName ?? c.mcg_CustomerGrpName;
-        c.mcs_CustomerSourceName = r.mcs_CustomerSourceName ?? c.mcs_CustomerSourceName;
-        c.mp_ProvinceName = r.mp_ProvinceName ?? c.mp_ProvinceName;
-        c.md_DistrictName = r.md_DistrictName ?? c.md_DistrictName;
-        c.mw_WardName = r.mw_WardName ?? c.mw_WardName;
-        c.ma_AreaName = r.ma_AreaName ?? c.ma_AreaName;
-        c.mg_GovIDTypeName = r.mg_GovIDTypeName ?? c.mg_GovIDTypeName;
-        c.SolutionCode = r.SolutionCode ?? c.SolutionCode;
-        c.FunctionActionType = r.FunctionActionType ?? "UPDATE";
-        c.OrgIDCTMInvoice = r.OrgIDCTMInvoice ?? c.OrgIDCTMInvoice;
-        c.CTMCodeSysInvoice = r.CTMCodeSysInvoice ?? c.CTMCodeSysInvoice;
-        c.LUBy = r.LUBy ?? "api";
-        c.LUDTimeUTC = nowUtc;
-        c.LogLUBy = r.LogLUBy ?? "api";
-        c.LogLUDTimeUTC = nowUtc;
-
-        await db.SaveChangesAsync();
-        return Ok(ProjectCustomer(c));
+        var res = await biz.ValidateAndUpdateCustomerAsync(id, r, "api");
+        return FromBiz(res, ProjectCustomer);
     }
 
     [HttpDelete("customers/{id:int}")]
     public async Task<IActionResult> DeleteCustomer(int id)
     {
-        var c = await db.Customers.FirstOrDefaultAsync(x => x.Id == id);
-        if (c == null) return NotFound(new { errorCode = "Mst_Customer_CheckDB_CustomerNotFound", error = "Không tìm thấy khách hàng." });
-        db.Customers.Remove(c);
-        await db.SaveChangesAsync();
-        return Ok(new { ok = true, id });
+        var res = await biz.DeleteCustomerAsync(id);
+        return FromBiz(res, _ => new { ok = true, id });
     }
 
-    // ── InvF_InventoryOutDtl (26 cột nguồn + 7 cột Cover/Lot/Serial + công thức + vòng đời PENDING/APPROVE/CANCEL) ──
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 1 (AUDIT FIXED): InvF_InventoryOutDtl (33 cột)
+    // ═════════════════════════════════════════════════════════════════════════
     private static object ProjectOutDtl(InvFInventoryOutDtl d) => new
     {
         d.Id,
@@ -648,160 +344,394 @@ public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, I
     }
 
     [HttpPost("inventory-out-dtl")]
-    public async Task<IActionResult> CreateInventoryOutDtl([FromBody] InvOutDtlReq r)
+    public async Task<IActionResult> CreateInventoryOutDtl([FromBody] InvFInventoryOutDtl r)
     {
-        // Guard 1:1 từ Biz/DVP/Inventory.cs:8158-8168,8392,8661-8683 & InvF_InventoryOut.js:18
-        if (string.IsNullOrWhiteSpace(r.IF_InvOutNo))
-            return BadRequest(new { errorCode = "InvF_InventoryOut_SaveX_InvalidIF_InvOutNo", error = "Số phiếu xuất không được trống!" });
-        if (string.IsNullOrWhiteSpace(r.ProductCode))
-            return BadRequest(new { errorCode = "InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblInvalid", error = "Mã hàng hóa không được trống!" });
-        if (r.Qty < 0 || r.UPOut < 0 || r.UPOutDesc < 0)
-            return BadRequest(new { errorCode = "InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_UnitCodeNotEqualUnitCodeInMstProduct", error = "Số lượng và đơn giá xuất không được âm!" });
-
-        // Không cho thêm dòng vào phiếu đã APPROVE/CANCEL (Inventory.cs:8197-8205)
-        var nonPending = await db.InventoryOutDtls.FirstOrDefaultAsync(x =>
-            EF.Functions.Like(x.IF_InvOutNo, r.IF_InvOutNo.Trim()) &&
-            x.IF_InvOutStatusDtl != null && x.IF_InvOutStatusDtl != "PENDING");
-        if (nonPending != null)
-            return BadRequest(new { errorCode = "InvF_InventoryOut_SaveX_InvalidStatus", error = $"Trạng thái phiếu xuất {r.IF_InvOutNo.Trim()} không hợp lệ.! (hiện tại: {nonPending.IF_InvOutStatusDtl})" });
-
-        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        var valOut = r.Qty * r.UPOut;
-        var valOutDesc = r.Qty * r.UPOutDesc;
-        var entity = new InvFInventoryOutDtl
-        {
-            OrgID = string.IsNullOrWhiteSpace(r.OrgID) ? "ORG001" : r.OrgID.Trim(),
-            NetworkID = string.IsNullOrWhiteSpace(r.NetworkID) ? "NET001" : r.NetworkID.Trim(),
-            IF_InvOutNo = r.IF_InvOutNo.Trim(),
-            InvCodeOutActual = r.InvCodeOutActual,
-            ProductCode = r.ProductCode.Trim(),
-            ProductCodeRoot = string.IsNullOrWhiteSpace(r.ProductCodeRoot) ? r.ProductCode.Trim() : r.ProductCodeRoot.Trim(),
-            Qty = r.Qty,
-            UPOut = r.UPOut,
-            UPOutDesc = r.UPOutDesc,
-            // Công thức 1:1 InvF_InventoryOut.js:949,1022,1096,1148
-            ValOut = valOut,
-            ValOutDesc = valOutDesc,
-            ValOutAfterDesc = r.Qty * (r.UPOut - r.UPOutDesc),
-            UnitCode = r.UnitCode,
-            IF_InvOutStatusDtl = "PENDING", // trạng thái khởi tạo chuẩn nguồn (TConst.IF_InvOutStatus.Pending)
-            Remark = r.Remark,
-            LogLUDTimeUTC = nowUtc,
-            LogLUBy = r.LogLUBy ?? "api",
-            FlagLot = r.FlagLot ?? (string.IsNullOrWhiteSpace(r.ProductLotNo) ? "0" : "1"),
-            FlagSerial = r.FlagSerial ?? (string.IsNullOrWhiteSpace(r.SerialNo) ? "0" : "1"),
-            ProductType = r.ProductType ?? "PRODUCT",
-            mp_ProductCodeUser = r.mp_ProductCodeUser,
-            mp_ProductCodeBase = r.mp_ProductCodeBase,
-            mp_ProductName = r.mp_ProductName,
-            ValConvert = r.ValConvert <= 0 ? 1 : r.ValConvert,
-            QtyInv = r.QtyInv,
-            mii_InvCode = r.mii_InvCode ?? r.InvCodeOutActual,
-            mii_InvName = r.mii_InvName,
-            ListInvCodeOutActual = r.ListInvCodeOutActual ?? r.InvCodeOutActual,
-            QtyTotalOK = r.QtyTotalOK == 0 ? r.QtyInv : r.QtyTotalOK,
-            ProductLotNo = r.ProductLotNo,
-            ProductionDate = r.ProductionDate,
-            ExpiredDate = r.ExpiredDate,
-            SerialNo = r.SerialNo
-        };
-
-        db.InventoryOutDtls.Add(entity);
-        await db.SaveChangesAsync();
-        return Ok(new { id = entity.Id, item = ProjectOutDtl(entity) });
+        var res = await biz.ValidateAndCreateOutDtlAsync(r, "api");
+        return FromBiz(res, d => new { id = d.Id, item = ProjectOutDtl(d) });
     }
 
     [HttpPut("inventory-out-dtl/{id:int}")]
-    public async Task<IActionResult> UpdateInventoryOutDtl(int id, [FromBody] InvOutDtlReq r)
+    public async Task<IActionResult> UpdateInventoryOutDtl(int id, [FromBody] InvOutDtlPatch r)
     {
-        var d = await db.InventoryOutDtls.FirstOrDefaultAsync(x => x.Id == id);
-        if (d == null) return NotFound(new { errorCode = "InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound", error = "Không tìm thấy chi tiết xuất kho." });
-        if (!string.Equals(d.IF_InvOutStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase))
-            return BadRequest(new { errorCode = "InvF_InventoryOut_SaveX_InvalidStatus", error = $"Trạng thái phiếu xuất {d.IF_InvOutNo} không hợp lệ.!" });
-        if (r.Qty < 0 || r.UPOut < 0 || r.UPOutDesc < 0)
-            return BadRequest(new { errorCode = "InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_UnitCodeNotEqualUnitCodeInMstProduct", error = "Số lượng và đơn giá xuất không được âm!" });
-
-        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        if (!string.IsNullOrWhiteSpace(r.IF_InvOutNo)) d.IF_InvOutNo = r.IF_InvOutNo.Trim();
-        if (!string.IsNullOrWhiteSpace(r.ProductCode)) d.ProductCode = r.ProductCode.Trim();
-        d.InvCodeOutActual = r.InvCodeOutActual ?? d.InvCodeOutActual;
-        d.ProductCodeRoot = r.ProductCodeRoot ?? d.ProductCodeRoot;
-        d.NetworkID = r.NetworkID ?? d.NetworkID;
-        d.Qty = r.Qty;
-        d.UPOut = r.UPOut;
-        d.UPOutDesc = r.UPOutDesc;
-        d.ValOut = r.Qty * r.UPOut;
-        d.ValOutDesc = r.Qty * r.UPOutDesc;
-        d.ValOutAfterDesc = r.Qty * (r.UPOut - r.UPOutDesc);
-        d.UnitCode = r.UnitCode ?? d.UnitCode;
-        d.Remark = r.Remark ?? d.Remark;
-        d.FlagLot = r.FlagLot ?? d.FlagLot;
-        d.FlagSerial = r.FlagSerial ?? d.FlagSerial;
-        d.ProductType = r.ProductType ?? d.ProductType;
-        d.mp_ProductCodeUser = r.mp_ProductCodeUser ?? d.mp_ProductCodeUser;
-        d.mp_ProductCodeBase = r.mp_ProductCodeBase ?? d.mp_ProductCodeBase;
-        d.mp_ProductName = r.mp_ProductName ?? d.mp_ProductName;
-        if (r.ValConvert > 0) d.ValConvert = r.ValConvert;
-        d.QtyInv = r.QtyInv;
-        d.mii_InvCode = r.mii_InvCode ?? d.mii_InvCode;
-        d.mii_InvName = r.mii_InvName ?? d.mii_InvName;
-        d.OrgID = r.OrgID ?? d.OrgID;
-        d.ListInvCodeOutActual = r.ListInvCodeOutActual ?? d.ListInvCodeOutActual;
-        d.QtyTotalOK = r.QtyTotalOK;
-        d.ProductLotNo = r.ProductLotNo ?? d.ProductLotNo;
-        d.ProductionDate = r.ProductionDate ?? d.ProductionDate;
-        d.ExpiredDate = r.ExpiredDate ?? d.ExpiredDate;
-        d.SerialNo = r.SerialNo ?? d.SerialNo;
-        d.LogLUBy = r.LogLUBy ?? "api";
-        d.LogLUDTimeUTC = nowUtc;
-
-        await db.SaveChangesAsync();
-        return Ok(ProjectOutDtl(d));
+        var res = await biz.ValidateAndUpdateOutDtlAsync(id, r, "api");
+        return FromBiz(res, ProjectOutDtl);
     }
 
-    // Vòng đời trạng thái 1:1 InvF_InventoryOut.js:143-149 (PENDING → APPROVE)
+    // Duyệt đồng bộ TOÀN BỘ dòng cùng số phiếu IF_InvOutNo + trừ tồn QtyInv/QtyTotalOK
     [HttpPost("inventory-out-dtl/{id:int}/approve")]
     public async Task<IActionResult> ApproveInventoryOutDtl(int id)
     {
         var d = await db.InventoryOutDtls.FirstOrDefaultAsync(x => x.Id == id);
         if (d == null) return NotFound(new { errorCode = "InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound", error = "Không tìm thấy chi tiết xuất kho." });
-        if (!string.Equals(d.IF_InvOutStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase))
-            return BadRequest(new { errorCode = "InvF_InventoryOut_SaveX_InvalidStatus", error = $"Trạng thái phiếu xuất {d.IF_InvOutNo} không hợp lệ.!" });
-        d.IF_InvOutStatusDtl = "APPROVE";
-        d.LogLUBy = "api";
-        d.LogLUDTimeUTC = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        await db.SaveChangesAsync();
-        return Ok(ProjectOutDtl(d));
+        var res = await biz.ApproveVoucherOutAsync(d.IF_InvOutNo, "api");
+        return FromBiz(res, rows => new { ifInvOutNo = d.IF_InvOutNo, approvedCount = rows.Count, items = rows.Select(ProjectOutDtl) });
     }
 
-    // Vòng đời trạng thái 1:1 InvF_InventoryOut.js:268-274 (PENDING → CANCEL)
+    [HttpPost("inventory-out-dtl/voucher/{ifInvOutNo}/approve")]
+    public async Task<IActionResult> ApproveVoucherOut(string ifInvOutNo)
+    {
+        var res = await biz.ApproveVoucherOutAsync(ifInvOutNo, "api");
+        return FromBiz(res, rows => new { ifInvOutNo, approvedCount = rows.Count, items = rows.Select(ProjectOutDtl) });
+    }
+
     [HttpPost("inventory-out-dtl/{id:int}/cancel")]
     public async Task<IActionResult> CancelInventoryOutDtl(int id)
     {
         var d = await db.InventoryOutDtls.FirstOrDefaultAsync(x => x.Id == id);
         if (d == null) return NotFound(new { errorCode = "InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound", error = "Không tìm thấy chi tiết xuất kho." });
-        if (!string.Equals(d.IF_InvOutStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase))
-            return BadRequest(new { errorCode = "InvF_InventoryOut_SaveX_InvalidStatus", error = $"Trạng thái phiếu xuất {d.IF_InvOutNo} không hợp lệ.!" });
-        d.IF_InvOutStatusDtl = "CANCEL";
-        d.LogLUBy = "api";
-        d.LogLUDTimeUTC = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        await db.SaveChangesAsync();
-        return Ok(ProjectOutDtl(d));
+        var res = await biz.CancelVoucherOutAsync(d.IF_InvOutNo, "api");
+        return FromBiz(res, rows => new { ifInvOutNo = d.IF_InvOutNo, canceledCount = rows.Count, items = rows.Select(ProjectOutDtl) });
     }
 
     [HttpDelete("inventory-out-dtl/{id:int}")]
     public async Task<IActionResult> DeleteInventoryOutDtl(int id)
     {
-        var d = await db.InventoryOutDtls.FirstOrDefaultAsync(x => x.Id == id);
-        if (d == null) return NotFound(new { errorCode = "InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound", error = "Không tìm thấy chi tiết xuất kho." });
-        if (!string.Equals(d.IF_InvOutStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase))
-            return BadRequest(new { errorCode = "InvF_InventoryOut_SaveX_InvalidStatus", error = $"Trạng thái phiếu xuất {d.IF_InvOutNo} không hợp lệ.!" });
-        db.InventoryOutDtls.Remove(d);
-        await db.SaveChangesAsync();
-        return Ok(new { ok = true, id });
+        var res = await biz.DeleteOutDtlAsync(id);
+        return FromBiz(res, _ => new { ok = true, id });
     }
 
-    // ── Existing Batches / Stamps / Rewards / Verify ─────────────────────────────────────────
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 2 (1/4): Prm_Promotion_Product_PrdPrice (32 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+    private object ProjectPromotionProduct(PrmPromotionProductPrdPrice p) => new
+    {
+        p.Id, p.OrgID, p.PRMCodeSys, p.PRMCode, p.PRMMainType, p.PRMPrdType,
+        p.ProductCode, p.ProductCodeUser, p.ProductName, p.UnitCode,
+        p.VATRateCode, p.VATRate, p.Idx, p.MapIdx, p.RefCode, p.RefType,
+        p.Qty, p.UPDc, p.UPRateDc, p.UPDcMax,
+        p.ValOrdDc, p.ValOrdRateDc, p.ValOrdDcMax,
+        p.CurrencyCode, p.ExchangeRate, p.FlagOverwriteUPSell, p.FlagActive,
+        p.ValPrice, p.CommissionRate, p.ProductImagePath, p.ProductImagePathList,
+        p.PrdPriceCode, p.CmsPolicyCodeSys,
+        netUnitPrice = biz.CalcPromotionNetUnitPrice(p)
+    };
+
+    [HttpGet("promotion-products")]
+    public async Task<IActionResult> PromotionProducts([FromQuery] string? q, [FromQuery] string? prmCodeSys, [FromQuery] string? refType)
+    {
+        var query = db.PromotionProducts.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pat = $"%{q.Trim()}%";
+            query = query.Where(x => (x.ProductName != null && EF.Functions.Like(x.ProductName, pat))
+                                  || EF.Functions.Like(x.ProductCode, pat)
+                                  || (x.ProductCodeUser != null && EF.Functions.Like(x.ProductCodeUser, pat))
+                                  || (x.PRMCode != null && EF.Functions.Like(x.PRMCode, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(prmCodeSys))
+            query = query.Where(x => EF.Functions.Like(x.PRMCodeSys, prmCodeSys.Trim()));
+        if (!string.IsNullOrWhiteSpace(refType))
+            query = query.Where(x => x.RefType != null && EF.Functions.Like(x.RefType, refType.Trim()));
+
+        var list = await query.OrderBy(x => x.PRMCodeSys).ThenBy(x => x.Idx).ThenBy(x => x.Id).ToListAsync();
+        return Ok(list.Select(ProjectPromotionProduct));
+    }
+
+    [HttpGet("promotion-products/{id:int}")]
+    public async Task<IActionResult> GetPromotionProduct(int id)
+    {
+        var item = await db.PromotionProducts.FirstOrDefaultAsync(x => x.Id == id);
+        return item == null
+            ? NotFound(new { errorCode = "Prm_Promotion_CheckDB_NotFound", error = "Không tìm thấy hàng hóa khuyến mại." })
+            : Ok(ProjectPromotionProduct(item));
+    }
+
+    [HttpPost("promotion-products")]
+    public async Task<IActionResult> CreatePromotionProduct([FromBody] PrmPromotionProductPrdPrice r)
+    {
+        var res = await biz.CreatePromotionProductAsync(r);
+        return FromBiz(res, p => new { id = p.Id, item = ProjectPromotionProduct(p) });
+    }
+
+    [HttpPut("promotion-products/{id:int}")]
+    public async Task<IActionResult> UpdatePromotionProduct(int id, [FromBody] PromotionProductPatch r)
+    {
+        var res = await biz.UpdatePromotionProductAsync(id, r);
+        return FromBiz(res, ProjectPromotionProduct);
+    }
+
+    [HttpPost("promotion-products/expand-group")]
+    public async Task<IActionResult> ExpandPromotionGroup([FromBody] ExpandGroupReq r)
+    {
+        var res = await biz.ExpandPromotionProductGroupAsync(r.PRMCodeSys ?? "", r.ProductGrpCode ?? "");
+        return FromBiz(res, added => new { addedCount = added.Count, items = added.Select(ProjectPromotionProduct) });
+    }
+
+    [HttpDelete("promotion-products/{id:int}")]
+    public async Task<IActionResult> DeletePromotionProduct(int id)
+    {
+        var res = await biz.DeletePromotionProductAsync(id);
+        return FromBiz(res, _ => new { ok = true, id });
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 2 (2/4): Temp_PrintTemp (61 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectPrintTemp(TempPrintTemp t) => new
+    {
+        t.Id,
+        t.PrintTempCode, t.NetworkID, t.PrintTempDesc, t.OrgID, t.PrintTempBody,
+        t.PrintTempType, t.BusinessType, t.LogoFilePath, t.LogoFilePathBase64, t.NNTName,
+        t.BackgroundFilePath, t.BackgroundFilePathBase64, t.ImageUrl, t.TempType,
+        t.CreateDTimeUTC, t.CreateBy, t.LUDTimeUTC, t.LUBy,
+        t.ApprDTimeUTC, t.ApprBy, t.CancelDTimeUTC, t.CancelBy, t.PrintTempStatus,
+        t.FlagActive, t.Remark, t.LogLUDTimeUTC, t.LogLUBy,
+        t.mptt_PrintTempType, t.mptt_PrintTempTypeName, t.mbt_BusinessType, t.mbt_BusinessTypeName,
+        t.mttp_TempType, t.mttp_TempTypeName,
+        t.LogoFilePathName, t.FlagUploadLogoFilePathBase64, t.BackgroundFilePathName, t.FlagUploadBackgroundFilePathBase64,
+        t.PrintTempCodeUser, t.LQRefNo, t.LQRefNoSys, t.LQOrgID,
+        t.PrintTempParent, t.PrintTempBUCode, t.PrintTempBUPattern, t.PrintTempLevel,
+        t.LastUsedDTimeUTC, t.PrintTempName, t.FlagPIN,
+        t.TempFilePath, t.TempFileName, t.StampMaterial, t.GlueType, t.ManufactureType, t.StampType, t.PrintInkType,
+        t.FlagUploadImageUrlBase64, t.FlagUploadTempFilePathBase64,
+        t.t_mpf_UPSell, t.FlagUsed, t.ImageUrlName, t.DVSDNNTName
+    };
+
+    [HttpGet("print-temps")]
+    public async Task<IActionResult> PrintTemps([FromQuery] string? q, [FromQuery] string? status, [FromQuery] string? flagActive)
+    {
+        var query = db.PrintTemps.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pat = $"%{q.Trim()}%";
+            query = query.Where(x => EF.Functions.Like(x.PrintTempCode, pat)
+                                  || (x.PrintTempName != null && EF.Functions.Like(x.PrintTempName, pat))
+                                  || (x.NNTName != null && EF.Functions.Like(x.NNTName, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(status))
+            query = query.Where(x => x.PrintTempStatus != null && EF.Functions.Like(x.PrintTempStatus, status.Trim()));
+        if (!string.IsNullOrWhiteSpace(flagActive))
+            query = query.Where(x => x.FlagActive == flagActive.Trim());
+
+        var list = await query.OrderByDescending(x => x.Id).ToListAsync();
+        return Ok(list.Select(ProjectPrintTemp));
+    }
+
+    [HttpGet("print-temps/{id:int}")]
+    public async Task<IActionResult> GetPrintTemp(int id)
+    {
+        var t = await db.PrintTemps.FirstOrDefaultAsync(x => x.Id == id);
+        return t == null
+            ? NotFound(new { errorCode = "ErridInBrand.Temp_PrintTemp_CheckDB_PrintTempNotFound", error = "Không tìm thấy mẫu tem." })
+            : Ok(ProjectPrintTemp(t));
+    }
+
+    [HttpPost("print-temps")]
+    public async Task<IActionResult> CreatePrintTemp([FromBody] TempPrintTemp r)
+    {
+        var res = await biz.CreatePrintTempAsync(r, "api");
+        return FromBiz(res, t => new { id = t.Id, item = ProjectPrintTemp(t) });
+    }
+
+    [HttpPut("print-temps/{id:int}")]
+    public async Task<IActionResult> UpdatePrintTemp(int id, [FromBody] PrintTempPatch r)
+    {
+        var res = await biz.UpdatePrintTempAsync(id, r, "api");
+        return FromBiz(res, ProjectPrintTemp);
+    }
+
+    [HttpPost("print-temps/{id:int}/approve")]
+    public async Task<IActionResult> ApprovePrintTemp(int id, [FromBody] RemarkReq? r = null)
+    {
+        var res = await biz.ApprovePrintTempAsync(id, r?.Remark, "api");
+        return FromBiz(res, ProjectPrintTemp);
+    }
+
+    [HttpPost("print-temps/{id:int}/cancel")]
+    public async Task<IActionResult> CancelPrintTemp(int id, [FromBody] RemarkReq? r = null)
+    {
+        var res = await biz.CancelPrintTempAsync(id, r?.Remark, "api");
+        return FromBiz(res, ProjectPrintTemp);
+    }
+
+    [HttpDelete("print-temps/{id:int}")]
+    public async Task<IActionResult> DeletePrintTemp(int id)
+    {
+        var res = await biz.DeletePrintTempAsync(id);
+        return FromBiz(res, _ => new { ok = true, id });
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 2 (3/4): InvF_InventoryOut Master (52 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectInventoryOut(InvFInventoryOut o) => new
+    {
+        o.Id,
+        o.IF_InvOutNo, o.NetworkID, o.OrgID, o.InvOutType, o.InvCodeOut, o.IF_InvAudNo,
+        o.CustomerCode, o.OrderNoSys, o.OrderNo, o.OrderType, o.RefNoSys, o.RefNo, o.RefType,
+        o.UseReceive, o.TotalValOut, o.TotalValOutDesc, o.TotalValOutAfterDesc,
+        o.CreateDTimeUTC, o.CreateBy, o.LUDTimeUTC, o.LUBy, o.ApprDTimeUTC, o.ApprBy,
+        o.ProfileStatus, o.IF_InvOutStatus, o.Remark, o.LogLUDTimeUTC, o.LogLUBy,
+        o.InvFCFOutCode01, o.InvFCFOutCode02, o.InvFCFOutCode03, o.InvFCFOutCode04, o.InvFCFOutCode05,
+        o.InvFCFOutCode06, o.InvFCFOutCode07, o.InvFCFOutCode08, o.InvFCFOutCode09, o.InvFCFOutCode10,
+        o.mct_CustomerCode, o.mct_CustomerCodeSys, o.mct_CustomerName,
+        o.miot_InvOutType, o.miot_InvOutTypeName, o.mii_InvCode, o.mii_InvName,
+        o.IF_InvOutNo_Root, o.FlagCallInBrand, o.FlagNotify,
+        o.ShippingCustomerCode, o.ShippingAreaCode, o.AreaCode
+    };
+
+    [HttpGet("inventory-out")]
+    public async Task<IActionResult> InventoryOuts(
+        [FromQuery] string? ifInvOutNo, [FromQuery] string? refNo, [FromQuery] string? invCodeOut,
+        [FromQuery] string? customerCode, [FromQuery] string? status)
+    {
+        var q = db.InventoryOuts.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(ifInvOutNo))
+            q = q.Where(x => EF.Functions.Like(x.IF_InvOutNo, $"%{ifInvOutNo.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(refNo))
+            q = q.Where(x => x.RefNo != null && EF.Functions.Like(x.RefNo, refNo.Trim()));
+        if (!string.IsNullOrWhiteSpace(invCodeOut))
+            q = q.Where(x => x.InvCodeOut != null && EF.Functions.Like(x.InvCodeOut, invCodeOut.Trim()));
+        if (!string.IsNullOrWhiteSpace(customerCode))
+            q = q.Where(x => x.CustomerCode != null && EF.Functions.Like(x.CustomerCode, customerCode.Trim()));
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var sts = status.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            q = q.Where(x => x.IF_InvOutStatus != null && sts.Contains(x.IF_InvOutStatus));
+        }
+        var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+        return Ok(list.Select(ProjectInventoryOut));
+    }
+
+    [HttpGet("inventory-out/{id:int}")]
+    public async Task<IActionResult> GetInventoryOut(int id)
+    {
+        var o = await db.InventoryOuts.FirstOrDefaultAsync(x => x.Id == id);
+        return o == null
+            ? NotFound(new { errorCode = "ErridInBrand.InvF_InventoryOut_SaveX_InvalidIF_InvOutNo", error = "Không tìm thấy phiếu xuất kho." })
+            : Ok(ProjectInventoryOut(o));
+    }
+
+    [HttpPost("inventory-out")]
+    public async Task<IActionResult> CreateInventoryOut([FromBody] InvFInventoryOut r)
+    {
+        var res = await biz.CreateInventoryOutAsync(r, "api");
+        return FromBiz(res, o => new { id = o.Id, item = ProjectInventoryOut(o) });
+    }
+
+    [HttpPut("inventory-out/{id:int}")]
+    public async Task<IActionResult> UpdateInventoryOut(int id, [FromBody] InventoryOutPatch r)
+    {
+        var res = await biz.UpdateInventoryOutAsync(id, r, "api");
+        return FromBiz(res, ProjectInventoryOut);
+    }
+
+    [HttpPost("inventory-out/{id:int}/approve")]
+    public async Task<IActionResult> ApproveInventoryOut(int id, [FromBody] RemarkReq? r = null)
+    {
+        var res = await biz.ApproveInventoryOutAsync(id, r?.Remark, "api");
+        return FromBiz(res, ProjectInventoryOut);
+    }
+
+    [HttpPost("inventory-out/{id:int}/cancel")]
+    public async Task<IActionResult> CancelInventoryOut(int id, [FromBody] RemarkReq? r = null)
+    {
+        var res = await biz.CancelInventoryOutAsync(id, r?.Remark, "api");
+        return FromBiz(res, ProjectInventoryOut);
+    }
+
+    [HttpDelete("inventory-out/{id:int}")]
+    public async Task<IActionResult> DeleteInventoryOut(int id)
+    {
+        var res = await biz.DeleteInventoryOutAsync(id);
+        return FromBiz(res, _ => new { ok = true, id });
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // WAVE 2 (4/4): InvF_InventoryIn Master (58 cột)
+    // ═════════════════════════════════════════════════════════════════════════
+    private static object ProjectInventoryIn(InvFInventoryIn i) => new
+    {
+        i.Id,
+        i.IF_InvInNo, i.IF_InvInNo_User, i.NetworkID, i.OrgID, i.InvCodeIn, i.InvInDTime,
+        i.CustomerCode, i.AreaCode, i.IF_InvInStatus, i.Remark, i.InfoJson,
+        i.CreateDTime, i.CreateBy, i.LUDTime, i.LUBy, i.ApprDTime, i.ApprBy,
+        i.CancelDTime, i.CancelBy, i.LogLUDTime, i.LogLUBy,
+        i.mct_CustomerCode, i.mct_CustomerCodeSys, i.mct_CustomerName,
+        i.InvInType, i.IF_InvAudNo, i.InvoiceNo, i.OrderNoSys, i.OrderNo, i.OrderType,
+        i.RefNoSys, i.RefNo, i.RefType, i.UserDeliver,
+        i.TotalValIn, i.TotalValInDesc, i.TotalValInAfterDesc,
+        i.CreateDTimeUTC, i.LUDTimeUTC, i.ApprDTimeUTC, i.FlagQR, i.LogLUDTimeUTC,
+        i.miit_InvInType, i.miit_InvInTypeName, i.mii_InvCode, i.mii_InvName,
+        i.su_UserCode_Create, i.su_UserName_Create,
+        i.InvFCFInCode01, i.InvFCFInCode02, i.InvFCFInCode03, i.InvFCFInCode04, i.InvFCFInCode05,
+        i.InvFCFInCode06, i.InvFCFInCode07, i.InvFCFInCode08, i.InvFCFInCode09, i.InvFCFInCode10
+    };
+
+    [HttpGet("inventory-in")]
+    public async Task<IActionResult> InventoryIns(
+        [FromQuery] string? ifInvInNo, [FromQuery] string? refNo, [FromQuery] string? invCodeIn,
+        [FromQuery] string? customerCode, [FromQuery] string? status)
+    {
+        var q = db.InventoryIns.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(ifInvInNo))
+            q = q.Where(x => EF.Functions.Like(x.IF_InvInNo, $"%{ifInvInNo.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(refNo))
+        {
+            var pat = $"%{refNo.Trim()}%";
+            q = q.Where(x => (x.IF_InvInNo_User != null && EF.Functions.Like(x.IF_InvInNo_User, pat))
+                          || (x.RefNo != null && EF.Functions.Like(x.RefNo, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(invCodeIn))
+            q = q.Where(x => x.InvCodeIn != null && EF.Functions.Like(x.InvCodeIn, invCodeIn.Trim()));
+        if (!string.IsNullOrWhiteSpace(customerCode))
+            q = q.Where(x => x.CustomerCode != null && EF.Functions.Like(x.CustomerCode, customerCode.Trim()));
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var sts = status.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            q = q.Where(x => x.IF_InvInStatus != null && sts.Contains(x.IF_InvInStatus));
+        }
+        var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+        return Ok(list.Select(ProjectInventoryIn));
+    }
+
+    [HttpGet("inventory-in/{id:int}")]
+    public async Task<IActionResult> GetInventoryIn(int id)
+    {
+        var item = await db.InventoryIns.FirstOrDefaultAsync(x => x.Id == id);
+        return item == null
+            ? NotFound(new { errorCode = "ErridInBrand.InvF_InventoryIn_ApprX_InventoryInTblNotFound", error = "Không tìm thấy phiếu nhập kho." })
+            : Ok(ProjectInventoryIn(item));
+    }
+
+    [HttpPost("inventory-in")]
+    public async Task<IActionResult> CreateInventoryIn([FromBody] InvFInventoryIn r)
+    {
+        var res = await biz.CreateInventoryInAsync(r, "api");
+        return FromBiz(res, i => new { id = i.Id, item = ProjectInventoryIn(i) });
+    }
+
+    [HttpPut("inventory-in/{id:int}")]
+    public async Task<IActionResult> UpdateInventoryIn(int id, [FromBody] InventoryInPatch r)
+    {
+        var res = await biz.UpdateInventoryInAsync(id, r, "api");
+        return FromBiz(res, ProjectInventoryIn);
+    }
+
+    [HttpPost("inventory-in/{id:int}/approve")]
+    public async Task<IActionResult> ApproveInventoryIn(int id, [FromBody] RemarkReq? r = null)
+    {
+        var res = await biz.ApproveInventoryInAsync(id, r?.Remark, "api");
+        return FromBiz(res, ProjectInventoryIn);
+    }
+
+    [HttpPost("inventory-in/{id:int}/cancel")]
+    public async Task<IActionResult> CancelInventoryIn(int id, [FromBody] RemarkReq? r = null)
+    {
+        var res = await biz.CancelInventoryInAsync(id, r?.Remark, "api");
+        return FromBiz(res, ProjectInventoryIn);
+    }
+
+    [HttpDelete("inventory-in/{id:int}")]
+    public async Task<IActionResult> DeleteInventoryIn(int id)
+    {
+        var res = await biz.DeleteInventoryInAsync(id);
+        return FromBiz(res, _ => new { ok = true, id });
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // Existing Batches / Stamps / Rewards / Verify
+    // ═════════════════════════════════════════════════════════════════════════
     [HttpGet("batches")]
     public async Task<IActionResult> Batches()
         => Ok((await svc.BatchesAsync()).Select(b => new { b.Id, b.Code, b.ProductId, product = b.Product?.Name, b.LotNo, b.MfgDate, b.Quantity, b.CreatedAt }));
@@ -839,7 +769,6 @@ public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, I
     public async Task<IActionResult> Rewards()
         => Ok((await svc.RewardsAsync()).Select(r => new { r.Id, r.Name, r.Weight, r.Stock, r.IsLose }));
 
-    // ── Consumer (xuyên tenant theo QrId) ──
     [HttpGet("verify/{code}")]
     public async Task<IActionResult> Verify(string code)
     {
@@ -870,202 +799,7 @@ public class ApiV1Controller(IStampService svc, AppDbContext db, ICache cache, I
 
 public record DashDto(int Products, int Batches, int Stamps, int Activated, int Scans, List<ByProductDto> ByProduct);
 public record ByProductDto(string Product, int Count);
-
-public class ProductReq
-{
-    public string? Name { get; set; }
-    public string? Code { get; set; }
-    public string? Manufacturer { get; set; }
-    public string? Description { get; set; }
-    public int WarrantyMonths { get; set; } = 12;
-
-    // 68 cột nguồn Mst_Product
-    public string? OrgID { get; set; }
-    public string? ProductCode { get; set; }
-    public string? NetworkID { get; set; }
-    public string? ProductLevelSys { get; set; }
-    public string? ProductCodeUser { get; set; }
-    public string? BrandCode { get; set; }
-    public string? ProductType { get; set; }
-    public string? ProductGrpCode { get; set; }
-    public string? ProductName { get; set; }
-    public string? ProductNameEN { get; set; }
-    public string? ProductBarCode { get; set; }
-    public string? ProductCodeNetwork { get; set; }
-    public string? ProductCodeBase { get; set; }
-    public string? ProductCodeRoot { get; set; }
-    public string? ProductImagePathList { get; set; }
-    public string? ProductFilePathList { get; set; }
-    public string? FlagSerial { get; set; }
-    public string? FlagLot { get; set; }
-    public decimal ValConvert { get; set; } = 1;
-    public string? VATRateCode { get; set; }
-    public string? UnitCode { get; set; }
-    public string? FlagSell { get; set; }
-    public string? FlagBuy { get; set; }
-    public decimal UPBuy { get; set; }
-    public decimal UPSell { get; set; }
-    public decimal QtyMaxSt { get; set; }
-    public decimal QtyMinSt { get; set; }
-    public decimal QtyEffSt { get; set; }
-    public string? ListOfPrdDynamicFieldValue { get; set; }
-    public string? ProductStd { get; set; }
-    public string? ProductExpiry { get; set; }
-    public string? ProductQuyCach { get; set; }
-    public string? ProductMnfUrl { get; set; }
-    public string? ProductIntro { get; set; }
-    public string? ProductUserGuide { get; set; }
-    public string? ProductDrawing { get; set; }
-    public string? ProductOrigin { get; set; }
-    public string? FlagFG { get; set; }
-    public string? CreateDTimeUTC { get; set; }
-    public string? CreateBy { get; set; }
-    public string? LUDTimeUTC { get; set; }
-    public string? LUBy { get; set; }
-    public string? FlagActive { get; set; }
-    public string? Remark { get; set; }
-    public string? LogLUDTimeUTC { get; set; }
-    public string? LogLUBy { get; set; }
-    public string? ListAttribute { get; set; }
-    public string? ListBOM { get; set; }
-    public string? ProductDelType { get; set; }
-    public string? mb_BrandName { get; set; }
-    public string? mpg_ProductGrpName { get; set; }
-    public string? mpt_ProductType { get; set; }
-    public string? mpt_ProductTypeName { get; set; }
-    public decimal? mvat_VATRate { get; set; }
-    public string? DTimeUsed { get; set; }
-    public string? CustomField1 { get; set; }
-    public string? CustomField2 { get; set; }
-    public string? CustomField3 { get; set; }
-    public string? CustomField4 { get; set; }
-    public string? CustomField5 { get; set; }
-    public string? SolutionCode { get; set; }
-    public string? CodeGuid { get; set; }
-    public string? GTIN { get; set; }
-    public string? SSCCType { get; set; }
-    public string? FlagProduct { get; set; }
-    public decimal? ppdtl_ValPrice { get; set; }
-    public string? ELTSMSTId { get; set; }
-    public string? FunctionActionType { get; set; }
-}
-
-public class CustomerReq
-{
-    public string? OrgID { get; set; }
-    public string? CustomerCodeSys { get; set; }
-    public string? NetworkID { get; set; }
-    public string? CustomerCode { get; set; }
-    public string? CustomerType { get; set; }
-    public string? CustomerGrpCode { get; set; }
-    public string? CustomerSourceCode { get; set; }
-    public string? CustomerName { get; set; }
-    public string? CustomerNameEN { get; set; }
-    public string? CustomerGender { get; set; }
-    public string? CustomerPhoneNo { get; set; }
-    public string? CustomerMobilePhone { get; set; }
-    public string? ProvinceCode { get; set; }
-    public string? DistrictCode { get; set; }
-    public string? WardCode { get; set; }
-    public string? AreaCode { get; set; }
-    public string? CustomerAvatarName { get; set; }
-    public string? CustomerAvatarSpec { get; set; }
-    public string? FlagCustomerAvatarPath { get; set; }
-    public string? CustomerAvatarPath { get; set; }
-    public string? CustomerAddress { get; set; }
-    public string? CustomerEmail { get; set; }
-    public string? CustomerDateOfBirth { get; set; }
-    public string? GovIDType { get; set; }
-    public string? GovIDCardNo { get; set; }
-    public string? GovIDCardDate { get; set; }
-    public string? GovIDCardPlace { get; set; }
-    public string? TaxCode { get; set; }
-    public string? BankCode { get; set; }
-    public string? BankName { get; set; }
-    public string? BankAccountNo { get; set; }
-    public string? RepresentName { get; set; }
-    public string? RepresentPosition { get; set; }
-    public string? UserCodeOwner { get; set; }
-    public string? ContactName { get; set; }
-    public string? ContactPhone { get; set; }
-    public string? ContactEmail { get; set; }
-    public string? Fax { get; set; }
-    public string? Facebook { get; set; }
-    public string? InvoiceCustomerName { get; set; }
-    public string? InvoiceCustomerAddress { get; set; }
-    public string? InvoiceOrgName { get; set; }
-    public string? InvoiceEmailSend { get; set; }
-    public string? MST { get; set; }
-    public string? ListOfCustDynamicFieldValue { get; set; }
-    public string? FlagDealer { get; set; }
-    public string? FlagSupplier { get; set; }
-    public string? FlagEndUser { get; set; }
-    public string? FlagShipper { get; set; }
-    public string? FlagBank { get; set; }
-    public string? FlagInsurrance { get; set; }
-    public string? DTimeUsed { get; set; }
-    public string? CreateDTimeUTC { get; set; }
-    public string? CreateBy { get; set; }
-    public string? LUDTimeUTC { get; set; }
-    public string? LUBy { get; set; }
-    public string? FlagActive { get; set; }
-    public string? GLN { get; set; }
-    public string? Remark { get; set; }
-    public string? Coordinates { get; set; }
-    public string? LogLUDTimeUTC { get; set; }
-    public string? LogLUBy { get; set; }
-    public string? Org_NNTFullName { get; set; }
-    public string? Network_NNTFullName { get; set; }
-    public string? mct_CustomerTypeName { get; set; }
-    public string? mcg_CustomerGrpName { get; set; }
-    public string? mcs_CustomerSourceName { get; set; }
-    public string? mp_ProvinceName { get; set; }
-    public string? md_DistrictName { get; set; }
-    public string? mw_WardName { get; set; }
-    public string? ma_AreaName { get; set; }
-    public string? mg_GovIDTypeName { get; set; }
-    public string? SolutionCode { get; set; }
-    public string? FunctionActionType { get; set; }
-    public string? OrgIDCTMInvoice { get; set; }
-    public string? CTMCodeSysInvoice { get; set; }
-}
-
-public class InvOutDtlReq
-{
-    public string? IF_InvOutNo { get; set; }
-    public string? InvCodeOutActual { get; set; }
-    public string? ProductCodeRoot { get; set; }
-    public string? ProductCode { get; set; }
-    public string? NetworkID { get; set; }
-    public decimal Qty { get; set; }
-    public decimal UPOut { get; set; }
-    public decimal UPOutDesc { get; set; }
-    public decimal ValOut { get; set; }
-    public decimal ValOutDesc { get; set; }
-    public decimal ValOutAfterDesc { get; set; }
-    public string? UnitCode { get; set; }
-    public string? IF_InvOutStatusDtl { get; set; }
-    public string? Remark { get; set; }
-    public string? LogLUDTimeUTC { get; set; }
-    public string? LogLUBy { get; set; }
-    public string? FlagLot { get; set; }
-    public string? FlagSerial { get; set; }
-    public string? ProductType { get; set; }
-    public string? mp_ProductCodeUser { get; set; }
-    public string? mp_ProductCodeBase { get; set; }
-    public string? mp_ProductName { get; set; }
-    public decimal ValConvert { get; set; } = 1;
-    public decimal QtyInv { get; set; }
-    public string? mii_InvCode { get; set; }
-    public string? mii_InvName { get; set; }
-    public string? OrgID { get; set; }
-    public string? ListInvCodeOutActual { get; set; }
-    public decimal QtyTotalOK { get; set; }
-    public string? ProductLotNo { get; set; }
-    public string? ProductionDate { get; set; }
-    public string? ExpiredDate { get; set; }
-    public string? SerialNo { get; set; }
-}
-
 public class BatchReq { public int ProductId { get; set; } public string? LotNo { get; set; } public DateTime MfgDate { get; set; } public int Quantity { get; set; } = 100; }
 public class ActivateReq { public string? Phone { get; set; } }
+public class ExpandGroupReq { public string? PRMCodeSys { get; set; } public string? ProductGrpCode { get; set; } }
+public class RemarkReq { public string? Remark { get; set; } }

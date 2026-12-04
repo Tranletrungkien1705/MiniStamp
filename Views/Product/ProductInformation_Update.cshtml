@@ -3,6 +3,7 @@
     ViewData["Title"] = "Thông tin hàng hóa — Cập nhật";
     var allProducts = ViewBag.AllProducts as List<Product> ?? [];
     var isL2 = string.Equals(Model.ProductLevelSys, "L2PRD", StringComparison.OrdinalIgnoreCase);
+    var hasUsed = !string.IsNullOrWhiteSpace(Model.DTimeUsed);
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -45,8 +46,8 @@
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-3">
-                    <label class="form-label small text-muted">Loại sản phẩm (ProductType) <span class="text-danger">*</span></label>
-                    <select id="ProductType" name="ProductType" class="form-select @(isL2 ? "bg-light" : "")" required>
+                    <label class="form-label small text-muted">Loại sản phẩm (ProductType) <span class="text-danger">*</span> @(isL2 ? "🔒 L2PRD" : "")</label>
+                    <select id="ProductType" name="ProductType" class="form-select @(isL2 ? "bg-light" : "")" disabled="@isL2" required>
                         <option value="PRODUCT" selected="@(Model.ProductType == "PRODUCT")">Hàng hóa (PRODUCT)</option>
                         <option value="COMBO" selected="@(Model.ProductType == "COMBO")">Combo (COMBO)</option>
                         <option value="SERVICE" selected="@(Model.ProductType == "SERVICE")">Dịch vụ (SERVICE)</option>
@@ -75,8 +76,8 @@
                 </div>
 
                 <div class="col-md-3">
-                    <label class="form-label small text-muted">Nhóm hàng hóa (ProductGrpCode) <span class="text-danger">*</span></label>
-                    <input type="text" id="ProductGrpCode" name="ProductGrpCode" class="form-control" value="@Model.ProductGrpCode" required />
+                    <label class="form-label small text-muted">Nhóm hàng hóa (ProductGrpCode) <span class="text-danger">*</span> @(isL2 ? "🔒 L2PRD" : "")</label>
+                    <input type="text" id="ProductGrpCode" name="ProductGrpCode" class="form-control @(isL2 ? "bg-light" : "")" value="@Model.ProductGrpCode" disabled="@isL2" required />
                 </div>
                 <div class="col-md-3">
                     <label class="form-label small text-muted">Tên nhóm hàng (mpg_ProductGrpName)</label>
@@ -143,8 +144,8 @@
         <div class="card-body">
             <div class="row g-3 align-items-end">
                 <div class="col-md-2">
-                    <label class="form-label small text-muted">Đơn vị cơ bản (UnitCode)</label>
-                    <input type="text" id="Unit_Root" name="UnitCode" class="form-control" value="@Model.UnitCode" />
+                    <label class="form-label small text-muted">Đơn vị cơ bản (UnitCode) @(isL2 ? "🔒" : "")</label>
+                    <input type="text" id="Unit_Root" name="UnitCode" class="form-control @(isL2 ? "bg-light" : "")" value="@Model.UnitCode" disabled="@isL2" />
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small text-muted">Hệ số quy đổi (ValConvert)</label>
@@ -164,12 +165,12 @@
                         <label class="form-check-label" for="FlagBuy_Root">Có thể mua (FlagBuy)</label>
                     </div>
                     <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="FlagLot" name="FlagLot" value="1" checked="@(Model.FlagLot == "1")" />
-                        <label class="form-check-label" for="FlagLot">Quản lý Lô (FlagLot)</label>
+                        <input class="form-check-input" type="checkbox" id="FlagLot" name="FlagLot" value="1" checked="@(Model.FlagLot == "1")" disabled="@hasUsed" />
+                        <label class="form-check-label" for="FlagLot">Quản lý Lô (FlagLot) @(hasUsed ? "🔒" : "")</label>
                     </div>
                     <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="FlagSerial" name="FlagSerial" value="1" checked="@(Model.FlagSerial == "1")" />
-                        <label class="form-check-label" for="FlagSerial">Quản lý Serial (FlagSerial)</label>
+                        <input class="form-check-input" type="checkbox" id="FlagSerial" name="FlagSerial" value="1" checked="@(Model.FlagSerial == "1")" disabled="@hasUsed" />
+                        <label class="form-check-label" for="FlagSerial">Quản lý Serial (FlagSerial) @(hasUsed ? "🔒" : "")</label>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" id="FlagFG" name="FlagFG" value="1" checked="@(Model.FlagFG == "1")" />
@@ -232,6 +233,20 @@ document.getElementById('manageFormUpdate').addEventListener('submit', function 
     if (flagSerial && valConvert !== 1) {
         e.preventDefault();
         alert('Cờ quản lý Serial không có đơn vị quy đổi!');
+        return;
+    }
+    var gtinEl = document.querySelector('input[name="GTIN"]');
+    var gtin = gtinEl ? gtinEl.value.trim() : '';
+    if (gtin && !/^\d+$/.test(gtin)) {
+        e.preventDefault();
+        alert('Mã GTIN phải là chuỗi số!');
+        return;
+    }
+    var pType = document.getElementById('ProductType').value;
+    var bomEl = document.querySelector('input[name="ListBOM"]');
+    if (pType === 'COMBO' && (!bomEl || !bomEl.value.trim())) {
+        e.preventDefault();
+        alert('Hàng hóa loại COMBO bắt buộc khai báo thành phần BOM!');
     }
 });
 </script>

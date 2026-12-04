@@ -130,9 +130,39 @@
 
 <!-- Lưới 35 cột 1:1 BindDataMst_Customer.cshtml:76-189 -->
 <div class="card">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center small text-muted">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
         <span>Hiển thị: <strong>@showText</strong></span>
-        <span>Trang @(pageCur + 1) / @(Math.Max(pageCount, 1))</span>
+        <div class="d-flex align-items-center gap-2">
+            <form method="get" asp-action="BindDataMst_Customer" asp-controller="Customer" class="d-inline-flex align-items-center gap-1">
+                <input type="hidden" name="customerName" value="@ViewBag.CustomerName" />
+                <input type="hidden" name="customerType" value="@ViewBag.CustomerType" />
+                <input type="hidden" name="customerGrpCode" value="@ViewBag.CustomerGrpCode" />
+                <input type="hidden" name="customerSourceCode" value="@ViewBag.CustomerSourceCode" />
+                <input type="hidden" name="customerMobilePhone" value="@ViewBag.CustomerMobilePhone" />
+                <input type="hidden" name="contactEmail" value="@ViewBag.ContactEmail" />
+                <input type="hidden" name="flagDealer" value="@ViewBag.FlagDealer" />
+                <input type="hidden" name="flagSupplier" value="@ViewBag.FlagSupplier" />
+                <input type="hidden" name="flagShipper" value="@ViewBag.FlagShipper" />
+                <input type="hidden" name="flagEndUser" value="@ViewBag.FlagEndUser" />
+                <input type="hidden" name="flagBank" value="@ViewBag.FlagBank" />
+                <input type="hidden" name="flagInsurrance" value="@ViewBag.FlagInsurrance" />
+                <input type="hidden" name="page" value="0" />
+                <label class="mb-0">Số dòng:</label>
+                <select name="recordcount" class="form-select form-select-sm py-0" style="width:72px" onchange="this.form.submit()">
+                    <option value="10" selected="@(recordCount == 10)">10</option>
+                    <option value="20" selected="@(recordCount == 20)">20</option>
+                    <option value="50" selected="@(recordCount == 50)">50</option>
+                    <option value="100" selected="@(recordCount == 100)">100</option>
+                </select>
+            </form>
+            <span>Trang <strong>@(pageCur + 1)</strong> / <strong>@(Math.Max(pageCount, 1))</strong></span>
+            <div class="btn-group btn-group-sm">
+                <a class="btn btn-outline-secondary @(pageCur <= 0 ? "disabled" : "")"
+                   href="@Url.Action("BindDataMst_Customer", "Customer", new { customerName = ViewBag.CustomerName, customerType = ViewBag.CustomerType, customerGrpCode = ViewBag.CustomerGrpCode, customerSourceCode = ViewBag.CustomerSourceCode, customerMobilePhone = ViewBag.CustomerMobilePhone, contactEmail = ViewBag.ContactEmail, flagDealer = ViewBag.FlagDealer, flagSupplier = ViewBag.FlagSupplier, flagShipper = ViewBag.FlagShipper, flagEndUser = ViewBag.FlagEndUser, flagBank = ViewBag.FlagBank, flagInsurrance = ViewBag.FlagInsurrance, page = Math.Max(0, pageCur - 1), recordcount = recordCount })">&laquo; Trước</a>
+                <a class="btn btn-outline-secondary @(pageCur + 1 >= pageCount ? "disabled" : "")"
+                   href="@Url.Action("BindDataMst_Customer", "Customer", new { customerName = ViewBag.CustomerName, customerType = ViewBag.CustomerType, customerGrpCode = ViewBag.CustomerGrpCode, customerSourceCode = ViewBag.CustomerSourceCode, customerMobilePhone = ViewBag.CustomerMobilePhone, contactEmail = ViewBag.ContactEmail, flagDealer = ViewBag.FlagDealer, flagSupplier = ViewBag.FlagSupplier, flagShipper = ViewBag.FlagShipper, flagEndUser = ViewBag.FlagEndUser, flagBank = ViewBag.FlagBank, flagInsurrance = ViewBag.FlagInsurrance, page = pageCur + 1, recordcount = recordCount })">Sau &raquo;</a>
+            </div>
+        </div>
     </div>
     <div class="table-responsive">
         <table id="dynamic-table-thead" class="table table-bordered table-hover table-sm align-middle mb-0 text-nowrap">
@@ -225,10 +255,21 @@
                     <td>@item.InvoiceEmailSend</td>
                     <td>@item.OrgID</td>
                     <td>@item.NetworkID</td>
-                    <td>
+                    <td class="text-nowrap">
+                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2"
+                                onclick="openEditCustomer(this)"
+                                data-id="@item.Id" data-code="@item.CustomerCode" data-name="@item.CustomerName"
+                                data-type="@item.CustomerType" data-mobile="@item.CustomerMobilePhone"
+                                data-phone="@item.CustomerPhoneNo" data-email="@item.ContactEmail"
+                                data-contact="@item.ContactName" data-contactphone="@item.ContactPhone"
+                                data-address="@item.CustomerAddress" data-mst="@item.MST"
+                                data-active="@item.FlagActive" data-dealer="@item.FlagDealer" data-supplier="@item.FlagSupplier"
+                                data-shipper="@item.FlagShipper" data-enduser="@item.FlagEndUser" data-bank="@item.FlagBank" data-insur="@item.FlagInsurrance">
+                            Sửa
+                        </button>
                         <form method="post" asp-action="Delete" asp-controller="Customer" asp-route-id="@item.Id" class="d-inline" onsubmit="return confirm('Xóa khách hàng @item.CustomerCode?')">
                             @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2" title="@(!string.IsNullOrWhiteSpace(item.DTimeUsed) ? "Đã sử dụng — không được xóa" : "Xóa khách hàng")">Xóa</button>
                         </form>
                     </td>
                 </tr>
@@ -241,3 +282,70 @@
         </table>
     </div>
 </div>
+
+<!-- Modal Sửa khách hàng (MVC Edit) -->
+<div class="modal fade" id="editCustomerModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <form method="post" id="editCustomerForm" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold">Cập nhật khách hàng (Mst_Customer)</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body row g-2">
+                <div class="col-md-4"><label class="form-label small text-muted">Mã KH *</label><input name="CustomerCode" id="ecCode" class="form-control form-control-sm" required /></div>
+                <div class="col-md-8"><label class="form-label small text-muted">Tên khách hàng *</label><input name="CustomerName" id="ecName" class="form-control form-control-sm" required /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">Loại KH</label>
+                    <select name="CustomerType" id="ecType" class="form-select form-select-sm"><option value="TOCHUC">Tổ chức</option><option value="CANHAN">Cá nhân</option></select>
+                </div>
+                <div class="col-md-4"><label class="form-label small text-muted">ĐT di động</label><input name="CustomerMobilePhone" id="ecMobile" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">ĐT cố định</label><input name="CustomerPhoneNo" id="ecPhone" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">Người liên hệ</label><input name="ContactName" id="ecContact" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">ĐT liên hệ</label><input name="ContactPhone" id="ecContactPhone" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">Email liên hệ</label><input name="ContactEmail" id="ecEmail" type="email" class="form-control form-control-sm" /></div>
+                <div class="col-md-8"><label class="form-label small text-muted">Địa chỉ</label><input name="CustomerAddress" id="ecAddress" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small text-muted">MST</label><input name="MST" id="ecMst" class="form-control form-control-sm" /></div>
+                <div class="col-12 d-flex flex-wrap gap-3 small pt-2">
+                    <label><input type="checkbox" name="FlagActive" id="ecActive" value="1" class="form-check-input me-1" />Đang hoạt động</label>
+                    <label><input type="checkbox" name="FlagDealer" id="ecDealer" value="1" class="form-check-input me-1" />Đại lý</label>
+                    <label><input type="checkbox" name="FlagSupplier" id="ecSupplier" value="1" class="form-check-input me-1" />NCC</label>
+                    <label><input type="checkbox" name="FlagShipper" id="ecShipper" value="1" class="form-check-input me-1" />Giao hàng</label>
+                    <label><input type="checkbox" name="FlagEndUser" id="ecEndUser" value="1" class="form-check-input me-1" />KH cuối</label>
+                    <label><input type="checkbox" name="FlagBank" id="ecBank" value="1" class="form-check-input me-1" />Ngân hàng</label>
+                    <label><input type="checkbox" name="FlagInsurrance" id="ecInsur" value="1" class="form-check-input me-1" />Bảo hiểm</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="submit" class="btn btn-sm btn-primary">Lưu thay đổi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function openEditCustomer(btn) {
+    var d = btn.dataset;
+    document.getElementById('editCustomerForm').action = '/Customer/Edit/' + d.id;
+    document.getElementById('ecCode').value = d.code || '';
+    document.getElementById('ecName').value = d.name || '';
+    document.getElementById('ecType').value = d.type || 'TOCHUC';
+    document.getElementById('ecMobile').value = d.mobile || '';
+    document.getElementById('ecPhone').value = d.phone || '';
+    document.getElementById('ecContact').value = d.contact || '';
+    document.getElementById('ecContactPhone').value = d.contactphone || '';
+    document.getElementById('ecEmail').value = d.email || '';
+    document.getElementById('ecAddress').value = d.address || '';
+    document.getElementById('ecMst').value = d.mst || '';
+    document.getElementById('ecActive').checked = d.active === '1';
+    document.getElementById('ecDealer').checked = d.dealer === '1';
+    document.getElementById('ecSupplier').checked = d.supplier === '1';
+    document.getElementById('ecShipper').checked = d.shipper === '1';
+    document.getElementById('ecEndUser').checked = d.enduser === '1';
+    document.getElementById('ecBank').checked = d.bank === '1';
+    document.getElementById('ecInsur').checked = d.insur === '1';
+    new bootstrap.Modal(document.getElementById('editCustomerModal')).show();
+}
+</script>
+}

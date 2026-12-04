@@ -1,0 +1,233 @@
+@model TempPrintTemp
+@{
+    ViewData["Title"] = "Thông tin mẫu tem in";
+    var allTemps = ViewBag.AllTemps as List<TempPrintTemp> ?? [];
+    string viewType = (string?)ViewBag.ViewType ?? "update";
+    bool isCreate = viewType == "create";
+    bool isDetail = viewType == "detail";
+    var st = (Model.PrintTempStatus ?? "PENDING").ToUpperInvariant();
+    var stBadge = st == "APPROVE" ? "bg-success" : st == "CANCEL" ? "bg-danger" : "bg-warning text-dark";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Thông tin mẫu tem in
+        <span class="text-muted fs-6 fw-normal">(port 1:1 Tab_InfoTemp.cshtml — Temp_PrintTemp)</span>
+    </h1>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        @if (allTemps.Count > 0)
+        {
+            <select class="form-select form-select-sm" style="width:280px" onchange="if(this.value) location.href='/PrintTemp/Tab_InfoTemp/' + this.value + '?viewType=update'">
+                @foreach (var t in allTemps)
+                {
+                    <option value="@t.Id" selected="@(!isCreate && t.Id == Model.Id)">@t.PrintTempCode — @t.PrintTempName [@t.PrintTempStatus]</option>
+                }
+            </select>
+        }
+        <a href="/PrintTemp/Tab_InfoTemp?viewType=create" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tạo mẫu mới</a>
+        <a href="/api/v1/print-temps" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API (61 cột)</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Cột trái: Ảnh mẫu tem + File PDF mẫu tem (1:1 Tab_InfoTemp.cshtml:62-117) -->
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                <span>Ảnh &amp; File mẫu tem</span>
+                <span class="badge @stBadge">@st</span>
+            </div>
+            <div class="card-body">
+                <div class="border rounded bg-light d-flex flex-column align-items-center justify-content-center mb-3" style="height:200px">
+                    <i class="bi bi-qr-code-scan fs-1 text-secondary"></i>
+                    <div class="small text-muted mt-2">@(string.IsNullOrWhiteSpace(Model.ImageUrlName) ? "Chưa có ảnh mẫu tem" : Model.ImageUrlName)</div>
+                    <div class="small text-muted">@Model.ImageUrl</div>
+                </div>
+                <table class="table table-sm table-bordered mb-2">
+                    <tbody>
+                        <tr>
+                            <td class="text-muted" style="width:110px">File mẫu tem</td>
+                            <td class="text-break">
+                                @if (!string.IsNullOrWhiteSpace(Model.TempFilePath))
+                                {
+                                    <a href="@Model.TempFilePath" target="_blank" class="pdf-url">@(Model.TempFileName ?? Model.TempFilePath)</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Chưa đính kèm PDF</span>
+                                }
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="text-center fst-italic small text-muted mb-3">(Chỉ hỗ trợ file định dạng PDF)</div>
+
+                @if (!isCreate && Model.Id > 0)
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        @if (st == "PENDING")
+                        {
+                            <form method="post" asp-action="Approve" asp-controller="PrintTemp" asp-route-id="@Model.Id">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check-circle me-1"></i>Duyệt (APPROVE)</button>
+                            </form>
+                        }
+                        @if (st == "APPROVE")
+                        {
+                            <form method="post" asp-action="Cancel" asp-controller="PrintTemp" asp-route-id="@Model.Id">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-warning"><i class="bi bi-ban me-1"></i>Hủy (CANCEL)</button>
+                            </form>
+                        }
+                        <form method="post" asp-action="Delete" asp-controller="PrintTemp" asp-route-id="@Model.Id" onsubmit="return confirm('Xóa mẫu tem @Model.PrintTempCode?')">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Xóa</button>
+                        </form>
+                        <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" onclick="ToggleInfoBoxDetail()">
+                            <i class="bi bi-clock-history me-1"></i>Vết kiểm toán
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Hộp vết kiểm toán 1:1 #info-box-detail (Tab_InfoTemp.cshtml:247-286) -->
+        <div class="card @(isCreate ? "d-none" : "")" id="info-box-detail">
+            <div class="card-header bg-white fw-bold small">Thông tin kiểm toán (Temp_PrintTemp)</div>
+            <div class="card-body small">
+                <div class="row g-2">
+                    <div class="col-5 text-muted">Thời gian tạo:</div><div class="col-7">@(Model.CreateDTimeUTC ?? "—")</div>
+                    <div class="col-5 text-muted">Người tạo:</div><div class="col-7">@(Model.CreateBy ?? "—")</div>
+                    <div class="col-5 text-muted">Thời gian cập nhật:</div><div class="col-7">@(Model.LUDTimeUTC ?? "—")</div>
+                    <div class="col-5 text-muted">Người cập nhật:</div><div class="col-7">@(Model.LUBy ?? "—")</div>
+                    <div class="col-5 text-muted">Thời gian duyệt:</div><div class="col-7">@(Model.ApprDTimeUTC ?? "—") (@(Model.ApprBy ?? "—"))</div>
+                    <div class="col-5 text-muted">Thời gian hủy:</div><div class="col-7">@(Model.CancelDTimeUTC ?? "—") (@(Model.CancelBy ?? "—"))</div>
+                    <div class="col-5 text-muted">LastUsedDateTime:</div><div class="col-7">@(Model.LastUsedDTimeUTC ?? "—")</div>
+                    <div class="col-5 text-muted">FlagUsed:</div><div class="col-7"><code>@(Model.FlagUsed ?? "0")</code></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Form chi tiết 1:1 Tab_InfoTemp.cshtml:118-245 -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-white fw-bold">
+                @(isCreate ? "Tạo mới mẫu tem (Temp_PrintTemp)" : $"Cập nhật thông tin mẫu tem — {Model.PrintTempCode}")
+            </div>
+            <div class="card-body">
+                <form method="post" asp-action="@(isCreate ? "Create" : "Edit")" asp-controller="PrintTemp" asp-route-id="@(isCreate ? null : Model.Id)" id="printTempForm" class="row g-3">
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted">Mã mẫu tem (PrintTempCode) *</label>
+                        <input name="PrintTempCode" id="PrintTempCode" class="form-control form-control-sm" value="@Model.PrintTempCode" readonly="@(!isCreate)" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted">Mã mẫu ND (PrintTempCodeUser)</label>
+                        <input name="PrintTempCodeUser" id="PrintTempCodeUser" class="form-control form-control-sm" value="@Model.PrintTempCodeUser" readonly="@isDetail" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted">OrgID</label>
+                        <input name="OrgID" id="OrgID" class="form-control form-control-sm bg-light" value="@Model.OrgID" readonly />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted">Tên mẫu (PrintTempName) *</label>
+                        <input name="PrintTempName" id="PrintTempName" class="form-control form-control-sm" value="@Model.PrintTempName" placeholder="Nhập tên mẫu và lưu để sử dụng lại" readonly="@isDetail" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted">Thương hiệu (NNTName)</label>
+                        <input name="NNTName" id="NNTName" class="form-control form-control-sm" value="@Model.NNTName" placeholder="Tên thương hiệu in trên tem" readonly="@isDetail" />
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label small text-muted">Mô tả / Ghi chú (Remark)</label>
+                        <textarea name="Remark" id="Remark" rows="2" class="form-control form-control-sm" readonly="@isDetail">@Model.Remark</textarea>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted">Mã hình thức (PrintTempType)</label>
+                        <select name="PrintTempType" id="PrintTempType" class="form-select form-select-sm" disabled="@isDetail">
+                            <option value="TEM" selected="@(Model.PrintTempType == "TEM")">TEM</option>
+                            <option value="BOX" selected="@(Model.PrintTempType == "BOX")">BOX</option>
+                            <option value="CARTON" selected="@(Model.PrintTempType == "CARTON")">CARTON</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small text-muted">Hình thức sử dụng tem (mptt_PrintTempTypeName)</label>
+                        <input name="mptt_PrintTempTypeName" id="mptt_PrintTempTypeName" class="form-control form-control-sm" value="@Model.mptt_PrintTempTypeName" readonly="@isDetail" />
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end gap-3 pb-1">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="FlagPIN" id="check-box-pin" value="1" checked="@(Model.FlagPIN == "1")" disabled="@isDetail" />
+                            <label class="form-check-label small" for="check-box-pin">Có số PIN (FlagPIN)</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input type="checkbox" class="form-check-input" name="FlagActive" id="FlagActive" value="1" checked="@(Model.FlagActive == "1")" disabled="@isDetail" />
+                            <label class="form-check-label small" for="FlagActive">Hoạt động</label>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted">Chất liệu (StampMaterial)</label>
+                        <input name="StampMaterial" id="StampMaterial" class="form-control form-control-sm" value="@Model.StampMaterial" readonly="@isDetail" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted">Mã KT (TempType)</label>
+                        <input name="TempType" id="TempType" class="form-control form-control-sm" value="@Model.TempType" readonly="@isDetail" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted">Kích thước (mttp_TempTypeName)</label>
+                        <input name="mttp_TempTypeName" id="mttp_TempTypeName" class="form-control form-control-sm" value="@Model.mttp_TempTypeName" readonly="@isDetail" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted">Quy cách (StampType)</label>
+                        <input name="StampType" id="StampType" class="form-control form-control-sm" value="@Model.StampType" readonly="@isDetail" />
+                    </div>
+
+                    <div class="col-md-4"><label class="form-label small text-muted">Loại keo (GlueType)</label><input name="GlueType" class="form-control form-control-sm" value="@Model.GlueType" readonly="@isDetail" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Gia công (ManufactureType)</label><input name="ManufactureType" class="form-control form-control-sm" value="@Model.ManufactureType" readonly="@isDetail" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Màu mực (PrintInkType)</label><input name="PrintInkType" class="form-control form-control-sm" value="@Model.PrintInkType" readonly="@isDetail" /></div>
+
+                    <div class="col-md-4"><label class="form-label small text-muted">Đơn vị sử dụng tem (DVSDNNTName)</label><input name="DVSDNNTName" id="DVSDNNTName" class="form-control form-control-sm" value="@Model.DVSDNNTName" readonly="@isDetail" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Mã nhóm mẫu (PrintTempParent)</label><input name="PrintTempParent" id="PrintTempParent" class="form-control form-control-sm" value="@Model.PrintTempParent" readonly="@isDetail" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Đơn giá mẫu tem (t_mpf_UPSell)</label><input name="t_mpf_UPSell" type="number" step="any" min="0" class="form-control form-control-sm text-end" value="@Model.t_mpf_UPSell" readonly="@isDetail" /></div>
+
+                    <div class="col-md-4"><label class="form-label small text-muted">LQRefNo (Mã SP LQDMS)</label><input name="LQRefNo" id="LQRefNo" class="form-control form-control-sm" value="@Model.LQRefNo" readonly="@isDetail" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">LQRefNoSys</label><input name="LQRefNoSys" id="LQRefNoSys" class="form-control form-control-sm" value="@Model.LQRefNoSys" readonly="@isDetail" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Tên file PDF (TempFileName)</label><input name="TempFileName" id="TempFileName" class="form-control form-control-sm" value="@Model.TempFileName" placeholder="mau-tem.pdf" readonly="@isDetail" /></div>
+
+                    <div class="col-md-6"><label class="form-label small text-muted">Đường dẫn ảnh (ImageUrl)</label><input name="ImageUrl" class="form-control form-control-sm" value="@Model.ImageUrl" readonly="@isDetail" /></div>
+                    <div class="col-md-6"><label class="form-label small text-muted">Đường dẫn file PDF (TempFilePath)</label><input name="TempFilePath" class="form-control form-control-sm" value="@Model.TempFilePath" readonly="@isDetail" /></div>
+
+                    @if (!isDetail)
+                    {
+                        <div class="col-12 d-flex gap-2 pt-2">
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>@(isCreate ? "Tạo mẫu tem" : "Lưu cập nhật")</button>
+                            <a href="/PrintTemp/Tab_InfoTemp" class="btn btn-outline-secondary btn-sm">Hủy</a>
+                        </div>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function ToggleInfoBoxDetail() {
+    var box = document.getElementById('info-box-detail');
+    if (box) box.classList.toggle('d-none');
+}
+var form = document.getElementById('printTempForm');
+if (form) {
+    form.addEventListener('submit', function (e) {
+        var pdf = document.getElementById('TempFileName');
+        if (pdf && pdf.value.trim() && !/\.pdf$/i.test(pdf.value.trim())) {
+            e.preventDefault();
+            alert('File mẫu tem chỉ hỗ trợ định dạng PDF!');
+        }
+    });
+}
+</script>
+}

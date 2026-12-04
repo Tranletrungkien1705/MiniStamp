@@ -1,20 +1,17 @@
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniStamp.Data;
 using MiniStamp.Models;
+using MiniStamp.Services;
 
 namespace MiniStamp.Controllers;
 
 /// <summary>
 /// Port 1:1 Mst_CustomerController + Views/Mst_Customer/BindDataMst_Customer.cshtml (InBrandCloud V21).
-/// Toán tử lọc khớp Mst_CustomerController.cs:345-429; validation khớp Mst_Customer.js:111-191 & Biz/Customer/Customer.cs:969-1053.
+/// Audit Fix Wave 1: phân trang thật, luồng Sửa (Edit), guard DTimeUsed khi xóa, regex 3 SĐT + 2 Email, 4 auto-fill hóa đơn.
 /// </summary>
-public class CustomerController(AppDbContext db) : Controller
+public class CustomerController(AppDbContext db, IInBrandBizService biz) : Controller
 {
-    private static readonly Regex EmailRx = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
-    private static readonly Regex PhoneRx = new(@"^[0-9+\-\s().]{7,18}$", RegexOptions.Compiled);
-
     [HttpGet]
     public Task<IActionResult> Index(
         string? customerName, string? customerType, string? customerGrpCode, string? customerSourceCode,
@@ -37,14 +34,11 @@ public class CustomerController(AppDbContext db) : Controller
 
         var q = db.Customers.AsQueryable();
 
-        // Mst_CustomerController.cs:384-394 — LIKE trên CustomerName OR CustomerCode
         if (!string.IsNullOrWhiteSpace(customerName))
         {
             var pat = $"%{customerName.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.CustomerName, pat)
-                          || EF.Functions.Like(x.CustomerCode, pat));
+            q = q.Where(x => EF.Functions.Like(x.CustomerName, pat) || EF.Functions.Like(x.CustomerCode, pat));
         }
-        // Mst_CustomerController.cs:346-382 — khớp chính xác "=" (hỗ trợ multi-value OR)
         if (!string.IsNullOrWhiteSpace(customerType))
         {
             var vals = customerType.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -60,19 +54,17 @@ public class CustomerController(AppDbContext db) : Controller
             var vals = customerSourceCode.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             q = q.Where(x => x.CustomerSourceCode != null && vals.Contains(x.CustomerSourceCode));
         }
-        // Mst_CustomerController.cs:396-403 — LIKE trên ĐT di động & Email liên hệ
         if (!string.IsNullOrWhiteSpace(customerMobilePhone))
             q = q.Where(x => x.CustomerMobilePhone != null && EF.Functions.Like(x.CustomerMobilePhone, $"%{customerMobilePhone.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(contactEmail))
             q = q.Where(x => x.ContactEmail != null && EF.Functions.Like(x.ContactEmail, $"%{contactEmail.Trim()}%"));
 
-        // Mst_CustomerController.cs:404-427 — 6 cờ vai trò nối bằng OR
-        bool fDealer = flagDealer == "1" || flagDealer == "on";
-        bool fSupplier = flagSupplier == "1" || flagSupplier == "on";
-        bool fShipper = flagShipper == "1" || flagShipper == "on";
-        bool fEndUser = flagEndUser == "1" || flagEndUser == "on";
-        bool fBank = flagBank == "1" || flagBank == "on";
-        bool fInsur = flagInsurrance == "1" || flagInsurrance == "on";
+        bool fDealer = flagDealer is "1" or "on";
+        bool fSupplier = flagSupplier is "1" or "on";
+        bool fShipper = flagShipper is "1" or "on";
+        bool fEndUser = flagEndUser is "1" or "on";
+        bool fBank = flagBank is "1" or "on";
+        bool fInsur = flagInsurrance is "1" or "on";
         if (fDealer || fSupplier || fShipper || fEndUser || fBank || fInsur)
         {
             q = q.Where(x => (fDealer && x.FlagDealer == "1")
@@ -85,6 +77,7 @@ public class CustomerController(AppDbContext db) : Controller
 
         var itemCount = await q.CountAsync();
         var pageCount = itemCount == 0 ? 0 : (itemCount % recordcount == 0 ? itemCount / recordcount : itemCount / recordcount + 1);
+        if (pageCount > 0 && page >= pageCount) page = pageCount - 1;
         var items = await q.OrderByDescending(x => x.Id).Skip(page * recordcount).Take(recordcount).ToListAsync();
 
         ViewBag.PageCur = page;
@@ -110,93 +103,172 @@ public class CustomerController(AppDbContext db) : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(MstCustomer input)
     {
-        if (string.IsNullOrWhiteSpace(input.CustomerCode))
-        {
-            TempData["Error"] = "Mã khách hàng không được trống!";
-            return RedirectToAction(nameof(BindDataMst_Customer));
-        }
-        if (string.IsNullOrWhiteSpace(input.CustomerName))
-        {
-            TempData["Error"] = "Tên khách hàng không được trống!";
-            return RedirectToAction(nameof(BindDataMst_Customer));
-        }
-        if (!string.IsNullOrWhiteSpace(input.ContactEmail) && !EmailRx.IsMatch(input.ContactEmail.Trim()))
-        {
-            TempData["Error"] = "Email liên hệ không hợp lệ!";
-            return RedirectToAction(nameof(BindDataMst_Customer));
-        }
-        if (!string.IsNullOrWhiteSpace(input.InvoiceEmailSend) && !EmailRx.IsMatch(input.InvoiceEmailSend.Trim()))
-        {
-            TempData["Error"] = "Email nhận HĐ không hợp lệ!";
-            return RedirectToAction(nameof(BindDataMst_Customer));
-        }
-        if (!string.IsNullOrWhiteSpace(input.CustomerMobilePhone) && !PhoneRx.IsMatch(input.CustomerMobilePhone.Trim()))
-        {
-            TempData["Error"] = "Số diện thoại di động không hợp lệ!";
-            return RedirectToAction(nameof(BindDataMst_Customer));
-        }
+        var res = await biz.ValidateAndCreateCustomerAsync(input, "web");
+        if (!res.Ok)
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else
+            TempData["Success"] = $"Tạo mới khách hàng thành công! ({res.Data!.CustomerCode} — {res.Data.CustomerName})";
+        return RedirectToAction(nameof(BindDataMst_Customer));
+    }
 
-        var code = input.CustomerCode.Trim();
-        var codeSys = string.IsNullOrWhiteSpace(input.CustomerCodeSys) ? $"CTMSYS.{code}" : input.CustomerCodeSys.Trim();
-        if (await db.Customers.AnyAsync(x => EF.Functions.Like(x.CustomerCode, code) || EF.Functions.Like(x.CustomerCodeSys, codeSys)))
-        {
-            TempData["Error"] = $"Mã khách hàng '{code}' đã tồn tại! (Mst_Customer_CheckDB_CustomerExist)";
-            return RedirectToAction(nameof(BindDataMst_Customer));
-        }
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, CustomerPatch input)
+    {
+        input.FlagActive = Request.Form.ContainsKey("FlagActive") ? "1" : "0";
+        input.FlagDealer = Request.Form.ContainsKey("FlagDealer") ? "1" : "0";
+        input.FlagSupplier = Request.Form.ContainsKey("FlagSupplier") ? "1" : "0";
+        input.FlagShipper = Request.Form.ContainsKey("FlagShipper") ? "1" : "0";
+        input.FlagEndUser = Request.Form.ContainsKey("FlagEndUser") ? "1" : "0";
+        input.FlagBank = Request.Form.ContainsKey("FlagBank") ? "1" : "0";
+        input.FlagInsurrance = Request.Form.ContainsKey("FlagInsurrance") ? "1" : "0";
 
-        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        input.OrgID = string.IsNullOrWhiteSpace(input.OrgID) ? "ORG001" : input.OrgID.Trim();
-        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
-        input.CustomerCode = code;
-        input.CustomerCodeSys = codeSys;
-        input.CustomerName = input.CustomerName.Trim();
-        input.CustomerNameEN = string.IsNullOrWhiteSpace(input.CustomerNameEN) ? input.CustomerName : input.CustomerNameEN.Trim();
-        if (string.IsNullOrWhiteSpace(input.InvoiceEmailSend) && !string.IsNullOrWhiteSpace(input.ContactEmail))
-            input.InvoiceEmailSend = input.ContactEmail.Trim();
-        input.FlagActive = input.FlagActive == "0" ? "0" : "1";
-        input.FlagDealer = input.FlagDealer == "1" || input.FlagDealer == "on" ? "1" : "0";
-        input.FlagSupplier = input.FlagSupplier == "1" || input.FlagSupplier == "on" ? "1" : "0";
-        input.FlagEndUser = input.FlagEndUser == "1" || input.FlagEndUser == "on" ? "1" : "0";
-        input.FlagShipper = input.FlagShipper == "1" || input.FlagShipper == "on" ? "1" : "0";
-        input.FlagBank = input.FlagBank == "1" || input.FlagBank == "on" ? "1" : "0";
-        input.FlagInsurrance = input.FlagInsurrance == "1" || input.FlagInsurrance == "on" ? "1" : "0";
-        input.CreateBy = "web";
-        input.CreateDTimeUTC = nowUtc;
-        input.LUBy = "web";
-        input.LUDTimeUTC = nowUtc;
-        input.LogLUBy = "web";
-        input.LogLUDTimeUTC = nowUtc;
-
-        db.Customers.Add(input);
-        await db.SaveChangesAsync();
-        TempData["Success"] = $"Tạo mới khách hàng thành công! ({input.CustomerCode} — {input.CustomerName})";
+        var res = await biz.ValidateAndUpdateCustomerAsync(id, input, "web");
+        if (!res.Ok)
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else
+            TempData["Success"] = $"Đã cập nhật khách hàng '{res.Data!.CustomerCode} — {res.Data.CustomerName}'.";
         return RedirectToAction(nameof(BindDataMst_Customer));
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
-        var item = await db.Customers.FirstOrDefaultAsync(x => x.Id == id);
-        if (item != null)
-        {
-            db.Customers.Remove(item);
-            await db.SaveChangesAsync();
-            TempData["Success"] = $"Đã xóa khách hàng '{item.CustomerCode}'.";
-        }
+        var res = await biz.DeleteCustomerAsync(id);
+        if (!res.Ok)
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else
+            TempData["Success"] = "Đã xóa khách hàng thành công.";
         return RedirectToAction(nameof(BindDataMst_Customer));
     }
 }
 
 /// <summary>
-/// Port 1:1 InvF_InventoryOutController + Views/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtl.cshtml (InBrandCloud V21).
-/// Vòng đời trạng thái chuẩn nguồn: PENDING → APPROVE / CANCEL (Biz/DVP/Inventory.cs:8197-8205, InvF_InventoryOut.js:143,268,402).
+/// Port 1:1 InvF_InventoryOutController:
+/// - Wave 1 (Audit Fix): Load_Table_InvF_InventoryOutDtl (guard Qty/Tồn/Product/UnitCode, Sửa dòng PENDING, Duyệt/Hủy đồng bộ cả phiếu + trừ tồn).
+/// - Wave 2 (3/4): BindDataInFInventoryOut (Master phiếu xuất kho InvF_InventoryOut, 52 cột, lọc WhereClauseInvF_InventoryOut + Approve/Cancel cascade).
 /// </summary>
-public class InventoryOutController(AppDbContext db) : Controller
+public class InventoryOutController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
-    public Task<IActionResult> Index(string? ifInvOutNo, string? productCode, string? invCodeOutActual, string? status)
-        => Load_Table_InvF_InventoryOutDtl(ifInvOutNo, productCode, invCodeOutActual, status);
+    public Task<IActionResult> Index(
+        string? ifInvOutNo, string? refNo, string? invCodeOut, string? customerCode,
+        string? createdTimeFrom, string? createdTimeTo, string? apprTimeFrom, string? apprTimeTo,
+        string? pending, string? approved, string? canceled, int page = 0, int recordcount = 20)
+        => BindDataInFInventoryOut(ifInvOutNo, refNo, invCodeOut, customerCode,
+            createdTimeFrom, createdTimeTo, apprTimeFrom, apprTimeTo,
+            pending, approved, canceled, page, recordcount);
 
+    // ── Wave 2 (3/4): Master phiếu xuất kho (BindDataInFInventoryOut.cshtml — InvF_InventoryOut) ──
+    [HttpGet]
+    public async Task<IActionResult> BindDataInFInventoryOut(
+        string? ifInvOutNo, string? refNo, string? invCodeOut, string? customerCode,
+        string? createdTimeFrom, string? createdTimeTo, string? apprTimeFrom, string? apprTimeTo,
+        string? pending, string? approved, string? canceled, int page = 0, int recordcount = 20)
+    {
+        if (page < 0) page = 0;
+        if (recordcount <= 0) recordcount = 20;
+
+        var q = db.InventoryOuts.AsQueryable();
+        // Toán tử 1:1 WhereClauseInvF_InventoryOut (InvF_InventoryOutController.cs:4974-5087)
+        if (!string.IsNullOrWhiteSpace(ifInvOutNo))
+            q = q.Where(x => EF.Functions.Like(x.IF_InvOutNo, $"%{ifInvOutNo.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(refNo))
+            q = q.Where(x => x.RefNo != null && EF.Functions.Like(x.RefNo, refNo.Trim()));
+        if (!string.IsNullOrWhiteSpace(invCodeOut))
+            q = q.Where(x => x.InvCodeOut != null && EF.Functions.Like(x.InvCodeOut, invCodeOut.Trim()));
+        if (!string.IsNullOrWhiteSpace(customerCode))
+            q = q.Where(x => (x.CustomerCode != null && EF.Functions.Like(x.CustomerCode, customerCode.Trim()))
+                          || (x.mct_CustomerName != null && EF.Functions.Like(x.mct_CustomerName, $"%{customerCode.Trim()}%")));
+        if (!string.IsNullOrWhiteSpace(createdTimeFrom))
+        {
+            var fromStr = createdTimeFrom.Trim() + " 00:00:00";
+            q = q.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, fromStr) >= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(createdTimeTo))
+        {
+            var toStr = createdTimeTo.Trim() + " 23:59:59";
+            q = q.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, toStr) <= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(apprTimeFrom))
+        {
+            var fromStr = apprTimeFrom.Trim() + " 00:00:00";
+            q = q.Where(x => x.ApprDTimeUTC != null && string.Compare(x.ApprDTimeUTC, fromStr) >= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(apprTimeTo))
+        {
+            var toStr = apprTimeTo.Trim() + " 23:59:59";
+            q = q.Where(x => x.ApprDTimeUTC != null && string.Compare(x.ApprDTimeUTC, toStr) <= 0);
+        }
+
+        var statuses = new List<string>();
+        if (pending is "1" or "on") statuses.Add("PENDING");
+        if (approved is "1" or "on") statuses.Add("APPROVE");
+        if (canceled is "1" or "on") statuses.Add("CANCEL");
+        if (statuses.Count > 0)
+            q = q.Where(x => x.IF_InvOutStatus != null && statuses.Contains(x.IF_InvOutStatus));
+
+        var itemCount = await q.CountAsync();
+        var pageCount = itemCount == 0 ? 0 : (itemCount % recordcount == 0 ? itemCount / recordcount : itemCount / recordcount + 1);
+        if (pageCount > 0 && page >= pageCount) page = pageCount - 1;
+        var items = await q.OrderByDescending(x => x.Id).Skip(page * recordcount).Take(recordcount).ToListAsync();
+
+        ViewBag.Customers = await db.Customers.OrderBy(c => c.CustomerCode).ToListAsync();
+        ViewBag.PageCur = page;
+        ViewBag.RecordCount = recordcount;
+        ViewBag.ItemCount = itemCount;
+        ViewBag.PageCount = pageCount;
+        ViewBag.IfInvOutNo = ifInvOutNo ?? "";
+        ViewBag.RefNo = refNo ?? "";
+        ViewBag.InvCodeOut = invCodeOut ?? "";
+        ViewBag.CustomerCode = customerCode ?? "";
+        ViewBag.CreatedTimeFrom = createdTimeFrom ?? "";
+        ViewBag.CreatedTimeTo = createdTimeTo ?? "";
+        ViewBag.ApprTimeFrom = apprTimeFrom ?? "";
+        ViewBag.ApprTimeTo = apprTimeTo ?? "";
+        ViewBag.Pending = pending is "1" or "on" ? "1" : "";
+        ViewBag.Approved = approved is "1" or "on" ? "1" : "";
+        ViewBag.Canceled = canceled is "1" or "on" ? "1" : "";
+
+        return View("BindDataInFInventoryOut", items);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateMaster(InvFInventoryOut input)
+    {
+        var res = await biz.CreateInventoryOutAsync(input, "web");
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Đã tạo phiếu xuất kho '{res.Data!.IF_InvOutNo}' (PENDING).";
+        return RedirectToAction(nameof(BindDataInFInventoryOut));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApproveMaster(int id)
+    {
+        var res = await biz.ApproveInventoryOutAsync(id, null, "web");
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Duyệt phiếu xuất kho '{res.Data!.IF_InvOutNo}' thành công! (đồng bộ chi tiết & trừ tồn)";
+        return RedirectToAction(nameof(BindDataInFInventoryOut));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelMaster(int id)
+    {
+        var res = await biz.CancelInventoryOutAsync(id, null, "web");
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Hủy phiếu xuất kho '{res.Data!.IF_InvOutNo}' thành công!";
+        return RedirectToAction(nameof(BindDataInFInventoryOut));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteMaster(int id)
+    {
+        var res = await biz.DeleteInventoryOutAsync(id);
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = "Đã xóa phiếu xuất kho thành công.";
+        return RedirectToAction(nameof(BindDataInFInventoryOut));
+    }
+
+    // ── Wave 1 (Audit Fixed): Chi tiết phiếu xuất kho (Load_Table_InvF_InventoryOutDtl.cshtml) ──
     [HttpGet]
     public async Task<IActionResult> Load_Table_InvF_InventoryOutDtl(string? ifInvOutNo, string? productCode, string? invCodeOutActual, string? status)
     {
@@ -231,72 +303,23 @@ public class InventoryOutController(AppDbContext db) : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddDtl(InvFInventoryOutDtl input)
     {
-        if (string.IsNullOrWhiteSpace(input.IF_InvOutNo))
-        {
-            TempData["Error"] = "Số phiếu xuất không được trống! (InvF_InventoryOut_SaveX_InvalidIF_InvOutNo)";
-            return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl));
-        }
-        if (string.IsNullOrWhiteSpace(input.ProductCode))
-        {
-            TempData["Error"] = "Mã hàng hóa không được trống! (InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblInvalid)";
-            return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl));
-        }
-        if (input.Qty < 0 || input.UPOut < 0 || input.UPOutDesc < 0)
-        {
-            TempData["Error"] = "Số lượng và đơn giá xuất không được âm! (InvF_InventoryOut_SaveX_InvF_InventoryOutDtlTbl_UnitCodeNotEqualUnitCodeInMstProduct)";
-            return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl));
-        }
-
-        var invNo = input.IF_InvOutNo.Trim();
-        var nonPending = await db.InventoryOutDtls.FirstOrDefaultAsync(x =>
-            EF.Functions.Like(x.IF_InvOutNo, invNo) &&
-            x.IF_InvOutStatusDtl != null && x.IF_InvOutStatusDtl != "PENDING");
-        if (nonPending != null)
-        {
-            TempData["Error"] = $"Trạng thái phiếu xuất {invNo} không hợp lệ.! (đang ở {nonPending.IF_InvOutStatusDtl})";
-            return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl), new { ifInvOutNo = invNo });
-        }
-
-        // Bổ sung thông tin SP từ bảng Products nếu người dùng chọn theo mã
-        var prod = await db.Products.FirstOrDefaultAsync(p =>
-            EF.Functions.Like(p.ProductCode ?? "", input.ProductCode.Trim()) ||
-            EF.Functions.Like(p.Code, input.ProductCode.Trim()));
-        if (prod != null)
-        {
-            input.ProductCode = prod.ProductCode ?? prod.Code;
-            input.ProductCodeRoot ??= prod.ProductCodeRoot ?? prod.ProductCode ?? prod.Code;
-            input.mp_ProductCodeBase ??= prod.ProductCodeBase ?? prod.ProductCode ?? prod.Code;
-            input.mp_ProductCodeUser ??= prod.ProductCodeUser ?? prod.Code;
-            input.mp_ProductName = string.IsNullOrWhiteSpace(input.mp_ProductName) ? (prod.ProductName ?? prod.Name) : input.mp_ProductName;
-            input.UnitCode = string.IsNullOrWhiteSpace(input.UnitCode) ? prod.UnitCode : input.UnitCode;
-            input.ProductType ??= prod.ProductType ?? "PRODUCT";
-            if (input.UPOut == 0) input.UPOut = prod.UPSell;
-        }
-
-        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        input.OrgID = string.IsNullOrWhiteSpace(input.OrgID) ? "ORG001" : input.OrgID.Trim();
-        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
-        input.IF_InvOutNo = invNo;
-        input.ProductCode = input.ProductCode.Trim();
-        input.ProductCodeRoot ??= input.ProductCode;
-        input.ValConvert = input.ValConvert <= 0 ? 1 : input.ValConvert;
-        // Công thức 1:1 InvF_InventoryOut.js:949,1022,1096,1148
-        input.ValOut = input.Qty * input.UPOut;
-        input.ValOutDesc = input.Qty * input.UPOutDesc;
-        input.ValOutAfterDesc = input.Qty * (input.UPOut - input.UPOutDesc);
-        input.ListInvCodeOutActual = string.IsNullOrWhiteSpace(input.ListInvCodeOutActual) ? input.InvCodeOutActual : input.ListInvCodeOutActual;
-        input.mii_InvCode ??= input.InvCodeOutActual;
-        input.QtyTotalOK = input.QtyTotalOK == 0 ? input.QtyInv : input.QtyTotalOK;
-        input.FlagLot = input.FlagLot == "1" || input.FlagLot == "on" || !string.IsNullOrWhiteSpace(input.ProductLotNo) ? "1" : "0";
-        input.FlagSerial = input.FlagSerial == "1" || input.FlagSerial == "on" || !string.IsNullOrWhiteSpace(input.SerialNo) ? "1" : "0";
-        input.IF_InvOutStatusDtl = "PENDING";
-        input.LogLUBy = "web";
-        input.LogLUDTimeUTC = nowUtc;
-
-        db.InventoryOutDtls.Add(input);
-        await db.SaveChangesAsync();
-        TempData["Success"] = $"Đã thêm dòng xuất kho '{input.ProductCode}' vào phiếu '{input.IF_InvOutNo}'.";
+        var res = await biz.ValidateAndCreateOutDtlAsync(input, "web");
+        if (!res.Ok)
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else
+            TempData["Success"] = $"Đã thêm dòng xuất kho '{res.Data!.ProductCode}' vào phiếu '{res.Data.IF_InvOutNo}'.";
         return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl), new { ifInvOutNo = input.IF_InvOutNo });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditDtl(int id, InvOutDtlPatch input)
+    {
+        var res = await biz.ValidateAndUpdateOutDtlAsync(id, input, "web");
+        if (!res.Ok)
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else
+            TempData["Success"] = $"Đã cập nhật dòng xuất kho #{id} ({res.Data!.IF_InvOutNo}).";
+        return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl), new { ifInvOutNo = res.Data?.IF_InvOutNo ?? input.IF_InvOutNo });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -304,17 +327,11 @@ public class InventoryOutController(AppDbContext db) : Controller
     {
         var item = await db.InventoryOutDtls.FirstOrDefaultAsync(x => x.Id == id);
         if (item == null) return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl));
-        if (!string.Equals(item.IF_InvOutStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase))
-        {
-            TempData["Error"] = $"Trạng thái phiếu xuất {item.IF_InvOutNo} không hợp lệ.!";
-            return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl));
-        }
-        item.IF_InvOutStatusDtl = "APPROVE";
-        item.LogLUBy = "web";
-        item.LogLUDTimeUTC = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        await db.SaveChangesAsync();
-        TempData["Success"] = $"Đã duyệt dòng xuất kho '{item.ProductCode}' ({item.IF_InvOutNo}) → APPROVE.";
-        return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl));
+        // Audit fix #4: duyệt đồng bộ cả phiếu IF_InvOutNo + trừ tồn
+        var res = await biz.ApproveVoucherOutAsync(item.IF_InvOutNo, "web");
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Đã duyệt đồng bộ toàn bộ {res.Data!.Count} dòng của phiếu '{item.IF_InvOutNo}' → APPROVE (đã trừ tồn kho).";
+        return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl), new { ifInvOutNo = item.IF_InvOutNo });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -322,34 +339,295 @@ public class InventoryOutController(AppDbContext db) : Controller
     {
         var item = await db.InventoryOutDtls.FirstOrDefaultAsync(x => x.Id == id);
         if (item == null) return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl));
-        if (!string.Equals(item.IF_InvOutStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase))
-        {
-            TempData["Error"] = $"Trạng thái phiếu xuất {item.IF_InvOutNo} không hợp lệ.!";
-            return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl));
-        }
-        item.IF_InvOutStatusDtl = "CANCEL";
-        item.LogLUBy = "web";
-        item.LogLUDTimeUTC = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        await db.SaveChangesAsync();
-        TempData["Success"] = $"Đã hủy dòng xuất kho '{item.ProductCode}' ({item.IF_InvOutNo}) → CANCEL.";
-        return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl));
+        var res = await biz.CancelVoucherOutAsync(item.IF_InvOutNo, "web");
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Đã hủy đồng bộ toàn bộ {res.Data!.Count} dòng của phiếu '{item.IF_InvOutNo}' → CANCEL.";
+        return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl), new { ifInvOutNo = item.IF_InvOutNo });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteDtl(int id)
     {
-        var item = await db.InventoryOutDtls.FirstOrDefaultAsync(x => x.Id == id);
-        if (item != null)
-        {
-            if (!string.Equals(item.IF_InvOutStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase))
-            {
-                TempData["Error"] = $"Trạng thái phiếu xuất {item.IF_InvOutNo} không hợp lệ.!";
-                return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl));
-            }
-            db.InventoryOutDtls.Remove(item);
-            await db.SaveChangesAsync();
-            TempData["Success"] = $"Đã xóa dòng '{item.ProductCode}' khỏi phiếu '{item.IF_InvOutNo}'.";
-        }
+        var res = await biz.DeleteOutDtlAsync(id);
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = "Đã xóa dòng chi tiết xuất kho.";
         return RedirectToAction(nameof(Load_Table_InvF_InventoryOutDtl));
+    }
+}
+
+/// <summary>
+/// Wave 2 (1/4): Port 1:1 Ord_OrderTempController + Views/Ord_OrderTemp/ShowPopupSelectPromotionProduct.cshtml.
+/// Bảng: Prm_Promotion_Product_PrdPrice (32 cột).
+/// </summary>
+public class OrderTempController(AppDbContext db, IInBrandBizService biz) : Controller
+{
+    [HttpGet]
+    public Task<IActionResult> Index(string? q, string? prmCodeSys, string? refType)
+        => ShowPopupSelectPromotionProduct(q, prmCodeSys, refType);
+
+    [HttpGet]
+    public async Task<IActionResult> ShowPopupSelectPromotionProduct(string? q, string? prmCodeSys, string? refType)
+    {
+        var query = db.PromotionProducts.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pat = $"%{q.Trim()}%";
+            query = query.Where(x => (x.ProductName != null && EF.Functions.Like(x.ProductName, pat))
+                                  || EF.Functions.Like(x.ProductCode, pat)
+                                  || (x.ProductCodeUser != null && EF.Functions.Like(x.ProductCodeUser, pat))
+                                  || (x.PRMCode != null && EF.Functions.Like(x.PRMCode, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(prmCodeSys))
+            query = query.Where(x => EF.Functions.Like(x.PRMCodeSys, prmCodeSys.Trim()));
+        if (!string.IsNullOrWhiteSpace(refType))
+            query = query.Where(x => x.RefType != null && EF.Functions.Like(x.RefType, refType.Trim()));
+
+        var items = await query.OrderBy(x => x.PRMCodeSys).ThenBy(x => x.Idx).ThenBy(x => x.Id).ToListAsync();
+        ViewBag.Products = await db.Products.OrderBy(p => p.Code).ToListAsync();
+        ViewBag.Q = q ?? "";
+        ViewBag.PrmCodeSys = prmCodeSys ?? "";
+        ViewBag.RefType = refType ?? "";
+        ViewBag.NetPrices = items.ToDictionary(x => x.Id, x => biz.CalcPromotionNetUnitPrice(x));
+        return View("ShowPopupSelectPromotionProduct", items);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(PrmPromotionProductPrdPrice input)
+    {
+        var res = await biz.CreatePromotionProductAsync(input);
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Đã thêm hàng hóa khuyến mại '{res.Data!.ProductCode}' vào CTKM '{res.Data.PRMCodeSys}'.";
+        return RedirectToAction(nameof(ShowPopupSelectPromotionProduct));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ExpandGroup(string prmCodeSys, string productGrpCode)
+    {
+        var res = await biz.ExpandPromotionProductGroupAsync(prmCodeSys, productGrpCode);
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Đã mở rộng nhóm hàng '{productGrpCode}' → thêm {res.Data!.Count} sản phẩm vào CTKM '{prmCodeSys}'.";
+        return RedirectToAction(nameof(ShowPopupSelectPromotionProduct), new { prmCodeSys });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var res = await biz.DeletePromotionProductAsync(id);
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = "Đã xóa hàng hóa khuyến mại.";
+        return RedirectToAction(nameof(ShowPopupSelectPromotionProduct));
+    }
+}
+
+/// <summary>
+/// Wave 2 (2/4): Port 1:1 Temp_PrintTempController + Views/Temp_PrintTemp/Tab_InfoTemp.cshtml.
+/// Bảng: Temp_PrintTemp (61 cột, Biz/Temp.cs guards + Approve/Cancel lifecycle).
+/// </summary>
+public class PrintTempController(AppDbContext db, IInBrandBizService biz) : Controller
+{
+    [HttpGet]
+    public Task<IActionResult> Index(int? id, string? viewType) => Tab_InfoTemp(id, viewType);
+
+    [HttpGet]
+    public async Task<IActionResult> Tab_InfoTemp(int? id, string? viewType)
+    {
+        var all = await db.PrintTemps.OrderByDescending(x => x.Id).ToListAsync();
+        ViewBag.AllTemps = all;
+        var mode = string.IsNullOrWhiteSpace(viewType) ? "update" : viewType.Trim().ToLowerInvariant();
+        ViewBag.ViewType = mode;
+
+        TempPrintTemp model;
+        if (mode == "create")
+        {
+            var next = all.Count + 1;
+            model = new TempPrintTemp
+            {
+                OrgID = "ORG001", NetworkID = "NET001",
+                PrintTempCode = $"TMP.QR40X30.{next:D3}",
+                PrintTempCodeUser = $"TMP-USER-{next:D3}",
+                PrintTempType = "TEM", mptt_PrintTempTypeName = "Tem dán trực tiếp sản phẩm",
+                TempType = "TEM40X30", mttp_TempTypeName = "Tem chữ nhật 40x30 mm",
+                StampMaterial = "Decal vỡ chống bóc", StampType = "Cuộn 5.000 tem",
+                FlagPIN = "1", FlagActive = "1", PrintTempStatus = "PENDING"
+            };
+        }
+        else
+        {
+            model = (id.HasValue && id.Value > 0 ? all.FirstOrDefault(x => x.Id == id.Value) : all.FirstOrDefault())
+                ?? new TempPrintTemp { OrgID = "ORG001", NetworkID = "NET001", FlagPIN = "0", FlagActive = "1", PrintTempStatus = "PENDING" };
+        }
+        return View("Tab_InfoTemp", model);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(TempPrintTemp input)
+    {
+        input.FlagPIN = Request.Form.ContainsKey("FlagPIN") ? "1" : "0";
+        input.FlagActive = Request.Form.ContainsKey("FlagActive") ? "1" : "0";
+        var res = await biz.CreatePrintTempAsync(input, "web");
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+            return RedirectToAction(nameof(Tab_InfoTemp), new { viewType = "create" });
+        }
+        TempData["Success"] = $"Tạo mới mẫu tem thành công! ({res.Data!.PrintTempCode})";
+        return RedirectToAction(nameof(Tab_InfoTemp), new { id = res.Data.Id, viewType = "update" });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, PrintTempPatch input)
+    {
+        input.FlagPIN = Request.Form.ContainsKey("FlagPIN") ? "1" : "0";
+        input.FlagActive = Request.Form.ContainsKey("FlagActive") ? "1" : "0";
+        var res = await biz.UpdatePrintTempAsync(id, input, "web");
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Sửa mẫu tem '{res.Data!.PrintTempCode}' thành công!";
+        return RedirectToAction(nameof(Tab_InfoTemp), new { id, viewType = "update" });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Approve(int id)
+    {
+        var res = await biz.ApprovePrintTempAsync(id, null, "web");
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Duyệt mẫu tem '{res.Data!.PrintTempCode}' thành công! (APPROVE)";
+        return RedirectToAction(nameof(Tab_InfoTemp), new { id, viewType = "detail" });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var res = await biz.CancelPrintTempAsync(id, null, "web");
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Hủy mẫu tem '{res.Data!.PrintTempCode}' thành công! (CANCEL)";
+        return RedirectToAction(nameof(Tab_InfoTemp), new { id, viewType = "detail" });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var res = await biz.DeletePrintTempAsync(id);
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = "Đã xóa mẫu tem thành công.";
+        return RedirectToAction(nameof(Tab_InfoTemp));
+    }
+}
+
+/// <summary>
+/// Wave 2 (4/4): Port 1:1 InvF_InventoryInController + Views/InvF_InventoryIn/BindDataInvF_InventoryIn.cshtml.
+/// Bảng: InvF_InventoryIn / DVP_InvF_InventoryIn (58 cột, lọc strWhereClause_InvF_InventoryIn + Approve/Cancel/Delete).
+/// </summary>
+public class InventoryInController(AppDbContext db, IInBrandBizService biz) : Controller
+{
+    [HttpGet]
+    public Task<IActionResult> Index(
+        string? ifInvInNo, string? refNo, string? invCodeIn, string? customerCode,
+        string? createdTimeFrom, string? createdTimeTo,
+        string? chkpending, string? chkapproved, string? chkcanceled,
+        int page = 0, int recordcount = 20)
+        => BindDataInvF_InventoryIn(ifInvInNo, refNo, invCodeIn, customerCode,
+            createdTimeFrom, createdTimeTo, chkpending, chkapproved, chkcanceled, page, recordcount);
+
+    [HttpGet]
+    public async Task<IActionResult> BindDataInvF_InventoryIn(
+        string? ifInvInNo, string? refNo, string? invCodeIn, string? customerCode,
+        string? createdTimeFrom, string? createdTimeTo,
+        string? chkpending, string? chkapproved, string? chkcanceled,
+        int page = 0, int recordcount = 20)
+    {
+        if (page < 0) page = 0;
+        if (recordcount <= 0) recordcount = 20;
+
+        var q = db.InventoryIns.AsQueryable();
+        // Toán tử 1:1 strWhereClause_InvF_InventoryIn (InvF_InventoryInController.cs:2005-2100)
+        if (!string.IsNullOrWhiteSpace(ifInvInNo))
+            q = q.Where(x => EF.Functions.Like(x.IF_InvInNo, $"%{ifInvInNo.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(refNo))
+        {
+            var pat = $"%{refNo.Trim()}%";
+            q = q.Where(x => (x.IF_InvInNo_User != null && EF.Functions.Like(x.IF_InvInNo_User, pat))
+                          || (x.RefNo != null && EF.Functions.Like(x.RefNo, pat)));
+        }
+        if (!string.IsNullOrWhiteSpace(invCodeIn))
+            q = q.Where(x => x.InvCodeIn != null && EF.Functions.Like(x.InvCodeIn, invCodeIn.Trim()));
+        if (!string.IsNullOrWhiteSpace(customerCode))
+            q = q.Where(x => (x.CustomerCode != null && EF.Functions.Like(x.CustomerCode, customerCode.Trim()))
+                          || (x.mct_CustomerName != null && EF.Functions.Like(x.mct_CustomerName, $"%{customerCode.Trim()}%")));
+        if (!string.IsNullOrWhiteSpace(createdTimeFrom))
+        {
+            var fromStr = createdTimeFrom.Trim() + " 00:00:00";
+            q = q.Where(x => x.CreateDTime != null && string.Compare(x.CreateDTime, fromStr) >= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(createdTimeTo))
+        {
+            var toStr = createdTimeTo.Trim() + " 23:59:59";
+            q = q.Where(x => x.CreateDTime != null && string.Compare(x.CreateDTime, toStr) <= 0);
+        }
+
+        var statuses = new List<string>();
+        if (chkpending is "1" or "on") statuses.Add("PENDING");
+        if (chkapproved is "1" or "on") statuses.Add("APPROVE");
+        if (chkcanceled is "1" or "on") statuses.Add("CANCEL");
+        if (statuses.Count > 0)
+            q = q.Where(x => x.IF_InvInStatus != null && statuses.Contains(x.IF_InvInStatus));
+
+        var itemCount = await q.CountAsync();
+        var pageCount = itemCount == 0 ? 0 : (itemCount % recordcount == 0 ? itemCount / recordcount : itemCount / recordcount + 1);
+        if (pageCount > 0 && page >= pageCount) page = pageCount - 1;
+        var items = await q.OrderByDescending(x => x.Id).Skip(page * recordcount).Take(recordcount).ToListAsync();
+
+        ViewBag.Customers = await db.Customers.OrderBy(c => c.CustomerCode).ToListAsync();
+        ViewBag.PageCur = page;
+        ViewBag.RecordCount = recordcount;
+        ViewBag.ItemCount = itemCount;
+        ViewBag.PageCount = pageCount;
+        ViewBag.IfInvInNo = ifInvInNo ?? "";
+        ViewBag.RefNo = refNo ?? "";
+        ViewBag.InvCodeIn = invCodeIn ?? "";
+        ViewBag.CustomerCode = customerCode ?? "";
+        ViewBag.CreatedTimeFrom = createdTimeFrom ?? "";
+        ViewBag.CreatedTimeTo = createdTimeTo ?? "";
+        ViewBag.ChkPending = chkpending is "1" or "on" ? "1" : "";
+        ViewBag.ChkApproved = chkapproved is "1" or "on" ? "1" : "";
+        ViewBag.ChkCanceled = chkcanceled is "1" or "on" ? "1" : "";
+
+        return View("BindDataInvF_InventoryIn", items);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(InvFInventoryIn input)
+    {
+        input.FlagQR = Request.Form.ContainsKey("FlagQR") ? "1" : "0";
+        var res = await biz.CreateInventoryInAsync(input, "web");
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Đã tạo phiếu nhập kho '{res.Data!.IF_InvInNo}' (PENDING).";
+        return RedirectToAction(nameof(BindDataInvF_InventoryIn));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Approve(int id)
+    {
+        var res = await biz.ApproveInventoryInAsync(id, null, "web");
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Duyệt phiếu nhập kho '{res.Data!.IF_InvInNo}' thành công! (APPROVE)";
+        return RedirectToAction(nameof(BindDataInvF_InventoryIn));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var res = await biz.CancelInventoryInAsync(id, null, "web");
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = $"Hủy phiếu nhập kho '{res.Data!.IF_InvInNo}' thành công! (CANCEL)";
+        return RedirectToAction(nameof(BindDataInvF_InventoryIn));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var res = await biz.DeleteInventoryInAsync(id);
+        if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
+        else TempData["Success"] = "Đã xóa phiếu nhập kho thành công.";
+        return RedirectToAction(nameof(BindDataInvF_InventoryIn));
     }
 }

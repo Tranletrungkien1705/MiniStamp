@@ -17,7 +17,7 @@ public class LegacyController(IStampService svc) : Controller
     public async Task<IActionResult> Index() { ViewBag.Dash = await svc.DashboardAsync(); return View("~/Views/Home/Index.cshtml"); }
 }
 
-public class ProductController(IStampService svc, AppDbContext db) : Controller
+public class ProductController(IStampService svc, AppDbContext db, IInBrandBizService biz) : Controller
 {
     public async Task<IActionResult> Index() => View(await svc.ProductsAsync());
 
@@ -28,15 +28,13 @@ public class ProductController(IStampService svc, AppDbContext db) : Controller
     {
         if (string.IsNullOrWhiteSpace(name)) { TempData["Error"] = "Cần tên sản phẩm."; return View(); }
         var c = string.IsNullOrWhiteSpace(code) ? $"SP{await db.Products.CountAsync() + 1:D3}" : code.Trim();
-        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        await svc.CreateProductAsync(new Product
+        var res = await biz.ValidateAndCreateProductAsync(new Product
         {
             Name = name.Trim(), Code = c, Manufacturer = manufacturer, WarrantyMonths = warrantyMonths, Description = description,
-            OrgID = "ORG001", NetworkID = "NET001", ProductCode = "PRD." + c, ProductCodeBase = "PRD." + c, ProductCodeRoot = "PRD." + c,
-            ProductCodeUser = c, ProductName = name.Trim(), ProductLevelSys = "ROOTPRD", ProductType = "PRODUCT",
-            FlagActive = "1", FlagSell = "1", FlagBuy = "1", ValConvert = 1,
-            CreateBy = "web", CreateDTimeUTC = nowUtc, LUBy = "web", LUDTimeUTC = nowUtc, LogLUBy = "web", LogLUDTimeUTC = nowUtc
-        });
+            ProductCodeUser = c, ProductName = name.Trim(), ProductGrpCode = "GRP.GENERAL", ProductType = "PRODUCT",
+            FlagActive = "1", FlagSell = "1", FlagBuy = "1", ValConvert = 1
+        }, "web");
+        if (!res.Ok) { TempData["Error"] = $"{res.Error} ({res.ErrorCode})"; return View(); }
         TempData["Success"] = "Đã tạo sản phẩm.";
         return RedirectToAction(nameof(Index));
     }
@@ -68,67 +66,14 @@ public class ProductController(IStampService svc, AppDbContext db) : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ProductInformation(Product input)
     {
-        var prodType = (input.ProductType ?? "").Trim();
-        var prodCodeUser = (input.ProductCodeUser ?? input.Code ?? "").Trim();
-        var prodName = (input.ProductName ?? input.Name ?? "").Trim();
-        var prodGrp = (input.ProductGrpCode ?? "").Trim();
-
-        if (string.IsNullOrWhiteSpace(prodType)) { TempData["Error"] = "Chưa chọn loại hàng!"; return View(input); }
-        if (string.IsNullOrWhiteSpace(prodCodeUser)) { TempData["Error"] = "Mã hàng không được trống!"; return View(input); }
-        if (string.IsNullOrWhiteSpace(prodName)) { TempData["Error"] = "Tên hàng không được trống!"; return View(input); }
-        if (string.IsNullOrWhiteSpace(prodGrp)) { TempData["Error"] = "Chưa chọn nhóm hàng!"; return View(input); }
-        if (input.FlagSerial == "1" && input.ValConvert != 0 && input.ValConvert != 1)
+        var res = await biz.ValidateAndCreateProductAsync(input, "web");
+        if (!res.Ok)
         {
-            TempData["Error"] = "Cờ quản lý Serial không có đơn vị quy đổi!";
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
             return View(input);
         }
-        if (input.UPBuy < 0 || input.UPSell < 0 || input.QtyMinSt < 0 || input.QtyEffSt < 0 || input.QtyMaxSt < 0)
-        {
-            TempData["Error"] = "Giá mua/bán và định mức tồn kho không được âm!";
-            return View(input);
-        }
-
-        if (await db.Products.AnyAsync(p => EF.Functions.Like(p.Code, prodCodeUser) || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, prodCodeUser))))
-        {
-            TempData["Error"] = $"Mã hàng hóa '{prodCodeUser}' đã tồn tại! (Mst_Product_CheckDB_ProductCodeUserExist)";
-            return View(input);
-        }
-
-        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        var sysCode = string.IsNullOrWhiteSpace(input.ProductCode) ? "PRD." + prodCodeUser : input.ProductCode.Trim();
-        input.Code = prodCodeUser;
-        input.Name = prodName;
-        input.ProductCodeUser = prodCodeUser;
-        input.ProductName = prodName;
-        input.ProductCode = sysCode;
-        input.ProductCodeBase = string.IsNullOrWhiteSpace(input.ProductCodeBase) ? sysCode : input.ProductCodeBase.Trim();
-        input.ProductCodeRoot = string.IsNullOrWhiteSpace(input.ProductCodeRoot) ? sysCode : input.ProductCodeRoot.Trim();
-        input.OrgID = string.IsNullOrWhiteSpace(input.OrgID) ? "ORG001" : input.OrgID.Trim();
-        input.NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim();
-        input.ProductLevelSys = string.IsNullOrWhiteSpace(input.ProductLevelSys) ? "ROOTPRD" : input.ProductLevelSys.Trim();
-        input.ProductType = string.IsNullOrWhiteSpace(input.ProductType) ? "PRODUCT" : input.ProductType.Trim();
-        input.ValConvert = input.ValConvert <= 0 ? 1 : input.ValConvert;
-        input.FlagActive = input.FlagActive == "0" ? "0" : "1";
-        input.FlagSell = input.FlagSell == "1" ? "1" : "0";
-        input.FlagBuy = input.FlagBuy == "1" ? "1" : "0";
-        input.FlagLot = input.FlagLot == "1" ? "1" : "0";
-        input.FlagSerial = input.FlagSerial == "1" ? "1" : "0";
-        input.FlagFG = input.FlagFG == "1" ? "1" : "0";
-        input.FlagProduct = input.FlagProduct == "0" ? "0" : "1";
-        input.Manufacturer = string.IsNullOrWhiteSpace(input.Manufacturer) ? input.mb_BrandName : input.Manufacturer.Trim();
-        input.Description = string.IsNullOrWhiteSpace(input.Description) ? input.Remark : input.Description.Trim();
-        input.CodeGuid = string.IsNullOrWhiteSpace(input.CodeGuid) ? Guid.NewGuid().ToString("N") : input.CodeGuid;
-        input.CreateBy = string.IsNullOrWhiteSpace(input.CreateBy) ? "web" : input.CreateBy;
-        input.CreateDTimeUTC = nowUtc;
-        input.LUBy = "web";
-        input.LUDTimeUTC = nowUtc;
-        input.LogLUBy = "web";
-        input.LogLUDTimeUTC = nowUtc;
-
-        db.Products.Add(input);
-        await db.SaveChangesAsync();
-        TempData["Success"] = $"Đã lưu hàng hóa '{input.ProductCodeUser} — {input.ProductName}'.";
-        return RedirectToAction(nameof(ProductInformation_Update), new { id = input.Id });
+        TempData["Success"] = $"Đã lưu hàng hóa '{res.Data!.ProductCodeUser} — {res.Data.ProductName}'.";
+        return RedirectToAction(nameof(ProductInformation_Update), new { id = res.Data.Id });
     }
 
     // ── Port 1:1 Views/Mst_Product/ProductInformation_Update.cshtml (Cập nhật hàng hóa Mst_Product) ──
@@ -156,96 +101,60 @@ public class ProductController(IStampService svc, AppDbContext db) : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ProductInformation_Update(int id, Product input)
+    public async Task<IActionResult> ProductInformation_Update(int id, ProductPatch input)
     {
         var existing = await db.Products.FirstOrDefaultAsync(p => p.Id == id);
         if (existing == null) return NotFound();
 
-        var prodName = (input.ProductName ?? input.Name ?? "").Trim();
-        var prodCodeUser = (input.ProductCodeUser ?? input.Code ?? existing.Code).Trim();
-        if (string.IsNullOrWhiteSpace(prodName))
+        // Chống mất dữ liệu 10 cột không có trên form + tôn trọng khóa L2PRD + khóa DTimeUsed
+        var isL2 = string.Equals(existing.ProductLevelSys, "L2PRD", StringComparison.OrdinalIgnoreCase);
+        var hasUsed = !string.IsNullOrWhiteSpace(existing.DTimeUsed);
+
+        // Checkbox HTML không submit giá trị khi bỏ tích -> đọc rõ từ form khi không bị khóa
+        input.FlagActive = Request.Form.ContainsKey("FlagActive") ? "1" : "0";
+        input.FlagSell = Request.Form.ContainsKey("FlagSell") ? "1" : "0";
+        input.FlagBuy = Request.Form.ContainsKey("FlagBuy") ? "1" : "0";
+        input.FlagFG = Request.Form.ContainsKey("FlagFG") ? "1" : "0";
+        if (!hasUsed)
         {
-            TempData["Error"] = "Tên hàng hóa (ProductName) không được để trống.";
+            input.FlagSerial = Request.Form.ContainsKey("FlagSerial") ? "1" : "0";
+            input.FlagLot = Request.Form.ContainsKey("FlagLot") ? "1" : "0";
+        }
+        else
+        {
+            input.FlagSerial = null;
+            input.FlagLot = null;
+        }
+        if (isL2)
+        {
+            // Khi form disabled 3 trường L2PRD, browser không gửi lên -> giữ null để không ghi đè; nếu gửi giả mạo khác giá trị cũ thì service chặn 400
+            if (!Request.Form.ContainsKey("ProductType")) input.ProductType = null;
+            if (!Request.Form.ContainsKey("ProductGrpCode")) input.ProductGrpCode = null;
+            if (!Request.Form.ContainsKey("UnitCode")) input.UnitCode = null;
+        }
+
+        // 10 cột ẩn không có trên form MVC phải giữ nguyên null trong Patch để service KHÔNG ghi đè xóa trắng dữ liệu cũ
+        if (!Request.Form.ContainsKey("ProductImagePathList")) input.ProductImagePathList = null;
+        if (!Request.Form.ContainsKey("ProductFilePathList")) input.ProductFilePathList = null;
+        if (!Request.Form.ContainsKey("ProductCodeNetwork")) input.ProductCodeNetwork = null;
+        if (!Request.Form.ContainsKey("mpt_ProductTypeName")) input.mpt_ProductTypeName = null;
+        if (!Request.Form.ContainsKey("mvat_VATRate")) input.mvat_VATRate = null;
+        if (!Request.Form.ContainsKey("ProductDelType")) input.ProductDelType = null;
+        if (!Request.Form.ContainsKey("DTimeUsed")) input.DTimeUsed = null;
+        if (!Request.Form.ContainsKey("SolutionCode")) input.SolutionCode = null;
+        if (!Request.Form.ContainsKey("ppdtl_ValPrice")) input.ppdtl_ValPrice = null;
+        if (!Request.Form.ContainsKey("ELTSMSTId")) input.ELTSMSTId = null;
+
+        var res = await biz.ValidateAndUpdateProductAsync(id, input, "web");
+        if (!res.Ok)
+        {
+            TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
             ViewBag.AllProducts = await db.Products.OrderBy(p => p.Code).ToListAsync();
             return View(existing);
         }
 
-        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-        existing.Code = prodCodeUser;
-        existing.Name = prodName;
-        existing.Manufacturer = string.IsNullOrWhiteSpace(input.Manufacturer) ? input.mb_BrandName ?? existing.Manufacturer : input.Manufacturer.Trim();
-        existing.Description = string.IsNullOrWhiteSpace(input.Description) ? input.Remark ?? existing.Description : input.Description.Trim();
-        existing.WarrantyMonths = input.WarrantyMonths;
-
-        existing.OrgID = input.OrgID ?? existing.OrgID;
-        existing.NetworkID = input.NetworkID ?? existing.NetworkID;
-        existing.ProductCode = string.IsNullOrWhiteSpace(input.ProductCode) ? existing.ProductCode : input.ProductCode.Trim();
-        existing.ProductLevelSys = input.ProductLevelSys ?? existing.ProductLevelSys;
-        existing.ProductCodeUser = prodCodeUser;
-        existing.BrandCode = input.BrandCode;
-        existing.mb_BrandName = input.mb_BrandName;
-        existing.ProductType = input.ProductType ?? existing.ProductType;
-        existing.mpt_ProductType = input.mpt_ProductType ?? input.ProductType;
-        existing.mpt_ProductTypeName = input.mpt_ProductTypeName;
-        existing.ProductGrpCode = input.ProductGrpCode;
-        existing.mpg_ProductGrpName = input.mpg_ProductGrpName;
-        existing.ProductName = prodName;
-        existing.ProductNameEN = input.ProductNameEN;
-        existing.ProductBarCode = input.ProductBarCode;
-        existing.ProductCodeNetwork = input.ProductCodeNetwork;
-        existing.ProductCodeBase = input.ProductCodeBase ?? existing.ProductCodeBase;
-        existing.ProductCodeRoot = input.ProductCodeRoot ?? existing.ProductCodeRoot;
-        existing.ProductImagePathList = input.ProductImagePathList;
-        existing.ProductFilePathList = input.ProductFilePathList;
-        existing.FlagSerial = input.FlagSerial == "1" ? "1" : "0";
-        existing.FlagLot = input.FlagLot == "1" ? "1" : "0";
-        existing.ValConvert = input.ValConvert <= 0 ? 1 : input.ValConvert;
-        existing.VATRateCode = input.VATRateCode;
-        existing.mvat_VATRate = input.mvat_VATRate;
-        existing.UnitCode = input.UnitCode;
-        existing.FlagSell = input.FlagSell == "1" ? "1" : "0";
-        existing.FlagBuy = input.FlagBuy == "1" ? "1" : "0";
-        existing.UPBuy = input.UPBuy;
-        existing.UPSell = input.UPSell;
-        existing.QtyMaxSt = input.QtyMaxSt;
-        existing.QtyMinSt = input.QtyMinSt;
-        existing.QtyEffSt = input.QtyEffSt;
-        existing.ListOfPrdDynamicFieldValue = input.ListOfPrdDynamicFieldValue;
-        existing.ProductStd = input.ProductStd;
-        existing.ProductExpiry = input.ProductExpiry;
-        existing.ProductQuyCach = input.ProductQuyCach;
-        existing.ProductMnfUrl = input.ProductMnfUrl;
-        existing.ProductIntro = input.ProductIntro;
-        existing.ProductUserGuide = input.ProductUserGuide;
-        existing.ProductDrawing = input.ProductDrawing;
-        existing.ProductOrigin = input.ProductOrigin;
-        existing.FlagFG = input.FlagFG == "1" ? "1" : "0";
-        existing.FlagActive = input.FlagActive == "1" ? "1" : "0";
-        existing.Remark = input.Remark;
-        existing.ListAttribute = input.ListAttribute;
-        existing.ListBOM = input.ListBOM;
-        existing.ProductDelType = input.ProductDelType;
-        existing.DTimeUsed = input.DTimeUsed;
-        existing.CustomField1 = input.CustomField1;
-        existing.CustomField2 = input.CustomField2;
-        existing.CustomField3 = input.CustomField3;
-        existing.CustomField4 = input.CustomField4;
-        existing.CustomField5 = input.CustomField5;
-        existing.SolutionCode = input.SolutionCode;
-        existing.GTIN = input.GTIN;
-        existing.SSCCType = input.SSCCType;
-        existing.FlagProduct = input.FlagProduct == "0" ? "0" : "1";
-        existing.ppdtl_ValPrice = input.ppdtl_ValPrice;
-        existing.ELTSMSTId = input.ELTSMSTId;
-        existing.FunctionActionType = "UPDATE";
-        existing.LUBy = "web";
-        existing.LUDTimeUTC = nowUtc;
-        existing.LogLUBy = "web";
-        existing.LogLUDTimeUTC = nowUtc;
-
-        await db.SaveChangesAsync();
-        TempData["Success"] = $"Đã cập nhật hàng hóa '{existing.ProductCodeUser} — {existing.ProductName}'.";
-        return RedirectToAction(nameof(ProductInformation_Update), new { id = existing.Id });
+        TempData["Success"] = $"Đã cập nhật hàng hóa '{res.Data!.ProductCodeUser} — {res.Data.ProductName}'.";
+        return RedirectToAction(nameof(ProductInformation_Update), new { id = res.Data.Id });
     }
 }
 
