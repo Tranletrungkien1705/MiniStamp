@@ -170,7 +170,7 @@ public class RptSvNDNotify : IOrgOwned
     public int QtyNotiSent { get; set; }                   // Số lượng đã gửi (:21)
     public int QtyUserRead { get; set; }                   // Số người dùng đã đọc (:22)
     public int QtyTotalRead { get; set; }                  // Tổng lượt đọc (:23)
-    public string? NotifyStatus { get; set; } = "P";       // Trạng thái: P (Chờ duyệt) / A (Đã duyệt) / S (Đã gửi) (:24)
+    public string? NotifyStatus { get; set; } = "PENDING"; // Trạng thái: PENDING (Chờ duyệt) / APPROVE (Đã duyệt/gửi) (:24)
     public string? NNTName { get; set; }                   // Tên đơn vị phát hành (:25)
     public string? LogoFilePath { get; set; }              // Đường dẫn logo (:26)
     public string? FirebaseTimeStamp { get; set; }         // Dấu thời gian gửi Firebase (:27)
@@ -242,7 +242,7 @@ public class SysModule : IOrgOwned
     public string ModuleName { get; set; } = "";           // Tên module (:17)
     public string? Description { get; set; }               // Mô tả chi tiết module (:19)
     public int QtyInvoice { get; set; }                    // Số lượng hóa đơn/tem cấp phép (:21)
-    public decimal ValCapacity { get; set; }               // Dung lượng lưu trữ MB (:23)
+    public decimal ValCapacity { get; set; }               // Dung lượng lưu trữ GB (:23)
     public string? FlagActive { get; set; } = "1";         // Trạng thái hoạt động 1/0 (:25)
     public string? LogLUDTimeUTC { get; set; }             // Thời điểm cập nhật cuối UTC (:27)
     public string? LogLUBy { get; set; }                   // Người cập nhật cuối (:29)
@@ -260,6 +260,7 @@ public class ViewGroupView : IOrgOwned
     public string GroupViewCode { get; set; } = "";        // Mã nhóm hiển thị
     public string GroupViewName { get; set; } = "";        // Tên nhóm hiển thị
     public string? NetworkID { get; set; }                 // Mã mạng lưới
+    public string? Remark { get; set; }                    // Ghi chú nhóm hiển thị
     public string? FlagActive { get; set; } = "1";         // Trạng thái hoạt động 1/0
     public string? LogLUDTimeUTC { get; set; }             // Thời điểm cập nhật cuối UTC
     public string? LogLUBy { get; set; }                   // Người cập nhật cuối
@@ -275,6 +276,7 @@ public class ViewColumnView : IOrgOwned
     public string ColumnViewCode { get; set; } = "";       // Mã cột hiển thị
     public string ColumnViewName { get; set; } = "";       // Tên cột hiển thị
     public string? NetworkID { get; set; }                 // Mã mạng lưới
+    public string? Remark { get; set; }                    // Ghi chú nhóm hiển thị
     public string? FlagActive { get; set; } = "1";         // Trạng thái hoạt động 1/0
     public string? LogLUDTimeUTC { get; set; }             // Thời điểm cập nhật cuối UTC
     public string? LogLUBy { get; set; }                   // Người cập nhật cuối

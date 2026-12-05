@@ -57,6 +57,10 @@ public class TurboBWave9Tests
     {
         var (_, w9, conn) = NewEnv(); using (conn)
         {
+            var badBrand = await w9.CreateModelAsync(new OSPrdCenterMstModel { ModelCode = "MDL-BAD", ModelName = "Bad", BrandCode = "NO-BRAND" }, "test");
+            Assert.False(badBrand.Ok);
+            Assert.Equal("ErridInBrand.OS_PrdCenter_Mst_Model_Create", badBrand.ErrorCode);
+
             await w9.CreateBrandAsync(new OSPrdCenterMstBrand { BrandCode = "BR-1", BrandName = "Thương hiệu Một" }, "test");
             var m = await w9.CreateModelAsync(new OSPrdCenterMstModel
             {
@@ -126,12 +130,16 @@ public class TurboBWave9Tests
     {
         var (_, w9, conn) = NewEnv(); using (conn)
         {
+            var badT1 = await w9.CreateSpecType1Async(new OSPrdCenterMstSpecType1 { SpecType1 = "", SpecType1Name = "X" }, "test");
+            Assert.Equal(400, badT1.StatusCode);
             var t1 = await w9.CreateSpecType1Async(new OSPrdCenterMstSpecType1 { SpecType1 = "T1-A", SpecType1Name = "Loại 1A", Remark = "R1" }, "test");
             Assert.True(t1.Ok);
             var u1 = await w9.UpdateSpecType1Async("T1-A", new SpecTypePatch { SpecTypeName = "Loại 1A Updated" }, "test");
             Assert.True(u1.Ok);
             Assert.Equal("R1", u1.Data!.Remark);
 
+            var badT2 = await w9.CreateSpecType2Async(new OSPrdCenterMstSpecType2 { SpecType2 = "T2-X", SpecType2Name = "" }, "test");
+            Assert.Equal(400, badT2.StatusCode);
             var t2 = await w9.CreateSpecType2Async(new OSPrdCenterMstSpecType2 { SpecType2 = "T2-A", SpecType2Name = "Loại 2A", Remark = "R2" }, "test");
             Assert.True(t2.Ok);
             var u2 = await w9.UpdateSpecType2Async("T2-A", new SpecTypePatch { FlagActive = "0" }, "test");
@@ -170,7 +178,7 @@ public class TurboBWave9Tests
         {
             var bad = await w9.CreateNotifyAsync(new RptSvNDNotify
             {
-                NotifyTitle = "Bad", NotifyDTimeFrom = "2026-12-31 00:00", NotifyDTimeTo = "2026-01-01 00:00"
+                NotifyTitle = "Bad", NotifyContent = "Body", NotifyDTimeFrom = "2099-12-31 00:00", NotifyDTimeTo = "2099-01-01 00:00"
             }, "test");
             Assert.False(bad.Ok);
             Assert.Equal("ErridInBrand.RptSvND_Notify_AddX_InvalidNotifyDTimeFromBeforeNotifyDTimeTo", bad.ErrorCode);
@@ -178,9 +186,10 @@ public class TurboBWave9Tests
             var ok = await w9.CreateNotifyAsync(new RptSvNDNotify
             {
                 NotifyID = "NTF-T1", NotifyTitle = "Chiến dịch Tết", NotifyContent = "Nội dung gốc",
-                NotifyDTimeFrom = "2026-01-01 00:00", NotifyDTimeTo = "2026-12-31 23:59"
+                NotifyDTimeFrom = "2026-01-01 00:00", NotifyDTimeTo = "2099-12-31 23:59"
             }, "test");
             Assert.True(ok.Ok);
+            Assert.Equal("PENDING", ok.Data!.NotifyStatus);
 
             var upd = await w9.UpdateNotifyAsync("NTF-T1", new NotifyPatch { NotifyTitle = "Chiến dịch Xuân" }, "test");
             Assert.True(upd.Ok);
@@ -188,8 +197,12 @@ public class TurboBWave9Tests
 
             var sent = await w9.SendNotifyAsync("NTF-T1", "test");
             Assert.True(sent.Ok);
-            Assert.Equal("S", sent.Data!.NotifyStatus);
+            Assert.Equal("APPROVE", sent.Data!.NotifyStatus);
             Assert.True(sent.Data.QtyNotiSent > 0);
+
+            var delApproved = await w9.DeleteNotifyAsync("NTF-T1");
+            Assert.False(delApproved.Ok);
+            Assert.Equal("ErridInBrand.RptSvND_Notify_Delete", delApproved.ErrorCode);
         }
     }
 
@@ -273,7 +286,8 @@ public class TurboBWave9Tests
     {
         var (db, w9, conn) = NewEnv(); using (conn)
         {
-            db.InvoiceInvoices.Add(new InvoiceInvoice { InvoiceCode = "INV-SSE-01", MST = "0106881234", InvoiceStatus = "DRAFT" });
+            db.InvoiceInvoices.Add(new InvoiceInvoice { InvoiceCode = "INV-SSE-01", MST = "0106881234", InvoiceStatus = "PENDING", InvoiceNo = "0000101" });
+            db.InvoiceInvoiceDtls.Add(new InvoiceInvoiceDtl { InvoiceCode = "INV-SSE-01", Idx = 1, SpecCode = "SP1", Qty = 1, UnitPrice = 100000, ValInvoice = 100000, InvoiceDtlStatus = "PENDING" });
             await db.SaveChangesAsync();
 
             var today = new DateTime(2026, 12, 5);
@@ -300,6 +314,14 @@ public class TurboBWave9Tests
 
             var inv = await db.InvoiceInvoices.AsNoTracking().FirstAsync(x => x.InvoiceCode == "INV-SSE-01");
             Assert.Equal("ISSUED", inv.InvoiceStatus);
+            var invDtl = await db.InvoiceInvoiceDtls.AsNoTracking().FirstAsync(x => x.InvoiceCode == "INV-SSE-01");
+            Assert.Equal("ISSUED", invDtl.InvoiceDtlStatus);
+
+            var reissue = await w9.ApproveAndIssueSseAsync(new InvoiceSseIssueRequest
+            {
+                InvoiceCode = "INV-SSE-01", SignDate = "2026-12-05"
+            }, "test", today);
+            Assert.Equal(400, reissue.StatusCode);
         }
     }
 
@@ -320,7 +342,8 @@ public class TurboBWave9Tests
                 dbA.Database.EnsureCreated();
                 var w9A = new TurboBWave9Service(dbA);
                 await w9A.CreateBrandAsync(new OSPrdCenterMstBrand { BrandCode = "BR-TENANT-A", BrandName = "Tenant A Brand" }, "test");
-                await w9A.CreateModuleAsync(new SysModule { ModuleCode = "MOD-TENANT-A", ModuleName = "Tenant A Mod" }, "test");
+                await w9A.CreateModuleAsync(new SysModule { ModuleCode = "MOD-TENANT-A", ModuleName = "Tenant A Mod", SolutionCode = "idocNet.InBrand" }, "test");
+                await w9A.CreateNotifyAsync(new RptSvNDNotify { NotifyID = "NTF-TENANT-A", NotifyTitle = "Tenant A Notify", NotifyContent = "Body", NotifyDTimeTo = "2099-12-31 23:59" }, "test");
             }
 
             using (var dbB = new AppDbContext(opt, new TenantContext { OrgId = orgB }))
@@ -328,8 +351,10 @@ public class TurboBWave9Tests
                 var w9B = new TurboBWave9Service(dbB);
                 var (_, brandCount) = await w9B.SearchBrandsAsync(null, null, null, 0, 10);
                 var (_, modCount) = await w9B.SearchModulesAsync(null, null, null, null, 0, 10);
+                var (_, ntfCount) = await w9B.SearchNotifiesAsync(null, null, null, null, null, 0, 10);
                 Assert.Equal(0, brandCount);
                 Assert.Equal(0, modCount);
+                Assert.Equal(0, ntfCount);
             }
         }
     }

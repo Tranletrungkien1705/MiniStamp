@@ -28,9 +28,8 @@
                 <label class="form-label small mb-1">Trạng thái</label>
                 <select name="notifyStatus" class="form-select form-select-sm">
                     <option value="">Tất cả</option>
-                    <option value="P" selected="@(notifyStatus == "P")">Chờ duyệt (P)</option>
-                    <option value="A" selected="@(notifyStatus == "A")">Đã duyệt (A)</option>
-                    <option value="S" selected="@(notifyStatus == "S")">Đã gửi (S)</option>
+                    <option value="PENDING" selected="@(notifyStatus == "PENDING")">Chờ duyệt (PENDING)</option>
+                    <option value="APPROVE" selected="@(notifyStatus == "APPROVE")">Đã duyệt/gửi (APPROVE)</option>
                 </select>
             </div>
             <div class="col-md-2"><label class="form-label small mb-1">Từ ngày</label><input type="text" name="dTimeFrom" class="form-control form-control-sm" placeholder="2026-01-01" value="@dTimeFrom" /></div>
@@ -50,11 +49,12 @@
             @Html.AntiForgeryToken()
             <div class="col-md-2"><label class="form-label small mb-1">Mã bản tin</label><input type="text" name="NotifyID" class="form-control form-control-sm" placeholder="Tự sinh nếu trống" /></div>
             <div class="col-md-3"><label class="form-label small mb-1">Tiêu đề *</label><input type="text" name="NotifyTitle" class="form-control form-control-sm" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Loại TB</label><input type="text" name="NotifyType" class="form-control form-control-sm" value="PROMO" /></div>
             <div class="col-md-2"><label class="form-label small mb-1">Kênh gửi</label><input type="text" name="NotifyChannelID" class="form-control form-control-sm" value="MOBILE_APP" /></div>
             <div class="col-md-2"><label class="form-label small mb-1">Hiệu lực từ</label><input type="text" name="NotifyDTimeFrom" class="form-control form-control-sm" value="2026-01-01 00:00" /></div>
-            <div class="col-md-2"><label class="form-label small mb-1">Hiệu lực đến</label><input type="text" name="NotifyDTimeTo" class="form-control form-control-sm" value="2026-12-31 23:59" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Hiệu lực đến</label><input type="text" name="NotifyDTimeTo" class="form-control form-control-sm" value="2099-12-31 23:59" /></div>
+            <div class="col-md-11"><input type="text" name="NotifyContent" class="form-control form-control-sm" placeholder="Nội dung thông báo gửi người dùng..." required /></div>
             <div class="col-md-1"><button type="submit" class="btn btn-success btn-sm w-100">Tạo</button></div>
-            <div class="col-md-12"><input type="text" name="NotifyContent" class="form-control form-control-sm" placeholder="Nội dung thông báo gửi người dùng..." /></div>
         </form>
     </div>
 </div>
@@ -92,21 +92,21 @@
                             <td>@it.NotifyChannelID</td>
                             <td class="small">@it.NotifyDTimeFrom → @it.NotifyDTimeTo</td>
                             <td class="text-end">@it.QtyNotiSent / @it.QtyUserRead</td>
-                            <td class="text-center"><span class="badge @(it.NotifyStatus == "S" ? "bg-success" : "bg-warning text-dark")">@it.NotifyStatus</span></td>
+                            <td class="text-center"><span class="badge @(it.NotifyStatus == "APPROVE" ? "bg-success" : "bg-warning text-dark")">@it.NotifyStatus</span></td>
                             <td class="text-center text-nowrap">
-                                @if (it.NotifyStatus != "S")
+                                @if (it.NotifyStatus == "PENDING")
                                 {
                                     <form method="post" action="/RptSvND_Notify/Send" class="d-inline">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="notifyId" value="@it.NotifyID" />
-                                        <button type="submit" class="btn btn-outline-primary btn-sm py-0 px-2">Gửi</button>
+                                        <button type="submit" class="btn btn-outline-primary btn-sm py-0 px-2">Duyệt/Gửi</button>
+                                    </form>
+                                    <form method="post" action="/RptSvND_Notify/Delete" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="notifyId" value="@it.NotifyID" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
                                     </form>
                                 }
-                                <form method="post" action="/RptSvND_Notify/Delete" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="notifyId" value="@it.NotifyID" />
-                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
-                                </form>
                             </td>
                         </tr>
                     }

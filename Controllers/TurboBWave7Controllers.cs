@@ -221,11 +221,8 @@ public partial class Sys_UserController
 }
 
 // ── 8. Notification/Setting ──────────────────────────────────────────────────
-public class NotificationController(ITurboBWave7Service w7) : Controller
+public partial class NotificationController(ITurboBWave7Service w7) : Controller
 {
-    [HttpGet]
-    public Task<IActionResult> Index(string? userCode) => Setting(userCode);
-
     [HttpGet]
     public async Task<IActionResult> Setting(string? userCode)
     {

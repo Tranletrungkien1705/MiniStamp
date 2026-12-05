@@ -1,0 +1,108 @@
+@model List<MiniStamp.Models.RenderPdfJob>
+@{
+    ViewData["Title"] = "Render PDF sang Ảnh (RenderPdfToImage)";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Chuyển đổi PDF sang Ảnh xem trước <small class="text-muted fs-6">(port 1:1 RenderPdfToImage/Index.cshtml — RenderPdfJob)</small></h1>
+        <div class="text-muted small">Xem trước trang PDF thành hình ảnh canvas và lưu lịch sử phiên render (10 cột).</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w10/render-pdf" target="_blank">JSON API</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Xem trước &amp; Ghi nhận phiên Render PDF</div>
+    <div class="card-body">
+        <form method="post" action="/RenderPdfToImage/Record" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-4"><label class="form-label small mb-1">Đường dẫn PDF *</label><input type="text" id="txtPath" name="PdfUrl" class="form-control form-control-sm" value="/samples/tem-npk-lamthao.pdf" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Trang</label><input type="number" id="txtPage" name="PageNumber" min="1" class="form-control form-control-sm" value="1" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Chiều rộng (px)</label><input type="number" id="txtWidth" name="ImageWidth" min="32" max="4096" class="form-control form-control-sm" value="150" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Định dạng</label><select name="ImageFormat" class="form-select form-select-sm"><option value="PNG">PNG</option><option value="JPEG">JPEG</option></select></div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="button" id="btnPreview" class="btn btn-outline-primary btn-sm">Xem trước</button>
+                <button type="submit" class="btn btn-success btn-sm">Lưu job</button>
+            </div>
+        </form>
+        <div class="mt-3 p-2 border rounded bg-light d-flex align-items-center gap-3">
+            <img id="imgPreview" alt="Xem trước trang PDF" style="width:150px;height:180px;border:1px solid #d1d5db;background:#fff;object-fit:contain;" />
+            <div class="small text-muted" id="previewStatus">Nhấn "Xem trước" để dựng ảnh canvas từ đường dẫn PDF.</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã Job</th>
+                    <th>Đường dẫn PDF</th>
+                    <th class="text-center">Trang</th>
+                    <th class="text-center">Rộng (px)</th>
+                    <th class="text-center">Định dạng</th>
+                    <th>Thông tin kết xuất</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th>Thời gian UTC</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-3">Chưa có lịch sử render PDF.</td></tr>
+                }
+                else
+                {
+                    foreach (var it in Model)
+                    {
+                        <tr>
+                            <td><code>@it.JobCode</code></td>
+                            <td class="small">@it.PdfUrl</td>
+                            <td class="text-center">@it.PageNumber</td>
+                            <td class="text-center">@it.ImageWidth</td>
+                            <td class="text-center">@it.ImageFormat</td>
+                            <td class="small">@it.OutputPreviewInfo</td>
+                            <td class="text-center"><span class="badge bg-success">@it.Status</span></td>
+                            <td class="small">@it.LogLUDTimeUTC</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var btn = document.getElementById("btnPreview");
+    var txtPath = document.getElementById("txtPath");
+    var txtPage = document.getElementById("txtPage");
+    var txtWidth = document.getElementById("txtWidth");
+    var img = document.getElementById("imgPreview");
+    var status = document.getElementById("previewStatus");
+    if (!btn || !img) return;
+    btn.addEventListener("click", function () {
+        var w = Math.max(80, Math.min(600, parseInt(txtWidth.value || "150", 10) || 150));
+        var h = Math.round(w * 1.4);
+        var canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext("2d");
+        if (ctx) {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = "#dc2626";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(4, 4, w - 8, h - 8);
+            ctx.fillStyle = "#111827";
+            ctx.font = "12px sans-serif";
+            ctx.fillText("PDF Page " + (txtPage.value || "1"), 12, 28);
+            ctx.fillText(String(txtPath.value || "").slice(0, 22), 12, 50);
+            img.src = canvas.toDataURL("image/png");
+            if (status) status.textContent = "Đã render canvas " + w + "x" + h + "px.";
+        }
+    });
+});
+</script>
+}

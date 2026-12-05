@@ -48,15 +48,16 @@
             @Html.AntiForgeryToken()
             <div class="col-md-2"><label class="form-label small mb-1">Mã Module *</label><input type="text" name="ModuleCode" class="form-control form-control-sm" required /></div>
             <div class="col-md-3"><label class="form-label small mb-1">Tên Module *</label><input type="text" name="ModuleName" class="form-control form-control-sm" required /></div>
-            <div class="col-md-2"><label class="form-label small mb-1">Mã Solution</label><input type="text" name="SolutionCode" class="form-control form-control-sm" value="idocNet.TVAN.HDDT" /></div>
-            <div class="col-md-1"><label class="form-label small mb-1">SL HĐ</label><input type="number" name="QtyInvoice" class="form-control form-control-sm" value="1000" /></div>
-            <div class="col-md-2"><label class="form-label small mb-1">Dung lượng (MB)</label><input type="number" step="0.1" name="ValCapacity" class="form-control form-control-sm" value="1024" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Mã Solution *</label><input type="text" name="SolutionCode" class="form-control form-control-sm" value="idocNet.TVAN.HDDT" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">SL HĐ</label><input type="number" min="0" name="QtyInvoice" class="form-control form-control-sm" value="1000" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Dung lượng (GB)</label><input type="number" min="0" step="0.1" name="ValCapacity" class="form-control form-control-sm" value="10" /></div>
             <div class="col-md-1 form-check ms-2">
                 <input class="form-check-input" type="checkbox" name="FlagActive" value="1" id="chkModActive" checked />
                 <input type="hidden" name="FlagActive" value="0" />
                 <label class="form-check-label small" for="chkModActive">Active</label>
             </div>
             <div class="col-md-1"><button type="submit" class="btn btn-success btn-sm w-100">Lưu</button></div>
+            <div class="col-md-12"><label class="form-label small mb-1">Mô tả chi tiết *</label><input type="text" name="Description" class="form-control form-control-sm" required /></div>
         </form>
     </div>
 </div>
@@ -65,7 +66,7 @@
     <div class="card-body p-0 table-responsive">
         <table class="table table-bordered table-sm mb-0 align-middle">
             <thead class="table-light">
-                <tr><th>STT</th><th>Mã Module</th><th>Tên Module</th><th>Solution</th><th class="text-end">SL Hóa đơn</th><th class="text-end">Dung lượng (MB)</th><th class="text-center">Trạng thái</th><th class="text-center">Xóa</th></tr>
+                <tr><th>STT</th><th>Mã Module</th><th>Tên Module</th><th>Solution</th><th class="text-end">SL Hóa đơn</th><th class="text-end">Dung lượng (GB)</th><th class="text-center">Trạng thái</th><th class="text-center">Xóa</th></tr>
             </thead>
             <tbody>
                 @if (Model.Count == 0)

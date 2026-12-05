@@ -304,10 +304,6 @@ public partial class Mst_NNTController
 public partial class Ord_OrderTempController(AppDbContext db, ITurboBWave4Service w4) : Controller
 {
     [HttpGet]
-    public Task<IActionResult> Index(string? q, string? tempType, string? orderTempNo, int page = 0, int recordcount = 10)
-        => BindData_SearchTemp(q, tempType, orderTempNo, page, recordcount);
-
-    [HttpGet]
     public async Task<IActionResult> BindData_SearchTemp(string? q, string? tempType, string? orderTempNo, int page = 0, int recordcount = 10)
     {
         var all = await w4.SearchOrderPrintTempsAsync(q, tempType);
@@ -345,12 +341,8 @@ public partial class Ord_OrderTempController(AppDbContext db, ITurboBWave4Servic
 }
 
 // ── 9. Views/Temp_PrintTemp/BindData_Temp_PrintTemp.cshtml ───────────────────
-public class Temp_PrintTempController(ITurboBWave4Service w4) : Controller
+public partial class Temp_PrintTempController(ITurboBWave4Service w4) : Controller
 {
-    [HttpGet]
-    public Task<IActionResult> Index(string? q, string? flagActive, int page = 0, int recordcount = 10)
-        => BindData_Temp_PrintTemp(q, flagActive, page, recordcount);
-
     [HttpGet]
     public async Task<IActionResult> BindData_Temp_PrintTemp(string? q, string? flagActive, int page = 0, int recordcount = 10)
     {

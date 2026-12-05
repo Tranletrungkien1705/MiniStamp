@@ -310,7 +310,11 @@ public class RptSvND_Plc_ExchangePolicyController(ITurboBWave9Service w9) : Cont
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Save(ExchangePolicySaveRequest req, string? addProductCode, string? addProductName, decimal addValExchangePoint, decimal addQtyRemain)
+    public async Task<IActionResult> Save(
+        ExchangePolicySaveRequest req,
+        string? addProductCode, string? addProductName, decimal addValExchangePoint, decimal addQtyRemain,
+        string? removeProductCode,
+        string[]? editProductCodes, decimal[]? editPoints, decimal[]? editQtys)
     {
         var current = await w9.GetExchangePolicyAsync(req.PolicyNo);
         var items = current.Details.Select(d => new ExchangePolicyDtlDto
@@ -322,6 +326,23 @@ public class RptSvND_Plc_ExchangePolicyController(ITurboBWave9Service w9) : Cont
             QtyRemain = d.QtyRemain,
             ProductImagePath = d.ProductImagePath
         }).ToList();
+
+        if (editProductCodes != null)
+        {
+            for (var i = 0; i < editProductCodes.Length; i++)
+            {
+                var pc = editProductCodes[i]?.Trim();
+                var found = items.FirstOrDefault(x => string.Equals(x.ProductCode, pc, StringComparison.OrdinalIgnoreCase));
+                if (found != null)
+                {
+                    if (editPoints != null && i < editPoints.Length) found.ValExchangePoint = editPoints[i];
+                    if (editQtys != null && i < editQtys.Length) found.QtyRemain = editQtys[i];
+                }
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(removeProductCode))
+            items.RemoveAll(x => string.Equals(x.ProductCode, removeProductCode.Trim(), StringComparison.OrdinalIgnoreCase));
 
         if (!string.IsNullOrWhiteSpace(addProductCode))
         {

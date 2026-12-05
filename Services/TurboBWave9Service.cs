@@ -376,17 +376,16 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         if (await db.OSPrdCenterMstModels.AnyAsync(x => x.ModelCode == item.ModelCode))
             return Fail<OSPrdCenterMstModel>("ErridInBrand.OS_PrdCenter_Mst_Model_Create", $"Model '{item.ModelCode}' đã tồn tại.", 409);
 
-        if (!string.IsNullOrWhiteSpace(item.BrandCode))
-        {
-            var bc = item.BrandCode.Trim();
-            item.BrandCode = bc;
-            var brand = await db.OSPrdCenterMstBrands.AsNoTracking().FirstOrDefaultAsync(b => b.BrandCode == bc);
-            if (brand != null)
-            {
-                item.mb_BrandCode = brand.BrandCode;
-                item.mb_BrandName = brand.BrandName;
-            }
-        }
+        if (string.IsNullOrWhiteSpace(item.BrandCode))
+            return Fail<OSPrdCenterMstModel>("ErridInBrand.OS_PrdCenter_Mst_Model_Create", "Mã Brand (BrandCode) không được trống.", 400);
+
+        var bc = item.BrandCode.Trim();
+        item.BrandCode = bc;
+        var brand = await db.OSPrdCenterMstBrands.AsNoTracking().FirstOrDefaultAsync(b => b.BrandCode == bc);
+        if (brand == null)
+            return Fail<OSPrdCenterMstModel>("ErridInBrand.OS_PrdCenter_Mst_Model_Create", $"Không tìm thấy Brand '{bc}'.", 400);
+        item.mb_BrandCode = brand.BrandCode;
+        item.mb_BrandName = brand.BrandName;
 
         item.OrgID ??= "ORG001";
         item.NetworkID ??= "NET001";
@@ -812,6 +811,8 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
             return Fail<OSPrdCenterMstSpecUnit>("ErridInBrand.OS_PrdCenter_Mst_SpecUnit_Create", "Cần nhập SpecCode và UnitCode.", 400);
         if (item.Qty <= 0)
             return Fail<OSPrdCenterMstSpecUnit>("ErridInBrand.OS_PrdCenter_Mst_SpecUnit_Create", "Số lượng quy đổi (Qty) phải > 0.", 400);
+        if (item.Length < 0 || item.Width < 0 || item.Height < 0 || item.Weight < 0)
+            return Fail<OSPrdCenterMstSpecUnit>("ErridInBrand.OS_PrdCenter_Mst_SpecUnit_Create", "Kích thước (Dài/Rộng/Cao) và Khối lượng không được âm.", 400);
 
         item.SpecCode = item.SpecCode.Trim();
         item.UnitCode = item.UnitCode.Trim();
@@ -842,6 +843,8 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         var nextQty = patch.Qty ?? cur.Qty;
         if (nextQty <= 0)
             return Fail<OSPrdCenterMstSpecUnit>("ErridInBrand.OS_PrdCenter_Mst_SpecUnit_Update", "Số lượng quy đổi (Qty) phải > 0.", 400);
+        if ((patch.Length ?? cur.Length) < 0 || (patch.Width ?? cur.Width) < 0 || (patch.Height ?? cur.Height) < 0 || (patch.Weight ?? cur.Weight) < 0)
+            return Fail<OSPrdCenterMstSpecUnit>("ErridInBrand.OS_PrdCenter_Mst_SpecUnit_Update", "Kích thước (Dài/Rộng/Cao) và Khối lượng không được âm.", 400);
 
         if (patch.StandardUnitCode != null) cur.StandardUnitCode = patch.StandardUnitCode.Trim();
         if (patch.SpecUnitDesc != null) cur.SpecUnitDesc = patch.SpecUnitDesc.Trim();
@@ -900,12 +903,12 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         if (!string.IsNullOrWhiteSpace(dTimeFrom))
         {
             var df = dTimeFrom.Trim();
-            q = q.Where(x => x.NotifyDTimeFrom != null && string.Compare(x.NotifyDTimeFrom, df) >= 0);
+            q = q.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, df) >= 0);
         }
         if (!string.IsNullOrWhiteSpace(dTimeTo))
         {
-            var dt = dTimeTo.Trim() + " 23:59";
-            q = q.Where(x => x.NotifyDTimeTo != null && string.Compare(x.NotifyDTimeTo, dt) <= 0);
+            var dt = dTimeTo.Trim() + " 23:59:59";
+            q = q.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, dt) <= 0);
         }
 
         var total = await q.CountAsync();
@@ -917,6 +920,11 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
     {
         if (string.IsNullOrWhiteSpace(item.NotifyTitle))
             return Fail<RptSvNDNotify>("ErridInBrand.RptSvND_Notify_Add", "Tiêu đề bản tin thông báo không được trống.", 400);
+        if (string.IsNullOrWhiteSpace(item.NotifyContent))
+            return Fail<RptSvNDNotify>("ErridInBrand.RptSvND_Notify_Add", "Nội dung bản tin thông báo không được trống.", 400);
+        var nowCmp = NowUtc();
+        if (!string.IsNullOrWhiteSpace(item.NotifyDTimeTo) && string.CompareOrdinal(item.NotifyDTimeTo.Trim(), nowCmp) <= 0)
+            return Fail<RptSvNDNotify>("ErridInBrand.RptSvND_Notify_AddX_InvalidNotifyDTimeToBeforeEffSysDate", "Thời gian kết thúc thông báo phải sau thời điểm hiện tại.", 400);
         if (!string.IsNullOrWhiteSpace(item.NotifyDTimeFrom) && !string.IsNullOrWhiteSpace(item.NotifyDTimeTo)
             && string.CompareOrdinal(item.NotifyDTimeFrom.Trim(), item.NotifyDTimeTo.Trim()) > 0)
             return Fail<RptSvNDNotify>("ErridInBrand.RptSvND_Notify_AddX_InvalidNotifyDTimeFromBeforeNotifyDTimeTo", "Thời gian bắt đầu thông báo phải trước thời gian kết thúc.", 400);
@@ -931,7 +939,8 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         item.OrgID ??= "ORG001";
         item.NetworkID ??= "NET001";
         item.NotifyTitle = item.NotifyTitle.Trim();
-        item.NotifyStatus = string.IsNullOrWhiteSpace(item.NotifyStatus) ? "P" : item.NotifyStatus.Trim().ToUpperInvariant();
+        item.NotifyContent = item.NotifyContent.Trim();
+        item.NotifyStatus = string.IsNullOrWhiteSpace(item.NotifyStatus) ? "PENDING" : item.NotifyStatus.Trim().ToUpperInvariant();
         item.CreateDTimeUTC = now;
         item.CreateBy = actor;
         item.LUDTimeUTC = now;
@@ -949,6 +958,8 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         var cur = await db.RptSvNDNotifies.FirstOrDefaultAsync(x => x.NotifyID == id);
         if (cur == null)
             return Fail<RptSvNDNotify>("ErridInBrand.RptSvND_Notify_CheckDB_NotifyNotFound", $"Không tìm thấy bản tin '{id}'.", 404);
+        if (!string.IsNullOrWhiteSpace(cur.NotifyDTimeTo) && string.CompareOrdinal(cur.NotifyDTimeTo, NowUtc()) <= 0)
+            return Fail<RptSvNDNotify>("ErridInBrand.RptSvND_Notify_UpdateX_InvalidNotifyDTimeTo", "Bản tin đã hết hiệu lực, không được phép sửa.", 400);
 
         if (patch.TopicID != null) cur.TopicID = patch.TopicID.Trim();
         if (patch.NotifyType != null) cur.NotifyType = patch.NotifyType.Trim();
@@ -979,11 +990,13 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         var cur = await db.RptSvNDNotifies.FirstOrDefaultAsync(x => x.NotifyID == id);
         if (cur == null)
             return Fail<RptSvNDNotify>("ErridInBrand.RptSvND_Notify_CheckDB_NotifyNotFound", $"Không tìm thấy bản tin '{id}'.", 404);
-        if (cur.NotifyStatus == "S")
-            return Fail<RptSvNDNotify>("ErridInBrand.RptSvND_Notify_CheckDB_NotifyStatusNotMatched", $"Bản tin '{id}' đã được gửi trước đó.", 400);
+        if (!string.IsNullOrWhiteSpace(cur.NotifyDTimeTo) && string.CompareOrdinal(cur.NotifyDTimeTo, NowUtc()) <= 0)
+            return Fail<RptSvNDNotify>("ErridInBrand.RptSvND_Notify_UpdateX_InvalidNotifyDTimeTo", "Bản tin đã hết hiệu lực, không được phép sửa.", 400);
+        if (cur.NotifyStatus == "APPROVE")
+            return Fail<RptSvNDNotify>("ErridInBrand.RptSvND_Notify_CheckDB_NotifyStatusNotMatched", $"Bản tin '{id}' đã được duyệt gửi trước đó.", 400);
 
         var now = NowUtc();
-        cur.NotifyStatus = "S";
+        cur.NotifyStatus = "APPROVE";
         cur.QtyNotiSent = Math.Max(1, cur.QtyNotiSent + 100);
         cur.FirebaseTimeStamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
         cur.LUDTimeUTC = now;
@@ -1000,6 +1013,8 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         var cur = await db.RptSvNDNotifies.FirstOrDefaultAsync(x => x.NotifyID == id);
         if (cur == null)
             return Fail<bool>("ErridInBrand.RptSvND_Notify_CheckDB_NotifyNotFound", $"Không tìm thấy bản tin '{id}'.", 404);
+        if (cur.NotifyStatus != "PENDING")
+            return Fail<bool>("ErridInBrand.RptSvND_Notify_Delete", $"Chỉ được xóa bản tin ở trạng thái PENDING (hiện tại: {cur.NotifyStatus}).", 400);
         db.RptSvNDNotifies.Remove(cur);
         await db.SaveChangesAsync();
         return BizResult<bool>.Success(true);
@@ -1045,7 +1060,14 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
                 return Fail<ExchangePolicyVm>("ErridInBrand.RptSvND_Plc_ExchangePolicy_SaveX_InvFInventoryOutDtlTblInvalid", "Mã sản phẩm quy đổi không hợp lệ.", 400);
             if (req.Items.Any(i => i.ValExchangePoint <= 0))
                 return Fail<ExchangePolicyVm>("ErridInBrand.RptSvND_Plc_ExchangePolicy_SaveX_InvalidValExchangePoint", "Điểm quy đổi cho 1 sản phẩm phải > 0.", 400);
+            if (req.Items.Any(i => i.QtyRemain < 0))
+                return Fail<ExchangePolicyVm>("ErridInBrand.RptSvND_Plc_ExchangePolicy_Save", "Số lượng tồn kho quà tặng không được âm.", 400);
         }
+        var todayDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var effFrom = string.IsNullOrWhiteSpace(req.EffDatePolicyFrom) ? todayDate : req.EffDatePolicyFrom.Trim();
+        var effTo = string.IsNullOrWhiteSpace(req.EffDatePolicyTo) ? "2100-01-01" : req.EffDatePolicyTo.Trim();
+        if (string.CompareOrdinal(effFrom, effTo) > 0)
+            return Fail<ExchangePolicyVm>("ErridInBrand.RptSvND_Plc_ExchangePolicy_Save", "Ngày bắt đầu hiệu lực chính sách không được sau ngày kết thúc.", 400);
 
         var pn = req.PolicyNo.Trim();
         var now = NowUtc();
@@ -1172,6 +1194,10 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
             return Fail<SysModule>("ErridNTVAN.Sys_Modules_Create_InvalidModuleCode", "Mã Module (ModuleCode) không được trống.", 400);
         if (string.IsNullOrWhiteSpace(item.ModuleName))
             return Fail<SysModule>("ErridNTVAN.Sys_Modules_Create_InvalidModuleName", "Tên Module (ModuleName) không được trống.", 400);
+        if (string.IsNullOrWhiteSpace(item.SolutionCode))
+            return Fail<SysModule>("ErridNTVAN.Sys_Modules_Create_InvalidModuleCode", "Mã Solution (SolutionCode) không được trống.", 400);
+        if (item.QtyInvoice < 0 || item.ValCapacity < 0)
+            return Fail<SysModule>("ErridNTVAN.Sys_Modules_Create_InvalidModuleCode", "SL Hóa đơn và Dung lượng (GB) không được âm.", 400);
 
         item.ModuleCode = item.ModuleCode.Trim();
         item.ModuleName = item.ModuleName.Trim();
@@ -1209,8 +1235,18 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
             cur.ss_SolutionCode = cur.SolutionCode;
         }
         if (patch.Description != null) cur.Description = patch.Description.Trim();
-        if (patch.QtyInvoice.HasValue) cur.QtyInvoice = patch.QtyInvoice.Value;
-        if (patch.ValCapacity.HasValue) cur.ValCapacity = patch.ValCapacity.Value;
+        if (patch.QtyInvoice.HasValue)
+        {
+            if (patch.QtyInvoice.Value < 0)
+                return Fail<SysModule>("ErridNTVAN.Sys_Modules_Update_InvalidModuleName", "Số lượng hóa đơn không được âm.", 400);
+            cur.QtyInvoice = patch.QtyInvoice.Value;
+        }
+        if (patch.ValCapacity.HasValue)
+        {
+            if (patch.ValCapacity.Value < 0)
+                return Fail<SysModule>("ErridNTVAN.Sys_Modules_Update_InvalidModuleName", "Dung lượng lưu trữ (GB) không được âm.", 400);
+            cur.ValCapacity = patch.ValCapacity.Value;
+        }
         if (patch.FlagActive != null) cur.FlagActive = patch.FlagActive.Trim();
         if (patch.ss_SolutionName != null) cur.ss_SolutionName = patch.ss_SolutionName.Trim();
         cur.LogLUDTimeUTC = NowUtc();
@@ -1362,11 +1398,28 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
             var inv = await db.InvoiceInvoices.FirstOrDefaultAsync(x => x.InvoiceCode == ic);
             if (inv == null)
                 return Fail<InvoiceSseLog>("ErridNTVAN.Invoice_Invoice_CheckDB_InvoiceNotFound", $"Không tìm thấy hóa đơn '{ic}'.", 404);
+            if (inv.InvoiceStatus is not ("PENDING" or "APPROVED"))
+                return Fail<InvoiceSseLog>("ErridNTVAN.Invoice_Invoice_SaveX_InvalidInvoiceCode", $"Hóa đơn '{ic}' đang ở trạng thái {inv.InvoiceStatus}, chỉ cho phép ký số hóa đơn PENDING hoặc APPROVED.", 400);
 
             var now = NowUtc();
+            if (string.IsNullOrWhiteSpace(inv.InvoiceNo))
+                inv.InvoiceNo = $"000{DateTime.UtcNow:HHmmss}";
             inv.InvoiceStatus = "ISSUED";
+            inv.ApprDTimeUTC ??= now;
+            inv.ApprBy ??= actor;
+            inv.IssuedDTimeUTC = now;
+            inv.IssuedBy = actor;
+            inv.SignedDate = signDateStr;
             inv.LogLUDTimeUTC = now;
             inv.LogLUBy = actor;
+
+            var invDtls = await db.InvoiceInvoiceDtls.Where(d => d.InvoiceCode == ic).ToListAsync();
+            foreach (var d in invDtls)
+            {
+                d.InvoiceDtlStatus = "ISSUED";
+                d.LogLUDTimeUTC = now;
+                d.LogLUBy = actor;
+            }
 
             var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes($"{ic}|{signDateStr}|{req.SerialNumberCA}|{now}"));
             var log = new InvoiceSseLog

@@ -46,10 +46,14 @@
             @Html.AntiForgeryToken()
             <div class="col-md-2"><label class="form-label small mb-1">SpecCode *</label><input type="text" name="SpecCode" class="form-control form-control-sm" required /></div>
             <div class="col-md-1"><label class="form-label small mb-1">ĐVT *</label><input type="text" name="UnitCode" class="form-control form-control-sm" required /></div>
-            <div class="col-md-2"><label class="form-label small mb-1">Giá mua</label><input type="number" step="1" name="BuyPrice" class="form-control form-control-sm" value="0" /></div>
-            <div class="col-md-2"><label class="form-label small mb-1">Giá bán</label><input type="number" step="1" name="SellPrice" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Giá mua</label><input type="number" min="0" step="1" name="BuyPrice" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Giá bán</label><input type="number" min="0" step="1" name="SellPrice" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">CK (VND)</label><input type="number" min="0" step="1" name="DiscountVND" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Tiền tệ *</label><input type="text" name="CurrencyCode" class="form-control form-control-sm" value="VND" required /></div>
             <div class="col-md-1"><label class="form-label small mb-1">VAT</label><input type="text" name="VATRateCode" class="form-control form-control-sm" value="VAT10" /></div>
             <div class="col-md-2"><label class="form-label small mb-1">Từ ngày</label><input type="text" name="EffectDTimeStart" class="form-control form-control-sm" value="2026-01-01" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input type="text" name="EffectDTimeEnd" class="form-control form-control-sm" value="2099-12-31" /></div>
+            <div class="col-md-4"><label class="form-label small mb-1">Ghi chú</label><input type="text" name="Remark" class="form-control form-control-sm" /></div>
             <div class="col-md-1 form-check ms-2">
                 <input class="form-check-input" type="checkbox" name="FlagActive" value="1" id="chkSpActive" checked />
                 <input type="hidden" name="FlagActive" value="0" />

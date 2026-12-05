@@ -184,6 +184,7 @@ public partial class AppDbContext : DbContext
         OnModelCreatingTurboBWave7(b);
         OnModelCreatingTurboBWave8(b);
         OnModelCreatingTurboBWave9(b);
+        OnModelCreatingTurboBWave10(b);
     }
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }

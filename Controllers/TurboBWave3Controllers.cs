@@ -80,12 +80,8 @@ public partial class Mst_LoyaltyProgramController
 }
 
 // ── 2. Views/RptSvND_StorePoint/ShowpopupStorePoint.cshtml ───────────────────
-public class RptSvND_StorePointController(AppDbContext db, ITurboBWave3Service w3) : Controller
+public partial class RptSvND_StorePointController(AppDbContext db, ITurboBWave3Service w3) : Controller
 {
-    [HttpGet]
-    public Task<IActionResult> Index(string? phonenumber, string? programno)
-        => ShowpopupStorePoint(phonenumber, programno);
-
     [HttpGet]
     public async Task<IActionResult> ShowpopupStorePoint(string? phonenumber, string? programno)
     {

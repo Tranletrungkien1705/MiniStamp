@@ -47,11 +47,14 @@
             <div class="col-md-2"><label class="form-label small mb-1">SpecCode *</label><input type="text" name="SpecCode" class="form-control form-control-sm" required /></div>
             <div class="col-md-1"><label class="form-label small mb-1">ĐVT *</label><input type="text" name="UnitCode" class="form-control form-control-sm" required /></div>
             <div class="col-md-1"><label class="form-label small mb-1">ĐV chuẩn</label><input type="text" name="StandardUnitCode" class="form-control form-control-sm" value="CAI" /></div>
-            <div class="col-md-1"><label class="form-label small mb-1">SL QĐ *</label><input type="number" step="0.01" name="Qty" class="form-control form-control-sm" value="1" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">SL QĐ *</label><input type="number" min="0.01" step="0.01" name="Qty" class="form-control form-control-sm" value="1" required /></div>
             <div class="col-md-2"><label class="form-label small mb-1">Mô tả</label><input type="text" name="SpecUnitDesc" class="form-control form-control-sm" /></div>
-            <div class="col-md-1"><label class="form-label small mb-1">Dài</label><input type="number" step="0.01" name="Length" class="form-control form-control-sm" value="0" /></div>
-            <div class="col-md-1"><label class="form-label small mb-1">Rộng</label><input type="number" step="0.01" name="Width" class="form-control form-control-sm" value="0" /></div>
-            <div class="col-md-1"><label class="form-label small mb-1">Cao</label><input type="number" step="0.01" name="Height" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Dài</label><input type="number" min="0" step="0.01" name="Length" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Rộng</label><input type="number" min="0" step="0.01" name="Width" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Cao</label><input type="number" min="0" step="0.01" name="Height" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Thể tích</label><input type="number" min="0" step="0.01" name="Volume" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">KL (kg) *</label><input type="number" min="0" step="0.01" name="Weight" class="form-control form-control-sm" value="0" required /></div>
+            <div class="col-md-3"><label class="form-label small mb-1">Ghi chú</label><input type="text" name="Remark" class="form-control form-control-sm" /></div>
             <div class="col-md-1 form-check ms-2">
                 <input class="form-check-input" type="checkbox" name="FlagActive" value="1" id="chkSuActive" checked />
                 <input type="hidden" name="FlagActive" value="0" />

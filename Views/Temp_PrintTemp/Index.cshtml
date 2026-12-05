@@ -1,0 +1,143 @@
+@model List<MiniStamp.Models.TempPrintTemp>
+@{
+    ViewData["Title"] = "Quản lý mẫu tem (Temp_PrintTemp)";
+    var printTempCode = ViewBag.PrintTempCode as string ?? "";
+    var fromDate = ViewBag.FromDate as string ?? "";
+    var toDate = ViewBag.ToDate as string ?? "";
+    var stampMaterial = ViewBag.StampMaterial as string ?? "";
+    var printTempType = ViewBag.PrintTempType as string ?? "";
+    var productCode = ViewBag.ProductCode as string ?? "";
+    var flagActive = ViewBag.FlagActive as string ?? "";
+    int pageIdx = ViewBag.Page ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int total = ViewBag.Total ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Quản lý mẫu tem <small class="text-muted fs-6">(port 1:1 Temp_PrintTemp/Index.cshtml — Temp_PrintTemp)</small></h1>
+        <div class="text-muted small">Tìm kiếm theo chất liệu, hình thức sử dụng, nhóm mẫu và phê duyệt mẫu tem in (61 cột).</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="/Temp_PrintTemp/BindData_Temp_PrintTemp">Danh sách rút gọn</a>
+        <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w10/print-temps" target="_blank">JSON API</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/Temp_PrintTemp/Index" class="row g-2 align-items-end">
+            <div class="col-md-2"><label class="form-label small mb-1">Mã / Tên mẫu</label><input type="text" name="printTempCode" class="form-control form-control-sm" value="@printTempCode" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Từ ngày</label><input type="date" name="fromDate" class="form-control form-control-sm" value="@fromDate" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input type="date" name="toDate" class="form-control form-control-sm" value="@toDate" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Chất liệu</label><input type="text" name="stampMaterial" class="form-control form-control-sm" value="@stampMaterial" placeholder="DECAL_VO..." /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Hình thức SD</label><input type="text" name="printTempType" class="form-control form-control-sm" value="@printTempType" placeholder="TEM/BOX" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Nhóm mẫu</label><input type="text" name="productCode" class="form-control form-control-sm" value="@productCode" /></div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái SD</label>
+                <select name="flagActive" class="form-select form-select-sm">
+                    <option value="">ALL</option>
+                    <option value="1" selected="@(flagActive == "1")">Đang sử dụng (1)</option>
+                    <option value="0" selected="@(flagActive == "0")">Không sử dụng (0)</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-1">
+                <input type="hidden" name="recordCount" value="@recordCount" />
+                <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/Temp_PrintTemp/Index">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Tạo nhanh mẫu tem</div>
+    <div class="card-body py-2">
+        <form method="post" action="/Temp_PrintTemp/CreateTemplate" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-2"><label class="form-label small mb-1">Mã mẫu *</label><input type="text" name="PrintTempCode" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label small mb-1">Tên mẫu *</label><input type="text" name="PrintTempName" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Chất liệu</label><input type="text" name="StampMaterial" class="form-control form-control-sm" value="DECAL_VO" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Hình thức</label><input type="text" name="PrintTempType" class="form-control form-control-sm" value="TEM" /></div>
+            <div class="col-md-1 form-check ms-2">
+                <input class="form-check-input" type="checkbox" name="FlagPIN" value="1" id="chkPtPin" />
+                <input type="hidden" name="FlagPIN" value="0" />
+                <label class="form-check-label small" for="chkPtPin">Có PIN</label>
+            </div>
+            <div class="col-md-1 form-check">
+                <input class="form-check-input" type="checkbox" name="FlagActive" value="1" id="chkPtAct" checked />
+                <input type="hidden" name="FlagActive" value="0" />
+                <label class="form-check-label small" for="chkPtAct">Active</label>
+            </div>
+            <div class="col-md-1"><button type="submit" class="btn btn-success btn-sm w-100">Tạo</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th>
+                    <th>Mã mẫu</th>
+                    <th>Tên mẫu</th>
+                    <th>Chất liệu / Hình thức</th>
+                    <th>Kích thước</th>
+                    <th class="text-center">PIN</th>
+                    <th class="text-center">Trạng thái duyệt</th>
+                    <th class="text-center">Active</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-3">Không có mẫu tem nào.</td></tr>
+                }
+                else
+                {
+                    var idx = pageIdx * recordCount;
+                    foreach (var it in Model)
+                    {
+                        idx++;
+                        <tr>
+                            <td>@idx</td>
+                            <td><code>@it.PrintTempCode</code><div class="small text-muted">@it.PrintTempCodeUser</div></td>
+                            <td>@it.PrintTempName<div class="small text-muted">@it.Remark</div></td>
+                            <td>@it.StampMaterial / @it.PrintTempType</td>
+                            <td>@it.TempType</td>
+                            <td class="text-center">@(it.FlagPIN == "1" ? "Có" : "Không")</td>
+                            <td class="text-center"><span class="badge @(it.PrintTempStatus == "APPROVE" ? "bg-success" : it.PrintTempStatus == "CANCEL" ? "bg-danger" : "bg-warning text-dark")">@it.PrintTempStatus</span></td>
+                            <td class="text-center"><span class="badge @(it.FlagActive == "1" ? "bg-success" : "bg-secondary")">@it.FlagActive</span></td>
+                            <td class="text-center text-nowrap">
+                                <form method="post" action="/Temp_PrintTemp/ChangeTemplateStatus" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="printTempCode" value="@it.PrintTempCode" />
+                                    <input type="hidden" name="targetStatus" value="APPROVE" />
+                                    <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Duyệt</button>
+                                </form>
+                                <form method="post" action="/Temp_PrintTemp/ChangeTemplateStatus" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="printTempCode" value="@it.PrintTempCode" />
+                                    <input type="hidden" name="targetStatus" value="CANCEL" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Hủy</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Tổng: @total mẫu tem</span>
+        <div class="d-flex gap-1">
+            @for (var p = 0; p < pageCount; p++)
+            {
+                <a class="btn btn-sm @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")"
+                   href="@Url.Action("Index", "Temp_PrintTemp", new { printTempCode, fromDate, toDate, stampMaterial, printTempType, productCode, flagActive, recordCount, page = p })">@(p + 1)</a>
+            }
+        </div>
+    </div>
+</div>

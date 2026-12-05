@@ -105,9 +105,9 @@ public class ApiV1TurboBWave9Controller(ITurboBWave9Service w9) : ControllerBase
     private static object ProjectColumnInGroup(ColumnInGroupVm vm) => new
     {
         role = vm.Role,
-        groups = vm.Groups.Select(g => new { g.GroupViewCode, g.GroupViewName, g.FlagActive }),
-        visibleColumns = vm.VisibleColumns.Select(c => new { c.ColumnViewCode, c.ColumnViewName, c.FlagActive }),
-        hiddenColumns = vm.HiddenColumns.Select(c => new { c.ColumnViewCode, c.ColumnViewName, c.FlagActive })
+        groups = vm.Groups.Select(g => new { g.GroupViewCode, g.GroupViewName, g.NetworkID, g.Remark, g.FlagActive, g.LogLUDTimeUTC, g.LogLUBy }),
+        visibleColumns = vm.VisibleColumns.Select(c => new { c.ColumnViewCode, c.ColumnViewName, c.NetworkID, c.Remark, c.FlagActive, c.LogLUDTimeUTC, c.LogLUBy }),
+        hiddenColumns = vm.HiddenColumns.Select(c => new { c.ColumnViewCode, c.ColumnViewName, c.NetworkID, c.Remark, c.FlagActive, c.LogLUDTimeUTC, c.LogLUBy })
     };
 
     private static object ProjectSseLog(InvoiceSseLog x) => new

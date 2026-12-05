@@ -43,12 +43,12 @@
     <div class="card-body p-0 table-responsive">
         <table class="table table-bordered table-sm mb-0 align-middle">
             <thead class="table-light">
-                <tr><th>STT</th><th>Mã sản phẩm</th><th>Mã SP User</th><th>Tên sản phẩm</th><th class="text-end">Điểm quy đổi</th><th class="text-end">Số lượng còn lại</th></tr>
+                <tr><th>STT</th><th>Mã sản phẩm</th><th>Mã SP User</th><th>Tên sản phẩm</th><th class="text-end">Điểm quy đổi</th><th class="text-end">Số lượng còn lại</th><th class="text-center">Thao tác</th></tr>
             </thead>
             <tbody>
                 @if (Model.Details.Count == 0)
                 {
-                    <tr><td colspan="6" class="text-center text-muted py-3">Chưa có sản phẩm trong chính sách đổi điểm.</td></tr>
+                    <tr><td colspan="7" class="text-center text-muted py-3">Chưa có sản phẩm trong chính sách đổi điểm.</td></tr>
                 }
                 else
                 {
@@ -61,8 +61,27 @@
                             <td><code>@d.ProductCode</code></td>
                             <td>@d.ProductCodeUser</td>
                             <td>@d.ProductName</td>
-                            <td class="text-end fw-semibold">@d.ValExchangePoint.ToString("N0")</td>
+                            <td class="text-end fw-semibold">
+                                <form method="post" action="/RptSvND_Plc_ExchangePolicy/Save" class="d-inline-flex gap-1 align-items-center">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="PolicyNo" value="@policyNo" />
+                                    <input type="hidden" name="FlagActive" value="@(pol?.FlagActive ?? "1")" />
+                                    <input type="hidden" name="editProductCodes" value="@d.ProductCode" />
+                                    <input type="number" min="1" step="1" name="editPoints" value="@d.ValExchangePoint" class="form-control form-control-sm text-end" style="width:95px;" />
+                                    <input type="number" min="0" step="1" name="editQtys" value="@d.QtyRemain" class="form-control form-control-sm text-end" style="width:90px;" />
+                                    <button type="submit" class="btn btn-outline-primary btn-sm py-0 px-2">Sửa</button>
+                                </form>
+                            </td>
                             <td class="text-end">@d.QtyRemain.ToString("N0")</td>
+                            <td class="text-center">
+                                <form method="post" action="/RptSvND_Plc_ExchangePolicy/Save" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="PolicyNo" value="@policyNo" />
+                                    <input type="hidden" name="FlagActive" value="@(pol?.FlagActive ?? "1")" />
+                                    <input type="hidden" name="removeProductCode" value="@d.ProductCode" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                                </form>
+                            </td>
                         </tr>
                     }
                 }
