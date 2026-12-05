@@ -1,0 +1,144 @@
+@model InvoiceTempGroup
+@{
+    ViewData["Title"] = "Tạo mới loại mẫu hóa đơn";
+    var mstNNTs = ViewBag.MstNNTs as List<MstNNT> ?? new();
+    var dicNNT = ViewBag.DicNNT as Dictionary<string, string> ?? new();
+    var dicCustomer = ViewBag.DicCustomer as Dictionary<string, string> ?? new();
+    var allGroups = ViewBag.AllGroups as List<InvoiceTempGroup> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Tạo mới loại mẫu hóa đơn
+        <span class="text-muted fs-6 fw-normal">(port 1:1 ViewCreate.cshtml — Invoice_TempGroup)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/InvoiceTempGroup/ViewUpdate" class="btn btn-sm btn-outline-secondary">Cập nhật loại mẫu</a>
+        <a href="/api/v1/turbo-b/w3/invoice-temp-groups" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" asp-action="ViewCreate" asp-controller="InvoiceTempGroup" class="row g-3">
+                    @Html.AntiForgeryToken()
+
+                    <div class="col-md-4"><label class="form-label small text-muted">Mã loại mẫu *</label><input name="InvoiceTGroupCode" class="form-control form-control-sm" value="@Model.InvoiceTGroupCode" required placeholder="TGP.CUSTOM01" /></div>
+                    <div class="col-md-5"><label class="form-label small text-muted">Tên loại mẫu *</label><input name="InvoiceTGroupName" class="form-control form-control-sm" value="@Model.InvoiceTGroupName" required /></div>
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted">MST *</label>
+                        <select name="MST" class="form-select form-select-sm" required>
+                            @foreach (var n in mstNNTs)
+                            {
+                                <option value="@n.MST" selected="@(n.MST == Model.MST)">@n.MST — @n.NNTFullName</option>
+                            }
+                            @if (mstNNTs.Count == 0)
+                            {
+                                <option value="0106881234">0106881234</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-4"><label class="form-label small text-muted">Link ảnh logo</label><input name="FilePathThumbnail" class="form-control form-control-sm" value="@Model.FilePathThumbnail" placeholder="/images/logo.png" /></div>
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted">Loại (Spec_Prd_Type) *</label>
+                        <select name="Spec_Prd_Type" class="form-select form-select-sm" required>
+                            <option value="SPEC" selected="@(Model.Spec_Prd_Type == "SPEC")">SPEC</option>
+                            <option value="PROCDUCT_ID" selected="@(Model.Spec_Prd_Type == "PROCDUCT_ID")">PROCDUCT_ID</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted">Loại hóa đơn VAT *</label>
+                        <select name="VATType" class="form-select form-select-sm" required>
+                            <option value="1VAT" selected="@(Model.VATType == "1VAT")">1VAT</option>
+                            <option value="nVAT" selected="@(Model.VATType == "nVAT")">nVAT</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end pb-1">
+                        <label class="form-check-label small">
+                            <input type="checkbox" name="FlagActive" value="1" class="form-check-input me-1" checked="@(Model.FlagActive != "0")" />
+                            Hoạt động
+                            <input type="hidden" name="FlagActive" value="false" />
+                        </label>
+                    </div>
+
+                    <div class="col-12 border-top pt-2">
+                        <div class="fw-bold text-danger small mb-2">Chọn các trường tùy chỉnh trong hóa đơn</div>
+                        <div class="mb-2">
+                            <div class="small fw-semibold text-primary mb-1">Bên bán (Master):</div>
+                            <div class="d-flex flex-wrap gap-3">
+                                @foreach (var it in dicNNT)
+                                {
+                                    <label class="form-check-label small">
+                                        <input type="checkbox" name="masterFields" value="@it.Key" class="form-check-input me-1" />@it.Value
+                                    </label>
+                                }
+                            </div>
+                        </div>
+                        <div>
+                            <div class="small fw-semibold text-primary mb-1">Bên mua (Master):</div>
+                            <div class="d-flex flex-wrap gap-3">
+                                @foreach (var it in dicCustomer)
+                                {
+                                    <label class="form-check-label small">
+                                        <input type="checkbox" name="masterFields" value="@it.Key" class="form-check-input me-1" />@it.Value
+                                    </label>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label small text-muted">Thiết kế mẫu (InvoiceTGroupBody)</label>
+                        <textarea id="InvoiceTGroupBody" name="InvoiceTGroupBody" rows="4" class="form-control form-control-sm">@Model.InvoiceTGroupBody</textarea>
+                    </div>
+                    <div class="col-12">
+                        <div class="small text-muted mb-1">Bản thể hiện xem trước:</div>
+                        <div id="divView" class="border rounded p-2 bg-light small"></div>
+                    </div>
+
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-save me-1"></i>Lưu loại mẫu hóa đơn</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Danh sách loại mẫu hiện có (@allGroups.Count)</div>
+            <div class="list-group list-group-flush small">
+                @foreach (var g in allGroups)
+                {
+                    <a href="/InvoiceTempGroup/ViewUpdate?id=@g.Id" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">@g.InvoiceTGroupCode</div>
+                            <div class="text-muted">@g.InvoiceTGroupName</div>
+                        </div>
+                        <span class="badge @(g.FlagActive == "1" ? "bg-success" : "bg-secondary")">@g.VATType</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var bodyEl = document.getElementById("InvoiceTGroupBody");
+    var viewEl = document.getElementById("divView");
+    function syncPreview() {
+        if (!bodyEl || !viewEl) return;
+        viewEl.textContent = (bodyEl.value || "").trim() || "(Chưa nhập nội dung thiết kế mẫu)";
+    }
+    if (bodyEl) {
+        bodyEl.addEventListener("input", syncPreview);
+        syncPreview();
+    }
+});
+</script>
+}

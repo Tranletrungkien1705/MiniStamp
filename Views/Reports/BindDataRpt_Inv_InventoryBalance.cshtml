@@ -95,14 +95,29 @@
     <div class="card-header bg-white d-flex justify-content-between align-items-center small text-muted">
         <span>Hiển thị: <strong>@showText</strong></span>
         <div class="d-flex gap-1 align-items-center">
+            @{
+                string BuildPageUrl(int targetPage)
+                {
+                    var parts = new List<string>
+                    {
+                        $"productcode={Uri.EscapeDataString(productCode)}",
+                        $"reportdateutc={Uri.EscapeDataString(reportDateUtc)}",
+                        $"page={targetPage}",
+                        $"recordcount={recordCount}"
+                    };
+                    foreach (var inv in selectedInvs)
+                        parts.Add($"invcode={Uri.EscapeDataString(inv)}");
+                    return "/Reports/BindDataRpt_Inv_InventoryBalance?" + string.Join("&", parts);
+                }
+            }
             @if (pageCur > 0)
             {
-                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("BindDataRpt_Inv_InventoryBalance", new { invcode = selectedInvs, productcode = productCode, reportdateutc = reportDateUtc, page = pageCur - 1, recordcount = recordCount })">Trước</a>
+                <a class="btn btn-sm btn-outline-secondary" href="@BuildPageUrl(pageCur - 1)">Trước</a>
             }
             <span class="px-2">Trang @(pageCount == 0 ? 0 : pageCur + 1)/@pageCount</span>
             @if (pageCur + 1 < pageCount)
             {
-                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("BindDataRpt_Inv_InventoryBalance", new { invcode = selectedInvs, productcode = productCode, reportdateutc = reportDateUtc, page = pageCur + 1, recordcount = recordCount })">Sau</a>
+                <a class="btn btn-sm btn-outline-secondary" href="@BuildPageUrl(pageCur + 1)">Sau</a>
             }
         </div>
     </div>

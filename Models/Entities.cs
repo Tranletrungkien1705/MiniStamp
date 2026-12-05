@@ -631,7 +631,7 @@ public class OSPrdCenterMstSpec : IOrgOwned
 }
 
 // ── Wave 3 (3/6 & 5/6): Đơn vị / Chi nhánh / Người nộp thuế (port 1:1 từ Mst_NNT.cs:9-150, 64 cột) ──
-public class MstNNT : IOrgOwned
+public partial class MstNNT : IOrgOwned
 {
     public int Id { get; set; }
     [JsonIgnore]

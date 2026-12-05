@@ -296,12 +296,18 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
 
         if (await db.MstUnits.AnyAsync(x => x.UnitCode == code))
             return BizResult<MstUnit>.Bad("ErridInBrand.Mst_Unit_CheckDB_UnitCodeExist", $"Mã đơn vị '{code}' đã tồn tại.");
+        var effectiveCodeUser = string.IsNullOrWhiteSpace(codeUser) ? code : codeUser;
+        var allUnits = await db.MstUnits.AsNoTracking().ToListAsync();
+        if (allUnits.Any(x => string.Equals(x.UnitCodeUser?.Trim(), effectiveCodeUser, StringComparison.OrdinalIgnoreCase)))
+            return BizResult<MstUnit>.Bad("ErridInBrand.Mst_Unit_CheckDB_UnitCodeUserExist", $"Mã đơn vị người dùng '{effectiveCodeUser}' đã tồn tại.");
+        if (allUnits.Any(x => string.Equals(x.UnitName?.Trim(), name, StringComparison.OrdinalIgnoreCase)))
+            return BizResult<MstUnit>.Bad("ErridInBrand.Mst_Unit_CheckDB_UnitNameExist", $"Tên đơn vị '{name}' đã tồn tại.");
 
         var row = new MstUnit
         {
             UnitCode = code,
             OrgID = string.IsNullOrWhiteSpace(input.OrgID) ? "ORG001" : input.OrgID.Trim(),
-            UnitCodeUser = string.IsNullOrWhiteSpace(codeUser) ? code : codeUser,
+            UnitCodeUser = effectiveCodeUser,
             NetworkID = string.IsNullOrWhiteSpace(input.NetworkID) ? "NET001" : input.NetworkID.Trim(),
             UnitName = name,
             Remark = input.Remark?.Trim(),
@@ -321,11 +327,14 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
         if (row == null)
             return BizResult<MstUnit>.Missing("ErridInBrand.Mst_Unit_CheckDB_UnitCodeNotFound", "Không tìm thấy đơn vị.");
 
+        var otherUnits = await db.MstUnits.AsNoTracking().Where(x => x.Id != id).ToListAsync();
         if (patch.UnitName != null)
         {
             var n = patch.UnitName.Trim();
             if (string.IsNullOrWhiteSpace(n))
                 return BizResult<MstUnit>.Bad("ErridInBrand.Mst_Unit_Update_InvalidUnitName", "Tên đơn vị không được để trống.");
+            if (otherUnits.Any(x => string.Equals(x.UnitName?.Trim(), n, StringComparison.OrdinalIgnoreCase)))
+                return BizResult<MstUnit>.Bad("ErridInBrand.Mst_Unit_CheckDB_UnitNameExist", $"Tên đơn vị '{n}' đã tồn tại.");
             row.UnitName = n;
         }
         if (patch.FlagActive != null)
@@ -335,7 +344,13 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
                 return BizResult<MstUnit>.Bad("ErridInBrand.Mst_Unit_CheckDB_FlagActiveNotMatched", "FlagActive chỉ nhận '1' hoặc '0'.");
             row.FlagActive = f;
         }
-        if (patch.UnitCodeUser != null) row.UnitCodeUser = patch.UnitCodeUser.Trim();
+        if (patch.UnitCodeUser != null)
+        {
+            var cu = patch.UnitCodeUser.Trim();
+            if (!string.IsNullOrWhiteSpace(cu) && otherUnits.Any(x => string.Equals(x.UnitCodeUser?.Trim(), cu, StringComparison.OrdinalIgnoreCase)))
+                return BizResult<MstUnit>.Bad("ErridInBrand.Mst_Unit_CheckDB_UnitCodeUserExist", $"Mã đơn vị người dùng '{cu}' đã tồn tại.");
+            row.UnitCodeUser = cu;
+        }
         if (patch.Remark != null) row.Remark = patch.Remark.Trim();
         if (patch.NetworkID != null) row.NetworkID = patch.NetworkID.Trim();
         if (patch.OrgID != null) row.OrgID = patch.OrgID.Trim();
@@ -361,14 +376,18 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
     // 4. Mst_LoyaltyProgram + Mst_LoyaltyProgramDtl
     // ═════════════════════════════════════════════════════════════════════════
     private static string? ValidateLoyaltyDates(
-        string? effProgStart, string? effProgEnd, string? effPtStart, string? effPtEnd)
+        string? effProgStart, string? effProgEnd, string? effPtStart, string? effPtEnd, bool isUpdate = false)
     {
         if (!string.IsNullOrWhiteSpace(effProgStart) && !string.IsNullOrWhiteSpace(effProgEnd)
             && string.CompareOrdinal(effProgStart.Trim(), effProgEnd.Trim()) > 0)
-            return "ErridInBrand.Mst_LoyaltyProgram_CreateX_InvalidEffDateProgramStart_EffDateProgramEnd";
+            return isUpdate
+                ? "ErridInBrand.Mst_LoyaltyProgram_UpdateX_InvalidEffDateProgramStart_EffDateProgramEnd"
+                : "ErridInBrand.Mst_LoyaltyProgram_CreateX_InvalidEffDateProgramStart_EffDateProgramEnd";
         if (!string.IsNullOrWhiteSpace(effPtStart) && !string.IsNullOrWhiteSpace(effPtEnd)
             && string.CompareOrdinal(effPtStart.Trim(), effPtEnd.Trim()) > 0)
-            return "ErridInBrand.Mst_LoyaltyProgram_CreateX_InvalidEffDatePointStart_EffDatePointEnd";
+            return isUpdate
+                ? "ErridInBrand.Mst_LoyaltyProgram_UpdateX_InvalidEffDatePointStart_EffDatePointEnd"
+                : "ErridInBrand.Mst_LoyaltyProgram_CreateX_InvalidEffDatePointStart_EffDatePointEnd";
         return null;
     }
 
@@ -475,7 +494,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
         var nextProgEnd = patch.EffDateProgramEnd ?? row.EffDateProgramEnd;
         var nextPtStart = patch.EffDatePointStart ?? row.EffDatePointStart;
         var nextPtEnd = patch.EffDatePointEnd ?? row.EffDatePointEnd;
-        var dateErr = ValidateLoyaltyDates(nextProgStart, nextProgEnd, nextPtStart, nextPtEnd);
+        var dateErr = ValidateLoyaltyDates(nextProgStart, nextProgEnd, nextPtStart, nextPtEnd, isUpdate: true);
         if (dateErr != null)
             return BizResult<(MstLoyaltyProgram, List<MstLoyaltyProgramDtl>)>.Bad(dateErr, "Khoảng thời gian hiệu lực không hợp lệ.");
 
@@ -515,10 +534,10 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             {
                 if (string.IsNullOrWhiteSpace(d.ProductCode))
                     return BizResult<(MstLoyaltyProgram, List<MstLoyaltyProgramDtl>)>.Bad(
-                        "ErridInBrand.Mst_LoyaltyProgram_CreateX_InvalidProductCode", "Chi tiết sản phẩm thiếu ProductCode.");
+                        "ErridInBrand.Mst_LoyaltyProgram_UpdateX_InvalidProductCode", "Chi tiết sản phẩm thiếu ProductCode.");
                 if (d.ValPoint < 0)
                     return BizResult<(MstLoyaltyProgram, List<MstLoyaltyProgramDtl>)>.Bad(
-                        "ErridInBrand.Mst_LoyaltyProgram_CreateX_InvalidValPoint", "Điểm tích lũy phải >= 0.");
+                        "ErridInBrand.Mst_LoyaltyProgram_UpdateX_InvalidValPoint", "Điểm tích lũy phải >= 0.");
             }
             var oldDtls = await db.MstLoyaltyProgramDtls.Where(d => d.ProgramNoSys == row.ProgramNoSys).ToListAsync();
             db.MstLoyaltyProgramDtls.RemoveRange(oldDtls);
@@ -556,6 +575,14 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
         var row = await db.MstLoyaltyPrograms.FirstOrDefaultAsync(x => x.Id == id);
         if (row == null)
             return BizResult<bool>.Missing("ErridInBrand.Mst_LoyaltyProgram_CheckDB_Mst_LoyaltyProgramNotFound", "Không tìm thấy chương trình tích điểm.");
+        if (!string.IsNullOrWhiteSpace(row.EffDateProgramStart)
+            && DateTime.TryParse(row.EffDateProgramStart, out var startDate)
+            && DateTime.Today > startDate.Date)
+        {
+            return BizResult<bool>.Bad(
+                "ErridInBrand.Mst_LoyaltyProgram_DeleteX_Input_InvalidToday_EffDateProgramStart",
+                "Không thể xóa chương trình tích điểm đã qua ngày bắt đầu hiệu lực.");
+        }
         var dtls = await db.MstLoyaltyProgramDtls.Where(d => d.ProgramNoSys == row.ProgramNoSys).ToListAsync();
         db.MstLoyaltyProgramDtls.RemoveRange(dtls);
         db.MstLoyaltyPrograms.Remove(row);
@@ -573,18 +600,25 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
         if (dtl.ValPoint < 0)
             return BizResult<MstLoyaltyProgramDtl>.Bad("ErridInBrand.Mst_LoyaltyProgram_CreateX_InvalidValPoint", "Điểm tích lũy phải >= 0.");
 
+        var prdCode = dtl.ProductCode.Trim();
+        var prd = await db.Products.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.ProductCode == prdCode || p.Code == prdCode || p.ProductCodeUser == prdCode);
+        var resolvedName = dtl.ProductName?.Trim() ?? dtl.md_ProductName?.Trim() ?? prd?.ProductName ?? prd?.Name ?? prdCode;
+        var resolvedCodeUser = dtl.ProductCodeUser?.Trim() ?? dtl.md_ProductCodeUser?.Trim() ?? prd?.ProductCodeUser ?? prd?.Code ?? prdCode;
+        var resolvedGrp = !string.IsNullOrWhiteSpace(dtl.ProductGrpCode) ? dtl.ProductGrpCode.Trim() : prd?.ProductGrpCode;
+
         var row = new MstLoyaltyProgramDtl
         {
             ProgramNoSys = prog.ProgramNoSys,
             NetworkID = prog.NetworkID,
             OrgID_PDG = dtl.OrgID_PDG ?? prog.OrgID,
-            ProductGrpCode = dtl.ProductGrpCode?.Trim(),
+            ProductGrpCode = resolvedGrp,
             OrgID_PD = dtl.OrgID_PD ?? prog.OrgID,
-            ProductCode = dtl.ProductCode.Trim(),
-            ProductCodeUser = dtl.ProductCodeUser?.Trim() ?? dtl.md_ProductCodeUser?.Trim(),
-            md_ProductCodeUser = dtl.md_ProductCodeUser?.Trim() ?? dtl.ProductCodeUser?.Trim(),
-            ProductName = dtl.ProductName?.Trim() ?? dtl.md_ProductName?.Trim(),
-            md_ProductName = dtl.md_ProductName?.Trim() ?? dtl.ProductName?.Trim(),
+            ProductCode = prd?.ProductCode ?? prdCode,
+            ProductCodeUser = resolvedCodeUser,
+            md_ProductCodeUser = resolvedCodeUser,
+            ProductName = resolvedName,
+            md_ProductName = resolvedName,
             ValPoint = dtl.ValPoint,
             ValeTEMCoin = dtl.ValeTEMCoin,
             FlagActive = string.IsNullOrWhiteSpace(dtl.FlagActive) ? "1" : dtl.FlagActive.Trim(),
@@ -916,9 +950,9 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
         var invCode = input.InvCode?.Trim() ?? "";
         var partCode = input.PartCode?.Trim() ?? "";
         if (string.IsNullOrWhiteSpace(invCode) || string.IsNullOrWhiteSpace(partCode))
-            return BizResult<InvInventoryBalance>.Bad("ErridInBrand.Inv_InventoryBalance_InvalidKey", "Cần Mã kho (InvCode) và Mã sản phẩm (PartCode).");
+            return BizResult<InvInventoryBalance>.Bad("ErridInBrand.Inv_InventoryBalance_Get", "Cần Mã kho (InvCode) và Mã sản phẩm (PartCode).");
         if (input.QtyTotalOK < 0 || input.QtyPlanTotal < 0)
-            return BizResult<InvInventoryBalance>.Bad("ErridInBrand.Inv_InventoryBalance_InvalidQty", "Số lượng tồn không được âm.");
+            return BizResult<InvInventoryBalance>.Bad("ErridInBrand.Inv_InventoryBalance_Get", "Số lượng tồn không được âm.");
 
         var existing = await db.InvInventoryBalances.FirstOrDefaultAsync(x => x.InvCode == invCode && x.PartCode == partCode);
         var now = NowUtc();
@@ -997,7 +1031,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
         var partCode = input.PartCode?.Trim() ?? "";
         var period = input.PeriodMonth?.Trim() ?? "";
         if (string.IsNullOrWhiteSpace(partCode))
-            return BizResult<RptInvInventoryBalanceMonth>.Bad("ErridInBrand.RptInv_InventoryBalanceMonth_InvalidPartCode", "Mã sản phẩm (PartCode) không được để trống.");
+            return BizResult<RptInvInventoryBalanceMonth>.Bad("ErridInBrand.WAS_Rpt_InvInventoryBalanceMonth", "Mã sản phẩm (PartCode) không được để trống.");
         if (string.IsNullOrWhiteSpace(period))
             period = DateTime.Today.ToString("yyyy-MM");
 

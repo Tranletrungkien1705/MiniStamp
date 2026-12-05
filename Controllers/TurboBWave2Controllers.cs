@@ -186,7 +186,7 @@ public class Mst_UnitController(AppDbContext db, ITurboBWave2Service w2) : Contr
 }
 
 // ── 4. Views/Mst_LoyaltyProgram/Mst_LoyaltyProgramInfo.cshtml ────────────────
-public class Mst_LoyaltyProgramController(AppDbContext db, ITurboBWave2Service w2) : Controller
+public partial class Mst_LoyaltyProgramController(AppDbContext db, ITurboBWave2Service w2) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(string? programno, int? selectedId, int page = 0, int recordcount = 20)

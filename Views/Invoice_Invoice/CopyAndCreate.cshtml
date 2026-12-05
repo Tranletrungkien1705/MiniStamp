@@ -1,0 +1,261 @@
+@model InvoiceInvoice
+@{
+    ViewData["Title"] = "Copy & Tạo mới hóa đơn";
+    var allInvoices = ViewBag.AllInvoices as List<InvoiceInvoice> ?? new();
+    var details = ViewBag.ObjDtl as List<InvoiceInvoiceDtl> ?? new();
+    var customers = ViewBag.Customers as List<MstCustomer> ?? new();
+    var tempGroups = ViewBag.TempGroups as List<InvoiceTempGroup> ?? new();
+    var products = ViewBag.Products as List<Product> ?? new();
+    string sourceCode = ViewBag.SourceInvoiceCode ?? "";
+    string newCode = ViewBag.NewInvoiceCode ?? $"INV{DateTime.UtcNow:yyyyMMddHHmmss}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Copy &amp; Tạo mới hóa đơn
+        <span class="text-muted fs-6 fw-normal">(port 1:1 CopyAndCreate.cshtml — Invoice_Invoice)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/InvoiceTempGroup/ViewCreate" class="btn btn-sm btn-outline-secondary">Loại mẫu hóa đơn</a>
+        <a href="/api/v1/turbo-b/w3/invoices" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
+        <span class="small fw-bold text-muted">Chọn hóa đơn gốc để Copy:</span>
+        @foreach (var inv in allInvoices)
+        {
+            <a href="/Invoice_Invoice/CopyAndCreate?invoiceCode=@inv.InvoiceCode"
+               class="btn btn-sm @(inv.InvoiceCode == sourceCode ? "btn-primary" : "btn-outline-secondary")">
+                @inv.InvoiceCode — @inv.CustomerNNTName (@inv.TotalValPmt.ToString("N0") đ)
+            </a>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" asp-action="CopyAndCreate" asp-controller="Invoice_Invoice" id="copyInvForm" class="row g-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="sourceInvoiceCode" value="@sourceCode" />
+            <input type="hidden" name="SourceInvoiceCode" value="INVOICEROOT" />
+
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Số tra cứu hóa đơn mới *</label>
+                <input name="InvoiceCode" class="form-control form-control-sm fw-bold" value="@newCode" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Ngày hóa đơn *</label>
+                <input name="InvoiceDateUTC" type="date" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Loại mẫu hóa đơn</label>
+                <select name="iti_InvoiceTGroupCode" class="form-select form-select-sm">
+                    @foreach (var tg in tempGroups)
+                    {
+                        <option value="@tg.InvoiceTGroupCode" selected="@(tg.InvoiceTGroupCode == Model.iti_InvoiceTGroupCode)">@tg.InvoiceTGroupCode (@tg.VATType)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Mẫu số</label>
+                <input name="FormNo" class="form-control form-control-sm" value="@(Model.FormNo ?? "1")" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small text-muted">Ký hiệu</label>
+                <input name="Sign" class="form-control form-control-sm" value="@(Model.Sign ?? "C26TLA")" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Hình thức TT</label>
+                <select name="PaymentMethodCode" class="form-select form-select-sm">
+                    <option value="TM/CK" selected="@(Model.PaymentMethodCode == "TM/CK")">TM/CK</option>
+                    <option value="TM" selected="@(Model.PaymentMethodCode == "TM")">Tiền mặt</option>
+                    <option value="CK" selected="@(Model.PaymentMethodCode == "CK")">Chuyển khoản</option>
+                </select>
+            </div>
+
+            <div class="col-12 border-top pt-2">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold small text-danger">Thông tin khách hàng (bên mua)</span>
+                    <select id="selQuickCustomer" class="form-select form-select-sm" style="width:auto">
+                        <option value="">-- Chọn nhanh khách hàng --</option>
+                        @foreach (var c in customers)
+                        {
+                            <option value="@c.CustomerCode"
+                                    data-name="@c.CustomerName"
+                                    data-addr="@c.CustomerAddress"
+                                    data-email="@c.CustomerEmail"
+                                    data-phone="@(c.CustomerMobilePhone ?? c.CustomerPhoneNo)"
+                                    data-mst="@c.MST">@c.CustomerCode — @c.CustomerName</option>
+                        }
+                    </select>
+                </div>
+                <div class="row g-2">
+                    <div class="col-md-2"><label class="form-label small text-muted">Mã KH</label><input id="CustomerNNTCode" name="CustomerNNTCode" class="form-control form-control-sm" value="@Model.CustomerNNTCode" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Tên khách hàng *</label><input id="CustomerNNTName" name="CustomerNNTName" class="form-control form-control-sm" value="@Model.CustomerNNTName" required /></div>
+                    <div class="col-md-2"><label class="form-label small text-muted">MST KH</label><input id="CustomerMST" name="CustomerMST" class="form-control form-control-sm" value="@Model.CustomerMST" /></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Người mua</label><input id="CustomerNNTBuyerName" name="CustomerNNTBuyerName" class="form-control form-control-sm" value="@Model.CustomerNNTBuyerName" /></div>
+                    <div class="col-md-6"><label class="form-label small text-muted">Địa chỉ *</label><input id="CustomerNNTAddress" name="CustomerNNTAddress" class="form-control form-control-sm" value="@Model.CustomerNNTAddress" required /></div>
+                    <div class="col-md-3"><label class="form-label small text-muted">Email</label><input id="CustomerNNTEmail" name="CustomerNNTEmail" class="form-control form-control-sm" value="@Model.CustomerNNTEmail" /></div>
+                    <div class="col-md-3"><label class="form-label small text-muted">Số điện thoại</label><input id="CustomerNNTPhone" name="CustomerNNTPhone" class="form-control form-control-sm" value="@Model.CustomerNNTPhone" /></div>
+                </div>
+            </div>
+
+            <div class="col-12 border-top pt-2">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold small text-danger">Chi tiết hàng hóa (Invoice_InvoiceDtl)</span>
+                    <div class="d-flex gap-2">
+                        <select id="selAddProduct" class="form-select form-select-sm" style="width:auto">
+                            @foreach (var p in products)
+                            {
+                                <option value="@(p.ProductCode ?? p.Code)" data-name="@(p.ProductName ?? p.Name)" data-unit="@(p.UnitCode ?? "CAI")" data-price="@p.UPSell" data-vat="@(p.mvat_VATRate ?? 10)">@p.Code — @p.Name</option>
+                            }
+                        </select>
+                        <button type="button" id="btnAddInvRow" class="btn btn-sm btn-outline-primary">+ Thêm dòng</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Mã hàng</th>
+                                <th>Tên hàng hóa</th>
+                                <th style="width:90px">ĐVT</th>
+                                <th style="width:95px" class="text-end">Số lượng</th>
+                                <th style="width:130px" class="text-end">Đơn giá</th>
+                                <th style="width:95px" class="text-end">Thuế %</th>
+                                <th style="width:140px" class="text-end">Thành tiền</th>
+                                <th style="width:50px"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="invDtlBody">
+                            @foreach (var d in details)
+                            {
+                                <tr class="inv-dtl-row">
+                                    <td><input name="specCodes" class="form-control form-control-sm" value="@(d.SpecCode ?? d.ProductID)" required /></td>
+                                    <td><input name="specNames" class="form-control form-control-sm" value="@(d.SpecName ?? d.ProductName)" required /></td>
+                                    <td><input name="unitCodes" class="form-control form-control-sm" value="@d.UnitCode" /></td>
+                                    <td><input name="qtys" type="number" step="0.01" min="0.01" class="form-control form-control-sm text-end inv-qty" value="@d.Qty" /></td>
+                                    <td><input name="unitPrices" type="number" step="0.01" min="0" class="form-control form-control-sm text-end inv-price" value="@d.UnitPrice" /></td>
+                                    <td><input name="vatRates" type="number" step="1" min="0" class="form-control form-control-sm text-end inv-vat" value="@d.VATRate" /></td>
+                                    <td class="text-end fw-bold inv-line-total">@d.ValInvoice.ToString("N0")</td>
+                                    <td class="text-center"><button type="button" class="btn btn-xs btn-outline-danger btn-del-inv-row">×</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="6" class="text-end fw-bold">Tổng tiền hàng + VAT thanh toán:</td>
+                                <td class="text-end fw-bold text-danger" id="invGrandTotal">@Model.TotalValPmt.ToString("N0")</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <label class="form-check-label small">
+                    <input type="checkbox" name="FlagConfirm" value="1" class="form-check-input me-1" checked="@(Model.FlagConfirm == "1")" />
+                    Validate thông tin hàng hóa (FlagConfirm)
+                    <input type="hidden" name="FlagConfirm" value="false" />
+                </label>
+            </div>
+            <div class="col-md-4 text-end">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-files me-1"></i>Copy &amp; Lưu hóa đơn mới</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    function recalcInvoice() {
+        var grand = 0;
+        document.querySelectorAll("#invDtlBody tr.inv-dtl-row").forEach(function (tr) {
+            var q = Number(tr.querySelector(".inv-qty").value || 0);
+            var p = Number(tr.querySelector(".inv-price").value || 0);
+            var v = Number(tr.querySelector(".inv-vat").value || 0);
+            var amt = q * p;
+            var tax = amt * v / 100;
+            tr.querySelector(".inv-line-total").textContent = Math.round(amt).toLocaleString("vi-VN");
+            grand += amt + tax;
+        });
+        document.getElementById("invGrandTotal").textContent = Math.round(grand).toLocaleString("vi-VN");
+    }
+
+    function wireRow(tr) {
+        tr.querySelectorAll(".inv-qty, .inv-price, .inv-vat").forEach(function (inp) {
+            inp.addEventListener("input", recalcInvoice);
+        });
+        var del = tr.querySelector(".btn-del-inv-row");
+        if (del) {
+            del.addEventListener("click", function () {
+                tr.remove();
+                recalcInvoice();
+            });
+        }
+    }
+
+    document.querySelectorAll("#invDtlBody tr.inv-dtl-row").forEach(wireRow);
+
+    var selCust = document.getElementById("selQuickCustomer");
+    if (selCust) {
+        selCust.addEventListener("change", function () {
+            var opt = selCust.options[selCust.selectedIndex];
+            if (!opt || !opt.value) return;
+            document.getElementById("CustomerNNTCode").value = opt.value;
+            document.getElementById("CustomerNNTName").value = opt.dataset.name || "";
+            document.getElementById("CustomerNNTAddress").value = opt.dataset.addr || "";
+            document.getElementById("CustomerNNTEmail").value = opt.dataset.email || "";
+            document.getElementById("CustomerNNTPhone").value = opt.dataset.phone || "";
+            document.getElementById("CustomerMST").value = opt.dataset.mst || "";
+        });
+    }
+
+    var btnAdd = document.getElementById("btnAddInvRow");
+    if (btnAdd) {
+        btnAdd.addEventListener("click", function () {
+            var sel = document.getElementById("selAddProduct");
+            var opt = sel.options[sel.selectedIndex];
+            if (!opt) return;
+            var tr = document.createElement("tr");
+            tr.className = "inv-dtl-row";
+
+            function mkCell(name, val, type, cls) {
+                var td = document.createElement("td");
+                var inp = document.createElement("input");
+                inp.name = name; inp.value = val; inp.type = type || "text";
+                inp.className = "form-control form-control-sm " + (cls || "");
+                td.appendChild(inp);
+                return td;
+            }
+            var tdTotal = document.createElement("td");
+            tdTotal.className = "text-end fw-bold inv-line-total";
+            tdTotal.textContent = "0";
+            var tdDel = document.createElement("td");
+            tdDel.className = "text-center";
+            var bDel = document.createElement("button");
+            bDel.type = "button"; bDel.className = "btn btn-xs btn-outline-danger btn-del-inv-row"; bDel.textContent = "×";
+            tdDel.appendChild(bDel);
+
+            tr.append(
+                mkCell("specCodes", opt.value),
+                mkCell("specNames", opt.dataset.name || ""),
+                mkCell("unitCodes", opt.dataset.unit || "CAI"),
+                mkCell("qtys", "1", "number", "text-end inv-qty"),
+                mkCell("unitPrices", opt.dataset.price || "0", "number", "text-end inv-price"),
+                mkCell("vatRates", opt.dataset.vat || "10", "number", "text-end inv-vat"),
+                tdTotal, tdDel
+            );
+            document.getElementById("invDtlBody").appendChild(tr);
+            wireRow(tr);
+            recalcInvoice();
+        });
+    }
+    recalcInvoice();
+});
+</script>
+}
