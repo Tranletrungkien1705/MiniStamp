@@ -339,7 +339,7 @@ public partial class InBrandBizService
             return BizResult<InvInventoryBalance>.Bad("ErridInBrand.Mst_Inventory_CheckDB_InventoryNotFound", "Mã kho không được để trống.");
         if (string.IsNullOrWhiteSpace(prodCode))
             return BizResult<InvInventoryBalance>.Bad("ErridInBrand.Mst_Product_CheckDB_ProductCodeNotFound", "Mã hàng hóa không được để trống.");
-        if (input.QtyTotalOK < 0 || input.QtyBlockOK < 0)
+        if (input.QtyTotalOK < 0 || input.QtyBlockOK < 0 || input.QtyTotalNG < 0 || input.QtyBlockNG < 0)
             return BizResult<InvInventoryBalance>.Bad("ErridInBrand.Inv_InventoryTransaction_Perform_InvalidQtyProduct", "Số lượng tồn kho không được âm.");
 
         var now = UtcNow();
@@ -381,7 +381,10 @@ public partial class InBrandBizService
         var existing = await db.InvInventoryBalances.FirstOrDefaultAsync(x => x.Id == id);
         if (existing == null)
             return BizResult<InvInventoryBalance>.Missing("ErridInBrand.Inv_InventoryBalance_Get", "Không tìm thấy bản ghi tồn kho.");
-        if ((patch.QtyTotalOK.HasValue && patch.QtyTotalOK.Value < 0) || (patch.QtyBlockOK.HasValue && patch.QtyBlockOK.Value < 0))
+        if ((patch.QtyTotalOK.HasValue && patch.QtyTotalOK.Value < 0)
+            || (patch.QtyBlockOK.HasValue && patch.QtyBlockOK.Value < 0)
+            || (patch.QtyTotalNG.HasValue && patch.QtyTotalNG.Value < 0)
+            || (patch.QtyBlockNG.HasValue && patch.QtyBlockNG.Value < 0))
             return BizResult<InvInventoryBalance>.Bad("ErridInBrand.Inv_InventoryTransaction_Perform_InvalidQtyProduct", "Số lượng tồn kho không được âm.");
 
         if (patch.QtyTotalOK.HasValue) existing.QtyTotalOK = patch.QtyTotalOK.Value;
@@ -519,8 +522,19 @@ public partial class InBrandBizService
                     TPOrd = tp,
                     TPAppr = tp,
                     TPDc = dc,
+                    VATRateCode = l.VATRateCode?.Trim(),
+                    VATRate = l.VATRate,
+                    UPDiffer = l.UPDiffer,
+                    TaxDiffer = l.TaxDiffer,
                     TPApprAfterDiffer = after,
-                    UPActual = up,
+                    ValReceipt = l.ValReceipt,
+                    TPDifferReturn = l.TPDifferReturn,
+                    UPActual = l.UPActual > 0 ? l.UPActual : up,
+                    TPCalcCommision = l.TPCalcCommision,
+                    CommissionRate = l.CommissionRate,
+                    ValCommission = l.ValCommission,
+                    UPInvoice = l.UPInvoice,
+                    ProductImagePath = l.ProductImagePath?.Trim(),
                     CurrencyCode = master.CurrencyCode ?? "VND",
                     ExchangeRate = master.ExchangeRate > 0 ? master.ExchangeRate : 1,
                     OrderStatusDtl = "PENDING",
@@ -655,19 +669,53 @@ public partial class InBrandBizService
         if (patch.PmtMethodType != null && patch.PmtMethodType.Trim().ToUpperInvariant() is not ("TTSAU" or "BANK"))
             return BizResult<PmtPaymentOrder>.Bad("ErridInBrand.Mst_PaymentType_Create_InvalidPaymentType", "Phương thức thanh toán phải là TTSAU hoặc BANK.");
 
-        if (patch.PmtMethodType != null) existing.PmtMethodType = patch.PmtMethodType.Trim().ToUpperInvariant();
-        if (patch.PmtPayGateOSCode != null) existing.PmtPayGateOSCode = patch.PmtPayGateOSCode.Trim();
-        if (patch.PmtOrdNoPayGate != null) existing.PmtOrdNoPayGate = patch.PmtOrdNoPayGate.Trim();
-        if (patch.PmtVal.HasValue) existing.PmtVal = patch.PmtVal.Value;
-        if (patch.PmtStatus != null) existing.PmtStatus = patch.PmtStatus.Trim().ToUpperInvariant();
-        if (patch.Remark != null) existing.Remark = patch.Remark.Trim();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            var now = UtcNow();
+            if (patch.PmtMethodType != null) existing.PmtMethodType = patch.PmtMethodType.Trim().ToUpperInvariant();
+            if (patch.PmtPayGateOSCode != null) existing.PmtPayGateOSCode = patch.PmtPayGateOSCode.Trim();
+            if (patch.PmtOrdNoPayGate != null) existing.PmtOrdNoPayGate = patch.PmtOrdNoPayGate.Trim();
+            if (patch.PmtVal.HasValue) existing.PmtVal = patch.PmtVal.Value;
+            if (patch.PmtStatus != null) existing.PmtStatus = patch.PmtStatus.Trim().ToUpperInvariant();
+            if (patch.Remark != null) existing.Remark = patch.Remark.Trim();
 
-        existing.LUDTimeUTC = UtcNow();
-        existing.LUBy = actor;
-        existing.LogLUDTimeUTC = existing.LUDTimeUTC;
-        existing.LogLUBy = actor;
-        await db.SaveChangesAsync();
-        return BizResult<PmtPaymentOrder>.Success(existing);
+            existing.LUDTimeUTC = now;
+            existing.LUBy = actor;
+            existing.LogLUDTimeUTC = now;
+            existing.LogLUBy = actor;
+            await db.SaveChangesAsync();
+
+            if (patch.PmtVal.HasValue && !string.IsNullOrWhiteSpace(existing.OrderNoSys))
+            {
+                var order = await db.OrdOrderTemps.FirstOrDefaultAsync(x => x.OrderSRNoSys == existing.OrderNoSys);
+                if (order != null)
+                {
+                    var totalPaidList = await db.PmtPaymentOrders
+                        .Where(p => p.OrderNoSys == existing.OrderNoSys && p.PmtStatus != "CANCEL")
+                        .Select(p => p.PmtVal)
+                        .ToListAsync();
+                    var totalPaid = totalPaidList.Sum();
+                    order.TotalValPmt = totalPaid;
+                    order.TotalValRemain = Math.Max(0, order.TotalValReceivables - totalPaid);
+                    order.PaymentStatus = order.TotalValRemain <= 0 && order.TotalValReceivables > 0
+                        ? "PAID"
+                        : (totalPaid > 0 ? "PARTIAL" : "PENDING");
+                    order.LogLUDTimeUTC = now;
+                    order.LogLUBy = actor;
+                    await db.SaveChangesAsync();
+                }
+            }
+
+            await tx.CommitAsync();
+            return BizResult<PmtPaymentOrder>.Success(existing);
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     // ── Wave 7 (12/12): InvF_InventoryInFG/ShowPopupSerial ──

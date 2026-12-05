@@ -357,7 +357,7 @@ public partial class ApiV1Controller
     };
 
     [HttpGet("order-temps")]
-    public async Task<IActionResult> OrderTemps([FromQuery] string? q, [FromQuery] string? orderStatus)
+    public async Task<IActionResult> OrderTemps([FromQuery] string? q, [FromQuery] string? orderStatus, [FromQuery] string? createDTimeUTCFrom, [FromQuery] string? createDTimeUTCTo)
     {
         var query = db.OrdOrderTemps.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
@@ -368,6 +368,16 @@ public partial class ApiV1Controller
                                   || (x.CustomerName != null && EF.Functions.Like(x.CustomerName, pat)));
         }
         if (!string.IsNullOrWhiteSpace(orderStatus)) query = query.Where(x => x.OrderStatus == orderStatus.Trim());
+        if (!string.IsNullOrWhiteSpace(createDTimeUTCFrom))
+        {
+            var fromStr = createDTimeUTCFrom.Trim();
+            query = query.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, fromStr) >= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(createDTimeUTCTo))
+        {
+            var toStr = createDTimeUTCTo.Trim();
+            query = query.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, toStr) <= 0);
+        }
         var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
         return Ok(rows.Select(ProjectOrderTemp));
     }

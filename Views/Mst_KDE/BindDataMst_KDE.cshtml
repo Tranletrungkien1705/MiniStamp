@@ -1,0 +1,138 @@
+@model List<MiniStamp.Models.MstKde>
+@{
+    ViewData["Title"] = "Danh sách thành phần KDE (BindDataMst_KDE)";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    string kdeCode = ViewBag.KDECode ?? "";
+    string kdedesc = ViewBag.KDEDesc ?? "";
+    string dataType = ViewBag.DataType ?? "";
+    string flagActive = ViewBag.FlagActive ?? "";
+    var showText = itemCount > 0 ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}" : "0 trong số 0";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Bảng dữ liệu KDE <span class="text-muted fs-6 fw-normal">(port 1:1 BindDataMst_KDE.cshtml — Mst_KDE)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Mst_KDE/Create" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tạo KDE mới</a>
+        <a href="/Mst_KDE/Index" class="btn btn-sm btn-outline-secondary">Trang Index KDE</a>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/Mst_KDE/BindDataMst_KDE" class="row g-2 align-items-end">
+        <input type="hidden" name="page" value="0" />
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Mã KDE (=)</label>
+            <input name="kdeCode" value="@kdeCode" class="form-control form-control-sm" placeholder="SO_LO" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Mã / Mô tả KDE</label>
+            <input name="kdedesc" value="@kdedesc" class="form-control form-control-sm" placeholder="Nhập từ khóa..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">DataType</label>
+            <select name="dataType" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var dt in new[] { "STRING", "NUMBER", "DATE", "DATETIME", "SELECTLIST", "MASTER", "IMAGE", "FILE" })
+                {
+                    <option value="@dt" selected="@(dataType == dt ? "selected" : null)">@dt</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Trạng thái</label>
+            <select name="flagActive" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="1" selected="@(flagActive == "1" ? "selected" : null)">Active</option>
+                <option value="0" selected="@(flagActive == "0" ? "selected" : null)">Inactive</option>
+            </select>
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small fw-semibold">Dòng</label>
+            <select name="recordcount" class="form-select form-select-sm">
+                @foreach (var sz in new[] { 10, 20, 50, 100 })
+                {
+                    <option value="@sz" selected="@(recordCount == sz ? "selected" : null)">@sz</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search me-1"></i>Lọc</button>
+            <a href="/Mst_KDE/BindDataMst_KDE" class="btn btn-sm btn-outline-secondary" title="Xóa lọc"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+    <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top small">
+        <span class="text-muted">Hiển thị: <strong>@showText</strong></span>
+        <div class="btn-group btn-group-sm">
+            @if (pageCur > 0)
+            {
+                <a class="btn btn-outline-secondary" href="/Mst_KDE/BindDataMst_KDE?kdeCode=@Uri.EscapeDataString(kdeCode)&kdedesc=@Uri.EscapeDataString(kdedesc)&dataType=@Uri.EscapeDataString(dataType)&flagActive=@Uri.EscapeDataString(flagActive)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+            }
+            @if (pageCur + 1 < pageCount)
+            {
+                <a class="btn btn-outline-secondary" href="/Mst_KDE/BindDataMst_KDE?kdeCode=@Uri.EscapeDataString(kdeCode)&kdedesc=@Uri.EscapeDataString(kdedesc)&dataType=@Uri.EscapeDataString(dataType)&flagActive=@Uri.EscapeDataString(flagActive)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover table-sm align-middle mb-0 text-nowrap">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center">Thao tác</th>
+                    <th>Mã KDE - Thông tin sự kiện</th>
+                    <th>Mô tả</th>
+                    <th>Data type</th>
+                    <th>RefNoList</th>
+                    <th class="text-center">FlagList</th>
+                    <th class="text-center">FlagQuery</th>
+                    <th class="text-center">Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="text-center">
+                            <a href="/Mst_KDE/Detail/@item.Id" class="btn btn-sm btn-outline-secondary py-0 px-2">Chi tiết</a>
+                            <a href="/Mst_KDE/Update/@item.Id" class="btn btn-sm btn-outline-primary py-0 px-2">Sửa</a>
+                            <form method="post" action="/Mst_KDE/Delete/@item.Id" class="d-inline js-kde-del" data-code="@item.KDECode">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Xóa</button>
+                            </form>
+                        </td>
+                        <td class="fw-semibold">@item.KDECode</td>
+                        <td>@item.KDEDesc</td>
+                        <td><span class="badge bg-light text-dark border">@item.DataType</span></td>
+                        <td class="small text-muted">@item.RefNoList</td>
+                        <td class="text-center">@item.FlagList</td>
+                        <td class="text-center">@item.FlagQuery</td>
+                        <td class="text-center">
+                            @if (item.FlagActive == "1") { <span class="badge bg-success">Active</span> }
+                            else { <span class="badge bg-secondary">Inactive</span> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.js-kde-del').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+        var code = f.getAttribute('data-code') || '';
+        if (!window.confirm('Xác nhận xóa KDE "' + code + '"?')) {
+            e.preventDefault();
+        }
+    });
+});
+</script>
+}

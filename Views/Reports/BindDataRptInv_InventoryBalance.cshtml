@@ -1,0 +1,132 @@
+@model List<MiniStamp.Controllers.RptInvBalanceRowVm>
+@{
+    ViewData["Title"] = "Báo cáo tồn kho tổng hợp (Rpt_Inv_InventoryBalance)";
+    string productCode = ViewBag.ProductCode ?? "";
+    string invCode = ViewBag.InvCode ?? "";
+    string reportDate = ViewBag.ReportDateUTC ?? DateTime.UtcNow.ToString("yyyy-MM-dd");
+    bool flagShowPopup = (ViewBag.FlagShowPopup as string) == "1";
+    var products = ViewBag.Products as List<MiniStamp.Models.Product> ?? new();
+    var inventories = ViewBag.Inventories as List<MiniStamp.Models.MstInventory> ?? new();
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    var showText = itemCount > 0 ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}" : "0 trong số 0";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Báo cáo tồn kho tổng hợp <span class="text-muted fs-6 fw-normal">(port 1:1 BindDataRptInv_InventoryBalance.cshtml — Inv_InventoryBalance)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/InventoryOut/ShowTonKho" class="btn btn-sm btn-outline-secondary">Tồn kho vị trí</a>
+        <a href="/api/v1/reports/inventory-balance" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/Reports/BindDataRptInv_InventoryBalance" class="row g-2 align-items-end">
+        <input type="hidden" name="page" value="0" />
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Hàng hóa</label>
+            <select name="productCode" class="form-select form-select-sm">
+                <option value="">Tất cả hàng hóa</option>
+                @foreach (var p in products)
+                {
+                    var code = p.ProductCode ?? p.Code;
+                    <option value="@code" selected="@(productCode == code ? "selected" : null)">@(p.ProductCodeUser ?? p.Code) — @(p.ProductName ?? p.Name)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Kho</label>
+            <select name="invCode" class="form-select form-select-sm">
+                <option value="">Tất cả kho</option>
+                @foreach (var inv in inventories)
+                {
+                    <option value="@inv.InvCode" selected="@(invCode == inv.InvCode ? "selected" : null)">@inv.InvCode — @inv.InvName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Ngày báo cáo</label>
+            <input type="date" name="reportdateutc" value="@reportDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Hiển thị</label>
+            <select name="recordcount" class="form-select form-select-sm">
+                @foreach (var sz in new[] { 10, 20, 50, 100 })
+                {
+                    <option value="@sz" selected="@(recordCount == sz ? "selected" : null)">@sz</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Xem BC</button>
+            <a href="/Reports/BindDataRptInv_InventoryBalance" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+    <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top small">
+        <span class="text-muted">Hiển thị: <strong>@showText</strong></span>
+        <div class="btn-group btn-group-sm">
+            @if (pageCur > 0)
+            {
+                <a class="btn btn-outline-secondary" href="/Reports/BindDataRptInv_InventoryBalance?productCode=@Uri.EscapeDataString(productCode)&invCode=@Uri.EscapeDataString(invCode)&reportdateutc=@Uri.EscapeDataString(reportDate)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+            }
+            @if (pageCur + 1 < pageCount)
+            {
+                <a class="btn btn-outline-secondary" href="/Reports/BindDataRptInv_InventoryBalance?productCode=@Uri.EscapeDataString(productCode)&invCode=@Uri.EscapeDataString(invCode)&reportdateutc=@Uri.EscapeDataString(reportDate)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover table-sm align-middle mb-0 text-nowrap">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center">STT</th>
+                    <th>Mã hàng hóa</th>
+                    <th>Tên hàng hóa</th>
+                    <th>Đơn vị</th>
+                    <th>Kho</th>
+                    <th class="text-end">Số lượng tổng</th>
+                    <th class="text-end">Khả dụng</th>
+                    <th class="text-end">Giữ chỗ</th>
+                    <th class="text-end">Chi tiết Lot / Serial</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int stt = pageCur * recordCount + 1; }
+                @foreach (var item in Model)
+                {
+                    <tr data-productcode="@item.ProductCode" data-valconvert="@item.ValConvert">
+                        <td class="text-center">@(stt++)</td>
+                        <td class="fw-semibold">
+                            @item.ProductCodeUser
+                            @if (flagShowPopup && item.FlagSerial == "1")
+                            {
+                                <a href="/InvF_InventoryInFG/ShowPopupSerial?partCode=@Uri.EscapeDataString(item.ProductCodeUser)" class="badge bg-info text-dark text-decoration-none ms-1">Serial</a>
+                            }
+                        </td>
+                        <td>@item.ProductName</td>
+                        <td>@item.UnitCode</td>
+                        <td>
+                            @foreach (var ic in item.ListInvCode.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                            {
+                                <span class="badge bg-success me-1">@ic</span>
+                            }
+                        </td>
+                        <td class="text-end fw-bold">@item.QtyTotalOK.ToString("N2")</td>
+                        <td class="text-end text-success">@item.QtyAvailOK.ToString("N2")</td>
+                        <td class="text-end text-warning">@item.QtyBlockOK.ToString("N2")</td>
+                        <td class="text-end">
+                            <a href="/InventoryOut/ShowTonKho?productCode=@Uri.EscapeDataString(item.ProductCode)" class="btn btn-outline-primary btn-sm py-0 px-2">Chi tiết vị trí</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -153,7 +153,12 @@ public partial class ApiV1Controller
         p.Id, p.PmtOrdNoSys, p.NetworkID, p.OrgID, p.CustomerCodeSysUser, p.CustomerCodeUser, p.CustomerNameUser,
         p.PmtOrdType, p.PmtOrdNoPayGate, p.PmtPayGateOSCode, p.PmtMethodType, p.OrderNoSys, p.OrderNo, p.OrderSysType,
         p.UserCodeOwner, p.PmtVal, p.CurrencyCode, p.ExchangeRate, p.CreateDTimeUTC, p.CreateBy,
-        p.LUDTimeUTC, p.LUBy, p.ApprDTimeUTC, p.ApprBy, p.PmtStatus, p.Remark, p.LogLUDTimeUTC, p.LogLUBy,
+        p.CreateByCustomerCodeSys, p.CreateByCustomerCode, p.CreateByCustomerName,
+        p.LUDTimeUTC, p.LUBy, p.LUByCustomerCodeSys, p.LUByCustomerCode, p.LUByCustomerName,
+        p.ProcessDTimeUTC, p.ProcessBy, p.ProcessByCustomerCodeSys, p.ProcessByCustomerCode, p.ProcessByCustomerName,
+        p.ApprDTimeUTC, p.ApprBy, p.ApprByCustomerCodeSys, p.ApprByCustomerCode, p.ApprByCustomerName,
+        p.CancelDTimeUTC, p.CancelBy, p.CancelByCustomerCodeSys, p.CancelByCustomerCode, p.CancelByCustomerName,
+        p.PmtStatus, p.Remark, p.LogLUDTimeUTC, p.LogLUBy,
         p.mc_CustomerCodeSys, p.mc_CustomerCode, p.mc_CustomerName, p.mc_MST
     };
 

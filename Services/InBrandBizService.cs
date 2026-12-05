@@ -393,6 +393,8 @@ public class PrintTempPatch
     public string? FlagUsed { get; set; }
     public string? DVSDNNTName { get; set; }
     public string? LastUsedDTimeUTC { get; set; }
+    public string? TemBody { get; set; }
+    public string? FilePathLocal { get; set; }
 }
 
 public class InventoryOutPatch
@@ -1880,6 +1882,8 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (r.FlagUsed != null) t.FlagUsed = NormFlag(r.FlagUsed, t.FlagUsed ?? "0");
         if (r.DVSDNNTName != null) t.DVSDNNTName = r.DVSDNNTName;
         if (r.LastUsedDTimeUTC != null) t.LastUsedDTimeUTC = r.LastUsedDTimeUTC;
+        if (r.TemBody != null) t.TemBody = r.TemBody;
+        if (r.FilePathLocal != null) t.FilePathLocal = r.FilePathLocal;
 
         t.LUBy = actor;
         t.LUDTimeUTC = now;

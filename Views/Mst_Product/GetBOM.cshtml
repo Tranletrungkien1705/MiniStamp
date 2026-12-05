@@ -1,0 +1,167 @@
+@model List<MiniStamp.Models.PrdBom>
+@{
+    ViewData["Title"] = "Thành phần định mức BOM (GetBOM)";
+    var products = ViewBag.Products as List<MiniStamp.Models.Product> ?? new();
+    string prdid = ViewBag.PrdId ?? "";
+    string parentCode = ViewBag.ProductCodeParent ?? "";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    var showText = itemCount > 0 ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}" : "0 trong số 0";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Định mức thành phần hàng hóa (BOM) <span class="text-muted fs-6 fw-normal">(port 1:1 GetBOM.cshtml — Prd_BOM)</span>
+    </h1>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlAddBom">
+        <i class="bi bi-plus-circle me-1"></i>Thêm thành phần BOM
+    </button>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/Mst_Product/GetBOM" class="row g-2 align-items-end">
+        <input type="hidden" name="page" value="0" />
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Hàng hóa cha / Combo (=)</label>
+            <select name="productCodeParent" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var p in products.Where(x => x.ProductType == "COMBO" || x.ProductType == "PRODUCT"))
+                {
+                    var code = p.ProductCode ?? p.Code;
+                    <option value="@code" selected="@(parentCode == code ? "selected" : null)">@(p.ProductCodeUser ?? p.Code) — @(p.ProductName ?? p.Name)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Tìm mã / tên thành phần</label>
+            <input name="prdid" value="@prdid" class="form-control form-control-sm" placeholder="SP001, Phân bón..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Hiển thị</label>
+            <select name="recordcount" class="form-select form-select-sm">
+                @foreach (var sz in new[] { 10, 20, 50 })
+                {
+                    <option value="@sz" selected="@(recordCount == sz ? "selected" : null)">@sz</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Lọc</button>
+            <a href="/Mst_Product/GetBOM" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+    <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top small">
+        <span class="text-muted">Hiển thị: <strong>@showText</strong></span>
+        <div class="btn-group btn-group-sm">
+            @if (pageCur > 0)
+            {
+                <a class="btn btn-outline-secondary" href="/Mst_Product/GetBOM?productCodeParent=@Uri.EscapeDataString(parentCode)&prdid=@Uri.EscapeDataString(prdid)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+            }
+            @if (pageCur + 1 < pageCount)
+            {
+                <a class="btn btn-outline-secondary" href="/Mst_Product/GetBOM?productCodeParent=@Uri.EscapeDataString(parentCode)&prdid=@Uri.EscapeDataString(prdid)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover table-sm align-middle mb-0 text-nowrap">
+            <thead class="table-light">
+                <tr>
+                    <th>Hàng cha (Combo)</th>
+                    <th>Mã thành phần</th>
+                    <th>Tên thành phần</th>
+                    <th>ĐVT</th>
+                    <th class="text-end">Số lượng</th>
+                    <th class="text-end">Giá mua</th>
+                    <th class="text-end">Giá bán</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@b.ProductCodeParent</td>
+                        <td>@(b.mp_ProductCodeUser ?? b.ProductCode)</td>
+                        <td>@b.mp_ProductName</td>
+                        <td>@b.mp_UnitCode</td>
+                        <td class="text-end fw-bold">@b.Qty.ToString("N2")</td>
+                        <td class="text-end">@b.mp_UPBuy.ToString("N0")</td>
+                        <td class="text-end">@b.mp_UPSell.ToString("N0")</td>
+                        <td class="text-center">
+                            @if (b.FlagActive == "1") { <span class="badge bg-success">Active</span> }
+                            else { <span class="badge bg-secondary">Inactive</span> }
+                        </td>
+                        <td class="text-end">
+                            <a href="/ModalCommon/Combo?productCode=@Uri.EscapeDataString(b.ProductCodeParent)" class="btn btn-outline-primary btn-sm py-0 px-2">Xem Combo</a>
+                            <form method="post" action="/Mst_Product/DeleteBOM/@b.Id" class="d-inline js-bom-del">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productCodeParent" value="@parentCode" />
+                                <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlAddBom" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" action="/Mst_Product/SaveBOM" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h5 class="modal-title">Thêm thành phần BOM</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-md-12">
+                    <label class="form-label small">Hàng hóa cha (Combo) *</label>
+                    <select name="ProductCodeParent" class="form-select form-select-sm" required>
+                        @foreach (var p in products)
+                        {
+                            var code = p.ProductCode ?? p.Code;
+                            <option value="@code" selected="@(p.ProductType == "COMBO" ? "selected" : null)">@(p.ProductCodeUser ?? p.Code) — @(p.ProductName ?? p.Name)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label small">Hàng hóa thành phần *</label>
+                    <select name="ProductCode" class="form-select form-select-sm" required>
+                        @foreach (var p in products)
+                        {
+                            var code = p.ProductCode ?? p.Code;
+                            <option value="@code">@(p.ProductCodeUser ?? p.Code) — @(p.ProductName ?? p.Name)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small">Số lượng định mức *</label>
+                    <input type="number" step="any" min="0.01" name="Qty" class="form-control form-control-sm" value="1" required />
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div class="form-check">
+                        <input type="checkbox" name="FlagActive" value="1" class="form-check-input" id="chkBomActive" checked />
+                        <input type="hidden" name="FlagActive" value="false" />
+                        <label class="form-check-label small" for="chkBomActive">Kích hoạt</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Lưu BOM</button></div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.js-bom-del').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+        if (!window.confirm('Xóa thành phần BOM này?')) e.preventDefault();
+    });
+});
+</script>
+}

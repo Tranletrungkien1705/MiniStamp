@@ -1,0 +1,194 @@
+@model List<MiniStamp.Models.OrdOrdOrderPO>
+@{
+    ViewData["Title"] = "Đơn đặt hàng đại lý (Ord_Ord_OrderPO)";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    string orderPONo = ViewBag.OrderPONo ?? "";
+    string ordStatus = ViewBag.OrdStatus ?? "";
+    string q = ViewBag.Q ?? "";
+    var showText = itemCount > 0 ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}" : "0 trong số 0";
+
+    decimal sumOrd = Model.Sum(x => x.TotalValOrdActual);
+    decimal sumDisc = Model.Sum(x => x.TotalValDiscountActual);
+    decimal sumAfter = Model.Sum(x => x.TotalPriceAfterDiscount);
+    decimal sumPaid = Model.Sum(x => x.TotalValPaid);
+    decimal sumRemain = Model.Sum(x => x.TotalValRemain);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Đơn đặt hàng đại lý PO <span class="text-muted fs-6 fw-normal">(port 1:1 BindDataOrd_Ord_OrderPO.cshtml — Ord_Ord_OrderPO)</span>
+    </h1>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateOrderPO">
+        <i class="bi bi-plus-circle me-1"></i>Tạo đơn PO
+    </button>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/Mst_Product/BindDataOrd_Ord_OrderPO" class="row g-2 align-items-end">
+        <input type="hidden" name="page" value="0" />
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Số đơn hàng (=)</label>
+            <input name="orderPONo" value="@orderPONo" class="form-control form-control-sm" placeholder="PO-2026-0001" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Từ khóa (Vùng / Đại lý / Số PO)</label>
+            <input name="q" value="@q" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Trạng thái</label>
+            <select name="ordStatus" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var st in new[] { "PENDING", "APPROVE", "DELIVERY", "FINISH", "CANCEL" })
+                {
+                    <option value="@st" selected="@(ordStatus == st ? "selected" : null)">@st</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Hiển thị</label>
+            <select name="recordcount" class="form-select form-select-sm">
+                @foreach (var sz in new[] { 10, 20, 50, 100 })
+                {
+                    <option value="@sz" selected="@(recordCount == sz ? "selected" : null)">@sz</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Tìm</button>
+            <a href="/Mst_Product/BindDataOrd_Ord_OrderPO" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+    <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top small">
+        <span class="text-muted">Hiển thị: <strong>@showText</strong></span>
+        <div class="d-flex gap-2 align-items-center">
+            <input type="text" id="txtSearchOrderPO" class="form-control form-control-sm" style="width:180px" placeholder="Lọc nhanh..." />
+            @if (pageCur > 0)
+            {
+                <a class="btn btn-outline-secondary btn-sm" href="/Mst_Product/BindDataOrd_Ord_OrderPO?orderPONo=@Uri.EscapeDataString(orderPONo)&ordStatus=@Uri.EscapeDataString(ordStatus)&q=@Uri.EscapeDataString(q)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+            }
+            @if (pageCur + 1 < pageCount)
+            {
+                <a class="btn btn-outline-secondary btn-sm" href="/Mst_Product/BindDataOrd_Ord_OrderPO?orderPONo=@Uri.EscapeDataString(orderPONo)&ordStatus=@Uri.EscapeDataString(ordStatus)&q=@Uri.EscapeDataString(q)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover table-sm align-middle mb-0 text-nowrap" id="tblOrderPO">
+            <thead class="table-light">
+                <tr class="fw-bold bg-light">
+                    <th colspan="4" class="text-end small">Tổng cộng trang:</th>
+                    <th class="text-end text-primary">@sumOrd.ToString("N0")</th>
+                    <th class="text-end text-warning">@sumDisc.ToString("N0")</th>
+                    <th class="text-end text-dark">@sumAfter.ToString("N0")</th>
+                    <th class="text-end text-success">@sumPaid.ToString("N0")</th>
+                    <th class="text-end text-danger">@sumRemain.ToString("N0")</th>
+                    <th></th>
+                </tr>
+                <tr>
+                    <th>Thao tác</th>
+                    <th>Vùng TT</th>
+                    <th>Đại lý</th>
+                    <th>Số đơn hàng</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th class="text-end">Tiền CK</th>
+                    <th class="text-end">TT sau CK</th>
+                    <th class="text-end">TT đã trả</th>
+                    <th class="text-end">TT còn lại</th>
+                    <th class="text-center">Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr class="js-po-row">
+                        <td>
+                            @if (item.OrdStatus != "APPROVE" && item.OrdStatus != "CANCEL")
+                            {
+                                <form method="post" action="/Mst_Product/ApproveOrderPO/@item.Id" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Duyệt</button>
+                                </form>
+                            }
+                            @if (item.OrdStatus != "FINISH" && item.OrdStatus != "CANCEL")
+                            {
+                                <form method="post" action="/Mst_Product/CancelOrderPO/@item.Id" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-warning btn-sm py-0 px-2">Hủy</button>
+                                </form>
+                            }
+                            @if (item.OrdStatus == "PENDING" || item.OrdStatus == "CANCEL")
+                            {
+                                <form method="post" action="/Mst_Product/DeleteOrderPO/@item.Id" class="d-inline js-po-del" data-no="@item.OrderPONo">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                                </form>
+                            }
+                        </td>
+                        <td>@item.AreaName</td>
+                        <td>@item.mdls_DealerSubName</td>
+                        <td class="fw-semibold">@item.OrderPONo</td>
+                        <td class="text-end">@item.TotalValOrdActual.ToString("N0")</td>
+                        <td class="text-end">@item.TotalValDiscountActual.ToString("N0")</td>
+                        <td class="text-end fw-semibold">@item.TotalPriceAfterDiscount.ToString("N0")</td>
+                        <td class="text-end text-success">@item.TotalValPaid.ToString("N0")</td>
+                        <td class="text-end text-danger fw-semibold">@item.TotalValRemain.ToString("N0")</td>
+                        <td class="text-center">
+                            @switch (item.OrdStatus)
+                            {
+                                case "PENDING": <span class="badge bg-warning text-dark">Chờ duyệt</span> break;
+                                case "APPROVE": <span class="badge bg-success">Đã duyệt</span> break;
+                                case "DELIVERY": <span class="badge bg-info text-dark">Đang giao</span> break;
+                                case "FINISH": <span class="badge bg-primary">Hoàn thành</span> break;
+                                default: <span class="badge bg-secondary">Đã hủy</span> break;
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlCreateOrderPO" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" action="/Mst_Product/CreateOrderPO" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h5 class="modal-title">Tạo đơn đặt hàng PO</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-md-6"><label class="form-label small">Số đơn PO</label><input name="OrderPONo" class="form-control form-control-sm" placeholder="Tự sinh nếu trống" /></div>
+                <div class="col-md-6"><label class="form-label small">Vùng thị trường</label><input name="AreaName" class="form-control form-control-sm" value="Miền Bắc" /></div>
+                <div class="col-md-12"><label class="form-label small">Tên đại lý *</label><input name="mdls_DealerSubName" class="form-control form-control-sm" required /></div>
+                <div class="col-md-4"><label class="form-label small">Tổng tiền</label><input type="number" step="any" min="0" name="TotalValOrdActual" class="form-control form-control-sm" value="1000000" /></div>
+                <div class="col-md-4"><label class="form-label small">Tiền CK</label><input type="number" step="any" min="0" name="TotalValDiscountActual" class="form-control form-control-sm" value="0" /></div>
+                <div class="col-md-4"><label class="form-label small">Đã trả</label><input type="number" step="any" min="0" name="TotalValPaid" class="form-control form-control-sm" value="0" /></div>
+                <div class="col-md-12"><label class="form-label small">Ghi chú</label><input name="Remark" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Lưu đơn PO</button></div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+var txtSearch = document.getElementById('txtSearchOrderPO');
+if (txtSearch) {
+    txtSearch.addEventListener('input', function () {
+        var kw = txtSearch.value.trim().toLowerCase();
+        document.querySelectorAll('#tblOrderPO tbody tr.js-po-row').forEach(function (tr) {
+            tr.style.display = !kw || tr.textContent.toLowerCase().indexOf(kw) >= 0 ? '' : 'none';
+        });
+    });
+}
+document.querySelectorAll('.js-po-del').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+        if (!window.confirm('Xác nhận xóa đơn "' + (f.getAttribute('data-no') || '') + '"?')) e.preventDefault();
+    });
+});
+</script>
+}

@@ -62,7 +62,7 @@
     @foreach (var item in Model)
     {
         <div class="col-md-4">
-            <div class="card p-3 h-100 js-tem-card" data-code="@item.PrintTempCode" data-body="@item.PrintTempBody" data-btype="@item.BusinessType">
+            <div class="card p-3 h-100 js-tem-card" data-code="@item.PrintTempCode" data-body="@item.PrintTempBody" data-btype="@item.BusinessType" data-tembody="@item.TemBody" data-filepath="@item.FilePathLocal">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <span class="badge bg-primary">@item.PrintTempType</span>
                     <span class="badge bg-@(item.PrintTempStatus == "APPROVE" ? "success" : "warning text-dark")">@item.PrintTempStatus</span>

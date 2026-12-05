@@ -512,7 +512,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         t.LastUsedDTimeUTC, t.PrintTempName, t.FlagPIN,
         t.TempFilePath, t.TempFileName, t.StampMaterial, t.GlueType, t.ManufactureType, t.StampType, t.PrintInkType,
         t.FlagUploadImageUrlBase64, t.FlagUploadTempFilePathBase64,
-        t.t_mpf_UPSell, t.FlagUsed, t.ImageUrlName, t.DVSDNNTName
+        t.t_mpf_UPSell, t.FlagUsed, t.ImageUrlName, t.DVSDNNTName, t.TemBody, t.FilePathLocal
     };
 
     [HttpGet("print-temps")]

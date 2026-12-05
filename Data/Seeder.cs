@@ -1331,6 +1331,186 @@ public static class Seeder
                 });
             await db.SaveChangesAsync();
         }
+
+        // ── Wave 8 Seed: Combo Product + PrdBoms + OrdOrdOrderPOs + MstInvOutTypes + MstGlns + CteKdes + EventEvents ──
+        if (!await db.Products.AnyAsync(p => p.ProductCode == "PRD.COMBO.01"))
+        {
+            db.Products.Add(new Product
+            {
+                Code = "COMBO.01", Name = "Combo Nông Nghiệp & Lọc Nước Mùa Vụ",
+                Manufacturer = "Supe Lâm Thao & Karofi", Description = "Combo gồm Phân bón NPK và Máy lọc nước",
+                WarrantyMonths = 12, OrgID = "ORG001", NetworkID = "NET001",
+                ProductCode = "PRD.COMBO.01", ProductCodeUser = "COMBO.01",
+                ProductCodeBase = "PRD.COMBO.01", ProductCodeRoot = "PRD.COMBO.01",
+                ProductLevelSys = "ROOTPRD", ProductType = "COMBO", mpt_ProductType = "COMBO", mpt_ProductTypeName = "Combo",
+                ProductGrpCode = "GRP.COMBO", mpg_ProductGrpName = "Bộ sản phẩm Combo",
+                BrandCode = "LAMTHAO", mb_BrandName = "Lâm Thao",
+                UnitCode = "BO", ValConvert = 1, VATRateCode = "VAT10", mvat_VATRate = 10,
+                FlagSell = "1", FlagBuy = "0", FlagActive = "1", FlagProduct = "1",
+                UPBuy = 0, UPSell = 8500000, CreateDTimeUTC = nowUtc, CreateBy = "seed",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.PrdBoms.AnyAsync())
+        {
+            db.PrdBoms.AddRange(
+                new PrdBom
+                {
+                    OrgID = "ORG001", OrgIDParent = "ORG001", NetworkID = "NET001",
+                    ProductCodeParent = "PRD.COMBO.01", ProductCode = "PRD.SP001",
+                    Qty = 5, FlagActive = "1",
+                    mp_ProductCode = "PRD.SP001", mp_ProductCodeUser = "SP001",
+                    mp_ProductName = "Phân bón NPK Lâm Thao 20kg", mp_UnitCode = "BAO",
+                    mp_UPBuy = 210000, mp_UPSell = 265000,
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new PrdBom
+                {
+                    OrgID = "ORG001", OrgIDParent = "ORG001", NetworkID = "NET001",
+                    ProductCodeParent = "PRD.COMBO.01", ProductCode = "PRD.SP003",
+                    Qty = 1, FlagActive = "1",
+                    mp_ProductCode = "PRD.SP003", mp_ProductCodeUser = "SP003",
+                    mp_ProductName = "Máy lọc nước Karofi", mp_UnitCode = "CAI",
+                    mp_UPBuy = 4900000, mp_UPSell = 5890000,
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.OrdOrdOrderPOs.AnyAsync())
+        {
+            db.OrdOrdOrderPOs.AddRange(
+                new OrdOrdOrderPO
+                {
+                    OrderPONo = "PO-2026-0001", OrgID = "ORG001", NetworkID = "NET001",
+                    AreaCode = "MB", AreaName = "Miền Bắc",
+                    DealerCode = "DL.MB.01", mdls_DealerSubName = "Đại lý Vật tư Nông nghiệp Hòa Bình",
+                    TotalValOrdActual = 52500000, TotalValDiscountActual = 2500000,
+                    TotalPriceAfterDiscount = 50000000, TotalValPaid = 30000000, TotalValRemain = 20000000,
+                    OrdStatus = "PENDING", CreateDTimeUTC = nowUtc, CreateBy = "seed",
+                    Remark = "Đơn đặt hàng đại lý đợt 1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new OrdOrdOrderPO
+                {
+                    OrderPONo = "PO-2026-0002", OrgID = "ORG001", NetworkID = "NET001",
+                    AreaCode = "MN", AreaName = "Miền Nam",
+                    DealerCode = "DL.MN.02", mdls_DealerSubName = "Công ty TNHH Phân phối Minh Phát",
+                    TotalValOrdActual = 85000000, TotalValDiscountActual = 5000000,
+                    TotalPriceAfterDiscount = 80000000, TotalValPaid = 80000000, TotalValRemain = 0,
+                    OrdStatus = "APPROVE", CreateDTimeUTC = nowUtc, CreateBy = "seed",
+                    ApprDTimeUTC = nowUtc, ApprBy = "seed",
+                    Remark = "Đơn đặt hàng đã duyệt đủ thanh toán", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstInvOutTypes.AnyAsync())
+        {
+            db.MstInvOutTypes.AddRange(
+                new MstInvOutType
+                {
+                    OrgID = "ORG001", NetworkID = "NET001", InvOutType = "XUATBAN",
+                    InvOutTypeName = "Xuất bán hàng hóa", FlagActive = "1", FlagStatistic = "1",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new MstInvOutType
+                {
+                    OrgID = "ORG001", NetworkID = "NET001", InvOutType = "XUATMAU",
+                    InvOutTypeName = "Xuất đơn hàng mẫu", FlagActive = "1", FlagStatistic = "1",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new MstInvOutType
+                {
+                    OrgID = "ORG001", NetworkID = "NET001", InvOutType = "XUATNOIBO",
+                    InvOutTypeName = "Xuất điều chuyển nội bộ", FlagActive = "1", FlagStatistic = "0",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstGlns.AnyAsync())
+        {
+            db.MstGlns.AddRange(
+                new MstGln
+                {
+                    GLNCode = "8930001000011", GLNName = "Nhà máy Supe Lâm Thao - Phú Thọ",
+                    GPSLat = "21.3215", GPSLong = "105.2912", OrgID = "ORG001",
+                    FlagActive = "1", Remark = "Cơ sở sản xuất chính",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new MstGln
+                {
+                    GLNCode = "8930001000028", GLNName = "Kho trung chuyển Hà Nội",
+                    GPSLat = "21.0285", GPSLong = "105.8542", OrgID = "ORG001",
+                    FlagActive = "1", Remark = "Kho phân phối miền Bắc",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.CteKdes.AnyAsync())
+        {
+            var kdes = await db.MstKDEs.AsNoTracking().ToListAsync();
+            var ctes = await db.MstCTEs.AsNoTracking().ToListAsync();
+            var firstCte = ctes.FirstOrDefault()?.CTECode ?? "CTE.SX";
+            if (kdes.Count > 0)
+            {
+                var idx = 0;
+                foreach (var k in kdes.Take(4))
+                {
+                    db.CteKdes.Add(new CteKde
+                    {
+                        CTECode = firstCte, KDECode = k.KDECode, NetworkID = "NET001",
+                        FlagOSOrgView = "1", FlagKey = idx == 0 ? "1" : "0",
+                        KDEDesc = k.KDEDesc, mkde_DataType = k.DataType,
+                        mkde_RefNoList = k.RefNoList, mkde_FlagList = k.FlagList,
+                        LogLUDTime = nowUtc, LogLUBy = "seed"
+                    });
+                    idx++;
+                }
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.EventEvents.AnyAsync())
+        {
+            var firstCte = (await db.MstCTEs.AsNoTracking().FirstOrDefaultAsync())?.CTECode ?? "CTE.SX";
+            db.EventEvents.Add(new EventEvent
+            {
+                EventNo = "EVT-2026-0001", NetworkID = "NET001", OrgID = "ORG001",
+                CTECode = firstCte, CTEDesc = "Sự kiện sản xuất & đóng gói",
+                UIStyleCode = "0", GLNOrgCode = "8930001000011", GLNOrgName = "Nhà máy Supe Lâm Thao - Phú Thọ",
+                GPSLat = "21.3215", GPSLong = "105.2912",
+                CreateDTimeUTC = nowUtc, CreateBy = "seed", LUDTimeUTC = nowUtc, LUBy = "seed",
+                EventStatus = "1", Remark = "Sự kiện đóng gói lô L2026-001",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.EventEventSpecs.AnyAsync())
+        {
+            var firstEvt = await db.EventEvents.AsNoTracking().FirstOrDefaultAsync();
+            if (firstEvt != null)
+            {
+                var cteKdes = await db.CteKdes.AsNoTracking().Where(x => x.CTECode == firstEvt.CTECode).ToListAsync();
+                foreach (var ck in cteKdes)
+                {
+                    db.EventEventSpecs.Add(new EventEventSpec
+                    {
+                        EventNo = firstEvt.EventNo, CTECode = firstEvt.CTECode, KDECode = ck.KDECode,
+                        NetworkID = "NET001", KDEValue = ck.FlagKey == "1" ? "L2026-001" : "Đạt chuẩn QC",
+                        EventStatusSpec = "1", KDEDesc = ck.KDEDesc,
+                        FlagOSOrgView = ck.FlagOSOrgView, mkde_DataType = ck.mkde_DataType,
+                        mkde_RefNoList = ck.mkde_RefNoList, mkde_FlagList = ck.mkde_FlagList,
+                        ctekde_FlagKey = ck.FlagKey, LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                    });
+                }
+                await db.SaveChangesAsync();
+            }
+        }
     }
 
     /// <summary>

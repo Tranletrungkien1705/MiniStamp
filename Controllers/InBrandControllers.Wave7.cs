@@ -359,12 +359,13 @@ public partial class OrderTempController
         {
             for (var i = 0; i < productCode.Length; i++)
             {
-                if (string.IsNullOrWhiteSpace(productCode[i])) continue;
+                var q = qtyOrd != null && i < qtyOrd.Length ? qtyOrd[i] : 0;
+                if (string.IsNullOrWhiteSpace(productCode[i]) || q <= 0) continue;
                 lines.Add(new OrdOrderTempDtl
                 {
                     ProductCode = productCode[i].Trim(),
                     ProductName = productName != null && i < productName.Length ? productName[i] : productCode[i].Trim(),
-                    QtyOrd = qtyOrd != null && i < qtyOrd.Length ? qtyOrd[i] : 0,
+                    QtyOrd = q,
                     UPOrd = upOrd != null && i < upOrd.Length ? upOrd[i] : 0,
                     UPDc = upDc != null && i < upDc.Length ? upDc[i] : 0
                 });
@@ -452,7 +453,7 @@ public partial class OrderTempController
 }
 
 // ── 11/12: ModalCommonController (ShowTonKhoPhanBo) ──
-public class ModalCommonController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class ModalCommonController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet("/ModalCommon/ShowTonKhoPhanBo")]
     public async Task<IActionResult> ShowTonKhoPhanBo(string? productCode, string? invBUPattern, string? ifInvOutNo, decimal qty = 0, int page = 0, int recordcount = 20)

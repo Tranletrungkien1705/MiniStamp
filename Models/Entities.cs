@@ -1711,6 +1711,16 @@ public class InvInventoryBalance : IOrgOwned
     public string? mp_ProductCodeBase { get; set; }     // Mã hàng hóa cơ bản (ShowTonKho)
     public string? mp_ProductCodeUser { get; set; }     // Mã hàng hóa người dùng (ShowTonKho)
     public string? mp_ProductName { get; set; }         // Tên hàng hóa (ShowTonKho)
+    public string? mp_ProductCodeRoot { get; set; }     // Mã hàng hóa gốc Root (Rpt_Inv_InventoryBalance.cs:19)
+    public string? mp_ProductNameEN { get; set; }       // Tên hàng hóa tiếng Anh (:25)
+    public string? mp_FlagLot { get; set; }             // Cờ quản lý Lô 1/0 (:27)
+    public string? mp_FlagSerial { get; set; }          // Cờ quản lý Serial 1/0 (:29)
+    public string? mp_ProductType { get; set; }         // Loại hàng hóa (:31)
+    public string? mp_UnitCode { get; set; }            // Mã đơn vị tính (:33)
+    public decimal mp_ValConvert { get; set; } = 1;     // Hệ số quy đổi (:35)
+    public decimal ValMixBase { get; set; }             // Giá trị quy đổi cơ sở (:39)
+    public decimal UPInv { get; set; }                  // Đơn giá tồn kho (:57)
+    public decimal TotalValInv { get; set; }            // Giá trị tồn kho (:59)
 }
 
 // ── Wave 7 (5/12 & 9/12): Chi tiết đơn đặt tem & thông tin ghép TTXT (Ord_OrderSRDtl.cs — 36 cột + 7 cột TTXT) ──
@@ -1842,4 +1852,189 @@ public class InvFInventoryInFGInstSerial : IOrgOwned
     public string? OrgID { get; set; }                  // OrgID
     public string? NetworkID { get; set; }              // NetworkID
     public string? mp_PartName { get; set; }            // Tên sản phẩm hiển thị
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// WAVE 8 (12 MÀN PORT 1:1 TỪ 2019.6.InBrandCloud/Dev/V21)
+// ═════════════════════════════════════════════════════════════════════════════
+
+// ── Wave 8 (4/12 & 8/12): Thành phần BOM / Combo (Prd_BOM.cs — 15 cột nguồn) ──
+public class PrdBom : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:11)
+    public string ProductCode { get; set; } = "";       // Mã hàng hóa thành phần (:12)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:13)
+    public string? OrgIDParent { get; set; }            // Mã tổ chức hàng cha (:14)
+    public string ProductCodeParent { get; set; } = ""; // Mã hàng hóa cha / Combo (:15)
+    public decimal Qty { get; set; } = 1;               // Số lượng thành phần trong 1 Combo (:16)
+    public string? FlagActive { get; set; } = "1";      // Trạng thái hoạt động 1/0 (:17)
+    public string? LogLUDTimeUTC { get; set; }          // Thời gian cập nhật cuối UTC (:18)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:19)
+    public string? mp_ProductCode { get; set; }         // Mã hàng hóa join (:21)
+    public string? mp_ProductName { get; set; }         // Tên hàng hóa join (:23)
+    public decimal mp_UPBuy { get; set; }               // Giá mua join (:25)
+    public decimal mp_UPSell { get; set; }              // Giá bán join (:27)
+    public string? mp_ProductCodeUser { get; set; }     // Mã hàng hóa người dùng (:29)
+    public string? mp_UnitCode { get; set; }            // Đơn vị tính (:32)
+}
+
+// ── Wave 8 (3/12): Đơn hàng đặt hàng đại lý (BindDataOrd_Ord_OrderPO.cshtml — 18 cột) ──
+public class OrdOrdOrderPO : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string OrderPONo { get; set; } = "";         // Số đơn hàng PO (:130, :148)
+    public string? NetworkID { get; set; }              // Mã mạng lưới
+    public string? OrgID { get; set; }                  // Mã tổ chức
+    public string? AreaCode { get; set; }               // Mã vùng thị trường
+    public string? AreaName { get; set; }               // Tên vùng thị trường (:146)
+    public string? DealerCode { get; set; }             // Mã đại lý
+    public string? mdls_DealerSubName { get; set; }     // Tên đại lý hiển thị (:147)
+    public decimal TotalValOrdActual { get; set; }      // Tổng tiền đơn hàng (:84, :149)
+    public decimal TotalValDiscountActual { get; set; } // Tiền chiết khấu (:89, :150)
+    public decimal TotalPriceAfterDiscount { get; set; } // Thành tiền sau CK (:99, :152)
+    public decimal TotalValPaid { get; set; }           // Thành tiền đã trả (:94, :154)
+    public decimal TotalValRemain { get; set; }         // Thành tiền còn lại (:104, :157)
+    public string? OrdStatus { get; set; } = "PENDING"; // Trạng thái: PENDING / APPROVE / DELIVERY / FINISH / CANCEL (:161-180)
+    public string? CreateDTimeUTC { get; set; }         // Thời gian tạo UTC
+    public string? CreateBy { get; set; }               // Người tạo
+    public string? ApprDTimeUTC { get; set; }           // Thời gian duyệt UTC
+    public string? ApprBy { get; set; }                 // Người duyệt
+    public string? CancelDTimeUTC { get; set; }         // Thời gian hủy UTC
+    public string? CancelBy { get; set; }               // Người hủy
+    public string? Remark { get; set; }                 // Ghi chú
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC
+    public string? LogLUBy { get; set; }                // Người sửa cuối
+}
+
+// ── Wave 8 (11/12): Danh mục loại xuất kho (Mst_InvOutType.cs — 8 cột nguồn) ──
+public class MstInvOutType : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:11)
+    public string InvOutType { get; set; } = "";        // Mã loại xuất kho (:12)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:13)
+    public string InvOutTypeName { get; set; } = "";    // Tên loại xuất kho (:14)
+    public string? FlagActive { get; set; } = "1";      // Trạng thái hoạt động 1/0 (:15)
+    public string? FlagStatistic { get; set; } = "1";   // Cờ thống kê 1/0 (:16)
+    public string? LogLUDTimeUTC { get; set; }          // Thời gian cập nhật cuối UTC (:17)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:18)
+}
+
+// ── Wave 8 (6/12): Danh mục địa điểm toàn cầu GLN (Mst_GLN.cs — 10 cột nguồn) ──
+public class MstGln : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string GLNCode { get; set; } = "";           // Mã địa điểm GLN (:11)
+    public string GLNName { get; set; } = "";           // Tên địa điểm GLN (:12)
+    public string? GPSLat { get; set; }                 // Vĩ độ GPS (:13)
+    public string? GPSLong { get; set; }                // Kinh độ GPS (:14)
+    public string? OrgID { get; set; }                  // Mã tổ chức (:15)
+    public string? Remark { get; set; }                 // Ghi chú (:16)
+    public string? FlagActive { get; set; } = "1";      // Trạng thái hoạt động 1/0 (:17)
+    public string? LogLUDTimeUTC { get; set; }          // Thời gian cập nhật cuối UTC (:18)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:19)
+    public string? ELTSGLNId { get; set; }              // Mã ElasticSearch (:20)
+    public string? FunctionActionType { get; set; }     // Loại thao tác (:22)
+}
+
+// ── Wave 8 (6/12): Cấu hình mapping CTE - KDE (CTE_KDE.cs — 14 cột nguồn) ──
+public class CteKde : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string CTECode { get; set; } = "";           // Mã sự kiện CTE (:11)
+    public string KDECode { get; set; } = "";           // Mã thành phần KDE (:12)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:13)
+    public string? TplNWType { get; set; }              // Loại tổ chức (:15)
+    public string? FlagOSOrgView { get; set; } = "1";   // Cho phép user ngoài org xem 1/0 (:16)
+    public string? FlagKey { get; set; } = "0";         // Cờ trường khóa bắt buộc 1/0 (:17)
+    public string? LogLUDTime { get; set; }             // Thời gian cập nhật cuối (:19)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:20)
+    public string? ELTSCTEKDEId { get; set; }           // Mã ElasticSearch (:21)
+    public string? FunctionActionType { get; set; }     // Loại thao tác (:23)
+    public string? KDEDesc { get; set; }                // Mô tả KDE join (:25)
+    public string? mkde_DataType { get; set; }          // Kiểu dữ liệu KDE join (:26)
+    public string? mkde_RefNoList { get; set; }         // RefNoList KDE join (:27)
+    public string? mkde_FlagList { get; set; }          // FlagList KDE join (:28)
+}
+
+// ── Wave 8 (6/12): Sự kiện truy xuất nguồn gốc (Event_Event.cs — 29 cột nguồn) ──
+public class EventEvent : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string EventNo { get; set; } = "";           // Mã sự kiện (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string? OrgID { get; set; }                  // Mã tổ chức (:13)
+    public string CTECode { get; set; } = "";           // Mã loại sự kiện CTE (:14)
+    public string? TplVECode { get; set; }              // Mã mẫu hiển thị (:15)
+    public string? TplVEDetail { get; set; }            // Chi tiết mẫu hiển thị (:16)
+    public string? UIStyleCode { get; set; } = "0";     // Mã giao diện (:17)
+    public string? GLNOrgCode { get; set; }             // Mã địa điểm GLN (:18)
+    public string? GLNOrgName { get; set; }             // Tên địa điểm GLN (:19)
+    public string? GPSLat { get; set; }                 // Vĩ độ GPS (:20)
+    public string? GPSLong { get; set; }                // Kinh độ GPS (:21)
+    public string? CreateDTimeUTC { get; set; }         // Thời điểm tạo UTC (:22)
+    public string? CreateBy { get; set; }               // Người tạo (:23)
+    public string? LUDTimeUTC { get; set; }             // Thời điểm cập nhật cuối UTC (:24)
+    public string? LUBy { get; set; }                   // Người cập nhật cuối (:25)
+    public string? EventStatus { get; set; } = "1";     // Trạng thái sự kiện 1/0 (:26)
+    public string? Remark { get; set; }                 // Mô tả / Ghi chú (:27)
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC (:28)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:29)
+    public string? ELTSEventId { get; set; }            // Mã ElasticSearch Event (:30)
+    public string? ELTSElementId { get; set; }          // Mã ElasticSearch Element (:31)
+    public string? FunctionActionType { get; set; }     // Loại thao tác (:33)
+    public string? KDEDesc { get; set; }                // Mô tả KDE (:37)
+    public string? CTEDesc { get; set; }                // Mô tả CTE join (:38)
+    public string? OrgName { get; set; }                // Tên tổ chức (:39)
+    public string? NetworkName { get; set; }            // Tên mạng lưới (:40)
+    public string? mtpve_TplVEDesc { get; set; }        // Mô tả TplVE (:41)
+    public string? mtpve_TplVEDetail { get; set; }      // Chi tiết TplVE (:42)
+    public string? BlockChainKeyEventIdCurr { get; set; } // Khóa Blockchain hiện tại (:43)
+    public string? BlockChainKeyEventIdInit { get; set; } // Khóa Blockchain khởi tạo (:44)
+}
+
+// ── Wave 8 (6/12): Chi tiết giá trị KDE của sự kiện (Event_EventSpec.cs — 19 cột nguồn) ──
+public class EventEventSpec : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string EventNo { get; set; } = "";           // Mã sự kiện (:11)
+    public string CTECode { get; set; } = "";           // Mã loại sự kiện CTE (:12)
+    public string KDECode { get; set; } = "";           // Mã thành phần KDE (:13)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:14)
+    public string? KDEValue { get; set; }               // Giá trị KDE (:15)
+    public string? KDEValueKeys { get; set; }           // Khóa giá trị MASTER (:16)
+    public string? EventStatusSpec { get; set; } = "1"; // Trạng thái chi tiết 1/0 (:17)
+    public string? LogLUDTimeUTC { get; set; }          // Thời gian cập nhật cuối UTC (:19)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:20)
+    public string? ELTSEventId { get; set; }            // Mã ElasticSearch Event (:22)
+    public string? ELTSEventSpecId { get; set; }        // Mã ElasticSearch EventSpec (:23)
+    public string? KDEDesc { get; set; }                // Mô tả KDE (:25)
+    public string? FlagOSOrgView { get; set; }          // Cờ xem ngoài org (:26)
+    public string? FlagQuery { get; set; }              // Cờ truy vấn (:28)
+    public string? mkde_DataType { get; set; }          // Kiểu dữ liệu KDE (:29)
+    public string? mkde_RefNoList { get; set; }         // Danh sách tham chiếu (:30)
+    public string? mkde_FlagList { get; set; }          // Cờ danh sách (:31)
+    public string? ctekde_FlagKey { get; set; }         // Cờ trường khóa (:32)
 }

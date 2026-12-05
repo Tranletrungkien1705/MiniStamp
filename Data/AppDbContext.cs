@@ -62,6 +62,14 @@ public class AppDbContext : DbContext
     public DbSet<OrdOrderTempDtl> OrdOrderTempDtls => Set<OrdOrderTempDtl>();
     public DbSet<PmtPaymentOrder> PmtPaymentOrders => Set<PmtPaymentOrder>();
     public DbSet<InvFInventoryInFGInstSerial> InvFInventoryInFGInstSerials => Set<InvFInventoryInFGInstSerial>();
+    // ── Wave 8 DbSets ──
+    public DbSet<PrdBom> PrdBoms => Set<PrdBom>();
+    public DbSet<OrdOrdOrderPO> OrdOrdOrderPOs => Set<OrdOrdOrderPO>();
+    public DbSet<MstInvOutType> MstInvOutTypes => Set<MstInvOutType>();
+    public DbSet<MstGln> MstGlns => Set<MstGln>();
+    public DbSet<CteKde> CteKdes => Set<CteKde>();
+    public DbSet<EventEvent> EventEvents => Set<EventEvent>();
+    public DbSet<EventEventSpec> EventEventSpecs => Set<EventEventSpec>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -408,6 +416,55 @@ public class AppDbContext : DbContext
             e.ToTable("InvFInventoryInFGInstSerials");
             e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
             e.HasIndex(x => new { x.OrgId, x.IF_InvInFGNo, x.SerialNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<PrdBom>(e =>
+        {
+            e.ToTable("PrdBOMs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.ProductCodeParent, x.ProductCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<OrdOrdOrderPO>(e =>
+        {
+            e.ToTable("OrdOrdOrderPOs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.OrderPONo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstInvOutType>(e =>
+        {
+            e.ToTable("MstInvOutTypes");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.InvOutType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstGln>(e =>
+        {
+            e.ToTable("MstGlns");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.GLNCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<CteKde>(e =>
+        {
+            e.ToTable("CteKdes");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.CTECode, x.KDECode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<EventEvent>(e =>
+        {
+            e.ToTable("EventEvents");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.EventNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<EventEventSpec>(e =>
+        {
+            e.ToTable("EventEventSpecs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.EventNo, x.KDECode }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

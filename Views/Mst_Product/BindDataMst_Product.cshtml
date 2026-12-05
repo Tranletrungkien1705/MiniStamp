@@ -1,0 +1,195 @@
+@model List<MiniStamp.Models.Product>
+@{
+    ViewData["Title"] = "Bảng dữ liệu hàng hóa (BindDataMst_Product)";
+    var groups = ViewBag.ProductGroups as Dictionary<string, string> ?? new();
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    string kw = ViewBag.ProductCodeUserName ?? "";
+    string grp = ViewBag.ProductGrpCode ?? "";
+    string ckbProd = ViewBag.CkbProduct ?? "";
+    string ckbSvc = ViewBag.CkbServices ?? "";
+    string ckbCombo = ViewBag.CkbCombo ?? "";
+    string flagActive = ViewBag.FlagActive ?? "";
+    var showText = itemCount > 0 ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}" : "0 trong số 0";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Danh sách hàng hóa <span class="text-muted fs-6 fw-normal">(port 1:1 BindDataMst_Product.cshtml — Mst_Product)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Mst_Product/Create" class="btn btn-sm btn-primary"><i class="bi bi-plus-circle me-1"></i>Tạo hàng hóa</a>
+        <a href="/Mst_Product/Index" class="btn btn-sm btn-outline-secondary">Trang Index Mst_Product</a>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/Mst_Product/BindDataMst_Product" class="row g-2 align-items-end">
+        <input type="hidden" name="page" value="0" />
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Mã / Tên hàng hóa</label>
+            <input name="productCodeUserName" value="@kw" class="form-control form-control-sm" placeholder="SP001..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Nhóm hàng</label>
+            <select name="productGrpCode" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var g in groups)
+                {
+                    <option value="@g.Key" selected="@(grp == g.Key ? "selected" : null)">@g.Value</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Trạng thái</label>
+            <select name="flagactive" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="1" selected="@(flagActive == "1" ? "selected" : null)">Đang kinh doanh</option>
+                <option value="0" selected="@(flagActive == "0" ? "selected" : null)">Ngừng kinh doanh</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold d-block">Loại hàng</label>
+            <div class="d-flex gap-2 flex-wrap small pt-1">
+                <label class="form-check-label">
+                    <input type="checkbox" name="ckbproduct" value="1" class="form-check-input me-1" @(ckbProd == "1" ? "checked" : null) />
+                    <input type="hidden" name="ckbproduct" value="false" />SP
+                </label>
+                <label class="form-check-label">
+                    <input type="checkbox" name="ckbservices" value="1" class="form-check-input me-1" @(ckbSvc == "1" ? "checked" : null) />
+                    <input type="hidden" name="ckbservices" value="false" />DV
+                </label>
+                <label class="form-check-label">
+                    <input type="checkbox" name="ckbcombo" value="1" class="form-check-input me-1" @(ckbCombo == "1" ? "checked" : null) />
+                    <input type="hidden" name="ckbcombo" value="false" />Combo
+                </label>
+            </div>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search me-1"></i>Tìm</button>
+            <a href="/Mst_Product/BindDataMst_Product" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+    <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top small">
+        <span class="text-muted">Hiển thị: <strong>@showText</strong></span>
+        <div class="d-flex gap-2 align-items-center">
+            <input type="text" id="quickSearchPrd" class="form-control form-control-sm" style="width:180px" placeholder="Lọc nhanh trên bảng..." />
+            @if (pageCur > 0)
+            {
+                <a class="btn btn-outline-secondary btn-sm" href="/Mst_Product/BindDataMst_Product?productCodeUserName=@Uri.EscapeDataString(kw)&productGrpCode=@Uri.EscapeDataString(grp)&ckbproduct=@Uri.EscapeDataString(ckbProd)&ckbservices=@Uri.EscapeDataString(ckbSvc)&ckbcombo=@Uri.EscapeDataString(ckbCombo)&flagactive=@Uri.EscapeDataString(flagActive)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+            }
+            @if (pageCur + 1 < pageCount)
+            {
+                <a class="btn btn-outline-secondary btn-sm" href="/Mst_Product/BindDataMst_Product?productCodeUserName=@Uri.EscapeDataString(kw)&productGrpCode=@Uri.EscapeDataString(grp)&ckbproduct=@Uri.EscapeDataString(ckbProd)&ckbservices=@Uri.EscapeDataString(ckbSvc)&ckbcombo=@Uri.EscapeDataString(ckbCombo)&flagactive=@Uri.EscapeDataString(flagActive)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <div class="d-flex gap-2 mb-2 flex-wrap">
+        <form method="post" action="/Mst_Product/ActiveProducts" class="d-inline js-batch-prd">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-success">Kinh doanh hàng hóa</button>
+        </form>
+        <form method="post" action="/Mst_Product/StopProducts" class="d-inline js-batch-prd">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-warning">Ngừng kinh doanh</button>
+        </form>
+        <form method="post" action="/Mst_Product/DeleteProducts" class="d-inline js-batch-prd js-batch-del">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-danger">Xóa hàng hóa</button>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover table-sm align-middle mb-0 text-nowrap" id="tblBindMstProduct">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center"><input type="checkbox" id="chkAllPrd" class="form-check-input" /></th>
+                    <th>STT</th>
+                    <th>Mã hàng</th>
+                    <th>Tên hàng</th>
+                    <th>Loại hàng</th>
+                    <th>Nhóm hàng</th>
+                    <th>Nhãn hiệu</th>
+                    <th>Đơn vị</th>
+                    <th class="text-center">Được mua</th>
+                    <th class="text-center">Được bán</th>
+                    <th class="text-end">Giá mua</th>
+                    <th class="text-end">Giá bán</th>
+                    <th class="text-center">Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int stt = pageCur * recordCount + 1; }
+                @foreach (var item in Model)
+                {
+                    <tr class="js-prd-row">
+                        <td class="text-center"><input type="checkbox" class="form-check-input js-prd-chk" value="@item.Id" /></td>
+                        <td>@(stt++)</td>
+                        <td class="fw-semibold">
+                            <a href="/Mst_Product/Detail/@item.Id">@(item.ProductCodeUser ?? item.Code)</a>
+                        </td>
+                        <td>@(item.ProductName ?? item.Name)</td>
+                        <td>@(item.mpt_ProductTypeName ?? item.ProductType)</td>
+                        <td>@(item.mpg_ProductGrpName ?? item.ProductGrpCode)</td>
+                        <td>@(item.mb_BrandName ?? item.BrandCode)</td>
+                        <td>@item.UnitCode</td>
+                        <td class="text-center">@(item.FlagBuy == "1" ? "Có" : "Không")</td>
+                        <td class="text-center">@(item.FlagSell == "1" ? "Có" : "Không")</td>
+                        <td class="text-end">@item.UPBuy.ToString("N0")</td>
+                        <td class="text-end">@item.UPSell.ToString("N0")</td>
+                        <td class="text-center">
+                            @if (item.FlagActive == "1") { <span class="badge bg-success">Đang kinh doanh</span> }
+                            else { <span class="badge bg-secondary">Ngừng kinh doanh</span> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+var chkAll = document.getElementById('chkAllPrd');
+if (chkAll) {
+    chkAll.addEventListener('change', function () {
+        document.querySelectorAll('.js-prd-chk').forEach(function (c) { c.checked = chkAll.checked; });
+    });
+}
+var quickSearch = document.getElementById('quickSearchPrd');
+if (quickSearch) {
+    quickSearch.addEventListener('input', function () {
+        var kw = quickSearch.value.trim().toLowerCase();
+        document.querySelectorAll('#tblBindMstProduct tbody tr.js-prd-row').forEach(function (tr) {
+            tr.style.display = !kw || tr.textContent.toLowerCase().indexOf(kw) >= 0 ? '' : 'none';
+        });
+    });
+}
+document.querySelectorAll('.js-batch-prd').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+        var ids = Array.from(document.querySelectorAll('.js-prd-chk:checked')).map(function (c) { return c.value; });
+        if (ids.length === 0) {
+            e.preventDefault();
+            window.alert('Vui lòng chọn ít nhất 1 hàng hóa.');
+            return;
+        }
+        if (form.classList.contains('js-batch-del') && !window.confirm('Xóa các hàng hóa đã chọn?')) {
+            e.preventDefault();
+            return;
+        }
+        form.querySelectorAll('input[name="ids"]').forEach(function (h) { h.remove(); });
+        ids.forEach(function (id) {
+            var h = document.createElement('input');
+            h.type = 'hidden';
+            h.name = 'ids';
+            h.value = id;
+            form.appendChild(h);
+        });
+    });
+});
+</script>
+}

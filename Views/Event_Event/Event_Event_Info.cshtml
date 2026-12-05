@@ -1,0 +1,169 @@
+@model MiniStamp.Models.EventEvent
+@{
+    ViewData["Title"] = "Thông tin sự kiện truy xuất (Event_Event_Info)";
+    var viewType = (ViewBag.ViewType as string) ?? "create";
+    var listCte = ViewBag.ListMst_CTE as List<MiniStamp.Models.MstCte> ?? new();
+    var listGln = ViewBag.ListMst_GLN as List<MiniStamp.Models.MstGln> ?? new();
+    var listCteKde = ViewBag.ListCTE_KDE as List<MiniStamp.Models.CteKde> ?? new();
+    var specs = ViewBag.Specs as List<MiniStamp.Models.EventEventSpec> ?? new();
+    var events = ViewBag.Events as List<MiniStamp.Models.EventEvent> ?? new();
+    bool isDetail = string.Equals(viewType, "detail", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Thông tin sự kiện truy xuất <span class="text-muted fs-6 fw-normal">(port 1:1 Event_Event_Info.cshtml — Event_Event)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Event_Event/Event_Event_Info?viewtype=create" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tạo sự kiện mới</a>
+        <a href="/api/v1/events" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="post" action="/Event_Event/SaveEvent" class="row g-3" id="frmEventInfo">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="NetworkID" value="@(Model.NetworkID ?? "NET001")" />
+        <input type="hidden" name="OrgID" value="@(Model.OrgID ?? "ORG001")" />
+        <input type="hidden" name="UIStyleCode" value="@(Model.UIStyleCode ?? "0")" />
+
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Mã sự kiện (EventNo)</label>
+            <input name="eventNo" value="@Model.EventNo" class="form-control form-control-sm" placeholder="Tự sinh nếu tạo mới" @(isDetail ? "readonly" : null) />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Loại sự kiện (CTECode) *</label>
+            <select name="cteCode" id="selEventCte" class="form-select form-select-sm" required>
+                <option value="">-- Chọn CTE --</option>
+                @foreach (var c in listCte)
+                {
+                    <option value="@c.CTECode" selected="@(c.CTECode == Model.CTECode ? "selected" : null)">@c.CTEDesc (@c.CTECode)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Địa điểm GLN (GLNOrgCode)</label>
+            <select name="glnOrgCode" class="form-select form-select-sm">
+                <option value="">-- Chọn GLN --</option>
+                @foreach (var g in listGln)
+                {
+                    <option value="@g.GLNCode" selected="@(g.GLNCode == Model.GLNOrgCode ? "selected" : null)">@g.GLNName (@g.GLNCode)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <div class="form-check mb-1">
+                <input type="checkbox" name="EventStatus" id="chkEventStatus" value="1" class="form-check-input" @(Model.EventStatus != "0" ? "checked" : null) />
+                <input type="hidden" name="EventStatus" value="false" />
+                <label class="form-check-label small fw-semibold" for="chkEventStatus">Kích hoạt sự kiện (EventStatus)</label>
+            </div>
+        </div>
+
+        <div class="col-md-12">
+            <label class="form-label small fw-semibold">Mô tả sự kiện (Remark)</label>
+            <textarea name="remark" rows="2" class="form-control form-control-sm" @(isDetail ? "readonly" : null)>@Model.Remark</textarea>
+        </div>
+
+        <div class="col-12 border-top pt-3">
+            <h6 class="fw-bold mb-2">Thông tin thành phần dữ liệu sự kiện (CTE_KDE / Event_EventSpec)</h6>
+            <div class="row g-2">
+                @foreach (var ck in listCteKde)
+                {
+                    var spec = specs.FirstOrDefault(s => s.KDECode == ck.KDECode);
+                    var val = spec?.KDEValue ?? "";
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">
+                            @(ck.KDEDesc ?? ck.KDECode)
+                            @if (ck.FlagKey == "1") { <span class="text-danger">*</span> }
+                            <span class="text-muted">(@ck.mkde_DataType)</span>
+                        </label>
+                        <input type="hidden" name="kdeCode" value="@ck.KDECode" />
+                        @if (ck.mkde_FlagList == "1" && !string.IsNullOrWhiteSpace(ck.mkde_RefNoList))
+                        {
+                            <select name="kdeValue" class="form-select form-select-sm" @(ck.FlagKey == "1" ? "required" : null)>
+                                <option value="">-- Chọn --</option>
+                                @foreach (var opt in ck.mkde_RefNoList.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                                {
+                                    <option value="@opt" selected="@(val == opt ? "selected" : null)">@opt</option>
+                                }
+                            </select>
+                        }
+                        else
+                        {
+                            <input type="@(ck.mkde_DataType == "NUMBER" ? "number" : ck.mkde_DataType == "DATE" ? "date" : "text")"
+                                   name="kdeValue" value="@val" class="form-control form-control-sm"
+                                   @(ck.FlagKey == "1" ? "required" : null) />
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (!isDetail)
+        {
+            <div class="col-12 d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu sự kiện</button>
+            </div>
+        }
+    </form>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-2">Danh sách sự kiện đã ghi nhận (@events.Count)</h6>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover table-sm align-middle mb-0 text-nowrap">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã sự kiện</th>
+                    <th>Loại CTE</th>
+                    <th>Địa điểm GLN</th>
+                    <th>Tọa độ</th>
+                    <th>Mô tả</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ev in events)
+                {
+                    <tr>
+                        <td class="fw-semibold">@ev.EventNo</td>
+                        <td>@(ev.CTEDesc ?? ev.CTECode)</td>
+                        <td>@(ev.GLNOrgName ?? ev.GLNOrgCode)</td>
+                        <td class="small text-muted">@ev.GPSLat, @ev.GPSLong</td>
+                        <td>@ev.Remark</td>
+                        <td class="text-center">
+                            @if (ev.EventStatus == "1") { <span class="badge bg-success">Active</span> }
+                            else { <span class="badge bg-secondary">Inactive</span> }
+                        </td>
+                        <td class="text-end">
+                            <a href="/Event_Event/Event_Event_Info?eventNo=@Uri.EscapeDataString(ev.EventNo)" class="btn btn-outline-primary btn-sm py-0 px-2">Xem / Sửa</a>
+                            <form method="post" action="/Event_Event/DeleteEvent/@ev.Id" class="d-inline js-evt-del" data-no="@ev.EventNo">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+var selCte = document.getElementById('selEventCte');
+if (selCte) {
+    selCte.addEventListener('change', function () {
+        if (selCte.value) {
+            window.location.href = '/Event_Event/Event_Event_Info?viewtype=create&cteCode=' + encodeURIComponent(selCte.value);
+        }
+    });
+}
+document.querySelectorAll('.js-evt-del').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+        if (!window.confirm('Xóa sự kiện "' + (f.getAttribute('data-no') || '') + '"?')) e.preventDefault();
+    });
+});
+</script>
+}
