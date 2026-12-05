@@ -1,0 +1,226 @@
+@model List<MiniStamp.Models.InvFInventoryInDtl>
+@{
+    ViewData["Title"] = "Template lưới hàng hóa & Lô nhập kho";
+    string ifInvInNo = ViewBag.IfInvInNo ?? "";
+    string viewType = ViewBag.ViewType ?? "update";
+    string q = ViewBag.Q ?? "";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordcount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    var lots = ViewBag.Lots as List<MiniStamp.Models.InvFInventoryInInstLot> ?? new();
+    var serials = ViewBag.Serials as List<MiniStamp.Models.InvFInventoryInInstSerial> ?? new();
+    var invIns = ViewBag.InventoryIns as List<MiniStamp.Models.InvFInventoryIn> ?? new();
+    var products = ViewBag.Products as List<MiniStamp.Models.Product> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Template chi tiết nhập kho &amp; Lô <span class="text-muted fs-6 fw-normal">(port 1:1 InvF_InventoryIn/Template.cshtml — InvF_InventoryInInstLot)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/InvF_InventoryIn/Template_Scripts?ifInvInNo=@Uri.EscapeDataString(ifInvInNo)" class="btn btn-sm btn-outline-secondary">Mở Template_Scripts</a>
+        <a href="/api/v1/inv-in-inst-lots?ifInvInNo=@Uri.EscapeDataString(ifInvInNo)" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON Lô</a>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/InvF_InventoryIn/Template" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Phiếu nhập kho</label>
+            <select name="ifInvInNo" class="form-select form-select-sm">
+                <option value="">-- Tất cả phiếu nhập --</option>
+                @foreach (var m in invIns)
+                {
+                    <option value="@m.IF_InvInNo" selected="@(m.IF_InvInNo == ifInvInNo ? "selected" : null)">@m.IF_InvInNo (@m.IF_InvInStatus)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Lọc mã SP / Tên / Lô</label>
+            <input name="q" value="@q" class="form-control form-control-sm" placeholder="Tìm sản phẩm hoặc lô..." />
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <input type="hidden" name="recordcount" value="@recordcount" />
+            <button type="submit" class="btn btn-primary btn-sm">Lọc dữ liệu</button>
+            <a href="/InvF_InventoryIn/Template" class="btn btn-outline-secondary btn-sm">Xóa lọc</a>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold mb-2">Chi tiết Lô nhập kho (<code>InvF_InventoryInInstLot</code> — 20 cột)</h6>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Phiếu nhập</th>
+                            <th>Kho nhập</th>
+                            <th>Hàng hóa</th>
+                            <th>Số LOT</th>
+                            <th class="text-end">Số lượng</th>
+                            <th>NSX / HSD</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (lots.Count == 0)
+                        {
+                            <tr><td colspan="7" class="text-center text-muted py-3">Chưa có dòng lô nhập kho.</td></tr>
+                        }
+                        @foreach (var l in lots)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@l.IF_InvInNo</td>
+                                <td><code>@l.InvCodeInActual</code></td>
+                                <td>@l.ProductCode<div class="small text-muted">@l.mp_ProductName</div></td>
+                                <td class="fw-semibold text-primary">@l.ProductLotNo</td>
+                                <td class="text-end">@l.Qty.ToString("N2")</td>
+                                <td class="small">@l.ProductionDate → @l.ExpiredDate</td>
+                                <td>
+                                    <form method="post" action="/InvF_InventoryIn/DeleteInstLot/@l.Id">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="ifInvInNo" value="@ifInvInNo" />
+                                        <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2 small">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Dữ liệu lưới chi tiết (<code>InvF_InventoryInDtl</code>) &amp; Serial (<code>@serials.Count</code> dòng)</h6>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Phiếu nhập</th>
+                            <th>Mã SP</th>
+                            <th>Tên SP</th>
+                            <th>ĐVT</th>
+                            <th class="text-end">UserQty</th>
+                            <th class="text-end">Qty</th>
+                            <th>Kho thực tế</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model)
+                        {
+                            <tr>
+                                <td>@d.IF_InvInNo</td>
+                                <td><code>@d.ProductCode</code></td>
+                                <td>@d.mp_ProductName</td>
+                                <td>@d.UserUnitCode</td>
+                                <td class="text-end">@d.UserQty.ToString("N2")</td>
+                                <td class="text-end">@d.Qty.ToString("N2")</td>
+                                <td>@d.InvCodeInActual</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (pageCount > 1)
+            {
+                <nav class="mt-2">
+                    <ul class="pagination pagination-sm mb-0">
+                        @for (int p = 0; p < pageCount; p++)
+                        {
+                            <li class="page-item @(p == pageCur ? "active" : "")">
+                                <a class="page-link" href="/InvF_InventoryIn/Template?ifInvInNo=@Uri.EscapeDataString(ifInvInNo)&q=@Uri.EscapeDataString(q)&recordcount=@recordcount&page=@p">@(p + 1)</a>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold mb-2">Thêm Lô nhập kho (<code>InvF_InventoryInInstLot</code>)</h6>
+            <form method="post" action="/InvF_InventoryIn/SaveInstLot" class="row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Phiếu nhập *</label>
+                    <select name="IF_InvInNo" class="form-select form-select-sm" required>
+                        @foreach (var m in invIns)
+                        {
+                            <option value="@m.IF_InvInNo" selected="@(m.IF_InvInNo == ifInvInNo ? "selected" : null)">@m.IF_InvInNo</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Hàng hóa *</label>
+                    <select name="ProductCode" class="form-select form-select-sm" required>
+                        @foreach (var p in products)
+                        {
+                            <option value="@(p.ProductCode ?? p.Code)">@(p.ProductCode ?? p.Code) — @p.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Kho nhập *</label>
+                    <input name="InvCodeInActual" value="KHO.HN" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Số LOT *</label>
+                    <input name="ProductLotNo" class="form-control form-control-sm" required placeholder="LOT-2026-01" />
+                </div>
+                <div class="col-4">
+                    <label class="form-label small fw-semibold">Số lượng *</label>
+                    <input type="number" step="0.01" name="Qty" value="10" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-4">
+                    <label class="form-label small fw-semibold">Ngày SX</label>
+                    <input name="ProductionDate" value="2026-01-15" class="form-control form-control-sm" />
+                </div>
+                <div class="col-4">
+                    <label class="form-label small fw-semibold">Hạn dùng</label>
+                    <input name="ExpiredDate" value="2028-01-15" class="form-control form-control-sm" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Ghi chú</label>
+                    <input name="Remark" class="form-control form-control-sm" />
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Lưu lô nhập</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Khuôn mẫu HTML 1:1 (<code>&lt;script type="text/template"&gt;</code>)</h6>
+            <div class="small text-muted">Định nghĩa chuẩn 4 template: <code>tmpl_ShowPopup_Product_InvCodeIn</code>, <code>tmpl_options</code>, <code>tmpl_InvF_InventoryIn</code>, <code>tmpl_InvF_InventoryInInstSerial</code>.</div>
+        </div>
+    </div>
+</div>
+
+<script type="text/template" id="tmpl_ShowPopup_Product_InvCodeIn">
+    <a href="javascript:;" title="Chọn kho"><i class="bi bi-caret-down-fill"></i></a>
+</script>
+<script type="text/template" id="tmpl_options">
+    <option value="==UnitCode==" productcode="==ProductCode==" qty="==Qty==">==UnitCode==</option>
+</script>
+<script type="text/template" id="tmpl_InvF_InventoryIn">
+    <tr class="trdata" productcode="==ProductCode==" idx="==idx==" rd="==rd==">
+        <td>==UserProductCode==</td>
+        <td>==mp_ProductName==</td>
+        <td>==UserQty==</td>
+        <td>==InvCodeIn==</td>
+        <td>==Remark==</td>
+    </tr>
+</script>
+<script type="text/template" id="tmpl_InvF_InventoryInInstSerial">
+    <tr class="trdata" productcode="==ProductCode==" idx="==idx==" rd="==rd==">
+        <td>==mp_ProductCodeUser==</td>
+        <td>==mp_ProductName==</td>
+        <td>==SerialNo==</td>
+        <td>==BoxNo==</td>
+        <td>==LotNo==</td>
+    </tr>
+</script>

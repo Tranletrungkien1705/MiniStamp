@@ -1,0 +1,131 @@
+@model List<MiniStamp.Models.MstGovIDType>
+@{
+    ViewData["Title"] = "Danh mục Loại giấy tờ tùy thân";
+    string govIDType = ViewBag.GovIDType ?? "";
+    string q = ViewBag.Q ?? "";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordcount = ViewBag.RecordCount ?? 20;
+    int pageCount = ViewBag.PageCount ?? 0;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Danh mục Loại giấy tờ (<code>Mst_GovIDType</code>) <span class="text-muted fs-6 fw-normal">(port 1:1 LoadDataCustomer/LoadMst_GovIDType.cshtml — Mst_GovIDType)</span>
+    </h1>
+    <a href="/api/v1/gov-id-types" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card p-3 mb-3">
+            <label class="form-label small fw-semibold">Xem trước điều khiển Select 1:1 (<code>&lt;optgroup&gt;</code> + <code>ADDDATA</code>)</label>
+            <select id="selGovIDTypePreview" class="form-select form-select-sm mb-3">
+                <option value="">&nbsp;</option>
+                @foreach (var item in Model)
+                {
+                    <option value="@item.GovIDType" selected="@(item.GovIDType == govIDType ? "selected" : null)">@item.GovIDType — @item.GovIDTypeName</option>
+                }
+                <option value="ADDDATA">+ Thêm mới loại giấy tờ...</option>
+            </select>
+
+            <form method="get" action="/LoadDataCustomer/LoadMst_GovIDType" class="row g-2 align-items-end mb-3">
+                <div class="col-md-8">
+                    <input name="q" value="@q" class="form-control form-control-sm" placeholder="Tìm theo mã hoặc tên giấy tờ..." />
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <input type="hidden" name="recordcount" value="@recordcount" />
+                    <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+                    <a href="/LoadDataCustomer/LoadMst_GovIDType" class="btn btn-outline-secondary btn-sm">Làm mới</a>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Mã (GovIDType)</th><th>Tên loại giấy tờ</th><th>Ghi chú</th><th class="text-center">Hiệu lực</th><th>Thao tác</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold"><code>@item.GovIDType</code></td>
+                                <td>@item.GovIDTypeName</td>
+                                <td class="small text-muted">@item.Remark</td>
+                                <td class="text-center">
+                                    <span class="badge @(item.FlagActive == "1" ? "bg-success" : "bg-secondary")">@(item.FlagActive == "1" ? "1" : "0")</span>
+                                </td>
+                                <td>
+                                    <form method="post" action="/LoadDataCustomer/DeleteGovIDType/@item.Id">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2 small">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (pageCount > 1)
+            {
+                <nav class="mt-3">
+                    <ul class="pagination pagination-sm mb-0">
+                        @for (int p = 0; p < pageCount; p++)
+                        {
+                            <li class="page-item @(p == pageCur ? "active" : "")">
+                                <a class="page-link" href="/LoadDataCustomer/LoadMst_GovIDType?govIDType=@Uri.EscapeDataString(govIDType)&q=@Uri.EscapeDataString(q)&recordcount=@recordcount&page=@p">@(p + 1)</a>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-3">Thêm mới Loại giấy tờ</h6>
+            <form method="post" action="/LoadDataCustomer/SaveGovIDType" class="row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Mã loại giấy tờ (GovIDType) *</label>
+                    <input name="GovIDType" id="txtGovIDType" class="form-control form-control-sm" required placeholder="VD: GPLX" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Tên loại giấy tờ (GovIDTypeName) *</label>
+                    <input name="GovIDTypeName" class="form-control form-control-sm" required placeholder="Giấy phép lái xe" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Ghi chú</label>
+                    <input name="Remark" class="form-control form-control-sm" />
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input type="checkbox" name="FlagActive" id="chkGovFlagActive" value="1" class="form-check-input" checked />
+                        <input type="hidden" name="FlagActive" value="0" />
+                        <label for="chkGovFlagActive" class="form-check-label small">Hoạt động (FlagActive)</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Lưu loại giấy tờ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var sel = document.getElementById('selGovIDTypePreview');
+    var inp = document.getElementById('txtGovIDType');
+    if (sel && inp) {
+        sel.addEventListener('change', function () {
+            if (sel.value === 'ADDDATA') {
+                inp.focus();
+                sel.value = '';
+            }
+        });
+    }
+})();
+</script>
+}

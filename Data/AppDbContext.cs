@@ -95,6 +95,13 @@ public class AppDbContext : DbContext
     public DbSet<MstDistrict> MstDistricts => Set<MstDistrict>();
     public DbSet<MstWard> MstWards => Set<MstWard>();
     public DbSet<CustomerDynamicField> CustomerDynamicFields => Set<CustomerDynamicField>();
+    // ── Wave 11 DbSets ──
+    public DbSet<InvInventorySecret> InvInventorySecrets => Set<InvInventorySecret>();
+    public DbSet<InvFInventoryInInstLot> InvFInventoryInInstLots => Set<InvFInventoryInInstLot>();
+    public DbSet<MstGovIDType> MstGovIDTypes => Set<MstGovIDType>();
+    public DbSet<MstDataType> MstDataTypes => Set<MstDataType>();
+    public DbSet<MstMasterData> MstMasterDatas => Set<MstMasterData>();
+    public DbSet<MstTplViewEvent> MstTplViewEvents => Set<MstTplViewEvent>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -648,6 +655,44 @@ public class AppDbContext : DbContext
         {
             e.ToTable("CustomerDynamicFields");
             e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        // ── Wave 11 entity configurations ──
+        b.Entity<InvInventorySecret>(e =>
+        {
+            e.ToTable("InvInventorySecrets");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.SerialNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryInInstLot>(e =>
+        {
+            e.ToTable("InvFInventoryInInstLots");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvInNo, x.InvCodeInActual, x.ProductCode, x.ProductLotNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstGovIDType>(e =>
+        {
+            e.ToTable("MstGovIDTypes");
+            e.HasIndex(x => new { x.OrgId, x.GovIDType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstDataType>(e =>
+        {
+            e.ToTable("MstDataTypes");
+            e.HasIndex(x => new { x.OrgId, x.DataType }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstMasterData>(e =>
+        {
+            e.ToTable("MstMasterDatas");
+            e.HasIndex(x => new { x.OrgId, x.MDCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstTplViewEvent>(e =>
+        {
+            e.ToTable("MstTplViewEvents");
+            e.HasIndex(x => new { x.OrgId, x.TplVECode }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

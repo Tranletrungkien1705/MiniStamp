@@ -1,0 +1,145 @@
+@model MiniStamp.Models.MstKde
+@{
+    ViewData["Title"] = "Thông tin chi tiết thành phần KDE";
+    string viewType = ViewBag.ViewType ?? "update";
+    var dataTypes = ViewBag.ListMst_DataType as List<MiniStamp.Models.MstDataType> ?? new();
+    var masterDatas = ViewBag.ListMst_MasterData as List<MiniStamp.Models.MstMasterData> ?? new();
+    var allKdes = ViewBag.AllKdes as List<MiniStamp.Models.MstKde> ?? new();
+    bool isDetail = string.Equals(viewType, "detail", StringComparison.OrdinalIgnoreCase);
+    bool isCreate = string.Equals(viewType, "create", StringComparison.OrdinalIgnoreCase);
+    var curDataType = (Model.DataType ?? "STRING").ToUpperInvariant();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Thông tin thành phần KDE <span class="text-muted fs-6 fw-normal">(port 1:1 Mst_KDE/Mst_KDE_Info.cshtml — Mst_KDE)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Mst_KDE/Mst_KDE_Info?viewType=create" class="btn btn-sm btn-outline-primary">Tạo mới KDE</a>
+        <a href="/Mst_KDE/Index" class="btn btn-sm btn-outline-secondary">Danh sách KDE</a>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/Mst_KDE/Mst_KDE_Info" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Chọn nhanh KDE</label>
+            <select name="kdeCode" class="form-select form-select-sm">
+                @foreach (var k in allKdes)
+                {
+                    <option value="@k.KDECode" selected="@(k.KDECode == Model.KDECode ? "selected" : null)">@k.KDECode — @k.KDEDesc (@k.DataType)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Chế độ</label>
+            <select name="viewType" class="form-select form-select-sm">
+                <option value="update" selected="@(viewType == "update" ? "selected" : null)">update</option>
+                <option value="detail" selected="@(viewType == "detail" ? "selected" : null)">detail</option>
+                <option value="create" selected="@(viewType == "create" ? "selected" : null)">create</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary btn-sm">Tải thông tin</button>
+        </div>
+    </form>
+</div>
+
+<div class="card p-3">
+    <form method="post" action="/Mst_KDE/SaveInfo" class="row g-3">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@Model.Id" />
+        <input type="hidden" name="networkID" value="@(Model.NetworkID ?? "NET001")" />
+        <input type="hidden" name="tplNWType" value="@Model.TplNWType" />
+
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Mã KDE - Thông tin của sự kiện <span class="text-danger">*</span></label>
+            <input type="text" id="KDECode" name="kdeCode" value="@Model.KDECode" class="form-control form-control-sm" readonly="@(!isCreate ? "readonly" : null)" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Kiểu dữ liệu (<code>DataType</code>) <span class="text-danger">*</span></label>
+            <select id="DataType" name="dataType" class="form-select form-select-sm" disabled="@(isDetail ? "disabled" : null)">
+                @foreach (var dt in dataTypes)
+                {
+                    <option value="@dt.DataType" selected="@(dt.DataType == curDataType ? "selected" : null)">@dt.DataType — @dt.DataTypeDesc</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">RefNoList <span id="spanRefRequired" class="text-danger @(curDataType is "SELECTLIST" or "MASTER" ? "" : "d-none")">*</span></label>
+            <div id="divRefSelectList" class="@(curDataType == "SELECTLIST" ? "" : "d-none")">
+                <textarea rows="2" id="RefNoListText" class="form-control form-control-sm" placeholder="Nhập danh sách phân cách bởi dấu ';'">@(curDataType == "SELECTLIST" ? Model.RefNoList : "")</textarea>
+            </div>
+            <div id="divRefMaster" class="@(curDataType == "MASTER" ? "" : "d-none")">
+                <select id="RefNoListSelect" class="form-select form-select-sm">
+                    <option value="">-- Chọn bảng MasterData --</option>
+                    @foreach (var md in masterDatas)
+                    {
+                        <option value="@md.MDCode" selected="@(md.MDCode == Model.RefNoList ? "selected" : null)">@md.MDCode — @md.TableName</option>
+                    }
+                </select>
+            </div>
+            <input type="hidden" id="RefNoListHidden" name="refNoList" value="@Model.RefNoList" />
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Mô tả KDE <span class="text-danger">*</span></label>
+            <textarea id="KDEDesc" name="kdeDesc" rows="3" class="form-control form-control-sm" readonly="@(isDetail ? "readonly" : null)" required>@Model.KDEDesc</textarea>
+        </div>
+        <div class="col-md-6 d-flex flex-column justify-content-center gap-2">
+            <div class="form-check">
+                <input type="checkbox" name="FlagList" id="FlagList" value="1" class="form-check-input" checked="@(Model.FlagList == "1" ? "checked" : null)" disabled="@(isDetail ? "disabled" : null)" />
+                <input type="hidden" name="FlagList" value="0" />
+                <label for="FlagList" class="form-check-label small">Hiển thị danh sách (FlagList)</label>
+            </div>
+            <div class="form-check">
+                <input type="checkbox" name="FlagQuery" id="FlagQuery" value="1" class="form-check-input" checked="@(Model.FlagQuery == "1" ? "checked" : null)" disabled="@(isDetail ? "disabled" : null)" />
+                <input type="hidden" name="FlagQuery" value="0" />
+                <label for="FlagQuery" class="form-check-label small">Cho phép truy vấn (FlagQuery)</label>
+            </div>
+            <div class="form-check">
+                <input type="checkbox" name="FlagActive" id="FlagActive" value="1" class="form-check-input" checked="@(Model.FlagActive == "1" ? "checked" : null)" disabled="@(isDetail ? "disabled" : null)" />
+                <input type="hidden" name="FlagActive" value="0" />
+                <label for="FlagActive" class="form-check-label small">Trạng thái hoạt động (FlagActive)</label>
+            </div>
+        </div>
+        @if (!isDetail)
+        {
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu thông tin KDE</button>
+            </div>
+        }
+    </form>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var dt = document.getElementById('DataType');
+    var divText = document.getElementById('divRefSelectList');
+    var divMaster = document.getElementById('divRefMaster');
+    var reqSpan = document.getElementById('spanRefRequired');
+    var txt = document.getElementById('RefNoListText');
+    var sel = document.getElementById('RefNoListSelect');
+    var hid = document.getElementById('RefNoListHidden');
+
+    function syncHidden() {
+        var v = dt ? dt.value : '';
+        if (v === 'SELECTLIST' && txt && hid) hid.value = txt.value;
+        else if (v === 'MASTER' && sel && hid) hid.value = sel.value;
+        else if (hid) hid.value = '';
+    }
+    if (dt) {
+        dt.addEventListener('change', function () {
+            var v = dt.value;
+            divText.classList.toggle('d-none', v !== 'SELECTLIST');
+            divMaster.classList.toggle('d-none', v !== 'MASTER');
+            reqSpan.classList.toggle('d-none', v !== 'SELECTLIST' && v !== 'MASTER');
+            syncHidden();
+        });
+    }
+    if (txt) txt.addEventListener('input', syncHidden);
+    if (sel) sel.addEventListener('change', syncHidden);
+})();
+</script>
+}

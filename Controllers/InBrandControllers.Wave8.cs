@@ -349,7 +349,7 @@ public class ReportsController(AppDbContext db) : Controller
 }
 
 // ── 6/12: Event_Event/Event_Event_Info.cshtml ──
-public class Event_EventController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class Event_EventController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet("/Event_Event")]
     [HttpGet("/Event_Event/Index")]

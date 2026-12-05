@@ -1951,6 +1951,108 @@ public static class Seeder
             });
             await db.SaveChangesAsync();
         }
+
+        // ── Wave 11 Seeders ──
+        if (!await db.InvInventorySecrets.AnyAsync())
+        {
+            db.InvInventorySecrets.AddRange(
+                new InvInventorySecret
+                {
+                    SerialNo = "SEC-2026-0001", NetworkID = "NET001", MST = "0102030405", OrgID = "ORG001",
+                    GenTimesNo = "GT2026001", SecretNo = "88912345", QR_SerialNo = "QR-SEC-2026-0001",
+                    FlagMap = "1", FlagUsed = "0", Remark = "Tem bí mật lô 01 chưa kích hoạt",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new InvInventorySecret
+                {
+                    SerialNo = "SEC-2026-0002", NetworkID = "NET001", MST = "0102030405", OrgID = "ORG001",
+                    GenTimesNo = "GT2026001", SecretNo = "88912346", QR_SerialNo = "QR-SEC-2026-0002",
+                    FlagMap = "1", FlagUsed = "1", Remark = "Tem bí mật đã cấp phát",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new InvInventorySecret
+                {
+                    SerialNo = "SEC-2026-0003", NetworkID = "NET001", MST = "0102030405", OrgID = "ORG001",
+                    GenTimesNo = "GT2026002", SecretNo = "88912347", QR_SerialNo = "QR-SEC-2026-0003",
+                    FlagMap = "0", FlagUsed = "0", Remark = "Tem dự phòng đợt 2",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InvFInventoryInInstLots.AnyAsync())
+        {
+            var invIn = await db.InventoryIns.AsNoTracking().OrderBy(x => x.Id).FirstOrDefaultAsync();
+            var invInNo = invIn?.IF_InvInNo ?? "PNK.SEED01";
+            db.InvFInventoryInInstLots.AddRange(
+                new InvFInventoryInInstLot
+                {
+                    IF_InvInNo = invInNo, InvCodeInActual = "KHO.HN", ProductCode = "PRD.SP001",
+                    ProductLotNo = "LOT-IN-2026-01", NetworkID = "NET001", Qty = 100m,
+                    ProductionDate = "2026-01-15", ExpiredDate = "2028-01-15", ValDateExpired = "730",
+                    Remark = "Lô nhập phân bón NPK đầu năm", IF_InvInILStatus = "PENDING",
+                    mp_ProductCode = "PRD.SP001", mp_ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    mp_ProductCodeUser = "SP001", mp_ProductCodeBase = "PRD.SP001",
+                    mp_FlagLot = "1", mp_FlagSerial = "0", mp_ValConvert = 1m,
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstGovIDTypes.AnyAsync())
+        {
+            db.MstGovIDTypes.AddRange(
+                new MstGovIDType { GovIDType = "CCCD", NetworkID = "NET001", GovIDTypeName = "Căn cước công dân", Remark = "Thẻ CCCD gắn chip", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstGovIDType { GovIDType = "CMND", NetworkID = "NET001", GovIDTypeName = "Chứng minh nhân dân", Remark = "CMND 9/12 số", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstGovIDType { GovIDType = "HOCHIEU", NetworkID = "NET001", GovIDTypeName = "Hộ chiếu (Passport)", Remark = "Hộ chiếu phổ thông", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstDataTypes.AnyAsync())
+        {
+            db.MstDataTypes.AddRange(
+                new MstDataType { DataType = "STRING", NetworkID = "NET001", DataTypeDesc = "Chuỗi ký tự (STRING)", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "seed" },
+                new MstDataType { DataType = "NUMBER", NetworkID = "NET001", DataTypeDesc = "Số thực / nguyên (NUMBER)", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "seed" },
+                new MstDataType { DataType = "DATE", NetworkID = "NET001", DataTypeDesc = "Ngày tháng (DATE)", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "seed" },
+                new MstDataType { DataType = "DATETIME", NetworkID = "NET001", DataTypeDesc = "Ngày giờ (DATETIME)", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "seed" },
+                new MstDataType { DataType = "SELECTLIST", NetworkID = "NET001", DataTypeDesc = "Danh sách chọn tĩnh (SELECTLIST)", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "seed" },
+                new MstDataType { DataType = "MASTER", NetworkID = "NET001", DataTypeDesc = "Danh mục tham chiếu (MASTER)", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "seed" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstMasterDatas.AnyAsync())
+        {
+            db.MstMasterDatas.AddRange(
+                new MstMasterData { MDCode = "MD.PRODUCT", NetworkID = "NET001", TableName = "Mst_Product — Hàng hóa", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "seed" },
+                new MstMasterData { MDCode = "MD.CUSTOMER", NetworkID = "NET001", TableName = "Mst_Customer — Khách hàng / Đối tác", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "seed" },
+                new MstMasterData { MDCode = "MD.INVENTORY", NetworkID = "NET001", TableName = "Mst_Inventory — Kho hàng", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "seed" },
+                new MstMasterData { MDCode = "MD.GLN", NetworkID = "NET001", TableName = "Mst_GLN — Địa điểm truy xuất", FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "seed" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstTplViewEvents.AnyAsync())
+        {
+            db.MstTplViewEvents.AddRange(
+                new MstTplViewEvent
+                {
+                    TplVECode = "TPLVE01", NetworkID = "NET001", TplVEDesc = "Mẫu chuẩn sự kiện truy xuất nông nghiệp",
+                    CTECode = "CTE.SX", mcte_CTEDesc = "Sản xuất / Đóng gói",
+                    TplVEDetail = "<div class=\"tpl-event\"><h4>{{CTEDesc}}</h4><p>Mã sự kiện: {{EventNo}} · Địa điểm: {{GLNOrgName}}</p></div>",
+                    CreateDTimeUTC = nowUtc, CreateBy = "seed", LUDTimeUTC = nowUtc, LUBy = "seed",
+                    Remark = "Mẫu mặc định áp dụng cho các sự kiện truy xuất", FlagActive = "1", FlagBG = "0",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed", ELTSTplVEId = "ELTS-TPL-001", FunctionActionType = "CREATE"
+                },
+                new MstTplViewEvent
+                {
+                    TplVECode = "TPLVE02", NetworkID = "NET001", TplVEDesc = "Mẫu vận chuyển & phân phối đại lý",
+                    CTECode = "CTE.VC", mcte_CTEDesc = "Vận chuyển xuất kho",
+                    TplVEDetail = "<div class=\"tpl-event-ship\"><h4>{{CTEDesc}}</h4><p>GPS: {{GPSLat}}, {{GPSLong}}</p></div>",
+                    CreateDTimeUTC = nowUtc, CreateBy = "seed", LUDTimeUTC = nowUtc, LUBy = "seed",
+                    Remark = "Mẫu dùng cho bước vận chuyển", FlagActive = "1", FlagBG = "1",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed", ELTSTplVEId = "ELTS-TPL-002", FunctionActionType = "CREATE"
+                });
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>

@@ -1,0 +1,115 @@
+@model List<MiniStamp.Models.InvFInventoryOutCover>
+@{
+    ViewData["Title"] = "Script tính toán xuất kho chéo";
+    string ifInvOutNo = ViewBag.IfInvOutNo ?? "";
+    var invOuts = ViewBag.InventoryOuts as List<MiniStamp.Models.InvFInventoryOut> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Tính toán &amp; kiểm soát lưới xuất kho chéo <span class="text-muted fs-6 fw-normal">(port 1:1 InvF_InventoryOut/Template_ScriptsExportCross.cshtml — InvF_InventoryOutDtl)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/InvF_InventoryOut/lstInvF_InventoryOutDtlExportCross?ifInvOutNo=@Uri.EscapeDataString(ifInvOutNo)" class="btn btn-sm btn-outline-secondary">Về lưới xuất chéo</a>
+        <a href="/InvF_InventoryOut/TemplateExportCross?ifInvOutNo=@Uri.EscapeDataString(ifInvOutNo)" class="btn btn-sm btn-outline-secondary">TemplateExportCross</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Tổng SL xuất (spanTotalPrd)</div><div class="stat-num" id="spanTotalPrd">@Model.Sum(x => x.QtyOut).ToString("N2")</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Tổng tiền hàng (TotalValOut)</div><div class="stat-num" id="lblTotalValOut">@Model.Sum(x => x.ValOut).ToString("N0")</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Tổng giảm giá (TotalValOutDesc)</div><div class="stat-num text-warning" id="lblTotalValOutDesc">@Model.Sum(x => x.ValOutDesc).ToString("N0")</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Thanh toán (TotalValOutAfterDesc)</div><div class="stat-num text-danger" id="lblTotalValOutAfterDesc">@Model.Sum(x => x.ValOutAfterDesc).ToString("N0")</div></div></div>
+</div>
+
+<div class="card p-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h6 class="fw-bold mb-0">Bảng tính trực tiếp công thức <code>tongTienHang()</code> / <code>inputQty()</code> / <code>inputUPIn()</code></h6>
+        <div class="d-flex gap-2 align-items-center">
+            <select id="selInvOutCrossScript" class="form-select form-select-sm" style="width:220px;">
+                @foreach (var m in invOuts)
+                {
+                    <option value="@m.IF_InvOutNo" selected="@(m.IF_InvOutNo == ifInvOutNo ? "selected" : null)">@m.IF_InvOutNo (@m.IF_InvOutStatus)</option>
+                }
+            </select>
+            <button type="button" id="btnRecalcExportCross" class="btn btn-sm btn-outline-primary">Tính lại bảng</button>
+        </div>
+    </div>
+    <div id="divExportCrossAlert" class="alert alert-danger d-none py-2 small mb-2"></div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã SP gốc</th>
+                    <th>Tên SP</th>
+                    <th class="text-end">SL ban đầu</th>
+                    <th class="text-end" style="width:120px;">SL xuất</th>
+                    <th class="text-end">SL còn lại</th>
+                    <th class="text-end" style="width:130px;">Giá bán</th>
+                    <th class="text-end" style="width:120px;">Giảm giá</th>
+                    <th class="text-end">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody id="tbodyExportCrossScript">
+                @foreach (var c in Model)
+                {
+                    <tr class="js-ec-row">
+                        <td><code>@c.ProductCodeRoot</code></td>
+                        <td>@c.mp_root_ProductName</td>
+                        <td class="text-end js-ec-qty">@c.Qty</td>
+                        <td><input type="number" step="0.01" class="form-control form-control-sm text-end js-ec-qtyout" value="@c.QtyOut" /></td>
+                        <td class="text-end js-ec-remain">@c.QtyRemain</td>
+                        <td><input type="number" step="1" class="form-control form-control-sm text-end js-ec-upout" value="@c.UPOut" /></td>
+                        <td><input type="number" step="1" class="form-control form-control-sm text-end js-ec-updesc" value="@c.UPOutDesc" /></td>
+                        <td class="text-end fw-semibold js-ec-valafter">@c.ValOutAfterDesc.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var alertBox = document.getElementById('divExportCrossAlert');
+    function showErr(msg) {
+        if (!alertBox) return;
+        if (!msg) { alertBox.classList.add('d-none'); alertBox.textContent = ''; }
+        else { alertBox.classList.remove('d-none'); alertBox.textContent = msg; }
+    }
+    function tongTienHang() {
+        var sumTienHang = 0, sumThanhToan = 0, tongSl = 0, errMsg = '';
+        document.querySelectorAll('#tbodyExportCrossScript tr.js-ec-row').forEach(function (tr) {
+            var fQtyInit = parseFloat(tr.querySelector('.js-ec-qty').textContent) || 0;
+            var fQtyOut = parseFloat(tr.querySelector('.js-ec-qtyout').value) || 0;
+            var fUpOut = parseFloat(tr.querySelector('.js-ec-upout').value) || 0;
+            var fUpDesc = parseFloat(tr.querySelector('.js-ec-updesc').value) || 0;
+
+            if (fQtyOut < 0 || fQtyOut > fQtyInit) errMsg = 'Số lượng xuất phải trong khoảng [0, SL ban đầu].';
+            if (fUpOut < 0 || fUpDesc < 0 || fUpOut < fUpDesc) errMsg = 'Giá bán phải >= Giá giảm >= 0.';
+
+            var remain = fQtyInit - fQtyOut;
+            var valAfter = (fUpOut - fUpDesc) * fQtyOut;
+            tr.querySelector('.js-ec-remain').textContent = remain.toFixed(2);
+            tr.querySelector('.js-ec-valafter').textContent = Math.round(valAfter).toLocaleString('vi-VN');
+
+            sumTienHang += fUpOut * fQtyOut;
+            sumThanhToan += valAfter;
+            tongSl += fQtyOut;
+        });
+        showErr(errMsg);
+        var sumDesc = sumTienHang - sumThanhToan;
+        document.getElementById('spanTotalPrd').textContent = tongSl.toFixed(2);
+        document.getElementById('lblTotalValOut').textContent = Math.round(sumTienHang).toLocaleString('vi-VN');
+        document.getElementById('lblTotalValOutDesc').textContent = Math.round(sumDesc).toLocaleString('vi-VN');
+        document.getElementById('lblTotalValOutAfterDesc').textContent = Math.round(sumThanhToan).toLocaleString('vi-VN');
+    }
+    document.querySelectorAll('.js-ec-qtyout, .js-ec-upout, .js-ec-updesc').forEach(function (inp) {
+        inp.addEventListener('input', tongTienHang);
+    });
+    var btn = document.getElementById('btnRecalcExportCross');
+    if (btn) btn.addEventListener('click', tongTienHang);
+})();
+</script>
+}

@@ -1,0 +1,89 @@
+@model MiniStamp.Models.MstCte
+@{
+    ViewData["Title"] = "Thông tin chi tiết sự kiện CTE";
+    string viewType = ViewBag.ViewType ?? "update";
+    var templates = ViewBag.ListMst_TplViewEvent as List<MiniStamp.Models.MstTplViewEvent> ?? new();
+    var allCtes = ViewBag.AllCtes as List<MiniStamp.Models.MstCte> ?? new();
+    bool isDetail = string.Equals(viewType, "detail", StringComparison.OrdinalIgnoreCase);
+    bool isCreate = string.Equals(viewType, "create", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Thông tin sự kiện CTE <span class="text-muted fs-6 fw-normal">(port 1:1 Mst_CTE/Mst_CTE_Info.cshtml — Mst_CTE)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Mst_CTE/Mst_CTE_Info?viewType=create" class="btn btn-sm btn-outline-primary">Tạo mới CTE</a>
+        <a href="/Mst_CTE/Index" class="btn btn-sm btn-outline-secondary">Danh sách CTE</a>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/Mst_CTE/Mst_CTE_Info" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Chọn nhanh CTE</label>
+            <select name="cteCode" class="form-select form-select-sm">
+                @foreach (var c in allCtes)
+                {
+                    <option value="@c.CTECode" selected="@(c.CTECode == Model.CTECode ? "selected" : null)">@c.CTECode — @c.CTEDesc</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Chế độ</label>
+            <select name="viewType" class="form-select form-select-sm">
+                <option value="update" selected="@(viewType == "update" ? "selected" : null)">update</option>
+                <option value="detail" selected="@(viewType == "detail" ? "selected" : null)">detail</option>
+                <option value="create" selected="@(viewType == "create" ? "selected" : null)">create</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary btn-sm">Tải thông tin</button>
+        </div>
+    </form>
+</div>
+
+<div class="card p-3">
+    <form method="post" action="/Mst_CTE/SaveInfo" class="row g-3">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@Model.Id" />
+        <input type="hidden" name="networkID" value="@(Model.NetworkID ?? "NET001")" />
+        <input type="hidden" name="tplNWType" value="@Model.TplNWType" />
+
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Mã CTE - Sự kiện theo dõi <span class="text-danger">*</span></label>
+            <input type="text" id="CTECode" name="cteCode" value="@Model.CTECode" class="form-control form-control-sm" readonly="@(!isCreate ? "readonly" : null)" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Template (<code>TplVECode</code>) <span class="text-danger">*</span></label>
+            <select id="TplVECode" name="tplVECode" class="form-select form-select-sm" disabled="@(isDetail ? "disabled" : null)">
+                <option value="">&nbsp;</option>
+                @foreach (var t in templates)
+                {
+                    <option value="@t.TplVECode" selected="@(t.TplVECode == Model.TplVECode ? "selected" : null)">@t.TplVECode — @t.TplVEDesc</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">APIsLink</label>
+            <input type="text" id="APIsLink" name="apIsLink" value="@Model.APIsLink" class="form-control form-control-sm" readonly="@(isDetail ? "readonly" : null)" />
+        </div>
+        <div class="col-md-8">
+            <label class="form-label small fw-semibold">Mô tả <span class="text-danger">*</span></label>
+            <textarea id="CTEDesc" name="cteDesc" rows="3" class="form-control form-control-sm" readonly="@(isDetail ? "readonly" : null)" required>@Model.CTEDesc</textarea>
+        </div>
+        <div class="col-md-4 d-flex align-items-center">
+            <div class="form-check">
+                <input type="checkbox" name="FlagActive" id="FlagActive" value="1" class="form-check-input" checked="@(Model.FlagActive == "1" ? "checked" : null)" disabled="@(isDetail ? "disabled" : null)" />
+                <input type="hidden" name="FlagActive" value="0" />
+                <label for="FlagActive" class="form-check-label small fw-semibold">Trạng thái hoạt động (FlagActive)</label>
+            </div>
+        </div>
+        @if (!isDetail)
+        {
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu thông tin CTE</button>
+            </div>
+        }
+    </form>
+</div>

@@ -2194,6 +2194,8 @@ public class InvFInventoryOutCover : IOrgOwned
     public string? ListInvNameOutActual { get; set; }   // Danh sách tên kho xuất (:68)
     public decimal QtyInv { get; set; }                 // Số lượng tồn (:71)
     public decimal QtyTotolOK { get; set; }             // Tồn kho khả dụng (:77)
+    public decimal QtyOut { get; set; }                 // Số lượng xuất chéo (TemplateExportCross.cshtml)
+    public decimal QtyRemain { get; set; }              // Số lượng còn lại = Qty - QtyOut
 }
 
 // ── Wave 9 (6/12): Mapping Khách hàng - Vùng thị trường (Map_CustomerAndArea.cs — 10 cột nguồn) ──
@@ -2529,4 +2531,130 @@ public class CustomerDynamicField : IOrgOwned
     public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:34)
     public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:35)
     public string? LogLUBy { get; set; }                // Người cập nhật cuối (:36)
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// WAVE 11 (12 MÀN PORT 1:1 TỪ 2019.6.InBrandCloud/Dev/V21 — A→M)
+// ═════════════════════════════════════════════════════════════════════════════
+
+// ── Wave 11 (2/12): Kho số bí mật tem xác thực (Inv_InventorySecret.cs — 12 cột nguồn) ──
+public class InvInventorySecret : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string SerialNo { get; set; } = "";          // Số Serial tem (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:13)
+    public string? MST { get; set; }                    // Mã số thuế đơn vị (:15)
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:17)
+    public string? GenTimesNo { get; set; }             // Mã đợt sinh tem (:19)
+    public string? SecretNo { get; set; }               // Mã bí mật / PIN xác thực (:21)
+    public string? QR_SerialNo { get; set; }            // Chuỗi QR đầy đủ Serial (:23)
+    public string? FlagMap { get; set; } = "0";         // Cờ đã ghép đơn vị/SP 1/0 (:25)
+    public string? FlagUsed { get; set; } = "0";        // Cờ đã sử dụng cấp số 1/0 (:27)
+    public string? Remark { get; set; }                 // Ghi chú (:29)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:31)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:33)
+}
+
+// ── Wave 11 (3/12 & 4/12): Chi tiết Lô nhập kho (InvF_InventoryInInstLot.cs — 20 cột nguồn) ──
+public class InvFInventoryInInstLot : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string IF_InvInNo { get; set; } = "";        // Mã phiếu nhập kho (:11)
+    public string InvCodeInActual { get; set; } = "";   // Mã kho nhập thực tế (:12)
+    public string ProductCode { get; set; } = "";       // Mã hàng hóa (:13)
+    public string ProductLotNo { get; set; } = "";      // Số LOT nhập (:14)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:15)
+    public decimal Qty { get; set; }                    // Số lượng nhập lô (:16)
+    public string? ProductionDate { get; set; }         // Ngày sản xuất (:17)
+    public string? ExpiredDate { get; set; }            // Ngày hết hạn (:18)
+    public string? ValDateExpired { get; set; }         // Thời gian hết hạn (:19)
+    public string? Remark { get; set; }                 // Ghi chú (:20)
+    public string? IF_InvInILStatus { get; set; } = "PENDING"; // Trạng thái chi tiết lô (:21)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:22)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:23)
+    public string? mp_ProductCode { get; set; }         // Mã SP join (:24)
+    public string? mp_ProductName { get; set; }         // Tên SP join (:25)
+    public string? mp_ProductCodeUser { get; set; }     // Mã SP người dùng join (:26)
+    public string? mp_ProductCodeBase { get; set; }     // Mã SP cơ bản join (:27)
+    public string? mp_FlagLot { get; set; } = "1";      // Cờ quản lý Lô (:28)
+    public string? mp_FlagSerial { get; set; } = "0";   // Cờ quản lý Serial (:29)
+    public decimal mp_ValConvert { get; set; } = 1;     // Giá trị quy đổi (:30)
+}
+
+// ── Wave 11 (9/12): Danh mục Loại giấy tờ tùy thân (Mst_GovIDType.cs — 7 cột nguồn) ──
+public class MstGovIDType : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string GovIDType { get; set; } = "";         // Mã loại giấy tờ (CCCD/CMND/HC) (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:13)
+    public string GovIDTypeName { get; set; } = "";     // Tên loại giấy tờ (:15)
+    public string? Remark { get; set; }                 // Ghi chú (:17)
+    public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:19)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:21)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:23)
+}
+
+// ── Wave 11 (11/12): Danh mục Kiểu dữ liệu KDE (Mst_DataType.cs — 6 cột nguồn) ──
+public class MstDataType : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string DataType { get; set; } = "";          // Mã kiểu dữ liệu: STRING/NUMBER/DATE/DATETIME/SELECTLIST/MASTER (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string DataTypeDesc { get; set; } = "";      // Mô tả kiểu dữ liệu (:13)
+    public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:14)
+    public string? LogLUDTime { get; set; }             // Thời điểm cập nhật cuối (:15)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:16)
+}
+
+// ── Wave 11 (11/12): Danh mục Bảng tham chiếu MasterData KDE (Mst_MasterData.cs — 6 cột nguồn) ──
+public class MstMasterData : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string MDCode { get; set; } = "";            // Mã bảng MasterData (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string TableName { get; set; } = "";         // Tên bảng hiển thị (:13)
+    public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:14)
+    public string? LogLUDTime { get; set; }             // Thời điểm cập nhật cuối (:15)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:16)
+}
+
+// ── Wave 11 (12/12): Danh mục Template hiển thị sự kiện truy xuất (Mst_TplViewEvent.cs — 17 cột nguồn) ──
+public class MstTplViewEvent : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string TplVECode { get; set; } = "";         // Mã template hiển thị sự kiện (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string TplVEDesc { get; set; } = "";         // Mô tả template (:13)
+    public string? CTECode { get; set; }                // Mã CTE liên kết (tùy chọn) (:14)
+    public string TplVEDetail { get; set; } = "";       // Nội dung HTML/JSON chi tiết template (:15)
+    public string? CreateDTimeUTC { get; set; }         // Thời điểm tạo UTC (:16)
+    public string? CreateBy { get; set; }               // Người tạo (:17)
+    public string? LUDTimeUTC { get; set; }             // Thời điểm sửa cuối UTC (:18)
+    public string? LUBy { get; set; }                   // Người sửa cuối (:19)
+    public string? Remark { get; set; }                 // Ghi chú (:20)
+    public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:21)
+    public string? FlagBG { get; set; } = "0";          // Cờ Background (:23)
+    public string? LogLUDTimeUTC { get; set; }          // Vết cập nhật cuối UTC (:24)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:25)
+    public string? ELTSTplVEId { get; set; }            // Mã đồng bộ ElasticSearch (:26)
+    public string? mcte_CTEDesc { get; set; }           // Mô tả CTE join (:28)
+    public string? FunctionActionType { get; set; }     // Loại thao tác chức năng (:30)
 }
