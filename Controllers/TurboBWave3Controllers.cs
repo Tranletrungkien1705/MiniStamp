@@ -248,7 +248,7 @@ public partial class RegisterController
 }
 
 // ── 5. Views/Sys_User/ChangePassword.cshtml ──────────────────────────────────
-public class Sys_UserController(AppDbContext db, ITurboBWave3Service w3) : Controller
+public partial class Sys_UserController(AppDbContext db, ITurboBWave3Service w3) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(string? usercode) => ChangePassword(usercode);

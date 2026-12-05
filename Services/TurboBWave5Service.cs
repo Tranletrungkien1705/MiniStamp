@@ -56,6 +56,7 @@ public class SaveMenuFunctionsRequest
     public string MenuCode { get; set; } = "";
     public List<string> FuncCodes { get; set; } = new();
     public List<string>? VisibleFuncCodes { get; set; }
+    public bool Scoped { get; set; }
 }
 
 public class SaveGroupObjectsRequest
@@ -63,6 +64,7 @@ public class SaveGroupObjectsRequest
     public string GroupCode { get; set; } = "";
     public List<string> ObjectCodes { get; set; } = new();
     public List<string>? VisibleObjectCodes { get; set; }
+    public bool Scoped { get; set; }
 }
 
 public class SaveGroupUsersRequest
@@ -70,6 +72,7 @@ public class SaveGroupUsersRequest
     public string GroupCode { get; set; } = "";
     public List<string> UserCodes { get; set; } = new();
     public List<string>? VisibleUserCodes { get; set; }
+    public bool Scoped { get; set; }
 }
 
 public class ReportbroSaveRequest
@@ -224,8 +227,14 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
     // ═════════════════════════════════════════════════════════════════════════
     // 1. Register/CreateOld
     // ═════════════════════════════════════════════════════════════════════════
+    private static readonly Regex MstRxW5 = new(@"^\d{10}(\-\d{3})?$", RegexOptions.Compiled);
+
     public async Task<BizResult<RegisterResult>> RegisterCreateOldAsync(CreateOldRequest req, string actor = "web")
     {
+        var mstCheck = (req.MST ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(mstCheck) || !MstRxW5.IsMatch(mstCheck))
+            return BizResult<RegisterResult>.Bad("ErridInBrand.Mst_NNT_Create_InvalidNNTCode", "Mã số thuế (MST) bắt buộc gồm 10 chữ số (hoặc 10-3 chữ số chi nhánh)!");
+
         var baseRes = await coreBiz.RegisterCreateAsync(req, actor);
         if (!baseRes.Ok) return baseRes;
 
@@ -525,10 +534,10 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
         if (nnt == null)
             return BizResult<PasswordResetLog>.Missing("ErridNTVAN.Mst_NNT_CheckDB_NNTNotFound", $"Không tìm thấy đơn vị với MST '{mst}'.");
 
-        var emailPat = email;
+        var emailLower = email.ToLowerInvariant();
         var user = await db.SysUsers.AsNoTracking()
-            .FirstOrDefaultAsync(u => (u.EMail != null && EF.Functions.Like(u.EMail, emailPat))
-                                   || EF.Functions.Like(u.UserCode, emailPat));
+            .FirstOrDefaultAsync(u => (u.EMail != null && u.EMail.ToLower() == emailLower)
+                                   || u.UserCode.ToLower() == emailLower);
         if (user == null)
             return BizResult<PasswordResetLog>.Missing("ErridNTVAN.Sys_User_CheckDB_UserCodeNotFound", $"Không tìm thấy tài khoản với email '{email}'.");
         if (!string.IsNullOrWhiteSpace(user.MST) && !string.Equals(user.MST, mst, StringComparison.OrdinalIgnoreCase))
@@ -543,9 +552,10 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
         if (string.IsNullOrWhiteSpace(email) || !EmailRx.IsMatch(email))
             return BizResult<PasswordResetLog>.Bad("ErridNTVAN.Mst_CustomerNNT_Create_InvalidContactEmail", "Email không hợp lệ hoặc bị bỏ trống.");
 
+        var emailLower = email.ToLowerInvariant();
         var user = await db.SysUsers.AsNoTracking()
-            .FirstOrDefaultAsync(u => (u.EMail != null && EF.Functions.Like(u.EMail, email))
-                                   || EF.Functions.Like(u.UserCode, email));
+            .FirstOrDefaultAsync(u => (u.EMail != null && u.EMail.ToLower() == emailLower)
+                                   || u.UserCode.ToLower() == emailLower);
         if (user == null)
             return BizResult<PasswordResetLog>.Missing("ErridNTVAN.Sys_User_CheckDB_UserCodeNotFound", $"Không tìm thấy tài khoản với email '{email}'.");
 
@@ -701,11 +711,11 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
         var existingRows = await db.SysObjectFunctions.Where(x => x.MenuCode == menuCode).ToListAsync();
         var finalCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        if (req.VisibleFuncCodes != null)
+        if (req.Scoped || req.VisibleFuncCodes != null)
         {
-            // Anti-wipe khi lọc keyword: giữ nguyên những FUNC không nằm trong tập hiển thị hiện tại
+            // Anti-wipe khi lọc keyword (kể cả khi 0 dòng hiển thị): giữ nguyên những FUNC không nằm trong tập hiển thị hiện tại
             var visibleSet = new HashSet<string>(
-                req.VisibleFuncCodes.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()),
+                (req.VisibleFuncCodes ?? new()).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()),
                 StringComparer.OrdinalIgnoreCase);
             foreach (var r in existingRows)
             {
@@ -847,11 +857,11 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
             .ToListAsync();
 
         var finalMenuButtons = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (req.VisibleObjectCodes != null)
+        if (req.Scoped || req.VisibleObjectCodes != null)
         {
-            // Anti-wipe khi lọc keyword: giữ nguyên MENU/BUTTON nằm ngoài visibleObjectCodes
+            // Anti-wipe khi lọc keyword (kể cả khi 0 dòng hiển thị): giữ nguyên MENU/BUTTON nằm ngoài visibleObjectCodes
             var visibleSet = new HashSet<string>(
-                req.VisibleObjectCodes.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()),
+                (req.VisibleObjectCodes ?? new()).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()),
                 StringComparer.OrdinalIgnoreCase);
             foreach (var code in existingMenuButtons)
             {
@@ -963,11 +973,11 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
         var existingRows = await db.SysUserInGroups.Where(x => x.GroupCode == groupCode).ToListAsync();
         var finalUserCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        if (req.VisibleUserCodes != null)
+        if (req.Scoped || req.VisibleUserCodes != null)
         {
-            // Anti-wipe khi lọc keyword: giữ nguyên user nằm ngoài kết quả lọc
+            // Anti-wipe khi lọc keyword (kể cả khi 0 dòng hiển thị): giữ nguyên user nằm ngoài kết quả lọc
             var visibleSet = new HashSet<string>(
-                req.VisibleUserCodes.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()),
+                (req.VisibleUserCodes ?? new()).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()),
                 StringComparer.OrdinalIgnoreCase);
             foreach (var r in existingRows)
             {
@@ -1008,8 +1018,8 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
         var q = db.InvoiceInvoiceInputs.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(f.CustomerMST))
         {
-            var pat = $"%{f.CustomerMST.Trim()}%";
-            q = q.Where(x => x.CustomerMST != null && EF.Functions.Like(x.CustomerMST, pat));
+            var cm = f.CustomerMST.Trim();
+            q = q.Where(x => x.CustomerMST == cm);
         }
         if (!string.IsNullOrWhiteSpace(f.MST))
         {
@@ -1023,23 +1033,23 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
         }
         if (!string.IsNullOrWhiteSpace(f.FormNo))
         {
-            var pat = $"%{f.FormNo.Trim()}%";
-            q = q.Where(x => x.FormNo != null && EF.Functions.Like(x.FormNo, pat));
+            var fn = f.FormNo.Trim();
+            q = q.Where(x => x.FormNo == fn);
         }
         if (!string.IsNullOrWhiteSpace(f.Sign))
         {
-            var pat = $"%{f.Sign.Trim()}%";
-            q = q.Where(x => x.Sign != null && EF.Functions.Like(x.Sign, pat));
+            var sg = f.Sign.Trim();
+            q = q.Where(x => x.Sign == sg);
         }
         if (!string.IsNullOrWhiteSpace(f.InvoiceNo))
         {
-            var pat = $"%{f.InvoiceNo.Trim()}%";
-            q = q.Where(x => x.InvoiceNo != null && EF.Functions.Like(x.InvoiceNo, pat));
+            var ino = f.InvoiceNo.Trim();
+            q = q.Where(x => x.InvoiceNo == ino);
         }
         if (!string.IsNullOrWhiteSpace(f.InvoiceCode))
         {
-            var pat = $"%{f.InvoiceCode.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.InvoiceCode, pat));
+            var ic = f.InvoiceCode.Trim();
+            q = q.Where(x => x.InvoiceCode == ic);
         }
         if (!string.IsNullOrWhiteSpace(f.NgayHdFrom))
         {
@@ -1207,7 +1217,7 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
         if (!string.IsNullOrWhiteSpace(f.DLCode))
         {
             var dl = f.DLCode.Trim();
-            q = q.Where(x => x.DLCode != null && EF.Functions.Like(x.DLCode, dl));
+            q = q.Where(x => x.DLCode == dl);
         }
         if (!string.IsNullOrWhiteSpace(f.MST))
         {

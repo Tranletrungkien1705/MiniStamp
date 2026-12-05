@@ -1,0 +1,124 @@
+@model List<MiniStamp.Models.InvoiceInvoice>
+@{
+    ViewData["Title"] = "Tra cứu & Phát hành hóa đơn";
+    var invoiceCode = ViewBag.InvoiceCode as string ?? "";
+    var mst = ViewBag.MST as string ?? "";
+    var customerName = ViewBag.CustomerName as string ?? "";
+    var status = ViewBag.Status as string ?? "";
+    var fromDate = ViewBag.FromDate as string ?? "";
+    var toDate = ViewBag.ToDate as string ?? "";
+    int pageIdx = ViewBag.Page ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int total = ViewBag.Total ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Tra cứu &amp; Phát hành hóa đơn điện tử <small class="text-muted fs-6">(port 1:1 Search.cshtml — Invoice_Invoice)</small></h1>
+        <div class="text-muted small">Tìm kiếm hóa đơn, ký số CA giả lập, phát hành PDF và xem bản thể hiện.</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w6/invoices/search" target="_blank">JSON API</a>
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success py-2">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger py-2">@TempData["Error"]</div> }
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/Invoice_Invoice/Search" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Mã tra cứu / Số HĐ</label>
+                <input type="text" name="invoiceCode" class="form-control form-control-sm" value="@invoiceCode" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">MST bán/mua</label>
+                <input type="text" name="mst" class="form-control form-control-sm" value="@mst" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Khách hàng</label>
+                <input type="text" name="customerName" class="form-control form-control-sm" value="@customerName" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="DRAFT" selected="@(status == "DRAFT")">DRAFT</option>
+                    <option value="ISSUED" selected="@(status == "ISSUED")">ISSUED</option>
+                    <option value="CANCEL" selected="@(status == "CANCEL")">CANCEL</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Từ ngày</label>
+                <input type="text" name="fromDate" class="form-control form-control-sm" value="@fromDate" placeholder="yyyy-MM-dd" />
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <input type="hidden" name="toDate" value="@toDate" />
+                <input type="hidden" name="recordCount" value="@recordCount" />
+                <button type="submit" class="btn btn-primary btn-sm">Tra cứu</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/Invoice_Invoice/Search">Xóa</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-bordered table-hover table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã tra cứu</th>
+                    <th>Mẫu / Ký hiệu</th>
+                    <th>Số HĐ</th>
+                    <th>Ngày HĐ</th>
+                    <th>Khách hàng</th>
+                    <th class="text-end">Tổng thanh toán</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-3">Không có hóa đơn phù hợp.</td></tr>
+                }
+                else
+                {
+                    foreach (var x in Model)
+                    {
+                        <tr>
+                            <td><code>@x.InvoiceCode</code></td>
+                            <td>@x.FormNo / @x.Sign</td>
+                            <td>@x.InvoiceNo</td>
+                            <td>@x.InvoiceDateUTC</td>
+                            <td>@x.CustomerNNTName (@x.CustomerMST)</td>
+                            <td class="text-end">@x.TotalValPmt.ToString("N0")</td>
+                            <td class="text-center"><span class="badge @(x.InvoiceStatus == "ISSUED" ? "bg-success" : x.InvoiceStatus == "CANCEL" ? "bg-danger" : "bg-secondary")">@x.InvoiceStatus</span></td>
+                            <td class="text-center">
+                                <a class="btn btn-outline-primary btn-sm py-0 px-2" href="/Invoice_Invoice/ViewInvoice?invoiceCode=@x.InvoiceCode">Xem</a>
+                                @if (x.InvoiceStatus != "CANCEL")
+                                {
+                                    <form method="post" action="/Invoice_Invoice/IssueInvoice" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="invoiceCode" value="@x.InvoiceCode" />
+                                        <input type="hidden" name="serialNumberCA" value="CA-DEMO-2026" />
+                                        <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Phát hành</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Tổng: @total hóa đơn</span>
+        <div class="d-flex gap-1">
+            @for (var p = 0; p < pageCount; p++)
+            {
+                <a class="btn btn-sm @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")"
+                   href="@Url.Action("Search", "Invoice_Invoice", new { invoiceCode, mst, customerName, status, fromDate, toDate, recordCount, page = p })">@(p + 1)</a>
+            }
+        </div>
+    </div>
+</div>

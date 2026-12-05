@@ -13,6 +13,7 @@ public static class Seeder
         await MigrateSqliteAutoAsync(db);
         await MigratePostgresAsync(db);
         await TurboBWave5Migration.EnsureSchemaAsync(db);
+        await TurboBWave6Migration.EnsureSchemaAsync(db);
 
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
         {
@@ -725,6 +726,7 @@ public static class Seeder
         await TurboBWave3Seeder.SeedAsync(db);
         await TurboBWave4Seeder.SeedAsync(db);
         await TurboBWave5Seeder.SeedAsync(db);
+        await TurboBWave6Seeder.SeedAsync(db);
     }
 
     /// <summary>

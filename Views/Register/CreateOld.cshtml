@@ -13,7 +13,7 @@
     </h1>
     <div class="d-flex gap-2">
         <a href="/Register/Create" class="btn btn-sm btn-outline-secondary">Bản Register/Create mới</a>
-        <a href="/api/v1/turbo-b/w5/register/create-old" class="btn btn-sm btn-outline-primary">JSON API</a>
+        <a href="/api/v1/turbo-b/w5/nnts" target="_blank" class="btn btn-sm btn-outline-primary">JSON API (NNT)</a>
     </div>
 </div>
 
@@ -84,10 +84,42 @@
                             <div class="col-md-3"><label class="form-label small">ĐT di động</label><input name="NNTMobile" value="@Model.NNTMobile" class="form-control form-control-sm" /></div>
                             <div class="col-md-3"><label class="form-label small">ĐT cố định</label><input name="NNTPhone" value="@Model.NNTPhone" class="form-control form-control-sm" /></div>
                             <div class="col-md-3"><label class="form-label small">Fax</label><input name="NNTFax" value="@Model.NNTFax" class="form-control form-control-sm" /></div>
+                            <div class="col-md-3">
+                                <label class="form-label small">Loại hình DN (BizType)</label>
+                                <select name="BizType" class="form-select form-select-sm">
+                                    <option value="">-- Chọn loại hình --</option>
+                                    <option value="ENTERPRISE" selected="@(Model.BizType == "ENTERPRISE")">Doanh nghiệp</option>
+                                    <option value="HOUSEHOLD" selected="@(Model.BizType == "HOUSEHOLD")">Hộ kinh doanh</option>
+                                    <option value="COOP" selected="@(Model.BizType == "COOP")">Hợp tác xã</option>
+                                    <option value="GOV" selected="@(Model.BizType == "GOV")">Đơn vị hành chính sự nghiệp</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small">Tỉnh/Thành phố (ProvinceCode)</label>
+                                <select name="ProvinceCode" class="form-select form-select-sm">
+                                    <option value="">-- Chọn Tỉnh/TP --</option>
+                                    <option value="01" selected="@(Model.ProvinceCode == "01")">01 — Thành phố Hà Nội</option>
+                                    <option value="79" selected="@(Model.ProvinceCode == "79")">79 — Thành phố Hồ Chí Minh</option>
+                                    <option value="48" selected="@(Model.ProvinceCode == "48")">48 — Thành phố Đà Nẵng</option>
+                                    <option value="25" selected="@(Model.ProvinceCode == "25")">25 — Tỉnh Phú Thọ</option>
+                                    <option value="33" selected="@(Model.ProvinceCode == "33")">33 — Tỉnh Hưng Yên</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small">Quận/Huyện (DistrictCode)</label>
+                                <select name="DistrictCode" class="form-select form-select-sm">
+                                    <option value="">-- Chọn Quận/Huyện --</option>
+                                    <option value="001" selected="@(Model.DistrictCode == "001")">001 — Quận Ba Đình</option>
+                                    <option value="006" selected="@(Model.DistrictCode == "006")">006 — Quận Đống Đa</option>
+                                    <option value="005" selected="@(Model.DistrictCode == "005")">005 — Quận Cầu Giấy</option>
+                                    <option value="760" selected="@(Model.DistrictCode == "760")">760 — Quận 1</option>
+                                    <option value="230" selected="@(Model.DistrictCode == "230")">230 — Huyện Lâm Thao</option>
+                                </select>
+                            </div>
                             <div class="col-md-3"><label class="form-label small">Lĩnh vực</label><input name="BizFieldCode" value="@Model.BizFieldCode" class="form-control form-control-sm" /></div>
                             <div class="col-md-3"><label class="form-label small">Quy mô</label><input name="BizSizeCode" value="@Model.BizSizeCode" class="form-control form-control-sm" /></div>
                             <div class="col-md-3"><label class="form-label small">Website</label><input name="Website" value="@Model.Website" class="form-control form-control-sm" /></div>
-                            <div class="col-md-12"><label class="form-label small">Địa chỉ trụ sở</label><input name="NNTAddress" value="@Model.NNTAddress" class="form-control form-control-sm" /></div>
+                            <div class="col-md-9"><label class="form-label small">Địa chỉ trụ sở</label><input name="NNTAddress" value="@Model.NNTAddress" class="form-control form-control-sm" /></div>
                         </div>
                     </div>
 

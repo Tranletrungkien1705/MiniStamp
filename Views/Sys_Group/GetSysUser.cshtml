@@ -51,6 +51,7 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="groupCode" value="@groupCode" />
                     <input type="hidden" name="keyword" value="@keyword" />
+                    <input type="hidden" name="scoped" value="true" />
                     <div class="table-responsive">
                         <table class="table table-sm table-hover align-middle">
                             <thead>
@@ -82,7 +83,7 @@
                     </div>
                     <div class="d-flex justify-content-between align-items-center mt-2">
                         <span class="small text-muted">Anti-wipe: khi lọc keyword, thành viên ngoài kết quả lọc vẫn được giữ nguyên.</span>
-                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Cập nhật thành viên</button>
+                        <button type="submit" class="btn btn-primary btn-sm" disabled="@(Model.Count == 0)"><i class="bi bi-save me-1"></i>Cập nhật thành viên</button>
                     </div>
                 </form>
             </div>

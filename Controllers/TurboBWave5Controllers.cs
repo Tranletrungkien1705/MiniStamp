@@ -200,7 +200,7 @@ public class AccountController(AppDbContext db, ITurboBWave5Service w5) : Contro
 }
 
 // ── 7. Views/Sys_Access/GetFunction.cshtml ────────────────────────────────────
-public class Sys_AccessController(ITurboBWave5Service w5) : Controller
+public partial class Sys_AccessController(ITurboBWave5Service w5) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(string? objectCode, string? keyword) => GetFunction(objectCode, keyword);
@@ -225,13 +225,14 @@ public class Sys_AccessController(ITurboBWave5Service w5) : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveFuncObjectInMenu(
         string objectCode, string? keyword,
-        string[]? selectedFuncCodes, string[]? visibleFuncCodes)
+        string[]? selectedFuncCodes, string[]? visibleFuncCodes, bool scoped = false)
     {
         var res = await w5.SaveMenuFunctionsAsync(new SaveMenuFunctionsRequest
         {
             MenuCode = objectCode,
             FuncCodes = selectedFuncCodes?.ToList() ?? new(),
-            VisibleFuncCodes = visibleFuncCodes?.ToList()
+            VisibleFuncCodes = visibleFuncCodes?.ToList(),
+            Scoped = scoped
         }, "web");
 
         if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
@@ -267,13 +268,14 @@ public class Sys_GroupController(ITurboBWave5Service w5) : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveObjectInGroup(
         string groupCode, string? keyword,
-        string[]? selectedObjectCodes, string[]? visibleObjectCodes)
+        string[]? selectedObjectCodes, string[]? visibleObjectCodes, bool scoped = false)
     {
         var res = await w5.SaveGroupObjectsAsync(new SaveGroupObjectsRequest
         {
             GroupCode = groupCode,
             ObjectCodes = selectedObjectCodes?.ToList() ?? new(),
-            VisibleObjectCodes = visibleObjectCodes?.ToList()
+            VisibleObjectCodes = visibleObjectCodes?.ToList(),
+            Scoped = scoped
         }, "web");
 
         if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
@@ -302,13 +304,14 @@ public class Sys_GroupController(ITurboBWave5Service w5) : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveUserInGroup(
         string groupCode, string? keyword,
-        string[]? selectedUserCodes, string[]? visibleUserCodes)
+        string[]? selectedUserCodes, string[]? visibleUserCodes, bool scoped = false)
     {
         var res = await w5.SaveGroupUsersAsync(new SaveGroupUsersRequest
         {
             GroupCode = groupCode,
             UserCodes = selectedUserCodes?.ToList() ?? new(),
-            VisibleUserCodes = visibleUserCodes?.ToList()
+            VisibleUserCodes = visibleUserCodes?.ToList(),
+            Scoped = scoped
         }, "web");
 
         if (!res.Ok) TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
