@@ -1,0 +1,108 @@
+@model List<MiniStamp.Models.InvFInventoryInFGInstSerial>
+@{
+    ViewData["Title"] = "Danh sách Barcode nhập kho thành phẩm";
+    string ifInvInFgNo = ViewBag.IF_InvInFGNo ?? "";
+    string partCode = ViewBag.PartCode ?? "";
+    string serialNo = ViewBag.SerialNo ?? "";
+    var masters = ViewBag.Masters as List<MiniStamp.Models.InvFInventoryInFG> ?? new();
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int pageCount = ViewBag.PageCount ?? 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Danh sách Barcode nhập kho thành phẩm (ShowPopupSerial)</h1>
+        <small class="text-muted">port 1:1 ShowPopupSerial.cshtml — InvF_InventoryInFGInstSerial</small>
+    </div>
+    <a href="/InvF_InventoryInFG/ImportExcel" class="btn btn-outline-secondary btn-sm">Về nhập Excel kho TP</a>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/InvF_InventoryInFG/ShowPopupSerial" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Phiếu nhập kho TP</label>
+            <select name="ifInvInFgNo" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var m in masters)
+                {
+                    <option value="@m.IF_InvInFGNo" selected="@(ifInvInFgNo == m.IF_InvInFGNo ? "selected" : null)">@m.IF_InvInFGNo</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2"><label class="form-label small fw-semibold">Mã sản phẩm</label><input name="partCode" value="@partCode" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small fw-semibold">Serial / Barcode</label><input name="serialNo" value="@serialNo" class="form-control form-control-sm" /></div>
+        <div class="col-md-1">
+            <label class="form-label small fw-semibold">Dòng</label>
+            <select name="recordcount" class="form-select form-select-sm">
+                @foreach (var sz in new[] { 10, 20, 50 })
+                {
+                    <option value="@sz" selected="@(recordCount == sz ? "selected" : null)">@sz</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex justify-content-between align-items-center">
+            <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+            <div class="d-flex gap-1 small">
+                @if (pageCur > 0)
+                {
+                    <a class="btn btn-outline-secondary btn-sm" href="?ifInvInFgNo=@Uri.EscapeDataString(ifInvInFgNo)&partCode=@Uri.EscapeDataString(partCode)&serialNo=@Uri.EscapeDataString(serialNo)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+                }
+                @if (pageCur + 1 < pageCount)
+                {
+                    <a class="btn btn-outline-secondary btn-sm" href="?ifInvInFgNo=@Uri.EscapeDataString(ifInvInFgNo)&partCode=@Uri.EscapeDataString(partCode)&serialNo=@Uri.EscapeDataString(serialNo)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+                }
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="post" action="/InvF_InventoryInFG/AddFGSerial" class="row g-2 align-items-end">
+        @Html.AntiForgeryToken()
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Phiếu nhập TP *</label>
+            <input name="IF_InvInFGNo" value="@(string.IsNullOrEmpty(ifInvInFgNo) ? "PNKTP-001" : ifInvInFgNo)" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-3"><label class="form-label small fw-semibold">Mã sản phẩm *</label><input name="PartCode" value="@(string.IsNullOrEmpty(partCode) ? "SP001" : partCode)" class="form-control form-control-sm" required /></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">SerialNo *</label><input name="SerialNo" class="form-control form-control-sm" placeholder="VD: ETEM-2026-00003" required /></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100">Thêm Barcode</button></div>
+    </form>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center" style="width:60px">TT</th>
+                    <th>Phiếu nhập TP</th>
+                    <th>Mã sản phẩm</th>
+                    <th>BarCode</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ var stt = pageCur * recordCount + 1; }
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="text-center">@(stt++)</td>
+                        <td>@item.IF_InvInFGNo</td>
+                        <td class="fw-semibold">@item.PartCode</td>
+                        <td>https://etem.vn/tracuu?ProdID=@item.SerialNo</td>
+                        <td><span class="badge bg-secondary">@item.IF_InvInFGISStatus</span></td>
+                        <td>
+                            <form method="post" action="/InvF_InventoryInFG/DeleteFGSerial/@item.Id" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="ifInvInFgNo" value="@ifInvInFgNo" />
+                                <button type="submit" class="btn btn-outline-danger btn-sm py-0">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

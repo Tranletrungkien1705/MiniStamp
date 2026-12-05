@@ -61,7 +61,7 @@ public partial class ApiV1Controller
     };
 
     [HttpGet("frm-out-website")]
-    public async Task<IActionResult> FrmOutWebsite([FromQuery] string? q, [FromQuery] string? status, [FromQuery] string? productCodeBase)
+    public async Task<IActionResult> FrmOutWebsite([FromQuery] string? q, [FromQuery] string? status, [FromQuery] string? productCodeBase, [FromQuery] string? periodTimeType)
     {
         var query = db.InvFFrmOutGetViewWebsites.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
@@ -75,6 +75,15 @@ public partial class ApiV1Controller
             query = query.Where(x => x.iffod_FOutStatusDtl == status.Trim());
         if (!string.IsNullOrWhiteSpace(productCodeBase))
             query = query.Where(x => x.mp_ProductCodeBase == productCodeBase.Trim());
+        if (!string.IsNullOrWhiteSpace(periodTimeType))
+        {
+            var hours = periodTimeType.Trim().ToLowerInvariant() switch { "24h" => 24, "48h" => 48, "72h" => 72, _ => 0 };
+            if (hours > 0)
+            {
+                var cutoff = DateTime.UtcNow.AddHours(-hours).ToString("yyyy-MM-dd HH:mm:ss");
+                query = query.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, cutoff) >= 0);
+            }
+        }
         var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
         return Ok(rows.Select(ProjectFrmOutWebsite));
     }
@@ -83,7 +92,7 @@ public partial class ApiV1Controller
     public async Task<IActionResult> GetFrmOutWebsite(int id)
     {
         var row = await db.InvFFrmOutGetViewWebsites.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
-        return row == null ? NotFound(new { errorCode = "ErridInBrand.InvF_FrmOut_CheckDB_NotFound" }) : Ok(ProjectFrmOutWebsite(row));
+        return row == null ? NotFound(new { errorCode = "ErridInBrand.InvF_FrmOut_CheckDB_IF_InvOutNoUserNotFound" }) : Ok(ProjectFrmOutWebsite(row));
     }
 
     [HttpPost("frm-out-website")]
@@ -117,12 +126,22 @@ public partial class ApiV1Controller
     };
 
     [HttpGet("inv-outs")]
-    public async Task<IActionResult> InvFInvOuts([FromQuery] string? ifInvOutNo, [FromQuery] string? formNoUser, [FromQuery] string? customerCodeSys)
+    public async Task<IActionResult> InvFInvOuts([FromQuery] string? ifInvOutNo, [FromQuery] string? formNoUser, [FromQuery] string? customerCodeSys, [FromQuery] string? createDTimeFrom, [FromQuery] string? createDTimeTo)
     {
         var q = db.InvFInvOuts.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(ifInvOutNo)) q = q.Where(x => x.IF_InvOutNo == ifInvOutNo.Trim());
+        if (!string.IsNullOrWhiteSpace(ifInvOutNo)) q = q.Where(x => EF.Functions.Like(x.IF_InvOutNo, $"%{ifInvOutNo.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(formNoUser)) q = q.Where(x => EF.Functions.Like(x.FormNoUser, $"%{formNoUser.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) q = q.Where(x => x.CustomerCodeSys == customerCodeSys.Trim());
+        if (!string.IsNullOrWhiteSpace(createDTimeFrom))
+        {
+            var from = createDTimeFrom.Trim() + " 00:00:00";
+            q = q.Where(x => x.CreateDTime != null && string.Compare(x.CreateDTime, from) >= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(createDTimeTo))
+        {
+            var to = createDTimeTo.Trim() + " 23:59:59";
+            q = q.Where(x => x.CreateDTime != null && string.Compare(x.CreateDTime, to) <= 0);
+        }
         var rows = await q.OrderByDescending(x => x.Id).ToListAsync();
         return Ok(rows.Select(ProjectInvFInvOut));
     }
@@ -131,7 +150,7 @@ public partial class ApiV1Controller
     public async Task<IActionResult> GetInvFInvOutFull(int id)
     {
         var m = await db.InvFInvOuts.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
-        if (m == null) return NotFound(new { errorCode = "ErridInBrand.InvF_InvOut_CheckDB_NotFound" });
+        if (m == null) return NotFound(new { errorCode = "ErridInBrand.InvF_InvOut_CheckDB_IF_InvOutNoNotFound" });
         var dtls = await db.InvFInvOutDtls.AsNoTracking().Where(d => d.IF_InvOutNo == m.IF_InvOutNo).OrderBy(d => d.Id).ToListAsync();
         return Ok(new { master = ProjectInvFInvOut(m), details = dtls.Select(ProjectInvFInvOutDtl) });
     }
@@ -176,7 +195,7 @@ public partial class ApiV1Controller
     public async Task<IActionResult> GetInventoryOutFG(int id)
     {
         var m = await db.InvFInventoryOutFGs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
-        if (m == null) return NotFound(new { errorCode = "ErridInBrand.InvF_InventoryOutFG_CheckDB_NotFound" });
+        if (m == null) return NotFound(new { errorCode = "ErridInBrand.InvF_InventoryOutFG_CheckDB_InvInFGNoNotFound" });
         var dtls = await db.InvFInventoryOutFGDtls.AsNoTracking().Where(d => d.IF_InvOutFGNo == m.IF_InvOutFGNo).OrderBy(d => d.Id).ToListAsync();
         return Ok(new
         {
@@ -223,7 +242,7 @@ public partial class ApiV1Controller
     public async Task<IActionResult> GetInventoryInFG(int id)
     {
         var m = await db.InvFInventoryInFGs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
-        if (m == null) return NotFound(new { errorCode = "ErridInBrand.InvF_InventoryInFG_CheckDB_NotFound" });
+        if (m == null) return NotFound(new { errorCode = "ErridInBrand.InvF_InventoryInFG_CheckDB_InvInFGNoNotFound" });
         var dtls = await db.InvFInventoryInFGDtls.AsNoTracking().Where(d => d.IF_InvInFGNo == m.IF_InvInFGNo).OrderBy(d => d.Id).ToListAsync();
         return Ok(new
         {
@@ -357,7 +376,7 @@ public partial class ApiV1Controller
     public async Task<IActionResult> GetOrderTemp(int id)
     {
         var row = await db.OrdOrderTemps.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
-        return row == null ? NotFound(new { errorCode = "ErridInBrand.Ord_OrderSR_CheckDB_NotFound" }) : Ok(ProjectOrderTemp(row));
+        return row == null ? NotFound(new { errorCode = "ErridInBrand.Mst_Customer_CheckDB_CustomerNotFound" }) : Ok(ProjectOrderTemp(row));
     }
 
     [HttpPost("order-temps")]

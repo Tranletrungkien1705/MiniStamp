@@ -8,6 +8,7 @@
     string q = ViewBag.Q ?? "";
     string statusDtl = ViewBag.StatusDtl ?? "";
     string productCodeBase = ViewBag.ProductCodeBase ?? "";
+    string periodTimeType = ViewBag.PeriodTimeType ?? "";
     var products = ViewBag.Products as List<MiniStamp.Models.Product> ?? new();
 }
 
@@ -35,7 +36,16 @@
                 <option value="PROCESSED" selected="@(statusDtl == "PROCESSED" ? "selected" : null)">Đã xử lý</option>
             </select>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Khoảng thời gian</label>
+            <select name="periodtimetype" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="24h" selected="@(periodTimeType == "24h" ? "selected" : null)">24 giờ</option>
+                <option value="48h" selected="@(periodTimeType == "48h" ? "selected" : null)">48 giờ</option>
+                <option value="72h" selected="@(periodTimeType == "72h" ? "selected" : null)">72 giờ</option>
+            </select>
+        </div>
+        <div class="col-md-2">
             <label class="form-label small fw-semibold">Mã hàng Base</label>
             <select name="productcodebase" class="form-select form-select-sm">
                 <option value="">-- Tất cả --</option>
@@ -46,7 +56,7 @@
                 }
             </select>
         </div>
-        <div class="col-md-2">
+        <div class="col-md-1">
             <label class="form-label small fw-semibold">Số dòng</label>
             <select name="recordcount" class="form-select form-select-sm">
                 @foreach (var sz in new[] { 10, 20, 50, 100 })
@@ -63,11 +73,11 @@
         <span>Trang @(pageCount == 0 ? 0 : pageCur + 1)/@pageCount (@itemCount dòng)</span>
         @if (pageCur > 0)
         {
-            <a class="btn btn-outline-secondary btn-sm" href="?q=@Uri.EscapeDataString(q)&iffod_foutstatusdtl=@Uri.EscapeDataString(statusDtl)&productcodebase=@Uri.EscapeDataString(productCodeBase)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+            <a class="btn btn-outline-secondary btn-sm" href="?q=@Uri.EscapeDataString(q)&iffod_foutstatusdtl=@Uri.EscapeDataString(statusDtl)&productcodebase=@Uri.EscapeDataString(productCodeBase)&periodtimetype=@Uri.EscapeDataString(periodTimeType)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
         }
         @if (pageCur + 1 < pageCount)
         {
-            <a class="btn btn-outline-secondary btn-sm" href="?q=@Uri.EscapeDataString(q)&iffod_foutstatusdtl=@Uri.EscapeDataString(statusDtl)&productcodebase=@Uri.EscapeDataString(productCodeBase)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+            <a class="btn btn-outline-secondary btn-sm" href="?q=@Uri.EscapeDataString(q)&iffod_foutstatusdtl=@Uri.EscapeDataString(statusDtl)&productcodebase=@Uri.EscapeDataString(productCodeBase)&periodtimetype=@Uri.EscapeDataString(periodTimeType)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
         }
     </div>
 </div>

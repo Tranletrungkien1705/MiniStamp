@@ -7,6 +7,8 @@
     int pageCount = ViewBag.PageCount ?? 0;
     string q = ViewBag.Q ?? "";
     string orderStatus = ViewBag.OrderStatus ?? "";
+    string createDTimeUTCFrom = ViewBag.CreateDTimeUTCFrom ?? "";
+    string createDTimeUTCTo = ViewBag.CreateDTimeUTCTo ?? "";
     var customers = ViewBag.Customers as List<MiniStamp.Models.MstCustomer> ?? new();
     var sumAppr = Model.Sum(x => x.TotalValOrderApprAfterDiffer);
     var sumPmt = Model.Sum(x => x.TotalValPmt);
@@ -25,17 +27,20 @@
 
 <div class="card p-3 mb-3">
     <form method="get" action="/OrderTemp/BindData_Ord_OrderTemp" class="row g-2 align-items-end">
-        <div class="col-md-4"><label class="form-label small fw-semibold">Số đơn hàng / Khách hàng</label><input name="q" value="@q" class="form-control form-control-sm" /></div>
-        <div class="col-md-3">
+        <div class="col-md-3"><label class="form-label small fw-semibold">Số đơn hàng / Khách hàng</label><input name="q" value="@q" class="form-control form-control-sm" /></div>
+        <div class="col-md-2">
             <label class="form-label small fw-semibold">Trạng thái ĐH</label>
             <select name="orderStatus" class="form-select form-select-sm">
                 <option value="">-- Tất cả --</option>
                 <option value="PENDING" selected="@(orderStatus == "PENDING" ? "selected" : null)">PENDING</option>
                 <option value="APPROVE" selected="@(orderStatus == "APPROVE" ? "selected" : null)">APPROVE</option>
+                <option value="CANCEL" selected="@(orderStatus == "CANCEL" ? "selected" : null)">CANCEL</option>
             </select>
         </div>
-        <div class="col-md-2">
-            <label class="form-label small fw-semibold">Số dòng</label>
+        <div class="col-md-2"><label class="form-label small fw-semibold">Ngày tạo từ</label><input type="date" name="createDTimeUTCFrom" value="@createDTimeUTCFrom" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small fw-semibold">Ngày tạo đến</label><input type="date" name="createDTimeUTCTo" value="@createDTimeUTCTo" class="form-control form-control-sm" /></div>
+        <div class="col-md-1">
+            <label class="form-label small fw-semibold">Dòng</label>
             <select name="recordcount" class="form-select form-select-sm">
                 @foreach (var sz in new[] { 10, 20, 50 })
                 {
@@ -43,17 +48,17 @@
                 }
             </select>
         </div>
-        <div class="col-md-3 d-flex justify-content-between align-items-center">
+        <div class="col-md-2 d-flex justify-content-between align-items-center">
             <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
             <div class="d-flex gap-1 small align-items-center">
                 <span>@(pageCount == 0 ? 0 : pageCur + 1)/@pageCount</span>
                 @if (pageCur > 0)
                 {
-                    <a class="btn btn-outline-secondary btn-sm" href="?q=@Uri.EscapeDataString(q)&orderStatus=@Uri.EscapeDataString(orderStatus)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="?q=@Uri.EscapeDataString(q)&orderStatus=@Uri.EscapeDataString(orderStatus)&createDTimeUTCFrom=@Uri.EscapeDataString(createDTimeUTCFrom)&createDTimeUTCTo=@Uri.EscapeDataString(createDTimeUTCTo)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
                 }
                 @if (pageCur + 1 < pageCount)
                 {
-                    <a class="btn btn-outline-secondary btn-sm" href="?q=@Uri.EscapeDataString(q)&orderStatus=@Uri.EscapeDataString(orderStatus)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="?q=@Uri.EscapeDataString(q)&orderStatus=@Uri.EscapeDataString(orderStatus)&createDTimeUTCFrom=@Uri.EscapeDataString(createDTimeUTCFrom)&createDTimeUTCTo=@Uri.EscapeDataString(createDTimeUTCTo)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
                 }
             </div>
         </div>
@@ -105,7 +110,7 @@
                             <td class="text-end">@item.TotalValOrderApprAfterDiffer.ToString("N0")</td>
                             <td class="text-end">@item.TotalValPmt.ToString("N0")</td>
                             <td class="text-end">@item.TotalValRemain.ToString("N0")</td>
-                            <td><span class="badge bg-@(item.OrderStatus == "APPROVE" ? "success" : "warning text-dark")">@item.OrderStatus</span></td>
+                            <td><span class="badge bg-@(item.OrderStatus == "APPROVE" ? "success" : item.OrderStatus == "CANCEL" ? "danger" : "warning text-dark")">@item.OrderStatus</span></td>
                             <td>@item.Remark</td>
                             <td>
                                 @if (item.OrderStatus == "PENDING")
@@ -134,10 +139,10 @@
                 <div class="col-md-4"><label class="form-label small">Số đơn hàng</label><input name="OrderNo" class="form-control form-control-sm" placeholder="Tự sinh nếu trống" /></div>
                 <div class="col-md-4">
                     <label class="form-label small">Khách hàng</label>
-                    <select name="CustomerName" class="form-select form-select-sm">
+                    <select name="CustomerCodeSys" class="form-select form-select-sm">
                         @foreach (var c in customers)
                         {
-                            <option value="@c.CustomerName">@c.CustomerCode - @c.CustomerName</option>
+                            <option value="@c.CustomerCodeSys">@c.CustomerCode - @c.CustomerName</option>
                         }
                     </select>
                 </div>

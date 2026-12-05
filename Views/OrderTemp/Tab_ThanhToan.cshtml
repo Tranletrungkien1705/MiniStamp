@@ -1,0 +1,103 @@
+@model List<MiniStamp.Models.PmtPaymentOrder>
+@{
+    ViewData["Title"] = "Thanh toán đơn đặt tem";
+    var orders = ViewBag.Orders as List<MiniStamp.Models.OrdOrderTemp> ?? new();
+    var selectedOrder = ViewBag.SelectedOrder as MiniStamp.Models.OrdOrderTemp ?? new MiniStamp.Models.OrdOrderTemp();
+    string pmtOrdNoSys = ViewBag.PmtOrdNoSys ?? "";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int pageCount = ViewBag.PageCount ?? 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Thanh toán đơn hàng đặt tem (Tab_ThanhToan)</h1>
+        <small class="text-muted">port 1:1 Tab_ThanhToan.cshtml — Pmt_PaymentOrder</small>
+    </div>
+    <a href="/OrderTemp/Tab_InfoOrderTemp?orderSRNoSys=@Uri.EscapeDataString(selectedOrder.OrderSRNoSys)" class="btn btn-outline-secondary btn-sm">&larr; Về thông tin đơn</a>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/OrderTemp/Tab_ThanhToan" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Chọn đơn đặt tem</label>
+            <select name="orderSRNoSys" class="form-select form-select-sm">
+                @foreach (var o in orders)
+                {
+                    <option value="@o.OrderSRNoSys" selected="@(selectedOrder.OrderSRNoSys == o.OrderSRNoSys ? "selected" : null)">@o.OrderNo (@o.OrderSRNoSys) — Còn lại: @o.TotalValRemain.ToString("N0")</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Số dòng</label>
+            <select name="recordcount" class="form-select form-select-sm">
+                @foreach (var sz in new[] { 10, 20, 50 })
+                {
+                    <option value="@sz" selected="@(recordCount == sz ? "selected" : null)">@sz</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-5 d-flex justify-content-between align-items-center">
+            <button type="submit" class="btn btn-primary btn-sm">Tải thông tin</button>
+            <div class="d-flex gap-1 small">
+                @if (pageCur > 0)
+                {
+                    <a class="btn btn-outline-secondary btn-sm" href="?orderSRNoSys=@Uri.EscapeDataString(selectedOrder.OrderSRNoSys)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+                }
+                @if (pageCur + 1 < pageCount)
+                {
+                    <a class="btn btn-outline-secondary btn-sm" href="?orderSRNoSys=@Uri.EscapeDataString(selectedOrder.OrderSRNoSys)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+                }
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="post" action="/OrderTemp/SaveTabThanhToan" class="row g-3">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="PmtOrdNoSys" value="@pmtOrdNoSys" />
+        <input type="hidden" name="OrderNoSys" value="@selectedOrder.OrderSRNoSys" />
+        <div class="col-md-4"><label class="form-label small fw-semibold">Số đơn hàng</label><input value="@selectedOrder.OrderNo (@selectedOrder.OrderSRNoSys)" class="form-control form-control-sm bg-light" readonly /></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Số tiền thanh toán *</label><input type="number" min="0" step="1000" name="PmtVal" value="@selectedOrder.TotalValRemain" class="form-control form-control-sm text-end" required /></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Mã giao dịch cổng TT</label><input name="PmtOrdNoPayGate" class="form-control form-control-sm" placeholder="VD: VPB-2026-001" /></div>
+        <div class="col-12">
+            <label class="form-label small fw-bold d-block">Chọn cổng thanh toán</label>
+            <div class="d-flex gap-4">
+                <label class="border rounded p-3 d-flex align-items-center gap-2">
+                    <input type="radio" name="PmtMethodType" value="BANK" class="form-check-input" />
+                    <span><i class="bi bi-bank me-1"></i>Chuyển khoản ngân hàng (BANK)</span>
+                </label>
+                <label class="border rounded p-3 d-flex align-items-center gap-2">
+                    <input type="radio" name="PmtMethodType" value="TTSAU" class="form-check-input" checked />
+                    <span><i class="bi bi-clock-history me-1"></i>Thanh toán sau (TTSAU)</span>
+                </label>
+            </div>
+        </div>
+        <div class="col-md-8"><label class="form-label small">Ghi chú thanh toán</label><input name="Remark" class="form-control form-control-sm" /></div>
+        <div class="col-md-4 d-flex align-items-end"><button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-check2-circle me-1"></i>Hoàn thành thanh toán</button></div>
+    </form>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-2">Lịch sử phiếu thanh toán (Pmt_PaymentOrder)</h6>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle mb-0">
+            <thead class="table-light"><tr><th>Mã phiếu TT</th><th>Đơn hàng</th><th>Phương thức</th><th>Mã GD cổng</th><th class="text-end">Số tiền</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@p.PmtOrdNoSys</td>
+                        <td>@p.OrderNo (@p.OrderNoSys)</td>
+                        <td><span class="badge bg-info text-dark">@p.PmtMethodType</span></td>
+                        <td>@p.PmtOrdNoPayGate</td>
+                        <td class="text-end fw-bold">@p.PmtVal.ToString("N0")</td>
+                        <td><span class="badge bg-@(p.PmtStatus == "APPROVE" ? "success" : "warning text-dark")">@p.PmtStatus</span></td>
+                        <td>@p.Remark</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

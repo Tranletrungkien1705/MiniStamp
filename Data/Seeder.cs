@@ -1075,6 +1075,262 @@ public static class Seeder
                 });
             await db.SaveChangesAsync();
         }
+
+        // ── Wave 7 Seed: Tích điểm & Đổi điểm (RptSvND_StorePoint & RptSvND_ExchangePoint) ──
+        if (!await db.RptSvNDStorePoints.AnyAsync())
+        {
+            db.RptSvNDStorePoints.AddRange(
+                new RptSvNDStorePoint
+                {
+                    PhoneNumber = "0912345678", ProgramNoSys = "PGSYS.2026.01", OrgID = "ORG001", ProgramNo = "CTTD-LAMTHAO-2026",
+                    NetworkID = "NET001", UserID = "USR-0912345678", TotalValPoint = 500, TotalValPointUsed = 100, TotalValPointExpired = 0,
+                    TotalValPointAvail = 400, ExpiryDTime = "2027-12-31", FlagActive = "1", FlagGift = "1",
+                    ProductID = "ID-SEED-0001", ProductCode = "PRD.SP001", OrgID_PD = "ORG001", WarrantyNo = "1",
+                    WarrantyDTimeUTC = nowUtc, WarrantyBy = "0912345678", WarrantyGPSLat = "21.0285", WarrantyGPSLong = "105.8542",
+                    MST = "0106881234", NNTFullName = "Công ty CP Supe Phốt phát và Hóa chất Lâm Thao",
+                    Remark = "Khách hàng thân thiết tích điểm NPK 2026", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new RptSvNDStorePoint
+                {
+                    PhoneNumber = "0987654321", ProgramNoSys = "PGSYS.2026.02", OrgID = "ORG001", ProgramNo = "CTTD-KAROFI-2026",
+                    NetworkID = "NET001", UserID = "USR-0987654321", TotalValPoint = 350, TotalValPointUsed = 0, TotalValPointExpired = 50,
+                    TotalValPointAvail = 300, ExpiryDTime = "2027-06-30", FlagActive = "1", FlagGift = "1",
+                    ProductID = "ID-SEED-0002", ProductCode = "PRD.SP003", OrgID_PD = "ORG001", WarrantyNo = "2",
+                    WarrantyDTimeUTC = nowUtc, WarrantyBy = "0987654321", WarrantyGPSLat = "10.7769", WarrantyGPSLong = "106.7009",
+                    MST = "0106881234", NNTFullName = "Công ty CP Supe Phốt phát và Hóa chất Lâm Thao",
+                    Remark = "Tích điểm kích hoạt bảo hành Karofi", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.RptSvNDStorePointDtls.AnyAsync())
+        {
+            db.RptSvNDStorePointDtls.AddRange(
+                new RptSvNDStorePointDtl
+                {
+                    PhoneNumber = "0912345678", ProgramNoSys = "PGSYS.2026.01", OrgID = "ORG001", ProductID = "ID-SEED-0001",
+                    NetworkID = "NET001", WarrantyNo = "1", WarrantyDTimeUTC = nowUtc, WarrantyBy = "0912345678",
+                    WarrantyGPSLat = "21.0285", WarrantyGPSLong = "105.8542", ValPoint = 300, ContentType = "WARRANTY",
+                    mlp_ProgramNo = "CTTD-LAMTHAO-2026", mlpdl_ProductCodeUser = "SP001", mlpdl_ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new RptSvNDStorePointDtl
+                {
+                    PhoneNumber = "0912345678", ProgramNoSys = "PGSYS.2026.01", OrgID = "ORG001", ProductID = "ID-SEED-0003",
+                    NetworkID = "NET001", WarrantyNo = "2", WarrantyDTimeUTC = nowUtc, WarrantyBy = "0912345678",
+                    WarrantyGPSLat = "21.0310", WarrantyGPSLong = "105.8490", ValPoint = 200, ContentType = "WARRANTY",
+                    mlp_ProgramNo = "CTTD-LAMTHAO-2026", mlpdl_ProductCodeUser = "SP001", mlpdl_ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new RptSvNDStorePointDtl
+                {
+                    PhoneNumber = "0987654321", ProgramNoSys = "PGSYS.2026.02", OrgID = "ORG001", ProductID = "ID-SEED-0002",
+                    NetworkID = "NET001", WarrantyNo = "1", WarrantyDTimeUTC = nowUtc, WarrantyBy = "0987654321",
+                    WarrantyGPSLat = "10.7769", WarrantyGPSLong = "106.7009", ValPoint = 350, ContentType = "WARRANTY",
+                    mlp_ProgramNo = "CTTD-KAROFI-2026", mlpdl_ProductCodeUser = "SP003", mlpdl_ProductName = "Máy lọc nước Karofi",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.RptSvNDPlcExchangePolicies.AnyAsync())
+        {
+            db.RptSvNDPlcExchangePolicies.Add(new RptSvNDPlcExchangePolicy
+            {
+                PolicyNo = "CSDQ-2026-01", OrgID = "ORG001", NetworkID = "NET001",
+                EffDatePolicyFrom = "2026-01-01", EffDatePolicyTo = "2027-12-31",
+                ExchangeGuide = "Khách hàng tích đủ điểm có thể quy đổi trực tiếp tại đại lý hoặc qua cổng InBrand.",
+                MST = "0106881234", NNTFullName = "Công ty CP Supe Phốt phát và Hóa chất Lâm Thao",
+                FlagActive = "1", CreateDTimeUTC = nowUtc, CreateBy = "seed", LUDTimeUTC = nowUtc, LUBy = "seed",
+                Remark = "Chính sách đổi quà tri ân 2026", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+            });
+            db.RptSvNDPlcExchangePolicyDtls.AddRange(
+                new RptSvNDPlcExchangePolicyDtl
+                {
+                    PolicyNo = "CSDQ-2026-01", OrgID = "ORG001", ProductCode = "PRD.GIFT01", OrgID_PD = "ORG001", NetworkID = "NET001",
+                    ProductCodeUser = "GIFT-AOMUA", ProductName = "Áo mưa cao cấp Lâm Thao", ValExchangePoint = 150, QtyRemain = 120,
+                    ProductImagePath = "/images/gift-aomua.png", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new RptSvNDPlcExchangePolicyDtl
+                {
+                    PolicyNo = "CSDQ-2026-01", OrgID = "ORG001", ProductCode = "PRD.GIFT02", OrgID_PD = "ORG001", NetworkID = "NET001",
+                    ProductCodeUser = "GIFT-MBH", ProductName = "Mũ bảo hiểm chính hãng", ValExchangePoint = 250, QtyRemain = 80,
+                    ProductImagePath = "/images/gift-mbh.png", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.RptSvNDExchangePoints.AnyAsync())
+        {
+            db.RptSvNDExchangePoints.Add(new RptSvNDExchangePoint
+            {
+                ExchangeNo = "EX-2026-0001", OrgID = "ORG001", NetworkID = "NET001", PhoneNumber = "0912345678",
+                UserID = "USR-0912345678", CustomerName = "Nguyễn Văn An", CustomerAddress = "Lâm Thao, Phú Thọ",
+                ValUsedPoint = 100, MST = "0106881234", NNTFullName = "Công ty CP Supe Phốt phát và Hóa chất Lâm Thao",
+                CreateDTimeUTC = nowUtc, CreateBy = "seed", LUDTimeUTC = nowUtc, LUBy = "seed", FlagActive = "1",
+                Remark = "Đổi quà đợt 1", ContentType = "WEB", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+            });
+            db.RptSvNDExchangePointInstProducts.Add(new RptSvNDExchangePointInstProduct
+            {
+                ExchangeNo = "EX-2026-0001", ProductCode = "PRD.GIFT01", OrgID_PD = "ORG001", NetworkID = "NET001",
+                Qty = 1, ValPoint = 100, peppdt_ProductCodeUser = "GIFT-AOMUA", peppdt_ProductName = "Áo mưa cao cấp Lâm Thao",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+            });
+            db.RptSvNDExchangePointInstPrograms.Add(new RptSvNDExchangePointInstProgram
+            {
+                ExchangeNo = "EX-2026-0001", ProgramNoSys = "PGSYS.2026.01", OrgID_PG = "ORG001", NetworkID = "NET001",
+                ValPoint = 100, LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 7 Seed: Tồn kho theo vị trí (Inv_InventoryBalance) ──
+        if (!await db.InvInventoryBalances.AnyAsync())
+        {
+            db.InvInventoryBalances.AddRange(
+                new InvInventoryBalance
+                {
+                    OrgID = "ORG001", InvCode = "KHO.HN.A01", ProductCode = "PRD.SP001", NetworkID = "NET001",
+                    QtyTotalOK = 250, QtyBlockOK = 20, QtyAvailOK = 230, QtyTotalNG = 0, QtyBlockNG = 0, QtyAvailNG = 0,
+                    mp_ProductCodeBase = "PRD.SP001", mp_ProductCodeUser = "SP001", mp_ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new InvInventoryBalance
+                {
+                    OrgID = "ORG001", InvCode = "KHO.TONG", ProductCode = "PRD.SP001", NetworkID = "NET001",
+                    QtyTotalOK = 800, QtyBlockOK = 0, QtyAvailOK = 800, QtyTotalNG = 0, QtyBlockNG = 0, QtyAvailNG = 0,
+                    mp_ProductCodeBase = "PRD.SP001", mp_ProductCodeUser = "SP001", mp_ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new InvInventoryBalance
+                {
+                    OrgID = "ORG001", InvCode = "KHO.HCM.C01", ProductCode = "PRD.SP002", NetworkID = "NET001",
+                    QtyTotalOK = 120, QtyBlockOK = 0, QtyAvailOK = 120, QtyTotalNG = 0, QtyBlockNG = 0, QtyAvailNG = 0,
+                    mp_ProductCodeBase = "PRD.SP002", mp_ProductCodeUser = "SP002", mp_ProductName = "Rượu vang Đà Lạt 750ml",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new InvInventoryBalance
+                {
+                    OrgID = "ORG001", InvCode = "KHO.HN.B02", ProductCode = "PRD.SP003", NetworkID = "NET001",
+                    QtyTotalOK = 30, QtyBlockOK = 5, QtyAvailOK = 25, QtyTotalNG = 0, QtyBlockNG = 0, QtyAvailNG = 0,
+                    mp_ProductCodeBase = "PRD.SP003", mp_ProductCodeUser = "SP003", mp_ProductName = "Máy lọc nước Karofi",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 7 Seed: Thành phần Combo xuất kho (ComboAppr) ──
+        if (!await db.InventoryOutDtls.AnyAsync(x => x.ProductType == "COMBO"))
+        {
+            db.InventoryOutDtls.AddRange(
+                new InvFInventoryOutDtl
+                {
+                    OrgID = "ORG001", NetworkID = "NET001", IF_InvOutNo = "PXK20260001", InvCodeOutActual = "KHO.HN.A01",
+                    ListInvCodeOutActual = "KHO.HN.A01", mii_InvCode = "KHO.HN.A01", mii_InvName = "Kho Hà Nội - Kệ A01",
+                    ProductCode = "PRD.SP001", ProductCodeRoot = "PRD.COMBO.01", mp_ProductCodeBase = "PRD.SP001",
+                    mp_ProductCodeUser = "SP001", mp_ProductName = "Phân bón NPK Lâm Thao 20kg (TP Combo)",
+                    ProductType = "COMBO", UnitCode = "BAO", ValConvert = 1, QtyInv = 250, QtyTotalOK = 250,
+                    Qty = 10, UPOut = 265000, UPOutDesc = 0, ValOut = 2650000, ValOutDesc = 0, ValOutAfterDesc = 2650000,
+                    IF_InvOutStatusDtl = "APPROVE", Remark = "Thành phần combo mùa vụ", LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                },
+                new InvFInventoryOutDtl
+                {
+                    OrgID = "ORG001", NetworkID = "NET001", IF_InvOutNo = "PXK20260001", InvCodeOutActual = "KHO.HN.B02",
+                    ListInvCodeOutActual = "KHO.HN.B02", mii_InvCode = "KHO.HN.B02", mii_InvName = "Kho Hà Nội - Kệ B02",
+                    ProductCode = "PRD.SP003", ProductCodeRoot = "PRD.COMBO.01", mp_ProductCodeBase = "PRD.SP003",
+                    mp_ProductCodeUser = "SP003", mp_ProductName = "Máy lọc nước Karofi (TP Combo)",
+                    ProductType = "COMBO", UnitCode = "CAI", ValConvert = 1, QtyInv = 30, QtyTotalOK = 30,
+                    Qty = 2, UPOut = 5890000, UPOutDesc = 0, ValOut = 11780000, ValOutDesc = 0, ValOutAfterDesc = 11780000,
+                    IF_InvOutStatusDtl = "APPROVE", Remark = "Thành phần combo mùa vụ", LogLUBy = "seed", LogLUDTimeUTC = nowUtc
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 7 Seed: Mã xác thực QR xuất kho (TabXacThuc) ──
+        if (!await db.InvFInventoryOutQRs.AnyAsync())
+        {
+            db.InvFInventoryOutQRs.AddRange(
+                new InvFInventoryOutQR
+                {
+                    IF_InvOutNo = "PXK20260001", OrgID = "ORG001", IF_InvInNo = "PNK20260001", NetworkID = "NET001",
+                    QRCode = "ID-SEED-0001", ProductCode = "PRD.SP001", BoxNo = "BOX-0001", CanNo = "CAN-0001",
+                    QRType = "TEM", mp_ProductCodeUser = "SP001", mp_ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new InvFInventoryOutQR
+                {
+                    IF_InvOutNo = "PXK20260001", OrgID = "ORG001", IF_InvInNo = "PNK20260001", NetworkID = "NET001",
+                    QRCode = "BOX-SEED-0001", ProductCode = "PRD.SP001", BoxNo = "BOX-SEED-0001", CanNo = "CAN-0001",
+                    QRType = "BOX", mp_ProductCodeUser = "SP001", mp_ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 7 Seed: Chi tiết đơn đặt tem & Phiếu thanh toán (Ord_OrderTempDtl & Pmt_PaymentOrder) ──
+        if (!await db.OrdOrderTempDtls.AnyAsync())
+        {
+            db.OrdOrderTempDtls.AddRange(
+                new OrdOrderTempDtl
+                {
+                    OrderSRNoSys = "ORD-SYS-001", OrgID = "ORG001", ProductCode = "TMP.QR40X30.001", NetworkID = "NET001",
+                    ProductName = "Mẫu tem QR chống giả NPK 40x30mm", UnitCode = "TEM", UnitName = "Tem",
+                    QtyOrd = 30000, QtyAppr = 30000, UPPrdPrice = 450, UPOrd = 450, UPAppr = 450, UPDc = 0, UPRateDc = 0,
+                    TPOrd = 13500000, TPAppr = 13500000, TPDc = 0, VATRateCode = "VAT10", VATRate = 10,
+                    TPApprAfterDiffer = 15000000, UPActual = 500, CurrencyCode = "VND", ExchangeRate = 1,
+                    OrderStatusDtl = "PENDING", PrintTempCode = "TMP.QR40X30.001", FlagTTXT = "1",
+                    ProductCodeEtem = "SP001", ProductionLotNo = "L2026-001", ProductionDate = nowUtc[..10],
+                    ShiftInCode = "CA1", KCS = "Nguyễn Thị Mai", ProductImagePath = "/images/tem-npk-40x30.png",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.PmtPaymentOrders.AnyAsync())
+        {
+            db.PmtPaymentOrders.AddRange(
+                new PmtPaymentOrder
+                {
+                    PmtOrdNoSys = "PMT-SYS-001", NetworkID = "NET001", OrgID = "ORG001",
+                    CustomerCodeSysUser = "CTMSYS.KH001", CustomerCodeUser = "KH001", CustomerNameUser = "Công ty TNHH Phân phối Minh Phát",
+                    PmtOrdType = "THANHTOAN_DH", PmtMethodType = "TTSAU", OrderNoSys = "ORD-SYS-001", OrderNo = "DH-TEM-2026-001",
+                    OrderSysType = "ORDERTEMP", UserCodeOwner = "kien", PmtVal = 5000000, CurrencyCode = "VND", ExchangeRate = 1,
+                    CreateDTimeUTC = nowUtc, CreateBy = "seed", PmtStatus = "PARTIAL",
+                    mc_CustomerCodeSys = "CTMSYS.KH001", mc_CustomerCode = "KH001", mc_CustomerName = "Công ty TNHH Phân phối Minh Phát", mc_MST = "0106881234",
+                    Remark = "Thanh toán tạm ứng đợt 1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new PmtPaymentOrder
+                {
+                    PmtOrdNoSys = "PMT-SYS-002", NetworkID = "NET001", OrgID = "ORG001",
+                    CustomerCodeSysUser = "CTMSYS.KH002", CustomerCodeUser = "KH002", CustomerNameUser = "Đại lý Vật tư Nông nghiệp Hòa Bình",
+                    PmtOrdType = "THANHTOAN_DH", PmtPayGateOSCode = "vpbank", PmtOrdNoPayGate = "VPB-2026-8891", PmtMethodType = "BANK",
+                    OrderNoSys = "ORD-SYS-002", OrderNo = "DH-TEM-2026-002",
+                    OrderSysType = "ORDERTEMP", UserCodeOwner = "kien", PmtVal = 8000000, CurrencyCode = "VND", ExchangeRate = 1,
+                    CreateDTimeUTC = nowUtc, CreateBy = "seed", ApprDTimeUTC = nowUtc, ApprBy = "seed", PmtStatus = "APPROVE",
+                    mc_CustomerCodeSys = "CTMSYS.KH002", mc_CustomerCode = "KH002", mc_CustomerName = "Đại lý Vật tư Nông nghiệp Hòa Bình", mc_MST = "5400456789",
+                    Remark = "Thanh toán chuyển khoản VPBank đủ 100%", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        // ── Wave 7 Seed: Danh sách Serial/Barcode nhập kho TP (InvF_InventoryInFGInstSerial) ──
+        if (!await db.InvFInventoryInFGInstSerials.AnyAsync())
+        {
+            db.InvFInventoryInFGInstSerials.AddRange(
+                new InvFInventoryInFGInstSerial
+                {
+                    IF_InvInFGNo = "PNKTP-001", PartCode = "SP001", SerialNo = "ETEM-2026-00001",
+                    IF_InvInFGISStatus = "PENDING", OrgID = "ORG001", NetworkID = "NET001",
+                    mp_PartName = "Phân bón NPK Lâm Thao 20kg", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new InvFInventoryInFGInstSerial
+                {
+                    IF_InvInFGNo = "PNKTP-001", PartCode = "SP001", SerialNo = "ETEM-2026-00002",
+                    IF_InvInFGISStatus = "PENDING", OrgID = "ORG001", NetworkID = "NET001",
+                    mp_PartName = "Phân bón NPK Lâm Thao 20kg", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>

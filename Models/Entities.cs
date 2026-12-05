@@ -406,6 +406,8 @@ public class TempPrintTemp : IOrgOwned
     public string? FlagUsed { get; set; } = "0";        // Cờ đã sử dụng sinh tem 1/0 (:89)
     public string? ImageUrlName { get; set; }           // Tên file ảnh mẫu tem (:90)
     public string? DVSDNNTName { get; set; }            // Tên đơn vị sử dụng tem (Tab_InfoTemp.cshtml:176)
+    public string? TemBody { get; set; }                // Link PDF xem trước mẫu tem (Temp_PrintTempUI / BindDataTem.cshtml)
+    public string? FilePathLocal { get; set; }          // Đường dẫn file xem trước cục bộ (Temp_PrintTempUI / BindDataTem.cshtml)
 }
 
 // ── Wave 2 (3/4): Phiếu xuất kho master (port 1:1 từ InvF_InventoryOut — Models/Inventory/InvF_InventoryOut.cs:9-118, 52 cột) ──
@@ -1487,4 +1489,357 @@ public class OrdOrderTemp : IOrgOwned
     public string? LogLUBy { get; set; }                // Người sửa cuối (:98)
     public string? CustomerNetworkID { get; set; }      // NetworkID khách hàng (:103)
     public string? ct_MST { get; set; }                 // MST của khách hàng trong đơn hàng (:105)
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// WAVE 7 ENTITIES (12 MÀN PORT 1:1 TỪ 2019.6.InBrandCloud/Dev/V21)
+// ═════════════════════════════════════════════════════════════════════════════
+
+// ── Wave 7 (1/12 & 2/12): Điểm tích lũy theo SĐT & chương trình (RptSvND_StorePoint.cs — 28 cột nguồn) ──
+public class RptSvNDStorePoint : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ (cột DB "TenantOrgId")
+
+    public string PhoneNumber { get; set; } = "";       // Số điện thoại tích điểm (:11)
+    public string ProgramNoSys { get; set; } = "";      // Mã chương trình hệ thống sinh (:12)
+    public string? OrgID { get; set; }                  // OrgID của mã chương trình (:13)
+    public string? ProgramNo { get; set; }              // Mã chương trình hiển thị (:14)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:15)
+    public string? UserID { get; set; }                 // Mã người dùng Inos (:16)
+    public decimal TotalValPoint { get; set; }          // Tổng số điểm tích (:17)
+    public decimal TotalValPointUsed { get; set; }      // Số điểm đã dùng (:18)
+    public decimal TotalValPointExpired { get; set; }   // Số điểm hết hạn (:19)
+    public string? ExpiryDTime { get; set; }            // Hạn sử dụng điểm (:20)
+    public string? FlagActive { get; set; } = "1";      // Cờ hoạt động 1/0 (:21)
+    public string? Remark { get; set; }                 // Ghi chú (:22)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm sửa cuối UTC (:23)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:24)
+    public string? ProductID { get; set; }              // ID tem sản phẩm kích hoạt (:27)
+    public string? ProductCode { get; set; }            // Mã loại sản phẩm (:28)
+    public string? OrgID_PD { get; set; }               // OrgID của sản phẩm (:29)
+    public string? WarrantyNo { get; set; }             // Số thứ tự bảo hành (:30)
+    public string? WarrantyDTimeUTC { get; set; }       // Thời điểm bảo hành UTC (:31)
+    public string? WarrantyBy { get; set; }             // Người kích hoạt bảo hành (:32)
+    public string? WarrantyGPSLat { get; set; }         // Vĩ độ GPS bảo hành (:33)
+    public string? WarrantyGPSLong { get; set; }        // Kinh độ GPS bảo hành (:34)
+    public string? WarrantyIPAddress { get; set; }      // IP kích hoạt bảo hành (:35)
+    public string? MST { get; set; }                    // Mã số thuế doanh nghiệp (:36)
+    public string? NNTFullName { get; set; }            // Tên doanh nghiệp (:38)
+    public string? NNTLogoFilePath { get; set; }        // Đường dẫn logo doanh nghiệp (:39)
+    public decimal TotalValPointAvail { get; set; }     // Tổng điểm khả dụng của Org (:40)
+    public string? FlagGift { get; set; } = "1";        // Cờ có chương trình đổi quà 1/0 (:42)
+}
+
+// ── Wave 7 (2/12): Chi tiết lượt kích hoạt tích điểm (RptSvND_StorePointDtl.cs — 17 cột nguồn) ──
+public class RptSvNDStorePointDtl : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string PhoneNumber { get; set; } = "";       // Số điện thoại (:11)
+    public string ProgramNoSys { get; set; } = "";      // Mã chương trình hệ thống (:12)
+    public string? OrgID { get; set; }                  // OrgID chương trình (:13)
+    public string? ProductID { get; set; }              // ID sản phẩm kích hoạt (:14)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:15)
+    public string? WarrantyNo { get; set; }             // Số thứ tự kích hoạt (:16)
+    public string? WarrantyDTimeUTC { get; set; }       // Thời điểm kích hoạt UTC (:17)
+    public string? WarrantyBy { get; set; }             // Người kích hoạt (:18)
+    public string? WarrantyGPSLat { get; set; }         // Tọa độ X (:19)
+    public string? WarrantyGPSLong { get; set; }        // Tọa độ Y (:20)
+    public decimal ValPoint { get; set; }               // Điểm tích được (:21)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm sửa cuối UTC (:22)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:23)
+    public string? ContentType { get; set; }            // Loại nguồn phát sinh (:24)
+    public string? mlp_ProgramNo { get; set; }          // Mã chương trình người dùng (:26)
+    public string? mlpdl_ProductCodeUser { get; set; }  // Mã sản phẩm người dùng (:27)
+    public string? mlpdl_ProductName { get; set; }      // Tên sản phẩm (:28)
+}
+
+// ── Wave 7 (1/12): Chính sách đổi quà (RptSvND_Plc_ExchangePolicy.cs — 16 cột nguồn) ──
+public class RptSvNDPlcExchangePolicy : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string PolicyNo { get; set; } = "";          // Mã chính sách đổi quà (:11)
+    public string? OrgID { get; set; }                  // OrgID (:12)
+    public string? NetworkID { get; set; }              // NetworkID (:13)
+    public string? EffDatePolicyFrom { get; set; }      // Thời gian bắt đầu chính sách (:14)
+    public string? EffDatePolicyTo { get; set; }        // Thời gian kết thúc chính sách (:15)
+    public string? ExchangeGuide { get; set; }          // Hướng dẫn đổi quà (:16)
+    public string? MST { get; set; }                    // Mã số thuế (:17)
+    public string? NNTFullName { get; set; }            // Tên doanh nghiệp (:19)
+    public string? CreateDTimeUTC { get; set; }         // Thời gian tạo UTC (:20)
+    public string? CreateBy { get; set; }               // Người tạo (:21)
+    public string? LUDTimeUTC { get; set; }             // Thời gian cập nhật cuối UTC (:22)
+    public string? LUBy { get; set; }                   // Người cập nhật cuối (:23)
+    public string? FlagActive { get; set; } = "1";      // Cờ hoạt động 1/0 (:24)
+    public string? Remark { get; set; }                 // Ghi chú (:25)
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC (:26)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:27)
+}
+
+// ── Wave 7 (1/12): Danh mục sản phẩm quy đổi trong chính sách (RptSvND_Plc_ExchangePolicyDtl.cs — 12 cột nguồn) ──
+public class RptSvNDPlcExchangePolicyDtl : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string PolicyNo { get; set; } = "";          // Mã chính sách đổi quà (:11)
+    public string? OrgID { get; set; }                  // OrgID (:12)
+    public string ProductCode { get; set; } = "";       // Mã loại sản phẩm quy đổi (:13)
+    public string? OrgID_PD { get; set; }               // OrgID của sản phẩm quy đổi (:14)
+    public string? NetworkID { get; set; }              // NetworkID (:15)
+    public string? ProductCodeUser { get; set; }        // Mã sản phẩm người dùng (:16)
+    public string? ProductName { get; set; }            // Tên sản phẩm quy đổi (:17)
+    public decimal ValExchangePoint { get; set; }       // Điểm quy đổi cho 1 sản phẩm (:18)
+    public decimal QtyRemain { get; set; }              // Số lượng quà còn lại (:19)
+    public string? ProductImagePath { get; set; }       // Link ảnh sản phẩm (:20)
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC (:21)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:22)
+}
+
+// ── Wave 7 (1/12): Phiếu đổi điểm nhận hàng (RptSvND_ExchangePoint.cs — 17 cột nguồn + 2 cột view) ──
+public class RptSvNDExchangePoint : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string ExchangeNo { get; set; } = "";        // Mã phiếu đổi điểm (:11)
+    public string? OrgID { get; set; }                  // OrgID (:12)
+    public string? NetworkID { get; set; }              // NetworkID (:13)
+    public string PhoneNumber { get; set; } = "";       // Số điện thoại khách hàng (:14)
+    public string? UserID { get; set; }                 // UserID Inos (:15)
+    public string? CustomerName { get; set; }           // Họ và tên khách hàng (BindDataRptSvND_ExchangePoint.cshtml:41)
+    public string? CustomerAddress { get; set; }        // Địa chỉ nhận quà (BindDataRptSvND_ExchangePoint.cshtml:50)
+    public decimal ValUsedPoint { get; set; }           // Tổng điểm quy đổi đã trừ (:16)
+    public string? MST { get; set; }                    // Mã số thuế (:17)
+    public string? NNTFullName { get; set; }            // Tên doanh nghiệp (:18)
+    public string? CreateDTimeUTC { get; set; }         // Thời gian tạo UTC (:19)
+    public string? CreateBy { get; set; }               // Người tạo (:20)
+    public string? LUDTimeUTC { get; set; }             // Thời gian cập nhật cuối UTC (:21)
+    public string? LUBy { get; set; }                   // Người cập nhật cuối (:22)
+    public string? FlagActive { get; set; } = "1";      // Cờ hoạt động 1/0 (:23)
+    public string? Remark { get; set; }                 // Ghi chú (:24)
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC (:25)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:26)
+    public string? ContentType { get; set; }            // Kênh thực hiện (:27)
+}
+
+// ── Wave 7 (1/12): Chi tiết sản phẩm đã đổi điểm (RptSvND_ExchangePointInstProduct.cs — 10 cột nguồn) ──
+public class RptSvNDExchangePointInstProduct : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string ExchangeNo { get; set; } = "";        // Mã phiếu đổi điểm (:11)
+    public string ProductCode { get; set; } = "";       // Mã sản phẩm đổi (:12)
+    public string? OrgID_PD { get; set; }               // OrgID sản phẩm (:13)
+    public string? NetworkID { get; set; }              // NetworkID (:14)
+    public decimal Qty { get; set; }                    // Số lượng đổi (:15)
+    public decimal ValPoint { get; set; }               // Điểm quy đổi (:16)
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC (:17)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:18)
+    public string? peppdt_ProductCodeUser { get; set; } // Mã sản phẩm người dùng (:19)
+    public string? peppdt_ProductName { get; set; }     // Tên sản phẩm (:21)
+}
+
+// ── Wave 7 (1/12): Chi tiết trừ điểm theo từng chương trình (RptSvND_ExchangePointInstProgram.cs — 7 cột nguồn) ──
+public class RptSvNDExchangePointInstProgram : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string ExchangeNo { get; set; } = "";        // Mã phiếu đổi điểm (:11)
+    public string ProgramNoSys { get; set; } = "";      // Mã chương trình hệ thống (:12)
+    public string? OrgID_PG { get; set; }               // OrgID chương trình (:13)
+    public string? NetworkID { get; set; }              // NetworkID (:14)
+    public decimal ValPoint { get; set; }               // Số điểm đã trừ (:15)
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC (:16)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:17)
+}
+
+// ── Wave 7 (8/12): Danh sách mã xác thực QR xuất kho (InvF_InventoryOutQR.cs — 11 cột nguồn + 2 cột liên kết) ──
+public class InvFInventoryOutQR : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string IF_InvOutNo { get; set; } = "";       // Số phiếu xuất kho liên kết
+    public string? OrgID { get; set; }                  // OrgID
+    public string? IF_InvInNo { get; set; }             // Số phiếu nhập nguồn (:11)
+    public string QRCode { get; set; } = "";            // Mã tra cứu / mã xác thực (:13)
+    public string? NetworkID { get; set; }              // NetworkID (:15)
+    public string ProductCode { get; set; } = "";       // Mã sản phẩm (:17)
+    public string? BoxNo { get; set; }                  // Mã hộp (:19)
+    public string? CanNo { get; set; }                  // Mã thùng (:21)
+    public string? QRType { get; set; } = "TEM";        // Loại: TEM / CARTON / BOX (:23)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:25)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:27)
+    public string? mp_ProductCodeUser { get; set; }     // Mã hàng hóa người dùng (:30)
+    public string? mp_ProductName { get; set; }         // Tên hàng hóa (:33)
+}
+
+// ── Wave 7 (10/12 & 11/12): Tồn kho theo kho & hàng hóa (Inv_InventoryBalance.cs — 12 cột nguồn + 3 cột join) ──
+public class InvInventoryBalance : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string? OrgID { get; set; }                  // OrgID (:11)
+    public string InvCode { get; set; } = "";           // Mã kho / vị trí tồn kho (:13)
+    public string ProductCode { get; set; } = "";       // Mã sản phẩm (:15)
+    public string? NetworkID { get; set; }              // NetworkID (:17)
+    public decimal QtyTotalOK { get; set; }             // Tổng tồn kho OK (:19)
+    public decimal QtyBlockOK { get; set; }             // Số lượng giữ chỗ OK (:21)
+    public decimal QtyAvailOK { get; set; }             // Số lượng khả dụng OK (:23)
+    public decimal QtyTotalNG { get; set; }             // Tổng tồn kho lỗi NG (:25)
+    public decimal QtyBlockNG { get; set; }             // Số lượng giữ chỗ NG (:27)
+    public decimal QtyAvailNG { get; set; }             // Số lượng khả dụng NG (:29)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:31)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:33)
+    public string? mp_ProductCodeBase { get; set; }     // Mã hàng hóa cơ bản (ShowTonKho)
+    public string? mp_ProductCodeUser { get; set; }     // Mã hàng hóa người dùng (ShowTonKho)
+    public string? mp_ProductName { get; set; }         // Tên hàng hóa (ShowTonKho)
+}
+
+// ── Wave 7 (5/12 & 9/12): Chi tiết đơn đặt tem & thông tin ghép TTXT (Ord_OrderSRDtl.cs — 36 cột + 7 cột TTXT) ──
+public class OrdOrderTempDtl : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string OrderSRNoSys { get; set; } = "";      // Số đơn hàng hệ thống (:11)
+    public string? OrgID { get; set; }                  // OrgID (:12)
+    public string ProductCode { get; set; } = "";       // Mã mẫu tem / hàng hóa (:13)
+    public string? NetworkID { get; set; }              // NetworkID (:14)
+    public string? ProductName { get; set; }            // Tên mẫu tem / hàng hóa (:15)
+    public string? UnitCode { get; set; }               // Mã đơn vị tính (:16)
+    public string? UnitName { get; set; }               // Tên đơn vị tính (:17)
+    public decimal QtyOrd { get; set; }                 // Số lượng đặt ban đầu (:18)
+    public decimal QtyAppr { get; set; }                // Số lượng duyệt (:19)
+    public decimal UPPrdPrice { get; set; }             // Đơn giá bảng giá (:20)
+    public decimal UPOrd { get; set; }                  // Đơn giá đặt (:21)
+    public decimal UPAppr { get; set; }                 // Giá bán C5 (:22)
+    public decimal UPDc { get; set; }                   // Giảm giá CTKM C4 (:23)
+    public decimal UPRateDc { get; set; }               // % giảm giá (:24)
+    public decimal TPOrd { get; set; }                  // Thành tiền gốc (:25)
+    public decimal TPAppr { get; set; }                 // Thành tiền duyệt Td = S2 * C5 (:26)
+    public decimal TPDc { get; set; }                   // Tiền giảm Tg = S2 * C4 (:27)
+    public string? VATRateCode { get; set; }            // Mã thuế suất VAT (:28)
+    public decimal VATRate { get; set; }                // Thuế suất VAT (:29)
+    public decimal UPDiffer { get; set; }               // Chênh giá C11 (:30)
+    public decimal TaxDiffer { get; set; }              // Thuế chênh C12 (:31)
+    public decimal TPApprAfterDiffer { get; set; }      // Thành tiền sau chênh C13 (:32)
+    public decimal ValReceipt { get; set; }             // Thu xử lý C14 (:33)
+    public decimal TPDifferReturn { get; set; }         // Trả vênh C15 (:34)
+    public decimal UPActual { get; set; }               // Giá bán thực tế G (:35)
+    public decimal TPCalcCommision { get; set; }        // Tiền tính hoa hồng (:36)
+    public decimal CommissionRate { get; set; }         // Hoa hồng % (:37)
+    public decimal ValCommission { get; set; }          // Tiền hoa hồng (:38)
+    public decimal UPInvoice { get; set; }              // Đơn giá xuất hóa đơn (:39)
+    public string? CurrencyCode { get; set; } = "VND";  // Loại tiền tệ (:40)
+    public decimal ExchangeRate { get; set; } = 1;      // Tỷ giá (:41)
+    public string? OrderStatusDtl { get; set; } = "PENDING"; // Trạng thái chi tiết (:42)
+    public string? Remark { get; set; }                 // Ghi chú (:43)
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC (:44)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:45)
+    public string? ProductImagePath { get; set; }       // Đường dẫn ảnh mẫu tem (:47)
+
+    // 7 cột ghép thông tin xác thực từ Template_Ord_OrderTemp.cshtml (:69-105)
+    public string? PrintTempCode { get; set; }          // Mã mẫu tem liên kết
+    public string? FlagTTXT { get; set; } = "0";        // Cờ ghép thông tin xác thực 1/0
+    public string? ProductCodeEtem { get; set; }        // Mã sản phẩm eTem
+    public string? ProductionLotNo { get; set; }        // Lô sản xuất
+    public string? ProductionDate { get; set; }         // Ngày sản xuất
+    public string? ShiftInCode { get; set; }            // Ca sản xuất
+    public string? KCS { get; set; }                    // Nhân viên KCS
+}
+
+// ── Wave 7 (7/12): Phiếu thanh toán đơn hàng đặt tem (Pmt_PaymentOrder.cs — 50 cột nguồn) ──
+public class PmtPaymentOrder : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string PmtOrdNoSys { get; set; } = "";       // Số phiếu thanh toán hệ thống (:11)
+    public string? NetworkID { get; set; }              // NetworkID (:12)
+    public string? OrgID { get; set; }                  // OrgID (:13)
+    public string? CustomerCodeSysUser { get; set; }    // Mã hệ thống khách hàng (:14)
+    public string? CustomerCodeUser { get; set; }       // Mã khách hàng (:15)
+    public string? CustomerNameUser { get; set; }       // Tên khách hàng (:16)
+    public string? PmtOrdType { get; set; }             // Loại phiếu thanh toán (:17)
+    public string? PmtOrdNoPayGate { get; set; }        // Mã giao dịch cổng thanh toán (:18)
+    public string? PmtPayGateOSCode { get; set; }       // Mã đối tác cổng thanh toán (:19)
+    public string? PmtMethodType { get; set; } = "TTSAU"; // Phương thức: TTSAU / BANK (:20)
+    public string OrderNoSys { get; set; } = "";        // Số đơn hàng hệ thống (:21)
+    public string? OrderNo { get; set; }                // Số đơn hàng hiển thị (:22)
+    public string? OrderSysType { get; set; } = "ORDERTEMP"; // Loại đơn hàng (:23)
+    public string? UserCodeOwner { get; set; }          // Chủ sở hữu (:24)
+    public decimal PmtVal { get; set; }                 // Số tiền thanh toán (:25)
+    public string? CurrencyCode { get; set; } = "VND";  // Loại tiền tệ (:26)
+    public decimal ExchangeRate { get; set; } = 1;      // Tỷ giá (:27)
+    public string? CreateDTimeUTC { get; set; }         // Thời gian tạo UTC (:28)
+    public string? CreateBy { get; set; }               // Người tạo (:29)
+    public string? CreateByCustomerCodeSys { get; set; } // Mã hệ thống KH tạo (:30)
+    public string? CreateByCustomerCode { get; set; }   // Mã KH tạo (:31)
+    public string? CreateByCustomerName { get; set; }   // Tên KH tạo (:32)
+    public string? LUDTimeUTC { get; set; }             // Thời gian cập nhật cuối UTC (:33)
+    public string? LUBy { get; set; }                   // Người cập nhật cuối (:34)
+    public string? LUByCustomerCodeSys { get; set; }    // Mã hệ thống KH sửa cuối (:35)
+    public string? LUByCustomerCode { get; set; }       // Mã KH sửa cuối (:36)
+    public string? LUByCustomerName { get; set; }       // Tên KH sửa cuối (:37)
+    public string? ProcessDTimeUTC { get; set; }        // Thời gian xử lý UTC (:38)
+    public string? ProcessBy { get; set; }              // Người xử lý (:39)
+    public string? ProcessByCustomerCodeSys { get; set; } // Mã hệ thống KH xử lý (:40)
+    public string? ProcessByCustomerCode { get; set; }  // Mã KH xử lý (:41)
+    public string? ProcessByCustomerName { get; set; }  // Tên KH xử lý (:42)
+    public string? ApprDTimeUTC { get; set; }           // Thời gian duyệt UTC (:43)
+    public string? ApprBy { get; set; }                 // Người duyệt (:44)
+    public string? ApprByCustomerCodeSys { get; set; }  // Mã hệ thống KH duyệt (:45)
+    public string? ApprByCustomerCode { get; set; }     // Mã KH duyệt (:46)
+    public string? ApprByCustomerName { get; set; }     // Tên KH duyệt (:47)
+    public string? CancelDTimeUTC { get; set; }         // Thời gian hủy UTC (:48)
+    public string? CancelBy { get; set; }               // Người hủy (:49)
+    public string? CancelByCustomerCodeSys { get; set; } // Mã hệ thống KH hủy (:50)
+    public string? CancelByCustomerCode { get; set; }   // Mã KH hủy (:51)
+    public string? CancelByCustomerName { get; set; }   // Tên KH hủy (:52)
+    public string? PmtStatus { get; set; } = "PENDING"; // Trạng thái thanh toán (:53)
+    public string? Remark { get; set; }                 // Ghi chú (:54)
+    public string? LogLUDTimeUTC { get; set; }          // Vết sửa cuối UTC (:55)
+    public string? LogLUBy { get; set; }                // Người sửa cuối (:56)
+    public string? mc_CustomerCodeSys { get; set; }     // Mã hệ thống KH join (:59)
+    public string? mc_CustomerCode { get; set; }        // Mã KH join (:60)
+    public string? mc_CustomerName { get; set; }        // Tên KH join (:61)
+    public string? mc_MST { get; set; }                 // MST KH join (:62)
+}
+
+// ── Wave 7 (12/12): Danh sách Serial / Barcode phiếu nhập kho thành phẩm (InvF_InventoryInFGInstSerial.cs — 6 cột nguồn + 3 cột ngữ cảnh) ──
+public class InvFInventoryInFGInstSerial : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string IF_InvInFGNo { get; set; } = "";      // Số phiếu nhập kho thành phẩm (:11)
+    public string PartCode { get; set; } = "";          // Mã sản phẩm (:13)
+    public string SerialNo { get; set; } = "";          // Mã Serial / Barcode (:15)
+    public string? IF_InvInFGISStatus { get; set; } = "PENDING"; // Trạng thái serial (:17)
+    public string? LogLUDTimeUTC { get; set; }          // Thời gian cập nhật cuối UTC (:19)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:21)
+    public string? OrgID { get; set; }                  // OrgID
+    public string? NetworkID { get; set; }              // NetworkID
+    public string? mp_PartName { get; set; }            // Tên sản phẩm hiển thị
 }

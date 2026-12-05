@@ -151,13 +151,38 @@ if (btnAdd) {
         if (!opt || !opt.value) return;
         var tbody = document.getElementById('invOutDtlBody');
         var tr = document.createElement('tr');
-        tr.innerHTML = '<td><button type="button" class="btn btn-outline-danger btn-sm js-del-row">Xóa</button></td>'
-            + '<td><input name="dtlProductCode" class="form-control form-control-sm" value="' + opt.value + '" /></td>'
-            + '<td><input name="dtlProductName" class="form-control form-control-sm" value="' + (opt.getAttribute('data-name') || '') + '" /></td>'
-            + '<td><input name="dtlUnitCode" class="form-control form-control-sm" value="' + (opt.getAttribute('data-unit') || 'BAO') + '" /></td>'
-            + '<td><input type="number" step="0.01" name="dtlQty" class="form-control form-control-sm text-end" value="1" /></td>'
-            + '<td><input type="number" step="0.01" name="dtlValConvert" class="form-control form-control-sm text-end" value="' + (opt.getAttribute('data-conv') || '1') + '" /></td>'
-            + '<td><select name="dtlFlagProduct" class="form-select form-select-sm"><option value="1">Hàng chính</option><option value="0">Khuyến mại</option></select></td>';
+        function makeCellInput(name, val, type, cls) {
+            var td = document.createElement('td');
+            var inp = document.createElement('input');
+            if (type) inp.type = type;
+            if (type === 'number') inp.step = '0.01';
+            inp.name = name;
+            inp.className = cls || 'form-control form-control-sm';
+            inp.value = val;
+            td.appendChild(inp);
+            return td;
+        }
+        var tdDel = document.createElement('td');
+        var btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'btn btn-outline-danger btn-sm js-del-row';
+        btnDel.textContent = 'Xóa';
+        tdDel.appendChild(btnDel);
+        tr.appendChild(tdDel);
+        tr.appendChild(makeCellInput('dtlProductCode', opt.value));
+        tr.appendChild(makeCellInput('dtlProductName', opt.getAttribute('data-name') || ''));
+        tr.appendChild(makeCellInput('dtlUnitCode', opt.getAttribute('data-unit') || 'BAO'));
+        tr.appendChild(makeCellInput('dtlQty', '1', 'number', 'form-control form-control-sm text-end'));
+        tr.appendChild(makeCellInput('dtlValConvert', opt.getAttribute('data-conv') || '1', 'number', 'form-control form-control-sm text-end'));
+        var tdFlag = document.createElement('td');
+        var selFlag = document.createElement('select');
+        selFlag.name = 'dtlFlagProduct';
+        selFlag.className = 'form-select form-select-sm';
+        var o1 = document.createElement('option'); o1.value = '1'; o1.textContent = 'Hàng chính';
+        var o2 = document.createElement('option'); o2.value = '0'; o2.textContent = 'Khuyến mại';
+        selFlag.appendChild(o1); selFlag.appendChild(o2);
+        tdFlag.appendChild(selFlag);
+        tr.appendChild(tdFlag);
         tbody.appendChild(tr);
     });
 }

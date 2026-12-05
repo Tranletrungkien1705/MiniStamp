@@ -49,6 +49,19 @@ public class AppDbContext : DbContext
     public DbSet<InvFInventoryInInstSerial> InvFInventoryInInstSerials => Set<InvFInventoryInInstSerial>();
     public DbSet<SearchGPSSearch> SearchGPSSearches => Set<SearchGPSSearch>();
     public DbSet<OrdOrderTemp> OrdOrderTemps => Set<OrdOrderTemp>();
+    // ── Wave 7 DbSets ──
+    public DbSet<RptSvNDStorePoint> RptSvNDStorePoints => Set<RptSvNDStorePoint>();
+    public DbSet<RptSvNDStorePointDtl> RptSvNDStorePointDtls => Set<RptSvNDStorePointDtl>();
+    public DbSet<RptSvNDPlcExchangePolicy> RptSvNDPlcExchangePolicies => Set<RptSvNDPlcExchangePolicy>();
+    public DbSet<RptSvNDPlcExchangePolicyDtl> RptSvNDPlcExchangePolicyDtls => Set<RptSvNDPlcExchangePolicyDtl>();
+    public DbSet<RptSvNDExchangePoint> RptSvNDExchangePoints => Set<RptSvNDExchangePoint>();
+    public DbSet<RptSvNDExchangePointInstProduct> RptSvNDExchangePointInstProducts => Set<RptSvNDExchangePointInstProduct>();
+    public DbSet<RptSvNDExchangePointInstProgram> RptSvNDExchangePointInstPrograms => Set<RptSvNDExchangePointInstProgram>();
+    public DbSet<InvFInventoryOutQR> InvFInventoryOutQRs => Set<InvFInventoryOutQR>();
+    public DbSet<InvInventoryBalance> InvInventoryBalances => Set<InvInventoryBalance>();
+    public DbSet<OrdOrderTempDtl> OrdOrderTempDtls => Set<OrdOrderTempDtl>();
+    public DbSet<PmtPaymentOrder> PmtPaymentOrders => Set<PmtPaymentOrder>();
+    public DbSet<InvFInventoryInFGInstSerial> InvFInventoryInFGInstSerials => Set<InvFInventoryInFGInstSerial>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -309,6 +322,92 @@ public class AppDbContext : DbContext
             e.ToTable("OrdOrderTemps");
             e.Property(x => x.OrgId).HasColumnName("TenantOrgId"); // giữ nguyên cột nguồn "OrgID"
             e.HasIndex(x => new { x.OrgId, x.OrderSRNoSys }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<RptSvNDStorePoint>(e =>
+        {
+            e.ToTable("RptSvNDStorePoints");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.PhoneNumber, x.ProgramNoSys });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<RptSvNDStorePointDtl>(e =>
+        {
+            e.ToTable("RptSvNDStorePointDtls");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.PhoneNumber, x.ProgramNoSys });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<RptSvNDPlcExchangePolicy>(e =>
+        {
+            e.ToTable("RptSvNDPlcExchangePolicies");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.PolicyNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<RptSvNDPlcExchangePolicyDtl>(e =>
+        {
+            e.ToTable("RptSvNDPlcExchangePolicyDtls");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.PolicyNo, x.ProductCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<RptSvNDExchangePoint>(e =>
+        {
+            e.ToTable("RptSvNDExchangePoints");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.ExchangeNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.PhoneNumber });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<RptSvNDExchangePointInstProduct>(e =>
+        {
+            e.ToTable("RptSvNDExchangePointInstProducts");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.ExchangeNo, x.ProductCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<RptSvNDExchangePointInstProgram>(e =>
+        {
+            e.ToTable("RptSvNDExchangePointInstPrograms");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.ExchangeNo, x.ProgramNoSys });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryOutQR>(e =>
+        {
+            e.ToTable("InvFInventoryOutQRs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvOutNo, x.QRCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvInventoryBalance>(e =>
+        {
+            e.ToTable("InvInventoryBalances");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.InvCode, x.ProductCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<OrdOrderTempDtl>(e =>
+        {
+            e.ToTable("OrdOrderTempDtls");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.OrderSRNoSys, x.ProductCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<PmtPaymentOrder>(e =>
+        {
+            e.ToTable("PmtPaymentOrders");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.PmtOrdNoSys }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.OrderNoSys });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryInFGInstSerial>(e =>
+        {
+            e.ToTable("InvFInventoryInFGInstSerials");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvInFGNo, x.SerialNo }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

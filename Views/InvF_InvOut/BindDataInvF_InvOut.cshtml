@@ -8,6 +8,8 @@
     string ifInvOutNo = ViewBag.IF_InvOutNo ?? "";
     string formNoUser = ViewBag.FormNoUser ?? "";
     string customerCodeSys = ViewBag.CustomerCodeSys ?? "";
+    string createdTimeFrom = ViewBag.CreatedTimeFrom ?? "";
+    string createdTimeTo = ViewBag.CreatedTimeTo ?? "";
     var customers = ViewBag.Customers as List<MiniStamp.Models.MstCustomer> ?? new();
 }
 
@@ -23,15 +25,15 @@
 
 <div class="card p-3 mb-3">
     <form method="get" action="/InvF_InvOut/BindDataInvF_InvOut" class="row g-2 align-items-end">
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label small fw-semibold">Số phiếu xuất HT</label>
             <input type="text" name="ifinvoutno" value="@ifInvOutNo" class="form-control form-control-sm" />
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label small fw-semibold">Số phiếu xuất</label>
             <input type="text" name="formnouser" value="@formNoUser" class="form-control form-control-sm" />
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label small fw-semibold">Đại lý</label>
             <select name="customercodesys" class="form-select form-select-sm">
                 <option value="">-- Tất cả --</option>
@@ -41,8 +43,16 @@
                 }
             </select>
         </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Từ ngày</label>
+            <input type="date" name="createdtimefrom" value="@createdTimeFrom" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Đến ngày</label>
+            <input type="date" name="createdtimeto" value="@createdTimeTo" class="form-control form-control-sm" />
+        </div>
         <div class="col-md-1">
-            <label class="form-label small fw-semibold">Số dòng</label>
+            <label class="form-label small fw-semibold">Dòng</label>
             <select name="recordcount" class="form-select form-select-sm">
                 @foreach (var sz in new[] { 10, 20, 50, 100 })
                 {
@@ -50,19 +60,19 @@
                 }
             </select>
         </div>
-        <div class="col-md-2">
-            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search"></i></button>
         </div>
     </form>
     <div class="d-flex justify-content-end align-items-center gap-2 small mt-2">
         <span>Trang @(pageCount == 0 ? 0 : pageCur + 1)/@pageCount (@itemCount dòng)</span>
         @if (pageCur > 0)
         {
-            <a class="btn btn-outline-secondary btn-sm" href="?ifinvoutno=@Uri.EscapeDataString(ifInvOutNo)&formnouser=@Uri.EscapeDataString(formNoUser)&customercodesys=@Uri.EscapeDataString(customerCodeSys)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+            <a class="btn btn-outline-secondary btn-sm" href="?ifinvoutno=@Uri.EscapeDataString(ifInvOutNo)&formnouser=@Uri.EscapeDataString(formNoUser)&customercodesys=@Uri.EscapeDataString(customerCodeSys)&createdtimefrom=@Uri.EscapeDataString(createdTimeFrom)&createdtimeto=@Uri.EscapeDataString(createdTimeTo)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
         }
         @if (pageCur + 1 < pageCount)
         {
-            <a class="btn btn-outline-secondary btn-sm" href="?ifinvoutno=@Uri.EscapeDataString(ifInvOutNo)&formnouser=@Uri.EscapeDataString(formNoUser)&customercodesys=@Uri.EscapeDataString(customerCodeSys)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+            <a class="btn btn-outline-secondary btn-sm" href="?ifinvoutno=@Uri.EscapeDataString(ifInvOutNo)&formnouser=@Uri.EscapeDataString(formNoUser)&customercodesys=@Uri.EscapeDataString(customerCodeSys)&createdtimefrom=@Uri.EscapeDataString(createdTimeFrom)&createdtimeto=@Uri.EscapeDataString(createdTimeTo)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
         }
     </div>
 </div>

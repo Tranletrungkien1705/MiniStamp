@@ -107,11 +107,11 @@ public class Map_UserInNotifyTypeController(AppDbContext db, IInBrandBizService 
 public class InvF_FrmOut_GetViewWebsiteController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
-    public Task<IActionResult> Index(string? q, string? iffod_foutstatusdtl, string? productcodebase, int page = 0, int recordcount = 20)
-        => BindDataInvF_FrmOut_GetViewWebsite(q, iffod_foutstatusdtl, productcodebase, page, recordcount);
+    public Task<IActionResult> Index(string? q, string? iffod_foutstatusdtl, string? productcodebase, string? periodtimetype, int page = 0, int recordcount = 20)
+        => BindDataInvF_FrmOut_GetViewWebsite(q, iffod_foutstatusdtl, productcodebase, periodtimetype, page, recordcount);
 
     [HttpGet]
-    public async Task<IActionResult> BindDataInvF_FrmOut_GetViewWebsite(string? q, string? iffod_foutstatusdtl, string? productcodebase, int page = 0, int recordcount = 20)
+    public async Task<IActionResult> BindDataInvF_FrmOut_GetViewWebsite(string? q, string? iffod_foutstatusdtl, string? productcodebase, string? periodtimetype, int page = 0, int recordcount = 20)
     {
         if (page < 0) page = 0;
         if (recordcount <= 0) recordcount = 20;
@@ -128,6 +128,15 @@ public class InvF_FrmOut_GetViewWebsiteController(AppDbContext db, IInBrandBizSe
             query = query.Where(x => x.iffod_FOutStatusDtl == iffod_foutstatusdtl.Trim());
         if (!string.IsNullOrWhiteSpace(productcodebase))
             query = query.Where(x => x.mp_ProductCodeBase == productcodebase.Trim());
+        if (!string.IsNullOrWhiteSpace(periodtimetype))
+        {
+            var hours = periodtimetype.Trim().ToLowerInvariant() switch { "24h" => 24, "48h" => 48, "72h" => 72, _ => 0 };
+            if (hours > 0)
+            {
+                var cutoff = DateTime.UtcNow.AddHours(-hours).ToString("yyyy-MM-dd HH:mm:ss");
+                query = query.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, cutoff) >= 0);
+            }
+        }
 
         var itemCount = await query.CountAsync();
         var pageCount = itemCount == 0 ? 0 : (itemCount % recordcount == 0 ? itemCount / recordcount : itemCount / recordcount + 1);
@@ -141,6 +150,7 @@ public class InvF_FrmOut_GetViewWebsiteController(AppDbContext db, IInBrandBizSe
         ViewBag.Q = q ?? "";
         ViewBag.StatusDtl = iffod_foutstatusdtl ?? "";
         ViewBag.ProductCodeBase = productcodebase ?? "";
+        ViewBag.PeriodTimeType = periodtimetype ?? "";
         ViewBag.Products = await db.Products.AsNoTracking().OrderBy(x => x.Code).ToListAsync();
         return View("BindDataInvF_FrmOut_GetViewWebsite", items);
     }
@@ -179,22 +189,32 @@ public class InvF_FrmOut_GetViewWebsiteController(AppDbContext db, IInBrandBizSe
 public class InvF_InvOutController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
-    public Task<IActionResult> Index(string? ifinvoutno, string? formnouser, string? customercodesys, int page = 0, int recordcount = 20)
-        => BindDataInvF_InvOut(ifinvoutno, formnouser, customercodesys, page, recordcount);
+    public Task<IActionResult> Index(string? ifinvoutno, string? formnouser, string? customercodesys, string? createdtimefrom, string? createdtimeto, int page = 0, int recordcount = 20)
+        => BindDataInvF_InvOut(ifinvoutno, formnouser, customercodesys, createdtimefrom, createdtimeto, page, recordcount);
 
     [HttpGet]
-    public async Task<IActionResult> BindDataInvF_InvOut(string? ifinvoutno, string? formnouser, string? customercodesys, int page = 0, int recordcount = 20)
+    public async Task<IActionResult> BindDataInvF_InvOut(string? ifinvoutno, string? formnouser, string? customercodesys, string? createdtimefrom, string? createdtimeto, int page = 0, int recordcount = 20)
     {
         if (page < 0) page = 0;
         if (recordcount <= 0) recordcount = 20;
 
         var query = db.InvFInvOuts.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(ifinvoutno))
-            query = query.Where(x => x.IF_InvOutNo == ifinvoutno.Trim());
+            query = query.Where(x => EF.Functions.Like(x.IF_InvOutNo, $"%{ifinvoutno.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(formnouser))
             query = query.Where(x => EF.Functions.Like(x.FormNoUser, $"%{formnouser.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(customercodesys))
             query = query.Where(x => x.CustomerCodeSys == customercodesys.Trim());
+        if (!string.IsNullOrWhiteSpace(createdtimefrom))
+        {
+            var from = createdtimefrom.Trim() + " 00:00:00";
+            query = query.Where(x => x.CreateDTime != null && string.Compare(x.CreateDTime, from) >= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(createdtimeto))
+        {
+            var to = createdtimeto.Trim() + " 23:59:59";
+            query = query.Where(x => x.CreateDTime != null && string.Compare(x.CreateDTime, to) <= 0);
+        }
 
         var itemCount = await query.CountAsync();
         var pageCount = itemCount == 0 ? 0 : (itemCount % recordcount == 0 ? itemCount / recordcount : itemCount / recordcount + 1);
@@ -208,6 +228,8 @@ public class InvF_InvOutController(AppDbContext db, IInBrandBizService biz) : Co
         ViewBag.IF_InvOutNo = ifinvoutno ?? "";
         ViewBag.FormNoUser = formnouser ?? "";
         ViewBag.CustomerCodeSys = customercodesys ?? "";
+        ViewBag.CreatedTimeFrom = createdtimefrom ?? "";
+        ViewBag.CreatedTimeTo = createdtimeto ?? "";
         ViewBag.Customers = await db.Customers.AsNoTracking().OrderBy(x => x.CustomerCode).ToListAsync();
         return View("BindDataInvF_InvOut", items);
     }
@@ -358,7 +380,7 @@ public class InvF_InventoryOutFGController(AppDbContext db, IInBrandBizService b
 }
 
 // ── 6/12: InvF_InventoryInFG/ImportExcel.cshtml ──
-public class InvF_InventoryInFGController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class InvF_InventoryInFGController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(string? ifInvInFgNo, int page = 0, int recordcount = 20)
@@ -440,10 +462,19 @@ public partial class InventoryInController
     [HttpGet("/InvF_InventoryIn/Info_InvF_InventoryIn/{id?}")]
     public async Task<IActionResult> Info_InvF_InventoryIn(int? id, string viewType = "update")
     {
-        var model = id.HasValue && id.Value > 0
-            ? await db.InventoryIns.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id.Value)
-            : await db.InventoryIns.AsNoTracking().OrderByDescending(x => x.Id).FirstOrDefaultAsync();
-        model ??= new InvFInventoryIn { IF_InvInNo = $"PNK-{DateTime.UtcNow:yyyyMMddHHmmss}", InvInType = "NHAP_TP" };
+        var isCreate = string.Equals(viewType, "create", StringComparison.OrdinalIgnoreCase);
+        InvFInventoryIn? model;
+        if (isCreate)
+        {
+            model = new InvFInventoryIn { IF_InvInNo = $"PNK-{DateTime.UtcNow:yyyyMMddHHmmss}", InvInType = "NHAP_TP" };
+        }
+        else
+        {
+            model = id.HasValue && id.Value > 0
+                ? await db.InventoryIns.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id.Value)
+                : await db.InventoryIns.AsNoTracking().OrderByDescending(x => x.Id).FirstOrDefaultAsync();
+            model ??= new InvFInventoryIn { IF_InvInNo = $"PNK-{DateTime.UtcNow:yyyyMMddHHmmss}", InvInType = "NHAP_TP" };
+        }
 
         ViewBag.ViewType = viewType;
         ViewBag.Inventories = await db.MstInventories.AsNoTracking().OrderBy(x => x.InvCode).ToListAsync();
@@ -613,7 +644,7 @@ public partial class OrderTempController
     [HttpGet("/OrderTemp/BindData_Ord_OrderTemp")]
     [HttpGet("/Ord_OrderTemp/BindData_Ord_OrderTemp")]
     [HttpGet("/Ord_OrderTemp/Index")]
-    public async Task<IActionResult> BindData_Ord_OrderTemp(string? q, string? orderStatus, int page = 0, int recordcount = 20)
+    public async Task<IActionResult> BindData_Ord_OrderTemp(string? q, string? orderStatus, string? createDTimeUTCFrom, string? createDTimeUTCTo, int page = 0, int recordcount = 20)
     {
         if (page < 0) page = 0;
         if (recordcount <= 0) recordcount = 20;
@@ -628,6 +659,16 @@ public partial class OrderTempController
         }
         if (!string.IsNullOrWhiteSpace(orderStatus))
             query = query.Where(x => x.OrderStatus == orderStatus.Trim());
+        if (!string.IsNullOrWhiteSpace(createDTimeUTCFrom))
+        {
+            var from = createDTimeUTCFrom.Trim() + " 00:00:00";
+            query = query.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, from) >= 0);
+        }
+        if (!string.IsNullOrWhiteSpace(createDTimeUTCTo))
+        {
+            var to = createDTimeUTCTo.Trim() + " 23:59:59";
+            query = query.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, to) <= 0);
+        }
 
         var itemCount = await query.CountAsync();
         var pageCount = itemCount == 0 ? 0 : (itemCount % recordcount == 0 ? itemCount / recordcount : itemCount / recordcount + 1);
@@ -640,6 +681,8 @@ public partial class OrderTempController
         ViewBag.PageCount = pageCount;
         ViewBag.Q = q ?? "";
         ViewBag.OrderStatus = orderStatus ?? "";
+        ViewBag.CreateDTimeUTCFrom = createDTimeUTCFrom ?? "";
+        ViewBag.CreateDTimeUTCTo = createDTimeUTCTo ?? "";
         ViewBag.Customers = await db.Customers.AsNoTracking().OrderBy(x => x.CustomerCode).ToListAsync();
         return View("BindData_Ord_OrderTemp", items);
     }

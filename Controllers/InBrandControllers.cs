@@ -147,7 +147,7 @@ public partial class CustomerController(AppDbContext db, IInBrandBizService biz)
 /// - Wave 1 (Audit Fix): Load_Table_InvF_InventoryOutDtl (guard Qty/Tồn/Product/UnitCode, Sửa dòng PENDING, Duyệt/Hủy đồng bộ cả phiếu + trừ tồn).
 /// - Wave 2 (3/4): BindDataInFInventoryOut (Master phiếu xuất kho InvF_InventoryOut, 52 cột, lọc WhereClauseInvF_InventoryOut + Approve/Cancel cascade).
 /// </summary>
-public class InventoryOutController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class InventoryOutController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     // ── Wave 2 (3/4): Master phiếu xuất kho (BindDataInFInventoryOut.cshtml — InvF_InventoryOut) ──
     [HttpGet]
@@ -653,7 +653,7 @@ public partial class OrderTempController(AppDbContext db, IInBrandBizService biz
 /// Wave 2 (2/4): Port 1:1 Temp_PrintTempController + Views/Temp_PrintTemp/Tab_InfoTemp.cshtml.
 /// Bảng: Temp_PrintTemp (61 cột, Biz/Temp.cs guards + Approve/Cancel lifecycle).
 /// </summary>
-public class PrintTempController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class PrintTempController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(int? id, string? viewType) => Tab_InfoTemp(id, viewType);
@@ -973,7 +973,7 @@ public partial class InventoryInController(AppDbContext db, IInBrandBizService b
 /// Wave 3 (1/6): Port 1:1 TrademarkProtectionController + Views/TrademarkProtection/Index.cshtml.
 /// Bảng: Inv_GenTimes (32 cột) + tái sử dụng Temp_PrintTemp + sinh Inv_InventoryVerifiedID.
 /// </summary>
-public class TrademarkProtectionController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class TrademarkProtectionController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(string? q, string? qrType)

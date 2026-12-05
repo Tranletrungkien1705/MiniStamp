@@ -1,0 +1,150 @@
+@model List<MiniStamp.Models.OrdOrderTempDtl>
+@{
+    ViewData["Title"] = "Ghép thông tin xác thực đơn đặt tem";
+    string orderSRNoSys = ViewBag.OrderSRNoSys ?? "";
+    var orders = ViewBag.Orders as List<MiniStamp.Models.OrdOrderTemp> ?? new();
+    var products = ViewBag.Products as List<MiniStamp.Models.Product> ?? new();
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int pageCount = ViewBag.PageCount ?? 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Ghép thông tin xác thực &amp; Template đơn đặt tem</h1>
+        <small class="text-muted">port 1:1 Template_Ord_OrderTemp.cshtml — OrdOrderTempDtls</small>
+    </div>
+    <a href="/OrderTemp/BindData_Ord_OrderTemp" class="btn btn-outline-secondary btn-sm">Danh sách đơn đặt tem</a>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/OrderTemp/Template_Ord_OrderTemp" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Đơn hàng đặt tem</label>
+            <select name="orderSRNoSys" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var o in orders)
+                {
+                    <option value="@o.OrderSRNoSys" selected="@(orderSRNoSys == o.OrderSRNoSys ? "selected" : null)">@o.OrderNo (@o.OrderSRNoSys)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Số dòng</label>
+            <select name="recordcount" class="form-select form-select-sm">
+                @foreach (var sz in new[] { 10, 20, 50 })
+                {
+                    <option value="@sz" selected="@(recordCount == sz ? "selected" : null)">@sz</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-5 d-flex justify-content-between align-items-center">
+            <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+            <div class="d-flex gap-1 small">
+                @if (pageCur > 0)
+                {
+                    <a class="btn btn-outline-secondary btn-sm" href="?orderSRNoSys=@Uri.EscapeDataString(orderSRNoSys)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+                }
+                @if (pageCur + 1 < pageCount)
+                {
+                    <a class="btn btn-outline-secondary btn-sm" href="?orderSRNoSys=@Uri.EscapeDataString(orderSRNoSys)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+                }
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Đơn hàng</th>
+                    <th>Mẫu tem</th>
+                    <th class="text-end">Số lượng</th>
+                    <th>Ghép TTXT</th>
+                    <th>Mã SP eTem</th>
+                    <th>Lô SX</th>
+                    <th>Ngày SX</th>
+                    <th>Ca SX</th>
+                    <th>KCS</th>
+                    <th>Cập nhật TTXT</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@d.OrderSRNoSys</td>
+                        <td>@d.ProductCode — @d.ProductName</td>
+                        <td class="text-end">@d.QtyOrd.ToString("N0")</td>
+                        <td><span class="badge bg-@(d.FlagTTXT == "1" ? "success" : "secondary")">@(d.FlagTTXT == "1" ? "Đã ghép" : "Chưa ghép")</span></td>
+                        <td>@d.ProductCodeEtem</td>
+                        <td>@d.ProductionLotNo</td>
+                        <td>@d.ProductionDate</td>
+                        <td>@d.ShiftInCode</td>
+                        <td>@d.KCS</td>
+                        <td>
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0 js-open-ttxt"
+                                    data-id="@d.Id" data-flag="@d.FlagTTXT" data-prd="@d.ProductCodeEtem"
+                                    data-lot="@d.ProductionLotNo" data-date="@d.ProductionDate"
+                                    data-shift="@d.ShiftInCode" data-kcs="@d.KCS"
+                                    data-bs-toggle="modal" data-bs-target="#mdlTtxt">Ghép TTXT</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlTtxt" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" action="/OrderTemp/SaveTTXT" class="modal-content">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="dtlId" id="ttxtDtlId" />
+            <input type="hidden" name="orderSRNoSys" value="@orderSRNoSys" />
+            <div class="modal-header"><h5 class="modal-title">Thông tin xác thực (Template_Ord_OrderTemp)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-12">
+                    <div class="form-check">
+                        <input type="checkbox" name="FlagTTXT" value="true" class="form-check-input" id="chkTtxtFlag" />
+                        <input type="hidden" name="FlagTTXT" value="false" />
+                        <label class="form-check-label fw-semibold" for="chkTtxtFlag">Ghép thông tin xác thực</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small">Mã sản phẩm *</label>
+                    <select name="ProductCodeEtem" id="ttxtPrd" class="form-select form-select-sm">
+                        <option value="">-- Chọn SP --</option>
+                        @foreach (var p in products)
+                        {
+                            <option value="@(p.ProductCodeUser ?? p.Code)">@(p.ProductCodeUser ?? p.Code) - @(p.ProductName ?? p.Name)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6"><label class="form-label small">Lô sản xuất</label><input name="ProductionLotNo" id="ttxtLot" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small">Ngày sản xuất</label><input type="date" name="ProductionDate" id="ttxtDate" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small">Ca sản xuất</label><input name="ShiftInCode" id="ttxtShift" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small">KCS</label><input name="KCS" id="ttxtKcs" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Cập nhật</button></div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.js-open-ttxt').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        document.getElementById('ttxtDtlId').value = btn.getAttribute('data-id') || '';
+        document.getElementById('chkTtxtFlag').checked = btn.getAttribute('data-flag') === '1';
+        document.getElementById('ttxtPrd').value = btn.getAttribute('data-prd') || '';
+        document.getElementById('ttxtLot').value = btn.getAttribute('data-lot') || '';
+        document.getElementById('ttxtDate').value = btn.getAttribute('data-date') || '';
+        document.getElementById('ttxtShift').value = btn.getAttribute('data-shift') || '';
+        document.getElementById('ttxtKcs').value = btn.getAttribute('data-kcs') || '';
+    });
+});
+</script>
+}
