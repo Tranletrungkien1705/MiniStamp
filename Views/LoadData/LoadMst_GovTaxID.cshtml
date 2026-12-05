@@ -3,6 +3,7 @@
     ViewData["Title"] = "Danh mục Cơ quan Thuế";
     var govTaxId = ViewBag.GovTaxID as string ?? "";
     var provinceCode = ViewBag.ProvinceCode as string ?? "";
+    var districtCode = ViewBag.DistrictCode as string ?? "";
     var keyword = ViewBag.Keyword as string ?? "";
     var flagActive = ViewBag.FlagActive as string ?? "";
     int pageIdx = ViewBag.Page ?? 0;
@@ -25,8 +26,9 @@
     <div class="card-body py-2">
         <form method="get" action="/LoadData/LoadMst_GovTaxID" class="row g-2 align-items-end">
             <div class="col-md-2"><label class="form-label small mb-1">Mã CQT</label><input type="text" name="govTaxId" class="form-control form-control-sm" value="@govTaxId" /></div>
-            <div class="col-md-2"><label class="form-label small mb-1">Mã tỉnh</label><input type="text" name="provinceCode" class="form-control form-control-sm" value="@provinceCode" /></div>
-            <div class="col-md-3"><label class="form-label small mb-1">Tên cơ quan thuế</label><input type="text" name="keyword" class="form-control form-control-sm" value="@keyword" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Mã tỉnh</label><input type="text" name="provinceCode" class="form-control form-control-sm" value="@provinceCode" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Mã huyện</label><input type="text" name="districtCode" class="form-control form-control-sm" value="@districtCode" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Tên cơ quan thuế</label><input type="text" name="keyword" class="form-control form-control-sm" value="@keyword" /></div>
             <div class="col-md-2">
                 <label class="form-label small mb-1">Trạng thái</label>
                 <select name="flagActive" class="form-select form-select-sm">
@@ -50,8 +52,9 @@
         <form method="post" action="/LoadData/CreateGovTaxId" class="row g-2 align-items-end">
             @Html.AntiForgeryToken()
             <div class="col-md-2"><label class="form-label small mb-1">Mã CQT *</label><input type="text" name="GovTaxID" class="form-control form-control-sm" required /></div>
-            <div class="col-md-3"><label class="form-label small mb-1">Tên cơ quan thuế *</label><input type="text" name="GovTaxName" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Tên cơ quan thuế *</label><input type="text" name="GovTaxName" class="form-control form-control-sm" required /></div>
             <div class="col-md-1"><label class="form-label small mb-1">Mã tỉnh</label><input type="text" name="ProvinceCode" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Mã huyện</label><input type="text" name="DistrictCode" class="form-control form-control-sm" /></div>
             <div class="col-md-2"><label class="form-label small mb-1">Địa chỉ</label><input type="text" name="Address" class="form-control form-control-sm" /></div>
             <div class="col-md-2"><label class="form-label small mb-1">Điện thoại</label><input type="text" name="ContactPhone" class="form-control form-control-sm" /></div>
             <div class="col-md-1 form-check ms-2">
@@ -115,7 +118,7 @@
             @for (var p = 0; p < pageCount; p++)
             {
                 <a class="btn btn-sm @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")"
-                   href="@Url.Action("LoadMst_GovTaxID", "LoadData", new { govTaxId, provinceCode, keyword, flagActive, recordCount, page = p })">@(p + 1)</a>
+                   href="@Url.Action("LoadMst_GovTaxID", "LoadData", new { govTaxId, provinceCode, districtCode, keyword, flagActive, recordCount, page = p })">@(p + 1)</a>
             }
         </div>
     </div>

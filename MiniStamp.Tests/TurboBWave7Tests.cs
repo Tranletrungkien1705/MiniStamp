@@ -75,7 +75,7 @@ public class TurboBWave7Tests
 
             var ok = await w7.CreateGovTaxIdAsync(new MstGovTaxID
             {
-                GovTaxID = "10500", GovTaxName = "Chi cục Thuế Ba Đình", ProvinceCode = "01", Address = "Hà Nội", FlagActive = "1"
+                GovTaxID = "10500", GovTaxName = "Chi cục Thuế Ba Đình", ProvinceCode = "01", DistrictCode = "001", Address = "Hà Nội", FlagActive = "1"
             }, "test");
             Assert.True(ok.Ok);
 
@@ -89,10 +89,12 @@ public class TurboBWave7Tests
             Assert.Equal("Chi cục Thuế Ba Đình", patch.Data!.GovTaxName);
             Assert.Equal("02438889999", patch.Data.ContactPhone);
 
-            // Exact GovTaxID & ProvinceCode filter
-            var (sub, subTotal) = await w7.SearchGovTaxIdsAsync("105", null, null, null, 0, 10);
+            // Exact GovTaxID, ProvinceCode & DistrictCode filter
+            var (sub, subTotal) = await w7.SearchGovTaxIdsAsync("105", null, null, null, null, 0, 10);
             Assert.Equal(0, subTotal);
-            var (exact, exactTotal) = await w7.SearchGovTaxIdsAsync("10500", "01", "Ba Đình", "1", 0, 10);
+            var (subDist, subDistTotal) = await w7.SearchGovTaxIdsAsync(null, "01", "00", null, null, 0, 10);
+            Assert.Equal(0, subDistTotal);
+            var (exact, exactTotal) = await w7.SearchGovTaxIdsAsync("10500", "01", "001", "Ba Đình", "1", 0, 10);
             Assert.Equal(1, exactTotal);
 
             var nf = await w7.DeleteGovTaxIdAsync("NOPE");
@@ -120,14 +122,31 @@ public class TurboBWave7Tests
             var ok = await w7.SaveTempInvoiceTTTypeAsync(new SaveTempInvoiceTTTypeRequest
             {
                 TInvoiceCode = "T-TT68-1", TInvoiceName = "Mẫu TT68", MST = "0106881234",
-                TTType = "TT68", FormNo = "1", Sign = "C26TAA", InvoiceNNTTypeCode = "T"
+                TTType = "TT68", FormNo = "1", Sign = "1k26taa", InvoiceNNTTypeCode = "T"
             }, "test");
             Assert.True(ok.Ok);
-            Assert.Equal("C26TAA", ok.Data!.Sign);
+            Assert.Equal("1K26TAA", ok.Data!.Sign);
+
+            // Fallback MST + uppercase duplicate check
+            var dupUpper = await w7.SaveTempInvoiceTTTypeAsync(new SaveTempInvoiceTTTypeRequest
+            {
+                TInvoiceCode = "T-TT68-DUP", MST = "", TTType = "TT68", FormNo = "1", Sign = "1K26TAA", InvoiceNNTTypeCode = "T"
+            }, "test");
+            Assert.False(dupUpper.Ok);
+            Assert.Equal(409, dupUpper.StatusCode);
+
+            // TT32 CheckFormatSign
+            var badTt32 = await w7.SaveTempInvoiceTTTypeAsync(new SaveTempInvoiceTTTypeRequest
+            {
+                TInvoiceCode = "T-TT32-BAD", MST = "0106881234", TTType = "TT32", FormNo = "01GTKT0/001", Sign = "BAD"
+            }, "test");
+            Assert.False(badTt32.Ok);
+            Assert.Equal("ErridNTVAN.Invoice_TempInvoice_CheckFormatSign", badTt32.ErrorCode);
 
             var vm = await w7.GetInvoiceTypeByTTTypeAsync("TT68", "T-TT68-1", "T");
             Assert.Equal("TT68", vm.TTType);
-            Assert.Equal("C26TAA", vm.Sign);
+            Assert.Equal("1K26TAA", vm.Sign);
+            Assert.Equal("K", vm.HasCQTCode);
             Assert.Single(vm.NntTypes);
         }
     }
@@ -273,7 +292,9 @@ public class TurboBWave7Tests
                 IF_SUIENo = "SUIE-W7-1", Qty = 7, TotalIDNo_User = 1000, ImportDTimeUTC = "2026-12-01"
             });
             Assert.True(rErr.Ok);
-            var (errItems, errSum, serSum) = await w7.GetRptImportErrorAsync("SUIE-W7", "2026-12-01", "2026-12-31");
+            var (subErr, _, _) = await w7.GetRptImportErrorAsync("SUIE-W7", "2026-12-01", "2026-12-31");
+            Assert.Empty(subErr);
+            var (errItems, errSum, serSum) = await w7.GetRptImportErrorAsync("SUIE-W7-1", "2026-12-01", "2026-12-31");
             Assert.Single(errItems);
             Assert.Equal(7m, errSum);
             Assert.Equal(1000m, serSum);

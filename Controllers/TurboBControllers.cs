@@ -407,11 +407,6 @@ public class Mst_TemplateNWTypeController(AppDbContext db, ITurboBService tb) : 
 public partial class ReportsController(AppDbContext db, ITurboBService tb) : Controller
 {
     [HttpGet]
-    public Task<IActionResult> Rpt_Inv_InventoryBalance(
-        string[]? invcode, string? productcode, string? reportdateutc, int page = 0, int recordcount = 20)
-        => BindDataRpt_Inv_InventoryBalance(invcode, productcode, reportdateutc, page, recordcount);
-
-    [HttpGet]
     public async Task<IActionResult> BindDataRpt_Inv_InventoryBalance(
         string[]? invcode, string? productcode, string? reportdateutc, int page = 0, int recordcount = 20)
     {

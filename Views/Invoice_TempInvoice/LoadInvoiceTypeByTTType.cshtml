@@ -79,6 +79,27 @@
                             }
                         </select>
                     </div>
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Có mã CQT (C/K)</label>
+                        <select name="HasCQTCode" class="form-select form-select-sm">
+                            <option value="C" selected="@(Model.HasCQTCode == "C")">C (Có mã CQT)</option>
+                            <option value="K" selected="@(Model.HasCQTCode == "K")">K (Không mã)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">KTTC (2 ký tự)</label>
+                        <input type="text" name="KTTC" class="form-control form-control-sm" maxlength="2" value="@Model.KTTC" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Nhóm mẫu hóa đơn (InvoiceTGroupCode)</label>
+                        <select name="InvoiceTGroupCode" class="form-select form-select-sm">
+                            <option value="">-- Mặc định --</option>
+                            @foreach (var g in Model.TempGroups)
+                            {
+                                <option value="@g.InvoiceTGroupCode" selected="@(Model.TempInvoice?.InvoiceTGroupCode == g.InvoiceTGroupCode)">@g.InvoiceTGroupCode — @g.InvoiceTGroupName</option>
+                            }
+                        </select>
+                    </div>
                     <div class="col-12 mt-2"><button type="submit" class="btn btn-success btn-sm">Lưu mẫu hóa đơn</button></div>
                 </form>
             </div>

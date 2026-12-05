@@ -168,7 +168,7 @@ public interface ITurboBWave7Service
     Task<BizResult<bool>> DeleteImportExcelAsync(int id);
 
     // 2. Mst_GovTaxID
-    Task<(List<MstGovTaxID> Items, int Total)> SearchGovTaxIdsAsync(string? govTaxId, string? provinceCode, string? keyword, string? flagActive, int page, int pageSize);
+    Task<(List<MstGovTaxID> Items, int Total)> SearchGovTaxIdsAsync(string? govTaxId, string? provinceCode, string? districtCode, string? keyword, string? flagActive, int page, int pageSize);
     Task<BizResult<MstGovTaxID>> CreateGovTaxIdAsync(MstGovTaxID item, string actor);
     Task<BizResult<MstGovTaxID>> UpdateGovTaxIdAsync(string govTaxId, MstGovTaxIdPatch patch, string actor);
     Task<BizResult<bool>> DeleteGovTaxIdAsync(string govTaxId);
@@ -323,7 +323,7 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
 
     // ── 2. LoadData/LoadMst_GovTaxID ─────────────────────────────────────────
     public async Task<(List<MstGovTaxID> Items, int Total)> SearchGovTaxIdsAsync(
-        string? govTaxId, string? provinceCode, string? keyword, string? flagActive, int page, int pageSize)
+        string? govTaxId, string? provinceCode, string? districtCode, string? keyword, string? flagActive, int page, int pageSize)
     {
         page = Math.Max(0, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -338,6 +338,11 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
         {
             var pc = provinceCode.Trim();
             q = q.Where(x => x.ProvinceCode == pc);
+        }
+        if (!string.IsNullOrWhiteSpace(districtCode))
+        {
+            var dc = districtCode.Trim();
+            q = q.Where(x => x.DistrictCode == dc);
         }
         if (!string.IsNullOrWhiteSpace(flagActive))
         {
@@ -445,9 +450,10 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
             ? invoiceNntTypeCode.Trim().ToUpperInvariant()
             : (tpl?.Sign?.Length == 7 ? tpl.Sign.Substring(4, 1) : "T");
         var kttc = tpl?.Sign?.Length == 7 ? tpl.Sign.Substring(5, 2) : "AA";
-        var hasCqt = tpl?.Sign?.Length >= 1 && (tpl.Sign[0] == 'C' || tpl.Sign[0] == 'K') ? tpl.Sign[..1] : "C";
+        var hasCqt = tpl?.Sign?.Length == 7 && (tpl.Sign[1] == 'C' || tpl.Sign[1] == 'K') ? tpl.Sign[1].ToString() : "C";
+        var invDigit = tpl?.Sign?.Length == 7 ? tpl.Sign[..1] : ((tpl?.InvoiceType ?? "").StartsWith("02") ? "2" : "1");
         var yy = DateTime.UtcNow.ToString("yy");
-        var defaultSign = tt == "TT68" ? $"{hasCqt}{yy}{nntCode}{kttc}" : (tpl?.Sign ?? $"LT/{yy}E");
+        var defaultSign = tt == "TT68" ? $"{invDigit}{hasCqt}{yy}{nntCode}{kttc}" : (tpl?.Sign ?? $"LT/{yy}E");
         var defaultFormNo = tt == "TT68" ? (tpl?.FormNo ?? "1") : (tpl?.FormNo ?? "01GTKT0/001");
 
         return new LoadInvoiceTypeByTTTypeModel
@@ -474,6 +480,9 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
             return Fail<InvoiceTempInvoice>("ErridNTVAN.Invoice_TempInvoice_SaveX_InvalidSign", "Ký hiệu hóa đơn không được trống.", 400);
 
         var code = req.TInvoiceCode.Trim();
+        var mst = string.IsNullOrWhiteSpace(req.MST) ? "0106881234" : req.MST.Trim();
+        var formNo = req.FormNo.Trim();
+        var sign = req.Sign.Trim().ToUpperInvariant();
         var tt = string.IsNullOrWhiteSpace(req.TTType) ? "TT68" : req.TTType.Trim().ToUpperInvariant();
         var nntCode = string.IsNullOrWhiteSpace(req.InvoiceNNTTypeCode) ? "T" : req.InvoiceNNTTypeCode.Trim().ToUpperInvariant();
 
@@ -482,25 +491,31 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
             var validNnt = await db.MstInvoiceNNTTypes.AnyAsync(x => x.InvoiceNNTTypeCode == nntCode && x.FlagActive == "1");
             if (!validNnt)
                 return Fail<InvoiceTempInvoice>("ErridNTVAN.Mst_InvoiceNNTType_Get", $"Loại đối tượng NNT '{nntCode}' không hợp lệ theo TT68.", 400);
-            if (req.Sign.Trim().Length < 6)
-                return Fail<InvoiceTempInvoice>("ErridNTVAN.Invoice_TempInvoice_CheckFormatSign", "Ký hiệu TT68 phải đúng định dạng (ví dụ C26TAA).", 400);
+            if (sign.Length != 7 || (sign[1] != 'C' && sign[1] != 'K') || !char.IsDigit(sign[0]) || !char.IsDigit(sign[2]) || !char.IsDigit(sign[3]))
+                return Fail<InvoiceTempInvoice>("ErridNTVAN.Invoice_TempInvoice_CheckFormatSign", "Ký hiệu TT68 phải đủ 7 ký tự (ví dụ 1C26TAA).", 400);
+        }
+        else if (tt == "TT32")
+        {
+            const string allowed = "ABCDEGHKLMNPQRSTUVXY";
+            if (sign.Length != 6 || !allowed.Contains(sign[0]) || !allowed.Contains(sign[1]) || sign[2] != '/' || !char.IsDigit(sign[3]) || !char.IsDigit(sign[4]) || sign[5] != 'E')
+                return Fail<InvoiceTempInvoice>("ErridNTVAN.Invoice_TempInvoice_CheckFormatSign", "Ký hiệu TT32 phải đúng 6 ký tự dạng [2 chữ cái]/[yy]E (ví dụ LT/26E).", 400);
         }
 
         var existing = await db.InvoiceTempInvoices.FirstOrDefaultAsync(x => x.TInvoiceCode == code);
         var now = NowUtc();
         if (existing == null)
         {
-            var dupForm = await db.InvoiceTempInvoices.AnyAsync(x => x.MST == req.MST.Trim() && x.FormNo == req.FormNo.Trim() && x.Sign == req.Sign.Trim());
+            var dupForm = await db.InvoiceTempInvoices.AnyAsync(x => x.MST == mst && x.FormNo == formNo && x.Sign == sign);
             if (dupForm)
                 return Fail<InvoiceTempInvoice>("ErridNTVAN.Invoice_TempInvoice_CheckFormNo_ExistFormNo", "Mẫu số và ký hiệu hóa đơn đã tồn tại.", 409);
 
             existing = new InvoiceTempInvoice
             {
                 TInvoiceCode = code,
-                TInvoiceName = string.IsNullOrWhiteSpace(req.TInvoiceName) ? $"Mẫu HĐ {tt} {req.Sign.Trim()}" : req.TInvoiceName.Trim(),
-                MST = string.IsNullOrWhiteSpace(req.MST) ? "0106881234" : req.MST.Trim(),
-                FormNo = req.FormNo.Trim(),
-                Sign = req.Sign.Trim().ToUpperInvariant(),
+                TInvoiceName = string.IsNullOrWhiteSpace(req.TInvoiceName) ? $"Mẫu HĐ {tt} {sign}" : req.TInvoiceName.Trim(),
+                MST = mst,
+                FormNo = formNo,
+                Sign = sign,
                 InvoiceType = string.IsNullOrWhiteSpace(req.InvoiceType) ? "01GTKT" : req.InvoiceType.Trim(),
                 InvoiceTGroupCode = req.InvoiceTGroupCode?.Trim(),
                 itg_TTType = tt,
@@ -515,8 +530,8 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
         }
         else
         {
-            existing.FormNo = req.FormNo.Trim();
-            existing.Sign = req.Sign.Trim().ToUpperInvariant();
+            existing.FormNo = formNo;
+            existing.Sign = sign;
             if (!string.IsNullOrWhiteSpace(req.TInvoiceName)) existing.TInvoiceName = req.TInvoiceName.Trim();
             if (!string.IsNullOrWhiteSpace(req.InvoiceType)) existing.InvoiceType = req.InvoiceType.Trim();
             if (req.InvoiceTGroupCode != null) existing.InvoiceTGroupCode = req.InvoiceTGroupCode.Trim();
@@ -915,8 +930,8 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
         var q = db.DvpRptStampUserImportErrSums.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(maDotSx))
         {
-            var p = $"%{maDotSx.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.IF_SUIENo, p));
+            var code = maDotSx.Trim();
+            q = q.Where(x => x.IF_SUIENo == code);
         }
         if (!string.IsNullOrWhiteSpace(fromDate))
         {

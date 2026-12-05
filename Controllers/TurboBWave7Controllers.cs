@@ -54,15 +54,16 @@ public class Invoice_ImportExcelController(ITurboBWave7Service w7) : Controller
 }
 
 // ── 2. LoadData/LoadMst_GovTaxID ─────────────────────────────────────────────
-public class LoadDataController(ITurboBWave7Service w7) : Controller
+public partial class LoadDataController(ITurboBWave7Service w7) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> LoadMst_GovTaxID(
-        string? govTaxId, string? provinceCode, string? keyword, string? flagActive, int page = 0, int recordCount = 10)
+        string? govTaxId, string? provinceCode, string? districtCode, string? keyword, string? flagActive, int page = 0, int recordCount = 10)
     {
-        var (items, total) = await w7.SearchGovTaxIdsAsync(govTaxId, provinceCode, keyword, flagActive, page, recordCount);
+        var (items, total) = await w7.SearchGovTaxIdsAsync(govTaxId, provinceCode, districtCode, keyword, flagActive, page, recordCount);
         ViewBag.GovTaxID = govTaxId ?? "";
         ViewBag.ProvinceCode = provinceCode ?? "";
+        ViewBag.DistrictCode = districtCode ?? "";
         ViewBag.Keyword = keyword ?? "";
         ViewBag.FlagActive = flagActive ?? "";
         ViewBag.Page = page;

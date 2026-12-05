@@ -93,10 +93,10 @@ public class ApiV1TurboBWave7Controller(ITurboBWave7Service w7) : ControllerBase
     // ── 2. Mst_GovTaxID ──────────────────────────────────────────────────────
     [HttpGet("gov-tax-ids")]
     public async Task<IActionResult> SearchGovTaxIds(
-        [FromQuery] string? govTaxId, [FromQuery] string? provinceCode, [FromQuery] string? keyword, [FromQuery] string? flagActive,
+        [FromQuery] string? govTaxId, [FromQuery] string? provinceCode, [FromQuery] string? districtCode, [FromQuery] string? keyword, [FromQuery] string? flagActive,
         [FromQuery] int page = 0, [FromQuery] int pageSize = 20)
     {
-        var (items, total) = await w7.SearchGovTaxIdsAsync(govTaxId, provinceCode, keyword, flagActive, page, pageSize);
+        var (items, total) = await w7.SearchGovTaxIdsAsync(govTaxId, provinceCode, districtCode, keyword, flagActive, page, pageSize);
         return Ok(new { total, page, pageSize, items = items.Select(ProjectGovTaxId) });
     }
 

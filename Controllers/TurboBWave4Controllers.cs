@@ -301,7 +301,7 @@ public partial class Mst_NNTController
 }
 
 // ── 8. Views/Ord_OrderTemp/BindData_SearchTemp.cshtml ────────────────────────
-public class Ord_OrderTempController(AppDbContext db, ITurboBWave4Service w4) : Controller
+public partial class Ord_OrderTempController(AppDbContext db, ITurboBWave4Service w4) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(string? q, string? tempType, string? orderTempNo, int page = 0, int recordcount = 10)
