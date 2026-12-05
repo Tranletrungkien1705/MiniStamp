@@ -68,7 +68,18 @@
                     <option value="4" selected="@(quarter == "4")">IV</option>
                 </select>
             </div>
-            <div class="col-md-2 d-flex gap-1">
+            <div class="col-md-1">
+                <label class="form-label small mb-1">Tháng</label>
+                <select name="Month" id="monthSelect" class="form-select form-select-sm">
+                    <option value="">...</option>
+                    @for (var m = 1; m <= 12; m++)
+                    {
+                        var mv = m.ToString("D2");
+                        <option value="@mv" selected="@(month == mv || month == m.ToString())">@mv</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-1 d-flex gap-1">
                 <button type="submit" class="btn btn-primary btn-sm">Xem BC</button>
             </div>
         </form>
@@ -96,13 +107,15 @@
                     <th rowspan="2">Mẫu số</th>
                     <th rowspan="2">Ký hiệu</th>
                     <th colspan="3" class="text-center">Kỳ 1: Tồn đầu kỳ &amp; Phát hành</th>
-                    <th colspan="4" class="text-center">Kỳ 2: Sử dụng &amp; Xóa bỏ</th>
+                    <th colspan="6" class="text-center">Kỳ 2: Sử dụng &amp; Xóa bỏ</th>
                     <th colspan="3" class="text-center">Kỳ 3: Tồn cuối kỳ</th>
                 </tr>
                 <tr>
                     <th class="text-end">Tổng số</th>
                     <th>Đầu kỳ (từ-đến)</th>
                     <th>Phát hành (từ-đến)</th>
+                    <th>Từ số</th>
+                    <th>Đến số</th>
                     <th class="text-end">Cộng</th>
                     <th class="text-end">Đã dùng</th>
                     <th class="text-end">Xóa bỏ</th>
@@ -115,7 +128,7 @@
             <tbody>
                 @if (Model.Count == 0)
                 {
-                    <tr><td colspan="15" class="text-center text-muted py-3">Không có dữ liệu báo cáo BC26/AC.</td></tr>
+                    <tr><td colspan="17" class="text-center text-muted py-3">Không có dữ liệu báo cáo BC26/AC.</td></tr>
                 }
                 else
                 {
@@ -131,6 +144,8 @@
                             <td class="text-end">@r.K1_TongSo.ToString("N0")</td>
                             <td>@r.K1_BeginPeriod_Start - @r.K1_BeginPeriod_End</td>
                             <td>@r.K1_InPeriod_Start - @r.K1_InPeriod_End</td>
+                            <td>@r.K2_TongSo_Start</td>
+                            <td>@r.K2_TongSo_End</td>
                             <td class="text-end">@r.K2_Total.ToString("N0")</td>
                             <td class="text-end">@r.K2_TotalUsed.ToString("N0")</td>
                             <td class="text-end">@r.K2_TotalDel.ToString("N0")</td>

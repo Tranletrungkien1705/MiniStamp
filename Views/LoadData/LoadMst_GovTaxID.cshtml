@@ -1,0 +1,122 @@
+@model List<MiniStamp.Models.MstGovTaxID>
+@{
+    ViewData["Title"] = "Danh mục Cơ quan Thuế";
+    var govTaxId = ViewBag.GovTaxID as string ?? "";
+    var provinceCode = ViewBag.ProvinceCode as string ?? "";
+    var keyword = ViewBag.Keyword as string ?? "";
+    var flagActive = ViewBag.FlagActive as string ?? "";
+    int pageIdx = ViewBag.Page ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int total = ViewBag.Total ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Danh mục Cơ quan Thuế <small class="text-muted fs-6">(port 1:1 LoadMst_GovTaxID.cshtml — Mst_GovTaxID)</small></h1>
+        <div class="text-muted small">Tra cứu và quản lý danh mục cơ quan thuế quản lý doanh nghiệp (16 cột chuẩn).</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w7/gov-tax-ids" target="_blank">JSON API</a>
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success py-2">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger py-2">@TempData["Error"]</div> }
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/LoadData/LoadMst_GovTaxID" class="row g-2 align-items-end">
+            <div class="col-md-2"><label class="form-label small mb-1">Mã CQT</label><input type="text" name="govTaxId" class="form-control form-control-sm" value="@govTaxId" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Mã tỉnh</label><input type="text" name="provinceCode" class="form-control form-control-sm" value="@provinceCode" /></div>
+            <div class="col-md-3"><label class="form-label small mb-1">Tên cơ quan thuế</label><input type="text" name="keyword" class="form-control form-control-sm" value="@keyword" /></div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái</label>
+                <select name="flagActive" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="1" selected="@(flagActive == "1")">Hoạt động (1)</option>
+                    <option value="0" selected="@(flagActive == "0")">Ngưng (0)</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-1">
+                <input type="hidden" name="recordCount" value="@recordCount" />
+                <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/LoadData/LoadMst_GovTaxID">Xóa</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Thêm mới Cơ quan Thuế</div>
+    <div class="card-body py-2">
+        <form method="post" action="/LoadData/CreateGovTaxId" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-2"><label class="form-label small mb-1">Mã CQT *</label><input type="text" name="GovTaxID" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label small mb-1">Tên cơ quan thuế *</label><input type="text" name="GovTaxName" class="form-control form-control-sm" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Mã tỉnh</label><input type="text" name="ProvinceCode" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Địa chỉ</label><input type="text" name="Address" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Điện thoại</label><input type="text" name="ContactPhone" class="form-control form-control-sm" /></div>
+            <div class="col-md-1 form-check ms-2">
+                <input class="form-check-input" type="checkbox" name="FlagActive" value="1" checked id="chkGovActive" />
+                <input type="hidden" name="FlagActive" value="0" />
+                <label class="form-check-label small" for="chkGovActive">Active</label>
+            </div>
+            <div class="col-md-1"><button type="submit" class="btn btn-success btn-sm w-100">Lưu</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã CQT</th>
+                    <th>Tên cơ quan thuế</th>
+                    <th>Cấp / Cấp trên</th>
+                    <th>Tỉnh / Huyện</th>
+                    <th>Địa chỉ</th>
+                    <th>Liên hệ</th>
+                    <th class="text-center">TT</th>
+                    <th class="text-center">Xóa</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-3">Không có dữ liệu cơ quan thuế.</td></tr>
+                }
+                else
+                {
+                    foreach (var g in Model)
+                    {
+                        <tr>
+                            <td><code>@g.GovTaxID</code></td>
+                            <td>@g.GovTaxName</td>
+                            <td>@g.Level <span class="text-muted">(@g.GovTaxIDParent)</span></td>
+                            <td>@g.ProvinceCode / @g.DistrictCode</td>
+                            <td>@g.Address</td>
+                            <td>@g.ContactPhone <div class="small text-muted">@g.ContactEmail</div></td>
+                            <td class="text-center"><span class="badge @(g.FlagActive == "1" ? "bg-success" : "bg-secondary")">@g.FlagActive</span></td>
+                            <td class="text-center">
+                                <form method="post" action="/LoadData/DeleteGovTaxId" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="govTaxId" value="@g.GovTaxID" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Tổng: @total cơ quan thuế</span>
+        <div class="d-flex gap-1">
+            @for (var p = 0; p < pageCount; p++)
+            {
+                <a class="btn btn-sm @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")"
+                   href="@Url.Action("LoadMst_GovTaxID", "LoadData", new { govTaxId, provinceCode, keyword, flagActive, recordCount, page = p })">@(p + 1)</a>
+            }
+        </div>
+    </div>
+</div>

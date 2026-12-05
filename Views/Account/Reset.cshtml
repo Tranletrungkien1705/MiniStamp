@@ -1,0 +1,66 @@
+@{
+    ViewData["Title"] = "Đặt lại mật khẩu tài khoản";
+    var users = ViewBag.Users as List<MiniStamp.Models.SysUser> ?? new();
+    var email = ViewBag.Email as string ?? "";
+    var code = ViewBag.Code as string ?? "";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Đặt lại mật khẩu tài khoản <small class="text-muted fs-6">(port 1:1 Account/Reset.cshtml — Sys_User)</small></h1>
+        <div class="text-muted small">Reset mật khẩu theo Email hoặc UserCode, đồng bộ lịch sử PasswordResetLogs.</div>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="/Account/Forget">Quên mật khẩu</a>
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success py-2">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger py-2">@TempData["Error"]</div> }
+
+<div class="row g-3">
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header fw-semibold">Form RESET PASSWORD</div>
+            <div class="card-body">
+                <form method="post" action="/Account/Reset" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Code" value="@code" />
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Email / UserCode *</label>
+                        <input type="text" name="Email" class="form-control form-control-sm" value="@email" placeholder="admin@lamthao.vn" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Mật khẩu mới (&ge; 6 ký tự) *</label>
+                        <input type="password" name="NewPassword" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Xác nhận mật khẩu *</label>
+                        <input type="password" name="ConfirmPassword" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-12 mt-2">
+                        <button type="submit" class="btn btn-primary btn-sm">Thay đổi mật khẩu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header fw-semibold">Tài khoản hệ thống (`Sys_User`)</div>
+            <div class="card-body p-0">
+                <table class="table table-bordered table-sm mb-0">
+                    <thead class="table-light"><tr><th>UserCode</th><th>Họ tên</th><th>Email</th><th>Cập nhật cuối</th></tr></thead>
+                    <tbody>
+                        @foreach (var u in users)
+                        {
+                            <tr>
+                                <td><code>@u.UserCode</code></td>
+                                <td>@u.UserName</td>
+                                <td>@u.EMail</td>
+                                <td class="small text-muted">@u.LogLUDTimeUTC (@u.LogLUBy)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

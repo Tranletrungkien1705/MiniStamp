@@ -51,8 +51,11 @@
                 <label class="form-label small mb-1">Từ ngày</label>
                 <input type="text" name="fromDate" class="form-control form-control-sm" value="@fromDate" placeholder="yyyy-MM-dd" />
             </div>
-            <div class="col-md-2 d-flex gap-1">
-                <input type="hidden" name="toDate" value="@toDate" />
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Đến ngày</label>
+                <input type="text" name="toDate" class="form-control form-control-sm" value="@toDate" placeholder="yyyy-MM-dd" />
+            </div>
+            <div class="col-md-12 d-flex gap-1 justify-content-end">
                 <input type="hidden" name="recordCount" value="@recordCount" />
                 <button type="submit" class="btn btn-primary btn-sm">Tra cứu</button>
                 <a class="btn btn-outline-secondary btn-sm" href="/Invoice_Invoice/Search">Xóa</a>
@@ -95,7 +98,7 @@
                             <td class="text-center"><span class="badge @(x.InvoiceStatus == "ISSUED" ? "bg-success" : x.InvoiceStatus == "CANCEL" ? "bg-danger" : "bg-secondary")">@x.InvoiceStatus</span></td>
                             <td class="text-center">
                                 <a class="btn btn-outline-primary btn-sm py-0 px-2" href="/Invoice_Invoice/ViewInvoice?invoiceCode=@x.InvoiceCode">Xem</a>
-                                @if (x.InvoiceStatus != "CANCEL")
+                                @if (x.InvoiceStatus != "CANCEL" && x.InvoiceStatus != "ISSUED")
                                 {
                                     <form method="post" action="/Invoice_Invoice/IssueInvoice" class="d-inline">
                                         @Html.AntiForgeryToken()

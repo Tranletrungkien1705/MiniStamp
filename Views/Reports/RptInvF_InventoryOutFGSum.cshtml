@@ -1,0 +1,98 @@
+@model List<MiniStamp.Models.RptInvFInventoryOutFGSum>
+@{
+    ViewData["Title"] = "Báo cáo tổng hợp xuất kho thành phẩm";
+    var products = ViewBag.Products as List<MiniStamp.Models.Product> ?? new();
+    var nnts = ViewBag.NNTs as List<MiniStamp.Models.MstNNT> ?? new();
+    var mst = ViewBag.MST as string ?? "";
+    var partcode = ViewBag.PartCode as string ?? "";
+    var fromdate = ViewBag.FromDate as string ?? "";
+    var todate = ViewBag.ToDate as string ?? "";
+    decimal totalQty = ViewBag.TotalQtyOut ?? 0m;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Báo cáo tổng hợp xuất kho thành phẩm <small class="text-muted fs-6">(port 1:1 RptInvF_InventoryOutFGSum.cshtml — Rpt_InvFInventoryOutFGSum)</small></h1>
+        <div class="text-muted small">Tổng hợp sản lượng xuất kho theo Kho, Đại lý / Tổ chức và Sản phẩm.</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w7/reports/inv-out-fg-sum" target="_blank">JSON API</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/Reports/RptInvF_InventoryOutFGSum" class="row g-2 align-items-end">
+            <div class="col-md-2"><label class="form-label small mb-1">Ngày duyệt từ</label><input type="text" name="fromdate" class="form-control form-control-sm" value="@fromdate" placeholder="yyyy-MM-dd" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input type="text" name="todate" class="form-control form-control-sm" value="@todate" placeholder="yyyy-MM-dd" /></div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Sản phẩm</label>
+                <select name="partcode" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    @foreach (var p in products)
+                    {
+                        <option value="@p.Code" selected="@(p.Code == partcode)">@p.Code — @p.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Tổ chức / Đại lý</label>
+                <select name="mst" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    @foreach (var n in nnts)
+                    {
+                        <option value="@n.MST" selected="@(n.MST == mst)">@n.MST — @n.NNTFullName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/Reports/RptInvF_InventoryOutFGSum">Xóa</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center">TT</th>
+                    <th>Mã kho</th>
+                    <th>Mã đại lý</th>
+                    <th>Tên đại lý</th>
+                    <th>Mã sản phẩm</th>
+                    <th>Tên sản phẩm</th>
+                    <th class="text-end">Tổng SL xuất</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">Không có dữ liệu xuất kho phù hợp.</td></tr>
+                }
+                else
+                {
+                    var stt = 1;
+                    foreach (var r in Model)
+                    {
+                        <tr>
+                            <td class="text-center">@stt</td>
+                            <td><code>@r.InvCode</code></td>
+                            <td>@r.AgentCode</td>
+                            <td>@r.AgentName</td>
+                            <td><code>@r.PartCode</code></td>
+                            <td>@r.PartName</td>
+                            <td class="text-end fw-semibold">@r.TotalQtyOut.ToString("N0")</td>
+                        </tr>
+                        stt++;
+                    }
+                }
+            </tbody>
+            <tfoot>
+                <tr class="table-light fw-bold">
+                    <td colspan="6" class="text-end">Tổng cộng số lượng xuất:</td>
+                    <td class="text-end text-primary">@totalQty.ToString("N0")</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

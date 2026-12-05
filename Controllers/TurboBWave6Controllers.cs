@@ -325,7 +325,7 @@ public partial class HomeController
         var items = new List<BuyLicenseItem>();
         if (qtyQ200 > 0) items.Add(new BuyLicenseItem { PackageCode = "Q-200", PackageName = "Gói 200 hóa đơn", UnitPrice = 200000, QtyLicensePerUnit = 200, Qty = qtyQ200 });
         if (qtyQ500 > 0) items.Add(new BuyLicenseItem { PackageCode = "Q-500", PackageName = "Gói 500 hóa đơn", UnitPrice = 425000, QtyLicensePerUnit = 500, Qty = qtyQ500 });
-        if (qtyQ1000 > 0) items.Add(new BuyLicenseItem { PackageCode = "Q-1000", PackageName = "Gói 1000 hóa đơn", UnitPrice = 750000, QtyLicensePerUnit = 1000, Qty = qtyQ1000 });
+        if (qtyQ1000 > 0) items.Add(new BuyLicenseItem { PackageCode = "Q-1000", PackageName = "Gói 1000 hóa đơn", UnitPrice = 650000, QtyLicensePerUnit = 1000, Qty = qtyQ1000 });
 
         var res = await w6.BuyLicensePackageAsync(new BuyLicenseRequest { MST = mst, Items = items }, "web");
         TempData[res.Ok ? "Success" : "Error"] = res.Ok

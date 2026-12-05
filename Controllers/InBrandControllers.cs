@@ -1083,7 +1083,7 @@ public class Inv_InventoryVerifiedIDController(AppDbContext db, IInBrandBizServi
 /// Wave 4 (1/6): Port 1:1 Mst_ProductController + Views/Mst_Product/Index.cshtml.
 /// Bảng: Mst_Product (68 cột, lọc ProductCodeUserName/ProductGrpCode/ProductType/FlagActive + batch Stop/Active/Delete).
 /// </summary>
-public class Mst_ProductController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class Mst_ProductController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(

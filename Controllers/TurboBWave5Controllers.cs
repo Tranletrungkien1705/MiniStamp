@@ -119,7 +119,7 @@ public partial class RegisterController
 }
 
 // ── 2. Views/Invoice_TempInvoice/CreateReportbro.cshtml ───────────────────────
-public class Invoice_TempInvoiceController(AppDbContext db, ITurboBWave5Service w5, ITurboBWave3Service w3) : Controller
+public partial class Invoice_TempInvoiceController(AppDbContext db, ITurboBWave5Service w5, ITurboBWave3Service w3) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(string? invoiceTGroupCode) => CreateReportbro(invoiceTGroupCode);
@@ -164,7 +164,7 @@ public class Invoice_TempInvoiceController(AppDbContext db, ITurboBWave5Service 
 }
 
 // ── 4. Views/Account/Forget.cshtml ────────────────────────────────────────────
-public class AccountController(AppDbContext db, ITurboBWave5Service w5) : Controller
+public partial class AccountController(AppDbContext db, ITurboBWave5Service w5) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(string? q) => Forget(q);

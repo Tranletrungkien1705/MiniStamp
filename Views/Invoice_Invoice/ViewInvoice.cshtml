@@ -23,7 +23,7 @@
         <form method="get" action="/Invoice_Invoice/ViewInvoice" class="row g-2 align-items-end">
             <div class="col-md-5">
                 <label class="form-label small mb-1">Chọn hóa đơn</label>
-                <select name="invoiceCode" class="form-select form-select-sm">
+                <select id="selInvoiceCode" class="form-select form-select-sm">
                     @foreach (var item in allInvoices)
                     {
                         <option value="@item.InvoiceCode" selected="@(item.InvoiceCode == inv.InvoiceCode)">@item.InvoiceCode — @item.CustomerNNTName (@item.InvoiceStatus)</option>
@@ -32,7 +32,7 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label small mb-1">Hoặc nhập mã tra cứu</label>
-                <input type="text" name="invoiceCode" class="form-control form-control-sm" value="@inv.InvoiceCode" placeholder="INV..." />
+                <input type="text" id="txtInvoiceCode" name="invoiceCode" class="form-control form-control-sm" value="@inv.InvoiceCode" placeholder="INV..." />
             </div>
             <div class="col-md-3">
                 <button type="submit" class="btn btn-primary btn-sm">Xem bản thể hiện</button>
@@ -123,6 +123,13 @@
 @section Scripts {
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    var sel = document.getElementById('selInvoiceCode');
+    var txt = document.getElementById('txtInvoiceCode');
+    if (sel && txt) {
+        sel.addEventListener('change', function () {
+            txt.value = sel.value;
+        });
+    }
     var btn = document.getElementById('btnPrintInvoice');
     if (btn) {
         btn.addEventListener('click', function () {

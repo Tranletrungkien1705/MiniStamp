@@ -56,7 +56,9 @@ public class ApiV1TurboBWave6Controller(ITurboBWave6Service w6, AppDbContext db)
         t.NNTName, t.NNTAddress, t.NNTPhone, t.NNTFax, t.NNTEmail, t.NNTWebsite, t.NNTAccNo, t.NNTBankName,
         t.LogoFilePath, t.TInvoiceBody, t.WatermarkFilePath, t.InvoiceTGroupCode,
         t.StartInvoiceNo, t.EndInvoiceNo, t.QtyUsed, t.TInvoiceStatus, t.FlagActive,
-        t.Remark, t.CreateDTimeUTC, t.CreateBy, t.LUDTimeUTC, t.LUBy, t.IssuedDTimeUTC, t.Issuedby,
+        t.Remark, t.CreateDTimeUTC, t.CreateBy, t.LUDTimeUTC, t.LUBy,
+        t.UpdQtyInvoiceNoDTimeUTC, t.UpdQtyInvoiceBy, t.IssuedDTimeUTC, t.Issuedby,
+        t.InActiveDTimeUTC, t.InActiveBy, t.LogLUDTimeUTC, t.LogLUBy, t.TInvoiceFilePathXML,
         t.mgtid_GovTaxID, t.mgtid_GovTaxName, t.mit_InvoiceType, t.mit_InvoiceTypeName,
         t.itg_InvoiceTGroupCode, t.itg_Spec_Prd_Type, t.itg_InvoiceTGroupName, t.itg_VATType, t.itg_TTType
     };
@@ -249,7 +251,7 @@ public class ApiV1TurboBWave6Controller(ITurboBWave6Service w6, AppDbContext db)
         {
             d.TotalQty, d.TotalQtyIssued, d.TotalQtyUsed, d.TotalQtyRemain,
             d.ItemCount, d.PageIndex, d.PageSize, d.PageCount,
-            licenses = d.Licenses.Select(l => new { l.Id, l.MST, l.NetworkID, l.TotalQty, l.TotalQtyIssued, l.TotalQtyUsed, l.Qty, l.FlagActive, l.LogLUDTimeUTC }),
+            licenses = d.Licenses.Select(l => new { l.Id, l.MST, l.NetworkID, l.TotalQty, l.TotalQtyIssued, l.TotalQtyUsed, l.Qty, l.FlagActive, l.LogLUDTimeUTC, l.LogLUBy }),
             tempInvoices = d.TempInvoices.Select(ProjectTempInvoice)
         });
     }

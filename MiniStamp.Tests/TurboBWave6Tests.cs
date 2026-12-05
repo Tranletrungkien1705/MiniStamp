@@ -70,7 +70,10 @@ public class TurboBWave6Tests
             });
             await db.SaveChangesAsync();
 
-            var (cusItems, cusTotal) = await w6.SearchCustomerNntsAsync("010999", null, null, "Alpha", 0, 10);
+            var (cusSub, cusSubTotal) = await w6.SearchCustomerNntsAsync("010999", null, null, "Alpha", 0, 10);
+            Assert.Equal(0, cusSubTotal);
+
+            var (cusItems, cusTotal) = await w6.SearchCustomerNntsAsync("0109998887", null, null, "Alpha", 0, 10);
             Assert.Equal(1, cusTotal);
             Assert.Equal("CUS-W6-1", cusItems[0].CustomerNNTCode);
 
@@ -94,6 +97,11 @@ public class TurboBWave6Tests
             var lic = await db.InvoiceLicenses.AsNoTracking().FirstAsync(x => x.MST == "0106881234");
             Assert.Equal(1m, lic.TotalQtyUsed);
             Assert.Equal(99m, lic.Qty);
+
+            var reIssue = await w6.IssueInvoiceAsync("INV-SRC-1", "CA-999", "test");
+            Assert.False(reIssue.Ok);
+            Assert.Equal(400, reIssue.StatusCode);
+            Assert.Equal("ErridNTVAN.Invoice_Invoice_SaveX_StatusNotMatched", reIssue.ErrorCode);
         }
     }
 
@@ -255,6 +263,11 @@ public class TurboBWave6Tests
             }, "test");
             Assert.True(ru.Ok);
             Assert.Equal(170m, ru.Data!.K3_EndPeriod_Remain);
+
+            var ruSub = await w6.GetResultUsedAsync("0106881234", null, "GTKT0", "LT", null, null);
+            Assert.Empty(ruSub);
+            var ruExact = await w6.GetResultUsedAsync("0106881234", null, "01GTKT0/001", "LT/26E", null, null);
+            Assert.Single(ruExact);
 
             var xml = await w6.ExportResultUsedXmlAsync("0106881234", null, null, null, null, null, "Q", "1/2026");
             Assert.Contains("<maTKhai>BC26_AC</maTKhai>", xml);

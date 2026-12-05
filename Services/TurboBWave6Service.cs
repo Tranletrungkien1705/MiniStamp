@@ -287,8 +287,9 @@ public class TurboBWave6Service(AppDbContext db) : ITurboBWave6Service
             var inv = await db.InvoiceInvoices.FirstOrDefaultAsync(x => x.InvoiceCode == code);
             if (inv == null)
                 return Fail<InvoiceInvoice>("ErridNTVAN.Invoice_Invoice_CheckDB_InvoiceNotFound", $"Không tìm thấy hóa đơn '{code}'.", 404);
-            if (string.Equals(inv.InvoiceStatus, "CANCEL", StringComparison.OrdinalIgnoreCase))
-                return Fail<InvoiceInvoice>("ErridNTVAN.Invoice_Invoice_SaveX_StatusNotMatched", "Hóa đơn đã hủy không thể phát hành.", 400);
+            if (string.Equals(inv.InvoiceStatus, "CANCEL", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(inv.InvoiceStatus, "ISSUED", StringComparison.OrdinalIgnoreCase))
+                return Fail<InvoiceInvoice>("ErridNTVAN.Invoice_Invoice_SaveX_StatusNotMatched", "Chỉ hóa đơn chưa phát hành (không phải ISSUED/CANCEL) mới được phát hành.", 400);
 
             if (string.IsNullOrWhiteSpace(inv.InvoiceNo))
             {
@@ -354,8 +355,8 @@ public class TurboBWave6Service(AppDbContext db) : ITurboBWave6Service
 
         if (!string.IsNullOrWhiteSpace(customerMst))
         {
-            var p = $"%{customerMst.Trim()}%";
-            q = q.Where(c => c.CustomerMST != null && EF.Functions.Like(c.CustomerMST, p));
+            var m = customerMst.Trim();
+            q = q.Where(c => c.CustomerMST == m);
         }
         if (!string.IsNullOrWhiteSpace(phone))
         {
@@ -760,13 +761,13 @@ public class TurboBWave6Service(AppDbContext db) : ITurboBWave6Service
         }
         if (!string.IsNullOrWhiteSpace(formNo))
         {
-            var p = $"%{formNo.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.FormNo, p));
+            var fn = formNo.Trim();
+            q = q.Where(x => x.FormNo == fn);
         }
         if (!string.IsNullOrWhiteSpace(sign))
         {
-            var p = $"%{sign.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.Sign, p));
+            var sg = sign.Trim();
+            q = q.Where(x => x.Sign == sg);
         }
         if (!string.IsNullOrWhiteSpace(fromDate))
         {
