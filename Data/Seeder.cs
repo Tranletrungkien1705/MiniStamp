@@ -14,6 +14,7 @@ public static class Seeder
         await TurboBWave6Migration.EnsureSchemaAsync(db);
         await TurboBWave7Migration.EnsureSchemaAsync(db);
         await TurboBWave8Migration.EnsureSchemaAsync(db);
+        await TurboBWave9Migration.EnsureSchemaAsync(db);
         await MigrateSqliteAutoAsync(db);
         await MigratePostgresAsync(db);
 
@@ -731,6 +732,7 @@ public static class Seeder
         await TurboBWave6Seeder.SeedAsync(db);
         await TurboBWave7Seeder.SeedAsync(db);
         await TurboBWave8Seeder.SeedAsync(db);
+        await TurboBWave9Seeder.SeedAsync(db);
     }
 
     /// <summary>

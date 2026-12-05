@@ -1,0 +1,84 @@
+@model MiniStamp.Services.InvoiceSseVm
+@{
+    ViewData["Title"] = "Phát hành Hóa đơn Ký số SSE";
+    var inv = Model.Invoice;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Phát hành Hóa đơn Ký số SSE <small class="text-muted fs-6">(port 1:1 Invoice_SSE/Index.cshtml — Invoice_SSE)</small></h1>
+        <div class="text-muted small">Ký số phát hành hóa đơn từ cổng SSE (kiểm tra cửa sổ ngày ký không lùi quá 60 ngày).</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w9/invoice-sse" target="_blank">JSON API</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/Invoice_SSE/Index" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small mb-1">Chọn Hóa đơn cần phát hành</label>
+                <select name="invoiceCode" class="form-select form-select-sm">
+                    @foreach (var i in Model.AvailableInvoices)
+                    {
+                        <option value="@i.InvoiceCode" selected="@(inv?.InvoiceCode == i.InvoiceCode)">@i.InvoiceCode (@i.InvoiceStatus — MST: @i.MST)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm">Chọn hóa đơn</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Thực hiện Ký số &amp; Phát hành (Ngày hệ thống: @Model.Today)</div>
+    <div class="card-body py-2">
+        <form method="post" action="/Invoice_SSE/ApproveAndIssue" class="row g-2 align-items-end" id="formSseIssue">
+            @Html.AntiForgeryToken()
+            <div class="col-md-3"><label class="form-label small mb-1">Số tra cứu HĐ *</label><input type="text" name="InvoiceCode" class="form-control form-control-sm" value="@inv?.InvoiceCode" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">MST</label><input type="text" name="MST" class="form-control form-control-sm" value="@(inv?.MST ?? "0106881234")" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Ngày ký *</label><input type="text" name="SignDate" id="SignDate" class="form-control form-control-sm" value="@Model.Today" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Serial CA</label><input type="text" name="SerialNumberCA" class="form-control form-control-sm" value="540100001234ABCD" /></div>
+            <div class="col-md-1 form-check ms-2">
+                <input class="form-check-input" type="checkbox" name="FlagPrint" value="1" id="chkSsePrint" />
+                <input type="hidden" name="FlagPrint" value="0" />
+                <label class="form-check-label small" for="chkSsePrint">In HĐ</label>
+            </div>
+            <div class="col-md-2"><button type="submit" class="btn btn-success btn-sm w-100">Phát hành SSE</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header fw-semibold">Lịch sử Phát hành Ký số SSE (@Model.Logs.Count bản ghi)</div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr><th>STT</th><th>Mã hóa đơn</th><th>MST</th><th>Ngày ký</th><th>Serial CA</th><th>XML Hash</th><th class="text-center">In</th><th class="text-center">Trạng thái</th><th>Thời điểm</th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Logs.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-3">Chưa có log phát hành SSE.</td></tr>
+                }
+                else
+                {
+                    var idx = 0;
+                    foreach (var l in Model.Logs)
+                    {
+                        idx++;
+                        <tr>
+                            <td>@idx</td>
+                            <td><code>@l.InvoiceCode</code></td>
+                            <td>@l.MST</td>
+                            <td>@l.SignDate</td>
+                            <td><code>@l.SerialNumberCA</code></td>
+                            <td><code>@l.XmlHash</code></td>
+                            <td class="text-center">@l.FlagPrint</td>
+                            <td class="text-center"><span class="badge bg-success">@l.Status</span></td>
+                            <td class="small">@l.LogLUDTimeUTC</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

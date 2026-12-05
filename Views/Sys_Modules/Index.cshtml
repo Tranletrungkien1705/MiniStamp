@@ -1,0 +1,112 @@
+@model List<MiniStamp.Models.SysModule>
+@{
+    ViewData["Title"] = "Quản lý Gói Module (Sys_Modules)";
+    var solutionCode = ViewBag.SolutionCode as string ?? "";
+    var moduleCode = ViewBag.ModuleCode as string ?? "";
+    var keyword = ViewBag.Keyword as string ?? "";
+    var flagActive = ViewBag.FlagActive as string ?? "";
+    int pageIdx = ViewBag.Page ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int total = ViewBag.Total ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Quản lý Gói Module <small class="text-muted fs-6">(port 1:1 Sys_Modules/Index.cshtml — Sys_Modules)</small></h1>
+        <div class="text-muted small">Quản lý gói module theo giải pháp, hạn mức hóa đơn và dung lượng lưu trữ (12 cột chuẩn).</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w9/modules" target="_blank">JSON API</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/Sys_Modules/Index" class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label small mb-1">Mã Solution</label><input type="text" name="solutionCode" class="form-control form-control-sm" value="@solutionCode" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Mã Module</label><input type="text" name="moduleCode" class="form-control form-control-sm" value="@moduleCode" /></div>
+            <div class="col-md-3"><label class="form-label small mb-1">Tên / Mô tả</label><input type="text" name="keyword" class="form-control form-control-sm" value="@keyword" /></div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái</label>
+                <select name="flagActive" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="1" selected="@(flagActive == "1")">Hoạt động (1)</option>
+                    <option value="0" selected="@(flagActive == "0")">Ngưng (0)</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <input type="hidden" name="recordCount" value="@recordCount" />
+                <button type="submit" class="btn btn-primary btn-sm">Tìm</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/Sys_Modules/Index">Xóa</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Thêm mới Gói Module</div>
+    <div class="card-body py-2">
+        <form method="post" action="/Sys_Modules/Create" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-2"><label class="form-label small mb-1">Mã Module *</label><input type="text" name="ModuleCode" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label small mb-1">Tên Module *</label><input type="text" name="ModuleName" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Mã Solution</label><input type="text" name="SolutionCode" class="form-control form-control-sm" value="idocNet.TVAN.HDDT" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">SL HĐ</label><input type="number" name="QtyInvoice" class="form-control form-control-sm" value="1000" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Dung lượng (MB)</label><input type="number" step="0.1" name="ValCapacity" class="form-control form-control-sm" value="1024" /></div>
+            <div class="col-md-1 form-check ms-2">
+                <input class="form-check-input" type="checkbox" name="FlagActive" value="1" id="chkModActive" checked />
+                <input type="hidden" name="FlagActive" value="0" />
+                <label class="form-check-label small" for="chkModActive">Active</label>
+            </div>
+            <div class="col-md-1"><button type="submit" class="btn btn-success btn-sm w-100">Lưu</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr><th>STT</th><th>Mã Module</th><th>Tên Module</th><th>Solution</th><th class="text-end">SL Hóa đơn</th><th class="text-end">Dung lượng (MB)</th><th class="text-center">Trạng thái</th><th class="text-center">Xóa</th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-3">Không có dữ liệu Module.</td></tr>
+                }
+                else
+                {
+                    var idx = pageIdx * recordCount;
+                    foreach (var it in Model)
+                    {
+                        idx++;
+                        <tr>
+                            <td>@idx</td>
+                            <td><code>@it.ModuleCode</code></td>
+                            <td><div class="fw-semibold">@it.ModuleName</div><div class="small text-muted">@it.Description</div></td>
+                            <td>@it.SolutionCode</td>
+                            <td class="text-end">@it.QtyInvoice.ToString("N0")</td>
+                            <td class="text-end">@it.ValCapacity.ToString("N1")</td>
+                            <td class="text-center"><span class="badge @(it.FlagActive == "1" ? "bg-success" : "bg-secondary")">@it.FlagActive</span></td>
+                            <td class="text-center">
+                                <form method="post" action="/Sys_Modules/Delete" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="moduleCode" value="@it.ModuleCode" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Tổng: @total Module</span>
+        <div class="d-flex gap-1">
+            @for (var p = 0; p < pageCount; p++)
+            {
+                <a class="btn btn-sm @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")"
+                   href="@Url.Action("Index", "Sys_Modules", new { solutionCode, moduleCode, keyword, flagActive, recordCount, page = p })">@(p + 1)</a>
+            }
+        </div>
+    </div>
+</div>
