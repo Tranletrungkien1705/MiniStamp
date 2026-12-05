@@ -1829,6 +1829,128 @@ public static class Seeder
                 });
             await db.SaveChangesAsync();
         }
+
+        // ── Wave 10 seed data ──
+        if (!await db.DvpInvStampUsers.AnyAsync())
+        {
+            db.DvpInvStampUsers.Add(new DvpInvStampUser
+            {
+                IF_SUINo = "SUI-2026-001", NetworkID = "NET001", OrgID = "ORG001",
+                ImportDTime = DateTime.UtcNow.ToString("yyyy-MM-dd"), FlagActive = "1",
+                Remark = "Đợt mapping tem xuất khẩu Uzbekistan mẫu",
+                LogLUDTime = nowUtc, LogLUBy = "seed"
+            });
+            db.DvpInvStampUserDtls.AddRange(
+                new DvpInvStampUserDtl
+                {
+                    IF_SUINo = "SUI-2026-001", IDNo_User = "UZ89360123", IDNo_UserRemark = "UZ8936012340011-0001",
+                    NetworkID = "NET001", OrgID = "ORG001", ImportDTime = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                    FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "seed"
+                },
+                new DvpInvStampUserDtl
+                {
+                    IF_SUINo = "SUI-2026-001", IDNo_User = "UZ89360123", IDNo_UserRemark = "UZ8936012340011-0002",
+                    NetworkID = "NET001", OrgID = "ORG001", ImportDTime = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                    FlagActive = "1", LogLUDTime = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.RptOrderSummaryTotalProductForInvs.AnyAsync())
+        {
+            db.RptOrderSummaryTotalProductForInvs.AddRange(
+                new RptOrderSummaryTotalProductForInv
+                {
+                    OrderNoSys = "ORD-SYS-001", OrderNo = "DH-TEM-2026-001", OrderType = "ORDERTEMP", OrgID = "ORG001",
+                    ProductCode = "PRD.SP001", ProductCodeUser = "SP001", ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    ProductCodeBase = "PRD.SP001", ProductCodeRoot = "PRD.SP001", CustomerCodeSys = "CTMSYS.KH001",
+                    UnitCode = "BAO", QtyAppr = 500m, QtyInvOutAvail = 350m, QtyTotalOK = 200m, UPSell = 265000m,
+                    ValConvert = 1m, FlagLo = "1", FlagCombo = "0", FlagSerial = "0"
+                },
+                new RptOrderSummaryTotalProductForInv
+                {
+                    OrderNoSys = "ORD-SYS-001", OrderNo = "DH-TEM-2026-001", OrderType = "ORDERTEMP", OrgID = "ORG001",
+                    ProductCode = "PRD.SP003", ProductCodeUser = "SP003", ProductName = "Máy lọc nước Karofi",
+                    ProductCodeBase = "PRD.SP003", ProductCodeRoot = "PRD.SP003", CustomerCodeSys = "CTMSYS.KH001",
+                    UnitCode = "CAI", QtyAppr = 30m, QtyInvOutAvail = 25m, QtyTotalOK = 30m, UPSell = 5890000m,
+                    ValConvert = 1m, FlagLo = "0", FlagCombo = "0", FlagSerial = "1"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.InvFInventoryOutAttachFiles.AnyAsync())
+        {
+            db.InvFInventoryOutAttachFiles.Add(new InvFInventoryOutAttachFile
+            {
+                Idx = 1, IF_InvOutNo = "PXK20260001", NetworkID = "NET001",
+                AttachFilePath = "/uploads/pxk20260001-bienban.pdf",
+                AttachFileSpec = "application/pdf", FlagIsFilePath = "1",
+                AttachFileName = "BienBanGiaoHang_PXK20260001.pdf",
+                AttachFileDesc = "Biên bản bàn giao hàng hóa xuất kho",
+                FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstMarketAreas.AnyAsync())
+        {
+            db.MstMarketAreas.AddRange(
+                new MstMarketArea
+                {
+                    MarketAreaCode = "VTT.MIENBAC", OrgID = "ORG001", NetworkID = "NET001",
+                    MarketAreaName = "Thị trường Miền Bắc", MarketAreaType = "REGION",
+                    MarketAreaDesc = "Phân phối khu vực đồng bằng sông Hồng & trung du", FlagActive = "1",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                },
+                new MstMarketArea
+                {
+                    MarketAreaCode = "VTT.MIENNAM", OrgID = "ORG001", NetworkID = "NET001",
+                    MarketAreaName = "Thị trường Miền Nam", MarketAreaType = "REGION",
+                    MarketAreaDesc = "Phân phối khu vực Đông Nam Bộ & ĐBSCL", FlagActive = "1",
+                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstProvinces.AnyAsync())
+        {
+            db.MstProvinces.AddRange(
+                new MstProvince { ProvinceCode = "01", ProvinceName = "Thành phố Hà Nội", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstProvince { ProvinceCode = "79", ProvinceName = "Thành phố Hồ Chí Minh", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstProvince { ProvinceCode = "25", ProvinceName = "Tỉnh Phú Thọ", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstDistricts.AnyAsync())
+        {
+            db.MstDistricts.AddRange(
+                new MstDistrict { DistrictCode = "001", ProvinceCode = "01", DistrictName = "Quận Ba Đình", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstDistrict { DistrictCode = "005", ProvinceCode = "01", DistrictName = "Quận Cầu Giấy", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstDistrict { DistrictCode = "760", ProvinceCode = "79", DistrictName = "Quận 1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstDistrict { DistrictCode = "227", ProvinceCode = "25", DistrictName = "Thành phố Việt Trì", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstWards.AnyAsync())
+        {
+            db.MstWards.AddRange(
+                new MstWard { WardCode = "00001", NetworkID = "NET001", ProvinceCode = "01", DistrictCode = "001", WardName = "Phường Phúc Xá", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstWard { WardCode = "00166", NetworkID = "NET001", ProvinceCode = "01", DistrictCode = "005", WardName = "Phường Dịch Vọng", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstWard { WardCode = "26734", NetworkID = "NET001", ProvinceCode = "79", DistrictCode = "760", WardName = "Phường Bến Nghé", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstWard { WardCode = "07924", NetworkID = "NET001", ProvinceCode = "25", DistrictCode = "227", WardName = "Phường Gia Cẩm", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.CustomerDynamicFields.AnyAsync())
+        {
+            db.CustomerDynamicFields.Add(new CustomerDynamicField
+            {
+                OrgID = "ORG001", NetworkID = "NET001",
+                Detail = "[{\"Code\":\"HAN_MUC_CONG_NO\",\"Title\":\"Hạn mức công nợ (VND)\",\"DataType\":3,\"ControlType\":1,\"DefaultValue\":\"100000000\"},{\"Code\":\"KENH_PHAN_PHOI\",\"Title\":\"Kênh phân phối\",\"DataType\":1,\"ControlType\":3,\"DefaultValue\":\"Cấp 1\"}]",
+                FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+            });
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>

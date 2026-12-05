@@ -2364,3 +2364,169 @@ public class MstCustomerSource : IOrgOwned
     public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:21)
     public string? LogLUBy { get; set; }                // Người cập nhật cuối (:22)
 }
+
+// ═════════════════════════════════════════════════════════════════════════════
+// WAVE 10 (12 MÀN PORT 1:1 TỪ 2019.6.InBrandCloud/Dev/V21 — A→Z)
+// ═════════════════════════════════════════════════════════════════════════════
+
+// ── Wave 10 (1/12): Đợt import & mapping dữ liệu tem Uzbekistan (DVP_Inv_StampUser.cs — 7 cột nguồn) ──
+public class DvpInvStampUser : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string IF_SUINo { get; set; } = "";          // Mã đợt sản xuất / import tem (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:13)
+    public string? ImportDTime { get; set; }            // Thời gian import (:14)
+    public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:15)
+    public string? LogLUDTime { get; set; }             // Thời gian cập nhật cuối (:16)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:17)
+    public string? Remark { get; set; }                 // Mô tả đợt mapping (MappingInfoData.cshtml:75)
+}
+
+// ── Wave 10 (1/12): Chi tiết dòng tem mapping Uzbekistan (DVP_Inv_StampUserDtl.cs — 9 cột nguồn) ──
+public class DvpInvStampUserDtl : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string IF_SUINo { get; set; } = "";          // Mã đợt sản xuất liên kết (:11)
+    public string IDNo_User { get; set; } = "";         // Mã rút gọn ID tem (:12)
+    public string IDNo_UserRemark { get; set; } = "";   // Nội dung đầy đủ tem import (:13)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:14)
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:15)
+    public string? ImportDTime { get; set; }            // Thời gian import (:16)
+    public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:17)
+    public string? LogLUDTime { get; set; }             // Thời gian cập nhật cuối (:18)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:19)
+}
+
+// ── Wave 10 (3/12): Tổng hợp nhu cầu sản phẩm theo đơn hàng xuất kho (Rpt_OrderSummary_TotalProductForInv.cs — 19 cột nguồn) ──
+public class RptOrderSummaryTotalProductForInv : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string OrderNoSys { get; set; } = "";        // Số đơn hàng hệ thống (:11)
+    public string? OrderNo { get; set; }                // Số đơn hàng hiển thị (:12)
+    public string? OrderType { get; set; }              // Loại đơn hàng (:13)
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:14)
+    public string ProductCode { get; set; } = "";       // Mã hàng hóa (:15)
+    public decimal QtyInvOutAvail { get; set; }         // Số lượng còn có thể xuất (:16)
+    public string? CustomerCodeSys { get; set; }        // Mã hệ thống khách hàng (:17)
+    public decimal QtyAppr { get; set; }                // Số lượng đã duyệt từ đơn hàng (:18)
+    public string? ProductCodeUser { get; set; }        // Mã hàng hóa người dùng (:21)
+    public string? ProductName { get; set; }            // Tên hàng hóa (:22)
+    public string? ProductCodeBase { get; set; }        // Mã hàng hóa gốc quy đổi (:23)
+    public string? ProductCodeRoot { get; set; }        // Mã hàng hóa gốc (:24)
+    public string? FlagLo { get; set; } = "0";          // Cờ quản lý lô 1/0 (:25)
+    public string? FlagCombo { get; set; } = "0";       // Cờ combo 1/0 (:26)
+    public string? FlagSerial { get; set; } = "0";      // Cờ quản lý serial 1/0 (:27)
+    public string? UnitCode { get; set; }               // Đơn vị tính (:28)
+    public decimal UPSell { get; set; }                 // Giá bán (:29)
+    public decimal ValConvert { get; set; } = 1;        // Hệ số quy đổi đơn vị (:30)
+    public decimal QtyTotalOK { get; set; }             // Tồn kho khả dụng OK (:31)
+}
+
+// ── Wave 10 (4/12): Tệp đính kèm hồ sơ phiếu xuất kho (InvF_InventoryOutAttachFile.cs — 11 cột nguồn) ──
+public class InvFInventoryOutAttachFile : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public int Idx { get; set; }                        // Số thứ tự tệp đính kèm (:11)
+    public string IF_InvOutNo { get; set; } = "";       // Số phiếu xuất kho (:12)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:13)
+    public string? AttachFilePath { get; set; }         // Đường dẫn lưu tệp (:14)
+    public string? AttachFileSpec { get; set; }         // Nội dung/đặc tả tệp (:15)
+    public string? FlagIsFilePath { get; set; } = "1";  // Cờ dùng đường dẫn (1) hay base64/upload (0) (:16)
+    public string AttachFileName { get; set; } = "";    // Tên tệp đính kèm (:17)
+    public string? AttachFileDesc { get; set; }         // Mô tả tệp đính kèm (:18)
+    public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:19)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:20)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:21)
+}
+
+// ── Wave 10 (5/12): Danh mục Vùng thị trường (Mst_MarketArea.cs — 9 cột nguồn) ──
+public class MstMarketArea : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string MarketAreaCode { get; set; } = "";    // Mã vùng thị trường (:11)
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:12)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:13)
+    public string MarketAreaName { get; set; } = "";    // Tên vùng thị trường (:14)
+    public string? MarketAreaType { get; set; }         // Loại vùng thị trường (:15)
+    public string? MarketAreaDesc { get; set; }         // Mô tả vùng thị trường (:16)
+    public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:17)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:18)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:19)
+}
+
+// ── Wave 10 (7/12): Danh mục Tỉnh/Thành phố (Mst_Province.cs — 5 cột nguồn) ──
+public class MstProvince : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string ProvinceCode { get; set; } = "";      // Mã tỉnh/thành phố (:11)
+    public string ProvinceName { get; set; } = "";      // Tên tỉnh/thành phố (:13)
+    public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:15)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:17)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:19)
+}
+
+// ── Wave 10 (6/12 phụ trợ): Danh mục Quận/Huyện (Mst_District.cs — 6 cột nguồn) ──
+public class MstDistrict : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string DistrictCode { get; set; } = "";      // Mã quận/huyện (:11)
+    public string ProvinceCode { get; set; } = "";      // Mã tỉnh/thành phố (:13)
+    public string DistrictName { get; set; } = "";      // Tên quận/huyện (:15)
+    public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:17)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:19)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:21)
+}
+
+// ── Wave 10 (6/12): Danh mục Phường/Xã (Mst_Ward.cs — 8 cột nguồn) ──
+public class MstWard : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string WardCode { get; set; } = "";          // Mã phường/xã (:11)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:12)
+    public string ProvinceCode { get; set; } = "";      // Mã tỉnh/thành phố (:13)
+    public string DistrictCode { get; set; } = "";      // Mã quận/huyện (:14)
+    public string WardName { get; set; } = "";          // Tên phường/xã (:15)
+    public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:16)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:17)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:18)
+}
+
+// ── Wave 10 (10/12): Trường động thông tin khách hàng (Customer_DynamicField.cs — 6 cột nguồn) ──
+public class CustomerDynamicField : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ
+
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:12)
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:13)
+    public string? Detail { get; set; } = "[]";         // JSON danh sách CustomerDynamicFieldParamType (:16)
+    public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:34)
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:35)
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối (:36)
+}

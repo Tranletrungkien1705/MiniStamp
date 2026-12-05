@@ -3,6 +3,9 @@
     ViewData["Title"] = "Danh sách Lô xuất kho (Lo)";
     string ifInvOutNo = ViewBag.IfInvOutNo ?? "";
     string invStatus = ViewBag.IF_InvOutStatus ?? "PENDING";
+    string viewOnly = ViewBag.ViewOnly ?? "0";
+    string viewType = ViewBag.ViewType ?? "";
+    bool isReadOnly = viewOnly == "1" || string.Equals(viewType, "detail", StringComparison.OrdinalIgnoreCase) || invStatus is "APPROVE" or "CANCEL";
     string productCode = ViewBag.ProductCode ?? "";
     string productLotNo = ViewBag.ProductLotNo ?? "";
     var balanceLots = ViewBag.BalanceLots as List<MiniStamp.Models.InvInventoryBalanceLot> ?? new();
@@ -141,12 +144,19 @@
                                 <td class="text-end">@it.QtyInv.ToString("N2")</td>
                                 <td>@it.InvCodeOutActual</td>
                                 <td class="text-center">
-                                    <form method="post" action="/InvF_InventoryOut/DeleteLo/@it.Id" class="d-inline js-del-lot">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="ifInvOutNo" value="@ifInvOutNo" />
-                                        <input type="hidden" name="productCode" value="@productCode" />
-                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
-                                    </form>
+                                    @if (!isReadOnly)
+                                    {
+                                        <form method="post" action="/InvF_InventoryOut/DeleteLo/@it.Id" class="d-inline js-del-lot">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="ifInvOutNo" value="@ifInvOutNo" />
+                                            <input type="hidden" name="productCode" value="@productCode" />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Đã khóa</span>
+                                    }
                                 </td>
                             </tr>
                         }
@@ -190,7 +200,14 @@
                     <input type="number" step="0.01" min="0.01" name="valConvert" value="1" class="form-control form-control-sm" />
                 </div>
                 <div class="col-12 mt-2">
-                    <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-save me-1"></i>Lưu Lô xuất kho</button>
+                    @if (!isReadOnly)
+                    {
+                        <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-save me-1"></i>Lưu Lô xuất kho</button>
+                    }
+                    else
+                    {
+                        <div class="alert alert-secondary py-2 mb-0 small text-center">Phiếu ở trạng thái <strong>@invStatus</strong> hoặc chế độ chỉ xem — không được phép chỉnh sửa lô.</div>
+                    }
                 </div>
             </form>
         </div>

@@ -89,6 +89,7 @@ public class InvOutInstLotSaveRequest
     public string ProductCode { get; set; } = "";
     public string? ProductCodeRoot { get; set; }
     public decimal ValConvert { get; set; } = 1;
+    public bool UpsertSingle { get; set; } = false;
     public List<InvOutInstLotLineReq> Lots { get; set; } = [];
 }
 
@@ -408,20 +409,34 @@ public partial class InBrandBizService
         var master = await db.InventoryOuts.AsNoTracking().FirstOrDefaultAsync(x => x.IF_InvOutNo == outNo);
         if (master == null)
             return BizResult<List<InvFInventoryOutInstLot>>.Missing("ErridInBrand.InvF_InventoryOut_CheckDB_InvOutNoNotFound", $"Không tìm thấy phiếu xuất kho '{outNo}'.");
+        if (master.IF_InvOutStatus is "APPROVE" or "CANCEL")
+            return BizResult<List<InvFInventoryOutInstLot>>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvalidStatus", $"Phiếu xuất kho '{outNo}' đã ở trạng thái '{master.IF_InvOutStatus}', không được phép sửa lô.");
 
         var validLots = req.Lots?.Where(l => !string.IsNullOrWhiteSpace(l.ProductLotNo) && l.Qty > 0).ToList() ?? [];
         if (validLots.Count == 0)
             return BizResult<List<InvFInventoryOutInstLot>>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InventoryOutInstLotNotFound", "Cần ít nhất 1 lô xuất kho với số lượng > 0.");
+
+        var lotKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var l in validLots)
+        {
+            var invKey = string.IsNullOrWhiteSpace(l.InvCodeOutActual) ? (master.InvCodeOut ?? "KHO.HN") : l.InvCodeOutActual.Trim();
+            var k = $"{invKey}|{l.ProductLotNo.Trim()}";
+            if (!lotKeys.Add(k))
+                return BizResult<List<InvFInventoryOutInstLot>>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvF_InventoryOutInstLotTbl_LotNoExistDtl", $"Số lô '{l.ProductLotNo.Trim()}' tại kho '{invKey}' bị trùng trong danh sách.");
+        }
 
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
             var now = UtcNow();
             var valConvert = req.ValConvert > 0 ? req.ValConvert : 1m;
-            var old = await db.InvFInventoryOutInstLots
-                .Where(x => x.IF_InvOutNo == outNo && x.ProductCode == prodCode)
-                .ToListAsync();
-            if (old.Count > 0) db.InvFInventoryOutInstLots.RemoveRange(old);
+            if (!req.UpsertSingle)
+            {
+                var old = await db.InvFInventoryOutInstLots
+                    .Where(x => x.IF_InvOutNo == outNo && x.ProductCode == prodCode)
+                    .ToListAsync();
+                if (old.Count > 0) db.InvFInventoryOutInstLots.RemoveRange(old);
+            }
 
             var saved = new List<InvFInventoryOutInstLot>();
             foreach (var l in validLots)
@@ -443,25 +458,46 @@ public partial class InBrandBizService
                     db.ChangeTracker.Clear();
                     return BizResult<List<InvFInventoryOutInstLot>>.Bad("ErridInBrand.Inv_InventoryTransaction_Perform_InvalidQtyProduct", $"Số lượng xuất lô '{lotNo}' ({l.Qty}) vượt quá tồn kho ({availConverted}).");
                 }
-                var row = new InvFInventoryOutInstLot
+                InvFInventoryOutInstLot? row = null;
+                if (req.UpsertSingle)
                 {
-                    OrgID = master.OrgID ?? "ORG001",
-                    NetworkID = master.NetworkID ?? "NET001",
-                    IF_InvOutNo = outNo,
-                    InvCodeOutActual = invCode,
-                    ProductCodeRoot = string.IsNullOrWhiteSpace(req.ProductCodeRoot) ? prodCode : req.ProductCodeRoot.Trim(),
-                    ProductCode = prodCode,
-                    ProductLotNo = lotNo,
-                    Qty = l.Qty,
-                    QtyInv = availConverted,
-                    ValConvert = valConvert,
-                    ProductionDate = balLot.ProductionDate,
-                    ExpiredDate = balLot.ExpiredDate,
-                    IF_InvOutILStatus = master.IF_InvOutStatus ?? "PENDING",
-                    LogLUDTimeUTC = now,
-                    LogLUBy = actor
-                };
-                db.InvFInventoryOutInstLots.Add(row);
+                    row = await db.InvFInventoryOutInstLots.FirstOrDefaultAsync(x =>
+                        x.IF_InvOutNo == outNo && x.InvCodeOutActual == invCode && x.ProductCode == prodCode && x.ProductLotNo == lotNo);
+                }
+                if (row != null)
+                {
+                    row.ProductCodeRoot = string.IsNullOrWhiteSpace(req.ProductCodeRoot) ? prodCode : req.ProductCodeRoot.Trim();
+                    row.Qty = l.Qty;
+                    row.QtyInv = availConverted;
+                    row.ValConvert = valConvert;
+                    row.ProductionDate = balLot.ProductionDate;
+                    row.ExpiredDate = balLot.ExpiredDate;
+                    row.IF_InvOutILStatus = master.IF_InvOutStatus ?? "PENDING";
+                    row.LogLUDTimeUTC = now;
+                    row.LogLUBy = actor;
+                }
+                else
+                {
+                    row = new InvFInventoryOutInstLot
+                    {
+                        OrgID = master.OrgID ?? "ORG001",
+                        NetworkID = master.NetworkID ?? "NET001",
+                        IF_InvOutNo = outNo,
+                        InvCodeOutActual = invCode,
+                        ProductCodeRoot = string.IsNullOrWhiteSpace(req.ProductCodeRoot) ? prodCode : req.ProductCodeRoot.Trim(),
+                        ProductCode = prodCode,
+                        ProductLotNo = lotNo,
+                        Qty = l.Qty,
+                        QtyInv = availConverted,
+                        ValConvert = valConvert,
+                        ProductionDate = balLot.ProductionDate,
+                        ExpiredDate = balLot.ExpiredDate,
+                        IF_InvOutILStatus = master.IF_InvOutStatus ?? "PENDING",
+                        LogLUDTimeUTC = now,
+                        LogLUBy = actor
+                    };
+                    db.InvFInventoryOutInstLots.Add(row);
+                }
                 saved.Add(row);
             }
 
@@ -482,6 +518,9 @@ public partial class InBrandBizService
         var row = await db.InvFInventoryOutInstLots.FirstOrDefaultAsync(x => x.Id == id);
         if (row == null)
             return BizResult<bool>.Missing("ErridInBrand.InvF_InventoryOut_SaveX_InventoryOutInstLotNotFound", "Không tìm thấy chi tiết xuất kho theo lô.");
+        var master = await db.InventoryOuts.AsNoTracking().FirstOrDefaultAsync(x => x.IF_InvOutNo == row.IF_InvOutNo);
+        if (master != null && master.IF_InvOutStatus is "APPROVE" or "CANCEL")
+            return BizResult<bool>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvalidStatus", $"Phiếu xuất kho '{row.IF_InvOutNo}' đã ở trạng thái '{master.IF_InvOutStatus}', không được phép xóa lô.");
         db.InvFInventoryOutInstLots.Remove(row);
         await db.SaveChangesAsync();
         return BizResult<bool>.Success(true);
@@ -496,14 +535,37 @@ public partial class InBrandBizService
         var master = await db.InventoryOuts.FirstOrDefaultAsync(x => x.IF_InvOutNo == outNo);
         if (master == null)
             return BizResult<InvOutExportCrossFullResult>.Missing("ErridInBrand.InvF_InventoryOut_CheckDB_InvOutNoNotFound", $"Không tìm thấy phiếu xuất kho '{outNo}'.");
+        if (master.IF_InvOutStatus is "APPROVE" or "CANCEL")
+            return BizResult<InvOutExportCrossFullResult>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvalidStatus", $"Phiếu xuất kho '{outNo}' đã ở trạng thái '{master.IF_InvOutStatus}', không được phép sửa xuất chéo.");
 
         var coverReqs = req.Covers?.Where(c => !string.IsNullOrWhiteSpace(c.ProductCodeRoot)).ToList() ?? [];
         if (coverReqs.Count == 0)
             return BizResult<InvOutExportCrossFullResult>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvFInventoryOutDtlTblNotFound", "Phiếu xuất chéo phải có ít nhất 1 dòng hàng hóa.");
+        var coverRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var c in coverReqs)
         {
+            var rootKey = c.ProductCodeRoot.Trim();
+            if (!coverRoots.Add(rootKey))
+                return BizResult<InvOutExportCrossFullResult>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvFInventoryOutCoverTblInvalid", $"Mã hàng hóa gốc '{rootKey}' bị trùng trong danh sách Cover xuất chéo.");
             if (c.Qty <= 0 || c.UPOut < 0 || c.UPOutDesc < 0)
                 return BizResult<InvOutExportCrossFullResult>.Bad("ErridInBrand.Inv_InventoryTransaction_Perform_InvalidQtyProduct", $"Số lượng/đơn giá xuất chéo của '{c.ProductCodeRoot}' không hợp lệ.");
+        }
+
+        var lotReqs = req.Lots?.Where(l => !string.IsNullOrWhiteSpace(l.ProductLotNo) && l.Qty > 0).ToList() ?? [];
+        var lotSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var l in lotReqs)
+        {
+            var invKey = string.IsNullOrWhiteSpace(l.InvCodeOutActual) ? (master.InvCodeOut ?? "KHO.HN") : l.InvCodeOutActual.Trim();
+            if (!lotSeen.Add($"{invKey}|{l.ProductLotNo.Trim()}"))
+                return BizResult<InvOutExportCrossFullResult>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvF_InventoryOutInstLotTbl_LotNoExistDtl", $"Số lô '{l.ProductLotNo.Trim()}' tại kho '{invKey}' bị trùng.");
+        }
+
+        var serialReqs = req.SerialNos?.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).ToList() ?? [];
+        var serialSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var s in serialReqs)
+        {
+            if (!serialSeen.Add(s))
+                return BizResult<InvOutExportCrossFullResult>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InventoryOutInstSerialInvalid", $"Số Serial '{s}' bị trùng trong danh sách xuất chéo.");
         }
 
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -563,6 +625,72 @@ public partial class InBrandBizService
                 sumAfter += valAfter;
             }
 
+            var primaryCover = covers[0];
+            if (lotReqs.Count > 0)
+            {
+                var oldLots = await db.InvFInventoryOutInstLots.Where(x => x.IF_InvOutNo == outNo).ToListAsync();
+                if (oldLots.Count > 0) db.InvFInventoryOutInstLots.RemoveRange(oldLots);
+                foreach (var l in lotReqs)
+                {
+                    var lotNo = l.ProductLotNo.Trim();
+                    var invCode = string.IsNullOrWhiteSpace(l.InvCodeOutActual) ? primaryCover.InvCodeOutActual : l.InvCodeOutActual.Trim();
+                    var balLot = await db.InvInventoryBalanceLots.AsNoTracking()
+                        .FirstOrDefaultAsync(b => b.InvCode == invCode && b.ProductCode == primaryCover.ProductCodeRoot && b.ProductLotNo == lotNo);
+                    if (balLot == null)
+                    {
+                        await tx.RollbackAsync();
+                        db.ChangeTracker.Clear();
+                        return BizResult<InvOutExportCrossFullResult>.Missing("ErridInBrand.InvF_InventoryOut_SaveX_InventoryOutInstLotNotFound", $"Không tìm thấy tồn lô '{lotNo}' tại kho '{invCode}'.");
+                    }
+                    if (l.Qty > balLot.QtyTotalOK)
+                    {
+                        await tx.RollbackAsync();
+                        db.ChangeTracker.Clear();
+                        return BizResult<InvOutExportCrossFullResult>.Bad("ErridInBrand.Inv_InventoryTransaction_Perform_InvalidQtyProduct", $"Số lượng xuất lô '{lotNo}' ({l.Qty}) vượt quá tồn kho ({balLot.QtyTotalOK}).");
+                    }
+                    db.InvFInventoryOutInstLots.Add(new InvFInventoryOutInstLot
+                    {
+                        OrgID = master.OrgID ?? "ORG001",
+                        NetworkID = master.NetworkID ?? "NET001",
+                        IF_InvOutNo = outNo,
+                        InvCodeOutActual = invCode,
+                        ProductCodeRoot = primaryCover.ProductCodeRoot,
+                        ProductCode = primaryCover.ProductCodeRoot,
+                        ProductLotNo = lotNo,
+                        Qty = l.Qty,
+                        QtyInv = balLot.QtyTotalOK,
+                        ValConvert = primaryCover.ValConvert > 0 ? primaryCover.ValConvert : 1m,
+                        ProductionDate = balLot.ProductionDate,
+                        ExpiredDate = balLot.ExpiredDate,
+                        IF_InvOutILStatus = master.IF_InvOutStatus ?? "PENDING",
+                        LogLUDTimeUTC = now,
+                        LogLUBy = actor
+                    });
+                }
+            }
+
+            if (serialReqs.Count > 0)
+            {
+                var oldSerials = await db.InvFInventoryOutInstSerials.Where(x => x.IF_InvOutNo == outNo).ToListAsync();
+                if (oldSerials.Count > 0) db.InvFInventoryOutInstSerials.RemoveRange(oldSerials);
+                foreach (var s in serialReqs)
+                {
+                    db.InvFInventoryOutInstSerials.Add(new InvFInventoryOutInstSerial
+                    {
+                        OrgID = master.OrgID ?? "ORG001",
+                        NetworkID = master.NetworkID ?? "NET001",
+                        IF_InvOutNo = outNo,
+                        InvCodeOutActual = primaryCover.InvCodeOutActual,
+                        ProductCodeRoot = primaryCover.ProductCodeRoot,
+                        ProductCode = primaryCover.ProductCodeRoot,
+                        SerialNo = s,
+                        IF_InvOutISStatus = master.IF_InvOutStatus ?? "PENDING",
+                        LogLUDTimeUTC = now,
+                        LogLUBy = actor
+                    });
+                }
+            }
+
             master.TotalValOut = sumOut;
             master.TotalValOutDesc = sumDesc;
             master.TotalValOutAfterDesc = sumAfter;
@@ -593,25 +721,54 @@ public partial class InBrandBizService
         if ((patch.Qty.HasValue && patch.Qty.Value <= 0) || (patch.UPOut.HasValue && patch.UPOut.Value < 0) || (patch.UPOutDesc.HasValue && patch.UPOutDesc.Value < 0))
             return BizResult<InvFInventoryOutCover>.Bad("ErridInBrand.Inv_InventoryTransaction_Perform_InvalidQtyProduct", "Số lượng / đơn giá xuất chéo không hợp lệ.");
 
-        if (patch.InvCodeOutActual != null)
-        {
-            existing.InvCodeOutActual = patch.InvCodeOutActual.Trim();
-            existing.ListInvCodeOutActual = existing.InvCodeOutActual;
-        }
-        if (patch.Qty.HasValue) existing.Qty = patch.Qty.Value;
-        if (patch.UPOut.HasValue) existing.UPOut = patch.UPOut.Value;
-        if (patch.UPOutDesc.HasValue) existing.UPOutDesc = patch.UPOutDesc.Value;
-        if (patch.UnitCode != null) existing.UnitCode = patch.UnitCode.Trim();
-        if (patch.IF_InvOutStatusDtl != null) existing.IF_InvOutStatusDtl = patch.IF_InvOutStatusDtl.Trim();
-        if (patch.Remark != null) existing.Remark = patch.Remark.Trim();
+        var master = await db.InventoryOuts.FirstOrDefaultAsync(x => x.IF_InvOutNo == existing.IF_InvOutNo);
+        if (master != null && master.IF_InvOutStatus is "APPROVE" or "CANCEL")
+            return BizResult<InvFInventoryOutCover>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvalidStatus", $"Phiếu xuất kho '{existing.IF_InvOutNo}' đã ở trạng thái '{master.IF_InvOutStatus}', không được phép sửa Cover.");
 
-        existing.ValOut = existing.Qty * existing.UPOut;
-        existing.ValOutDesc = existing.Qty * existing.UPOutDesc;
-        existing.ValOutAfterDesc = Math.Max(0, existing.ValOut - existing.ValOutDesc);
-        existing.LogLUDTimeUTC = UtcNow();
-        existing.LogLUBy = actor;
-        await db.SaveChangesAsync();
-        return BizResult<InvFInventoryOutCover>.Success(existing);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            if (patch.InvCodeOutActual != null)
+            {
+                existing.InvCodeOutActual = patch.InvCodeOutActual.Trim();
+                existing.ListInvCodeOutActual = existing.InvCodeOutActual;
+            }
+            if (patch.Qty.HasValue) existing.Qty = patch.Qty.Value;
+            if (patch.UPOut.HasValue) existing.UPOut = patch.UPOut.Value;
+            if (patch.UPOutDesc.HasValue) existing.UPOutDesc = patch.UPOutDesc.Value;
+            if (patch.UnitCode != null) existing.UnitCode = patch.UnitCode.Trim();
+            if (patch.IF_InvOutStatusDtl != null) existing.IF_InvOutStatusDtl = patch.IF_InvOutStatusDtl.Trim();
+            if (patch.Remark != null) existing.Remark = patch.Remark.Trim();
+
+            var now = UtcNow();
+            existing.ValOut = existing.Qty * existing.UPOut;
+            existing.ValOutDesc = existing.Qty * existing.UPOutDesc;
+            existing.ValOutAfterDesc = Math.Max(0, existing.ValOut - existing.ValOutDesc);
+            existing.LogLUDTimeUTC = now;
+            existing.LogLUBy = actor;
+
+            if (master != null)
+            {
+                var allCovers = await db.InvFInventoryOutCovers.Where(x => x.IF_InvOutNo == existing.IF_InvOutNo).ToListAsync();
+                master.TotalValOut = allCovers.Sum(x => x.Id == existing.Id ? existing.ValOut : x.ValOut);
+                master.TotalValOutDesc = allCovers.Sum(x => x.Id == existing.Id ? existing.ValOutDesc : x.ValOutDesc);
+                master.TotalValOutAfterDesc = allCovers.Sum(x => x.Id == existing.Id ? existing.ValOutAfterDesc : x.ValOutAfterDesc);
+                master.LUDTimeUTC = now;
+                master.LUBy = actor;
+                master.LogLUDTimeUTC = now;
+                master.LogLUBy = actor;
+            }
+
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<InvFInventoryOutCover>.Success(existing);
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     // ── Wave 9 (6/12): Inv_InventoryVerifiedID_ActivateByTBH/LoadAreaByCustomer ──
@@ -695,16 +852,22 @@ public partial class InBrandBizService
         if (!string.IsNullOrWhiteSpace(req.EffDateProgramStart) && !string.IsNullOrWhiteSpace(req.EffDateProgramEnd)
             && string.CompareOrdinal(req.EffDateProgramStart.Trim(), req.EffDateProgramEnd.Trim()) > 0)
             return BizResult<LoyaltyProgramFullResult>.Bad("ErridInBrand.Mst_LoyaltyProgram_CreateX_InvalidEffDateProgramStart_EffDateProgramEnd", "Ngày bắt đầu chương trình không được lớn hơn ngày kết thúc.");
+        if (!string.IsNullOrWhiteSpace(req.EffDatePointStart) && !string.IsNullOrWhiteSpace(req.EffDatePointEnd)
+            && string.CompareOrdinal(req.EffDatePointStart.Trim(), req.EffDatePointEnd.Trim()) > 0)
+            return BizResult<LoyaltyProgramFullResult>.Bad("ErridInBrand.Mst_LoyaltyProgram_CreateX_InvalidEffDatePointStart_EffDatePointEnd", "Ngày bắt đầu dùng điểm không được lớn hơn ngày kết thúc dùng điểm.");
 
         var progSys = string.IsNullOrWhiteSpace(req.ProgramNoSys) ? $"LPT.{DateTime.UtcNow:yyyyMMddHHmmssfff}" : req.ProgramNoSys.Trim();
         if (await db.MstLoyaltyPrograms.AnyAsync(x => x.ProgramNoSys == progSys))
             return BizResult<LoyaltyProgramFullResult>.Bad("ErridInBrand.Mst_LoyaltyProgram_CheckDB_Mst_LoyaltyProgramExist", $"Mã chương trình '{progSys}' đã tồn tại.");
 
         var dtlReqs = req.Details?.Where(d => !string.IsNullOrWhiteSpace(d.ProductCode)).ToList() ?? [];
+        var loyaltyProdSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var d in dtlReqs)
         {
             if (d.ValPoint < 0)
                 return BizResult<LoyaltyProgramFullResult>.Bad("ErridInBrand.Mst_LoyaltyProgram_CreateX_InvalidValPoint", $"Số điểm sản phẩm '{d.ProductCode}' không được âm.");
+            if (!loyaltyProdSeen.Add(d.ProductCode.Trim()))
+                return BizResult<LoyaltyProgramFullResult>.Bad("ErridInBrand.Mst_LoyaltyProgram_CreateX_InvalidValues", $"Sản phẩm '{d.ProductCode.Trim()}' bị trùng trong chi tiết chương trình tích điểm.");
         }
 
         await using var tx = await db.Database.BeginTransactionAsync();

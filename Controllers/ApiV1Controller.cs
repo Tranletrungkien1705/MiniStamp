@@ -19,9 +19,12 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
     private IActionResult FromBiz<T>(BizResult<T> r, Func<T, object> map)
     {
         if (r.Ok) return Ok(map(r.Data!));
-        return r.StatusCode == 404
-            ? NotFound(new { errorCode = r.ErrorCode, error = r.Error })
-            : BadRequest(new { errorCode = r.ErrorCode, error = r.Error });
+        return r.StatusCode switch
+        {
+            404 => NotFound(new { errorCode = r.ErrorCode, error = r.Error }),
+            409 => Conflict(new { errorCode = r.ErrorCode, error = r.Error }),
+            _ => BadRequest(new { errorCode = r.ErrorCode, error = r.Error })
+        };
     }
 
     [HttpGet("dashboard")]

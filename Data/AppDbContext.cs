@@ -85,6 +85,16 @@ public class AppDbContext : DbContext
     public DbSet<MstCustomerInArea> MstCustomerInAreas => Set<MstCustomerInArea>();
     public DbSet<MstCustomerGroup> MstCustomerGroups => Set<MstCustomerGroup>();
     public DbSet<MstCustomerSource> MstCustomerSources => Set<MstCustomerSource>();
+    // ── Wave 10 DbSets ──
+    public DbSet<DvpInvStampUser> DvpInvStampUsers => Set<DvpInvStampUser>();
+    public DbSet<DvpInvStampUserDtl> DvpInvStampUserDtls => Set<DvpInvStampUserDtl>();
+    public DbSet<RptOrderSummaryTotalProductForInv> RptOrderSummaryTotalProductForInvs => Set<RptOrderSummaryTotalProductForInv>();
+    public DbSet<InvFInventoryOutAttachFile> InvFInventoryOutAttachFiles => Set<InvFInventoryOutAttachFile>();
+    public DbSet<MstMarketArea> MstMarketAreas => Set<MstMarketArea>();
+    public DbSet<MstProvince> MstProvinces => Set<MstProvince>();
+    public DbSet<MstDistrict> MstDistricts => Set<MstDistrict>();
+    public DbSet<MstWard> MstWards => Set<MstWard>();
+    public DbSet<CustomerDynamicField> CustomerDynamicFields => Set<CustomerDynamicField>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -579,6 +589,65 @@ public class AppDbContext : DbContext
             e.ToTable("MstCustomerSources");
             e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
             e.HasIndex(x => new { x.OrgId, x.CustomerSourceCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        // ── Wave 10 entity configurations ──
+        b.Entity<DvpInvStampUser>(e =>
+        {
+            e.ToTable("DvpInvStampUsers");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_SUINo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<DvpInvStampUserDtl>(e =>
+        {
+            e.ToTable("DvpInvStampUserDtls");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_SUINo, x.IDNo_UserRemark }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<RptOrderSummaryTotalProductForInv>(e =>
+        {
+            e.ToTable("RptOrderSummaryTotalProductForInvs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.OrderNoSys, x.ProductCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryOutAttachFile>(e =>
+        {
+            e.ToTable("InvFInventoryOutAttachFiles");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvOutNo, x.Idx });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstMarketArea>(e =>
+        {
+            e.ToTable("MstMarketAreas");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.MarketAreaCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstProvince>(e =>
+        {
+            e.ToTable("MstProvinces");
+            e.HasIndex(x => new { x.OrgId, x.ProvinceCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstDistrict>(e =>
+        {
+            e.ToTable("MstDistricts");
+            e.HasIndex(x => new { x.OrgId, x.DistrictCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstWard>(e =>
+        {
+            e.ToTable("MstWards");
+            e.HasIndex(x => new { x.OrgId, x.WardCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<CustomerDynamicField>(e =>
+        {
+            e.ToTable("CustomerDynamicFields");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

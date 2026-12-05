@@ -10,6 +10,7 @@ public record BizResult<T>(bool Ok, int StatusCode, string? ErrorCode, string? E
     public static BizResult<T> Success(T data) => new(true, 200, null, null, data);
     public static BizResult<T> Bad(string errorCode, string error) => new(false, 400, errorCode, error, default);
     public static BizResult<T> Missing(string errorCode, string error) => new(false, 404, errorCode, error, default);
+    public static BizResult<T> Conflict(string errorCode, string error) => new(false, 409, errorCode, error, default);
 }
 
 /// <summary>

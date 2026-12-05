@@ -50,7 +50,7 @@ public class EmailContentController(AppDbContext db) : Controller
 }
 
 // ── 2/12: Import/ImportErrorData.cshtml ──
-public class ImportController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class ImportController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet("/Import")]
     [HttpGet("/Import/ImportErrorData")]
@@ -163,7 +163,7 @@ public class ImportController(AppDbContext db, IInBrandBizService biz) : Control
 }
 
 // ── 3/12, 4/12, 5/12: InvF_InventoryOutController (Info_InvF_InventoryOut, Lo, ExportCross) ──
-public class InvF_InventoryOutController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class InvF_InventoryOutController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet("/InvF_InventoryOut/Info_InvF_InventoryOut")]
     public async Task<IActionResult> Info_InvF_InventoryOut(string? ifInvOutNo)
@@ -252,6 +252,7 @@ public class InvF_InventoryOutController(AppDbContext db, IInBrandBizService biz
             ProductCode = productCode,
             ProductCodeRoot = productCode,
             ValConvert = valConvert > 0 ? valConvert : 1m,
+            UpsertSingle = true,
             Lots = [new InvOutInstLotLineReq { InvCodeOutActual = invCodeOutActual, ProductLotNo = productLotNo, Qty = qty }]
         }, "web");
         TempData[res.Ok ? "Success" : "Error"] = res.Ok
@@ -299,8 +300,16 @@ public class InvF_InventoryOutController(AppDbContext db, IInBrandBizService biz
         if (pageCount > 0 && page >= pageCount) page = pageCount - 1;
         var covers = await cq.OrderByDescending(x => x.Id).Skip(page * recordcount).Take(recordcount).ToListAsync();
 
-        var lots = await db.InvFInventoryOutInstLots.AsNoTracking().OrderBy(x => x.Id).ToListAsync();
-        var serials = await db.InvFInventoryOutInstSerials.AsNoTracking().OrderBy(x => x.Id).ToListAsync();
+        var lq = db.InvFInventoryOutInstLots.AsNoTracking().AsQueryable();
+        var sq = db.InvFInventoryOutInstSerials.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(ifInvOutNo))
+        {
+            var no = ifInvOutNo.Trim();
+            lq = lq.Where(x => x.IF_InvOutNo == no);
+            sq = sq.Where(x => x.IF_InvOutNo == no);
+        }
+        var lots = await lq.OrderBy(x => x.Id).ToListAsync();
+        var serials = await sq.OrderBy(x => x.Id).ToListAsync();
 
         ViewBag.IfInvOutNo = ifInvOutNo ?? "";
         ViewBag.ProductCode = productCode ?? "";
@@ -457,7 +466,7 @@ public partial class Mst_ProductController
 }
 
 // ── 8/12: Mst_LoyaltyProgram/LoadDataMst_Product.cshtml ──
-public class Mst_LoyaltyProgramController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class Mst_LoyaltyProgramController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet("/Mst_LoyaltyProgram")]
     [HttpGet("/Mst_LoyaltyProgram/LoadDataMst_Product")]
@@ -542,7 +551,7 @@ public class Mst_LoyaltyProgramController(AppDbContext db, IInBrandBizService bi
 }
 
 // ── 9/12..12/12: LoadDataCustomerController (LoadMst_Area, LoadMst_Customer, LoadMst_CustomerGroup, LoadMst_CustomerSource) ──
-public class LoadDataCustomerController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class LoadDataCustomerController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet("/LoadDataCustomer/LoadMst_Area")]
     public async Task<IActionResult> LoadMst_Area(string? areaCode, string? customerCodeSys, string? q, int page = 0, int recordcount = 20)

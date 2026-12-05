@@ -186,7 +186,7 @@ public class InvF_FrmOut_GetViewWebsiteController(AppDbContext db, IInBrandBizSe
 }
 
 // ── 3/12 & 4/12: InvF_InvOut/BindDataInvF_InvOut.cshtml + InvF_InvOut_Info.cshtml ──
-public class InvF_InvOutController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class InvF_InvOutController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(string? ifinvoutno, string? formnouser, string? customercodesys, string? createdtimefrom, string? createdtimeto, int page = 0, int recordcount = 20)

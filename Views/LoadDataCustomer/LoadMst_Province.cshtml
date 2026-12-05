@@ -1,0 +1,137 @@
+@model List<MiniStamp.Models.MstProvince>
+@{
+    ViewData["Title"] = "Danh mục Tỉnh/Thành phố";
+    string q = ViewBag.Q ?? "";
+    string flagActive = ViewBag.FlagActive ?? "";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    var showText = itemCount > 0 ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}" : "0 trong số 0";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Danh mục Tỉnh/Thành phố <span class="text-muted fs-6 fw-normal">(port 1:1 LoadDataCustomer/LoadMst_Province.cshtml — Mst_Province)</span>
+    </h1>
+    <a href="/api/v1/provinces" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-8">
+        <div class="card p-3 mb-3">
+            <form method="get" action="/LoadDataCustomer/LoadMst_Province" class="row g-2 align-items-end mb-2">
+                <input type="hidden" name="page" value="0" />
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold">Tìm mã / tên tỉnh</label>
+                    <input name="q" value="@q" class="form-control form-control-sm" placeholder="Hà Nội..." />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Trạng thái</label>
+                    <select name="flagActive" class="form-select form-select-sm">
+                        <option value="">-- Tất cả --</option>
+                        <option value="1" selected="@(flagActive == "1" ? "selected" : null)">Hoạt động</option>
+                        <option value="0" selected="@(flagActive == "0" ? "selected" : null)">Ngừng</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Hiển thị</label>
+                    <select name="recordcount" class="form-select form-select-sm">
+                        @foreach (var sz in new[] { 10, 20, 50 })
+                        {
+                            <option value="@sz" selected="@(recordCount == sz ? "selected" : null)">@sz</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-1">
+                    <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+                    <a href="/LoadDataCustomer/LoadMst_Province" class="btn btn-outline-secondary btn-sm">Xóa</a>
+                </div>
+            </form>
+
+            <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+                <span>Hiển thị: <strong>@showText</strong></span>
+                <div class="btn-group btn-group-sm">
+                    @if (pageCur > 0)
+                    {
+                        <a class="btn btn-outline-secondary" href="/LoadDataCustomer/LoadMst_Province?q=@Uri.EscapeDataString(q)&flagActive=@Uri.EscapeDataString(flagActive)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+                    }
+                    @if (pageCur + 1 < pageCount)
+                    {
+                        <a class="btn btn-outline-secondary" href="/LoadDataCustomer/LoadMst_Province?q=@Uri.EscapeDataString(q)&flagActive=@Uri.EscapeDataString(flagActive)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+                    }
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã Tỉnh/TP</th>
+                            <th>Tên Tỉnh/Thành phố</th>
+                            <th>Trạng thái</th>
+                            <th class="text-center">Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@p.ProvinceCode</td>
+                                <td>@p.ProvinceName</td>
+                                <td><span class="badge @(p.FlagActive == "1" ? "bg-success" : "bg-secondary")">@(p.FlagActive == "1" ? "Hoạt động" : "Ngừng")</span></td>
+                                <td class="text-center">
+                                    <form method="post" action="/LoadDataCustomer/DeleteProvince/@p.Id" class="d-inline js-del-prov">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        @if (Model.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">Chưa có tỉnh/thành phố nào.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Thêm Tỉnh/Thành phố mới</h6>
+            <form method="post" action="/LoadDataCustomer/SaveProvince" class="row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Mã Tỉnh/Thành phố *</label>
+                    <input name="provinceCode" class="form-control form-control-sm" placeholder="48" required />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Tên Tỉnh/Thành phố *</label>
+                    <input name="provinceName" class="form-control form-control-sm" placeholder="Thành phố Đà Nẵng" required />
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="flagActive" id="provFlagActive" value="1" checked />
+                        <input type="hidden" name="flagActive" value="0" />
+                        <label class="form-check-label small" for="provFlagActive">Đang hoạt động</label>
+                    </div>
+                </div>
+                <div class="col-12 mt-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-save me-1"></i>Lưu Tỉnh/Thành</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.js-del-prov').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+        if (!window.confirm('Xác nhận xóa tỉnh/thành phố này?')) e.preventDefault();
+    });
+});
+</script>
+}

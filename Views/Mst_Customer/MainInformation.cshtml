@@ -1,0 +1,218 @@
+@model MiniStamp.Models.MstCustomer
+@{
+    ViewData["Title"] = "Thông tin chính Khách hàng";
+    string mode = ViewBag.Mode ?? "update";
+    bool isCreate = mode == "create";
+    var customers = ViewBag.Customers as List<MiniStamp.Models.MstCustomer> ?? new();
+    var cTypes = ViewBag.CustomerTypes as List<MiniStamp.Models.MstCustomerType> ?? new();
+    var cGroups = ViewBag.CustomerGroups as List<MiniStamp.Models.MstCustomerGroup> ?? new();
+    var cSources = ViewBag.CustomerSources as List<MiniStamp.Models.MstCustomerSource> ?? new();
+    var provinces = ViewBag.Provinces as List<MiniStamp.Models.MstProvince> ?? new();
+    var districts = ViewBag.Districts as List<MiniStamp.Models.MstDistrict> ?? new();
+    var wards = ViewBag.Wards as List<MiniStamp.Models.MstWard> ?? new();
+    var areas = ViewBag.Areas as List<MiniStamp.Models.MstArea> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Thông tin chính Khách hàng <span class="text-muted fs-6 fw-normal">(port 1:1 Mst_Customer/MainInformation.cshtml — Mst_Customer)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Mst_Customer/MainInformation?mode=create" class="btn btn-sm btn-outline-success"><i class="bi bi-plus-circle me-1"></i>Tạo mới KH</a>
+        <a href="/Mst_Customer/Modals" class="btn btn-sm btn-outline-secondary"><i class="bi bi-window-stack me-1"></i>Popup &amp; Trường động</a>
+        <a href="/api/v1/customer-main" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/Mst_Customer/MainInformation" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Chọn khách hàng (CustomerCodeSys)</label>
+            <select name="customerCodeSys" class="form-select form-select-sm">
+                @foreach (var c in customers)
+                {
+                    <option value="@c.CustomerCodeSys" selected="@(c.CustomerCodeSys == Model.CustomerCodeSys && !isCreate ? "selected" : null)">@c.CustomerCode — @c.CustomerName (@c.CustomerCodeSys)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary btn-sm">Tải thông tin</button>
+        </div>
+    </form>
+</div>
+
+<div class="card p-3">
+    <form method="post" action="/Mst_Customer/SaveMainInformation">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="CustomerCodeSys" value="@(isCreate ? "" : Model.CustomerCodeSys)" />
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Loại khách hàng (CustomerType) *</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        @foreach (var t in cTypes)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="CustomerType" id="ctype_@t.CustomerType" value="@t.CustomerType"
+                                       checked="@((Model.CustomerType == t.CustomerType || (string.IsNullOrEmpty(Model.CustomerType) && t.CustomerType == "CANHAN")) ? "checked" : null)" />
+                                <label class="form-check-label small" for="ctype_@t.CustomerType">@t.CustomerTypeName</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Mã khách hàng (CustomerCode) *</label>
+                    <input name="CustomerCode" value="@Model.CustomerCode" class="form-control form-control-sm" required />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Tên khách hàng (CustomerName) *</label>
+                    <input name="CustomerName" value="@Model.CustomerName" class="form-control form-control-sm" required />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Nhóm khách hàng (CustomerGrpCode)</label>
+                    <select name="CustomerGrpCode" class="form-select form-select-sm">
+                        <option value="">-- Chọn nhóm --</option>
+                        @foreach (var g in cGroups)
+                        {
+                            <option value="@g.CustomerGrpCode" selected="@(g.CustomerGrpCode == Model.CustomerGrpCode ? "selected" : null)">@g.CustomerGrpCode — @g.CustomerGrpName</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Nguồn khách hàng (CustomerSourceCode)</label>
+                    <select name="CustomerSourceCode" class="form-select form-select-sm">
+                        <option value="">-- Chọn nguồn --</option>
+                        @foreach (var s in cSources)
+                        {
+                            <option value="@s.CustomerSourceCode" selected="@(s.CustomerSourceCode == Model.CustomerSourceCode ? "selected" : null)">@s.CustomerSourceCode — @s.CustomerSourceName</option>
+                        }
+                    </select>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">ĐT cố định</label>
+                        <input name="CustomerPhoneNo" value="@Model.CustomerPhoneNo" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">ĐT di động</label>
+                        <input name="CustomerMobilePhone" value="@Model.CustomerMobilePhone" class="form-control form-control-sm" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Giới tính (CustomerGender)</label>
+                    <div class="d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="CustomerGender" id="gMale" value="MALE" checked="@((string.IsNullOrEmpty(Model.CustomerGender) || string.Equals(Model.CustomerGender, "MALE", StringComparison.OrdinalIgnoreCase)) ? "checked" : null)" />
+                            <label class="form-check-label small" for="gMale">Nam</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="CustomerGender" id="gFemale" value="FEMALE" checked="@(string.Equals(Model.CustomerGender, "FEMALE", StringComparison.OrdinalIgnoreCase) ? "checked" : null)" />
+                            <label class="form-check-label small" for="gFemale">Nữ</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="CustomerGender" id="gOther" value="OTHER" checked="@(string.Equals(Model.CustomerGender, "OTHER", StringComparison.OrdinalIgnoreCase) ? "checked" : null)" />
+                            <label class="form-check-label small" for="gOther">Khác</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Địa chỉ</label>
+                    <input name="CustomerAddress" value="@Model.CustomerAddress" class="form-control form-control-sm" />
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Tỉnh/Thành</label>
+                        <select name="ProvinceCode" id="selProvMain" class="form-select form-select-sm">
+                            <option value="">-- Chọn --</option>
+                            @foreach (var p in provinces)
+                            {
+                                <option value="@p.ProvinceCode" selected="@(p.ProvinceCode == Model.ProvinceCode ? "selected" : null)">@p.ProvinceName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Quận/Huyện</label>
+                        <select name="DistrictCode" id="selDistMain" class="form-select form-select-sm">
+                            <option value="">-- Chọn --</option>
+                            @foreach (var d in districts)
+                            {
+                                <option value="@d.DistrictCode" data-prov="@d.ProvinceCode" selected="@(d.DistrictCode == Model.DistrictCode ? "selected" : null)">@d.DistrictName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Phường/Xã</label>
+                        <select name="WardCode" id="selWardMain" class="form-select form-select-sm">
+                            <option value="">-- Chọn --</option>
+                            @foreach (var w in wards)
+                            {
+                                <option value="@w.WardCode" data-dist="@w.DistrictCode" selected="@(w.WardCode == Model.WardCode ? "selected" : null)">@w.WardName</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Khu vực (AreaCode)</label>
+                    <select name="AreaCode" class="form-select form-select-sm">
+                        <option value="">-- Chọn khu vực --</option>
+                        @foreach (var a in areas)
+                        {
+                            <option value="@a.AreaCode" selected="@(a.AreaCode == Model.AreaCode ? "selected" : null)">@a.AreaCode — @a.AreaName</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Vai trò đối tác</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="FlagDealer" id="fDealer" value="1" checked="@(Model.FlagDealer == "1" ? "checked" : null)" />
+                            <input type="hidden" name="FlagDealer" value="0" />
+                            <label class="form-check-label small" for="fDealer">Đại lý</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="FlagSupplier" id="fSupplier" value="1" checked="@(Model.FlagSupplier == "1" ? "checked" : null)" />
+                            <input type="hidden" name="FlagSupplier" value="0" />
+                            <label class="form-check-label small" for="fSupplier">Nhà cung cấp</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="FlagShipper" id="fShipper" value="1" checked="@(Model.FlagShipper == "1" ? "checked" : null)" />
+                            <input type="hidden" name="FlagShipper" value="0" />
+                            <label class="form-check-label small" for="fShipper">ĐV giao hàng</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="FlagEndUser" id="fEndUser" value="1" checked="@((Model.FlagEndUser == "1" || string.IsNullOrEmpty(Model.FlagEndUser)) ? "checked" : null)" />
+                            <input type="hidden" name="FlagEndUser" value="0" />
+                            <label class="form-check-label small" for="fEndUser">KH cuối</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="FlagBank" id="fBank" value="1" checked="@(Model.FlagBank == "1" ? "checked" : null)" />
+                            <input type="hidden" name="FlagBank" value="0" />
+                            <label class="form-check-label small" for="fBank">Ngân hàng</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="FlagInsurrance" id="fIns" value="1" checked="@(Model.FlagInsurrance == "1" ? "checked" : null)" />
+                            <input type="hidden" name="FlagInsurrance" value="0" />
+                            <label class="form-check-label small" for="fIns">Bảo hiểm</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-9">
+                <label class="form-label small fw-semibold">Ghi chú (Remark)</label>
+                <textarea name="Remark" rows="2" class="form-control form-control-sm">@Model.Remark</textarea>
+            </div>
+            <div class="col-md-3 d-flex align-items-end justify-content-between">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="FlagActive" id="fCustActive" value="1" checked="@((Model.FlagActive == "1" || string.IsNullOrEmpty(Model.FlagActive)) ? "checked" : null)" />
+                    <input type="hidden" name="FlagActive" value="0" />
+                    <label class="form-check-label small fw-semibold" for="fCustActive">Hoạt động</label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu thông tin chính</button>
+            </div>
+        </div>
+    </form>
+</div>

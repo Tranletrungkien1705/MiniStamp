@@ -159,7 +159,7 @@ public partial class ApiV1Controller
         var q = db.InvInventoryBalanceLots.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(productCode)) { var pc = productCode.Trim(); q = q.Where(x => x.ProductCode == pc); }
         if (!string.IsNullOrWhiteSpace(invCode)) { var ic = invCode.Trim(); q = q.Where(x => x.InvCode == ic); }
-        if (!string.IsNullOrWhiteSpace(productLotNo)) { var ln = productLotNo.Trim(); q = q.Where(x => x.ProductLotNo == ln); }
+        if (!string.IsNullOrWhiteSpace(productLotNo)) { var pat = $"%{productLotNo.Trim()}%"; q = q.Where(x => EF.Functions.Like(x.ProductLotNo, pat)); }
         var rows = await q.OrderBy(x => x.InvCode).ThenBy(x => x.ProductLotNo).ToListAsync();
         return Ok(rows.Select(ProjectBalanceLot));
     }

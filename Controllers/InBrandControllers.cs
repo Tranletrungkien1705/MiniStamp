@@ -1924,7 +1924,7 @@ public partial class Mst_KDEController(AppDbContext db, IInBrandBizService biz) 
 /// <summary>
 /// Wave 5 (4/6): Port 1:1 Mst_CTEController (12 cột nguồn).
 /// </summary>
-public class Mst_CTEController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class Mst_CTEController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     private string FormFlag(string key)
         => Request.Form.ContainsKey(key) && Request.Form[key].Any(v => v is "1" or "true" or "on") ? "1" : "0";

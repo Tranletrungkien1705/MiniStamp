@@ -1,0 +1,110 @@
+@model List<MiniStamp.Models.MstKde>
+@{
+    ViewData["Title"] = "Ánh xạ thuộc tính CTE - KDE";
+    string cteCode = ViewBag.CTECode ?? "";
+    string q = ViewBag.Q ?? "";
+    var ctes = ViewBag.CTEs as List<MiniStamp.Models.MstCte> ?? new();
+    var mapped = ViewBag.Mapped as List<MiniStamp.Models.CteKde> ?? new();
+    var mapByKde = mapped.ToDictionary(x => x.KDECode, StringComparer.OrdinalIgnoreCase);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Mapping CTE - KDE: @cteCode <span class="text-muted fs-6 fw-normal">(port 1:1 Mst_CTE/ShowPopupMappingCTE_KDE.cshtml — CTE_KDE)</span>
+    </h1>
+    <a href="/api/v1/cte-kdes?cteCode=@Uri.EscapeDataString(cteCode)" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/Mst_CTE/ShowPopupMappingCTE_KDE" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Sự kiện CTE (CTECode)</label>
+            <select name="cteCode" class="form-select form-select-sm">
+                @foreach (var c in ctes)
+                {
+                    <option value="@c.CTECode" selected="@(c.CTECode == cteCode ? "selected" : null)">@c.CTECode — @c.CTEDesc</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Lọc KDE (KDECode / KDEDesc)</label>
+            <input name="q" value="@q" class="form-control form-control-sm" placeholder="Tìm mã hoặc mô tả KDE..." />
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">Tải danh sách</button>
+            <a href="/Mst_CTE/ShowPopupMappingCTE_KDE?cteCode=@Uri.EscapeDataString(cteCode)" class="btn btn-outline-secondary btn-sm">Xóa lọc</a>
+        </div>
+    </form>
+</div>
+
+<div class="card p-3">
+    <form method="post" action="/Mst_CTE/CTE_KDE_Save">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="cteCode" value="@cteCode" />
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="small text-muted">
+                Tổng KDE hiển thị: <strong>@Model.Count</strong> | Đã map: <strong>@mapped.Count</strong> (bắt buộc tối thiểu 1 KDE có <code>FlagKey</code>, tối đa 1 KDE <code>FlagList=1</code>).
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu Mapping CTE - KDE</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center" style="width:45px;">
+                            <input type="checkbox" id="chkAllKde" class="form-check-input" />
+                        </th>
+                        <th>Mã KDE</th>
+                        <th>Mô tả KDE</th>
+                        <th>Kiểu dữ liệu</th>
+                        <th class="text-center">FlagList</th>
+                        <th class="text-center">FlagOSOrgView</th>
+                        <th class="text-center">FlagKey</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var isMapped = mapByKde.TryGetValue(item.KDECode, out var cur);
+                        var osViewChecked = isMapped ? cur!.FlagOSOrgView == "1" : true;
+                        var keyChecked = isMapped && cur!.FlagKey == "1";
+                        <tr>
+                            <td class="text-center">
+                                <input type="hidden" name="visibleKdes" value="@item.KDECode" />
+                                <input type="checkbox" class="form-check-input js-kde-chk" name="selectedKdes" value="@item.KDECode" checked="@(isMapped ? "checked" : null)" />
+                            </td>
+                            <td class="fw-semibold">@item.KDECode</td>
+                            <td>@item.KDEDesc</td>
+                            <td><code>@item.DataType</code></td>
+                            <td class="text-center">@(item.FlagList == "1" ? "1" : "0")</td>
+                            <td class="text-center">
+                                <input type="checkbox" class="form-check-input" name="flagOsOrgViewKdes" value="@item.KDECode" checked="@(osViewChecked ? "checked" : null)" />
+                            </td>
+                            <td class="text-center">
+                                <input type="checkbox" class="form-check-input" name="flagKeyKdes" value="@item.KDECode" checked="@(keyChecked ? "checked" : null)" />
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Count == 0)
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-3">Không có dữ liệu KDE.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var chkAll = document.getElementById('chkAllKde');
+    if (!chkAll) return;
+    chkAll.addEventListener('change', function () {
+        document.querySelectorAll('.js-kde-chk').forEach(function (el) {
+            el.checked = chkAll.checked;
+        });
+    });
+})();
+</script>
+}
