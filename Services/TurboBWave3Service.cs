@@ -640,7 +640,9 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
             TotalAmount = totalAmount,
             DiscountAmount = disc.DiscountAmount,
             TotalCost = disc.TotalAmountActual,
-            PaymentMethod = string.IsNullOrWhiteSpace(req.PaymentMethod) ? "VNPAY" : req.PaymentMethod.Trim().ToUpperInvariant(),
+            PaymentMethod = string.IsNullOrWhiteSpace(req.PaymentMethod) || req.PaymentMethod.Trim().Equals("false", StringComparison.OrdinalIgnoreCase)
+                ? "VNPAY"
+                : req.PaymentMethod.Trim().ToUpperInvariant(),
             PaymentStatus = "PENDING",
             AgreeTerms = true,
             Remark = string.IsNullOrWhiteSpace(req.Remark) ? "Thanh toán mua gói giải pháp" : req.Remark.Trim(),
@@ -844,6 +846,10 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
             itg_Spec_Prd_Type = invIn.itg_Spec_Prd_Type?.Trim() ?? "SPEC",
             itg_VATType = invIn.itg_VATType?.Trim() ?? "nVAT",
             CopiedFromInvoiceCode = input.SourceInvoiceCode?.Trim(),
+            AttachedDelFileSpec = invIn.AttachedDelFileSpec?.Trim(),
+            AttachedDelFilePath = invIn.AttachedDelFilePath?.Trim(),
+            ChangeDTimeUTC = invIn.ChangeDTimeUTC?.Trim(),
+            ChangeBy = invIn.ChangeBy?.Trim(),
             CreateDTimeUTC = now,
             CreateBy = actor,
             LUDTimeUTC = now,
@@ -1134,7 +1140,7 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
         {
             var st = patch.Spec_Prd_Type.Trim();
             if (st is not ("SPEC" or "PROCDUCT_ID"))
-                return BizResult<(InvoiceTempGroup, List<InvoiceTempGroupField>)>.Bad("ErridNTVAN.Invoice_TempGroup_Create_InvalidSpec_Prd_Type", "Loại sản phẩm phải là SPEC hoặc PROCDUCT_ID.");
+                return BizResult<(InvoiceTempGroup, List<InvoiceTempGroupField>)>.Bad("ErridNTVAN.Invoice_TempGroup_Update_InvalidSpec_Prd_Type", "Loại sản phẩm phải là SPEC hoặc PROCDUCT_ID.");
             row.Spec_Prd_Type = st;
         }
         if (patch.VATType != null)
@@ -1172,7 +1178,12 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
                     DBFieldName = f.DBFieldName.Trim(),
                     NetworkID = string.IsNullOrWhiteSpace(f.NetworkID) ? "NET001" : f.NetworkID.Trim(),
                     TCFType = string.IsNullOrWhiteSpace(f.TCFType) ? "Master" : f.TCFType.Trim(),
-                    FlagActive = "1",
+                    FlagActive = string.IsNullOrWhiteSpace(f.FlagActive) ? "1" : f.FlagActive.Trim(),
+                    DBPhysicalType = f.DBPhysicalType?.Trim(),
+                    icf_InvoiceCustomFieldCode = f.icf_InvoiceCustomFieldCode?.Trim(),
+                    icf_InvoiceCustomFieldName = f.icf_InvoiceCustomFieldName?.Trim(),
+                    idcf_InvoiceDtlCustomFieldCode = f.idcf_InvoiceDtlCustomFieldCode?.Trim(),
+                    idcf_InvoiceDtlCustomFieldName = f.idcf_InvoiceDtlCustomFieldName?.Trim(),
                     LogLUDTimeUTC = now,
                     LogLUBy = actor
                 });
@@ -1210,7 +1221,7 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
             order = await db.InosLicOrders.FirstOrDefaultAsync(o => o.OrderNo == orderNo);
         if (order == null && !string.IsNullOrWhiteSpace(payCode))
             order = await db.InosLicOrders.FirstOrDefaultAsync(o => o.PaymentCode == payCode);
-        if (order == null)
+        if (order == null && string.IsNullOrWhiteSpace(orderNo) && string.IsNullOrWhiteSpace(payCode))
             order = await db.InosLicOrders.OrderByDescending(o => o.Id).FirstOrDefaultAsync();
 
         if (order == null)

@@ -202,16 +202,24 @@ public class ApiV1TurboBWave3Controller(ITurboBWave3Service w3, AppDbContext db)
     private static object ProjectInvoice(InvoiceInvoice inv, IEnumerable<InvoiceInvoiceDtl> dtls) => new
     {
         inv.Id, inv.InvoiceCode, inv.MST, inv.NetworkID, inv.RefNo, inv.FormNo, inv.Sign,
-        inv.SourceInvoiceCode, inv.InvoiceAdjType, inv.PaymentMethodCode, inv.InvoiceType2,
+        inv.SourceInvoiceCode, inv.InvoiceAdjType, inv.PaymentMethodCode, inv.mpm_PaymentMethodName, inv.InvoiceType2,
         inv.InvoiceDateUTC, inv.CustomerNNTCode, inv.CustomerNNTName, inv.CustomerNNTAddress,
         inv.CustomerNNTPhone, inv.CustomerNNTBankName, inv.CustomerNNTEmail, inv.CustomerNNTAccNo,
         inv.CustomerNNTBuyerName, inv.CustomerMST, inv.TInvoiceCode, inv.InvoiceNo, inv.EmailSend,
+        inv.InvoiceFileSpec, inv.InvoiceFilePath, inv.InvoicePDFFilePath,
         inv.TotalValInvoice, inv.TotalValVAT, inv.TotalValPmt, inv.CurrencyCode, inv.CurrencyRate,
+        inv.ValGoodsNotTaxable, inv.ValGoodsNotChargeTax, inv.ValGoodsVAT5, inv.ValVAT5, inv.ValGoodsVAT10, inv.ValVAT10,
         inv.NNTFullName, inv.NNTFullAdress, inv.NNTPhone, inv.NNTFax, inv.NNTEmail, inv.NNTWebsite,
         inv.NNTAccNo, inv.NNTBankName, inv.InvoiceStatus, inv.FlagChange, inv.FlagConfirm,
-        inv.FlagCheckCustomer, inv.iti_InvoiceTGroupCode, inv.iti_InvoiceType,
+        inv.FlagCheckCustomer, inv.FlagPushOutSite, inv.FlagDeleteOutSite,
+        inv.CreateDTimeUTC, inv.CreateBy, inv.InvoiceNoDTimeUTC, inv.InvoiceNoBy, inv.SignDTimeUTC, inv.SignBy,
+        inv.ApprDTimeUTC, inv.ApprBy, inv.CancelDTimeUTC, inv.CancelBy, inv.SendEmailDTimeUTC, inv.SendEmailBy,
+        inv.IssuedDTimeUTC, inv.IssuedBy, inv.DeleteDTimeUTC, inv.DeleteBy,
+        inv.AttachedDelFileSpec, inv.AttachedDelFilePath, inv.DeleteReason, inv.ChangeDTimeUTC, inv.ChangeBy,
+        inv.InvoiceVerifyCQTCode, inv.SignedDate,
+        inv.iti_InvoiceTGroupCode, inv.iti_InvoiceType,
         inv.itg_InvoiceTGroupCode, inv.itg_Spec_Prd_Type, inv.itg_VATType,
-        inv.CopiedFromInvoiceCode, inv.Remark, inv.CreateDTimeUTC, inv.CreateBy,
+        inv.CopiedFromInvoiceCode, inv.Remark,
         inv.LUDTimeUTC, inv.LUBy, inv.LogLUDTimeUTC, inv.LogLUBy,
         details = dtls.Select(ProjectInvoiceDtl)
     };
@@ -266,7 +274,10 @@ public class ApiV1TurboBWave3Controller(ITurboBWave3Service w3, AppDbContext db)
     private static object ProjectTempGroupField(InvoiceTempGroupField f) => new
     {
         f.Id, f.InvoiceTGroupCode, f.DBFieldName, f.NetworkID, f.TCFType,
-        f.FlagActive, f.DBPhysicalType, f.LogLUDTimeUTC, f.LogLUBy
+        f.FlagActive, f.DBPhysicalType,
+        f.icf_InvoiceCustomFieldCode, f.icf_InvoiceCustomFieldName,
+        f.idcf_InvoiceDtlCustomFieldCode, f.idcf_InvoiceDtlCustomFieldName,
+        f.LogLUDTimeUTC, f.LogLUBy
     };
 
     private static object ProjectTempGroup(InvoiceTempGroup g, IEnumerable<InvoiceTempGroupField> fields) => new

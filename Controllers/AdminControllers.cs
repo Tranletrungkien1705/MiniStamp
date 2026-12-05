@@ -6,7 +6,7 @@ using MiniStamp.Services;
 
 namespace MiniStamp.Controllers;
 
-public class HomeController : Controller
+public partial class HomeController : Controller
 {
     // SPA React (admin) mặc định ở "/". Trang tra cứu công khai /Verify (Razor) + QR giữ nguyên cho người tiêu dùng.
     public IActionResult Index() => Redirect("/index.html");

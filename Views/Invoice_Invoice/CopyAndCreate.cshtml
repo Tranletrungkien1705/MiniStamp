@@ -38,7 +38,7 @@
     <div class="card-body">
         <form method="post" asp-action="CopyAndCreate" asp-controller="Invoice_Invoice" id="copyInvForm" class="row g-3">
             @Html.AntiForgeryToken()
-            <input type="hidden" name="sourceInvoiceCode" value="@sourceCode" />
+            <input type="hidden" name="copyFromInvoiceCode" value="@sourceCode" />
             <input type="hidden" name="SourceInvoiceCode" value="INVOICEROOT" />
 
             <div class="col-md-3">

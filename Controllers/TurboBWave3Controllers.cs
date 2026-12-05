@@ -173,7 +173,7 @@ public partial class RegisterController
             OrgIdRef = orgIdRef,
             MST = mst,
             DiscountCode = discountCode,
-            PaymentMethod = paymentMethod ?? "VNPAY",
+            PaymentMethod = string.IsNullOrWhiteSpace(paymentMethod) || paymentMethod.Trim().Equals("false", StringComparison.OrdinalIgnoreCase) ? "VNPAY" : paymentMethod.Trim(),
             Remark = remark,
             Packages = items
         }, "web");
@@ -283,7 +283,7 @@ public class Sys_UserController(AppDbContext db, ITurboBWave3Service w3) : Contr
 }
 
 // ── 6. Views/Invoice_Invoice/CopyAndCreate.cshtml ────────────────────────────
-public class Invoice_InvoiceController(AppDbContext db, ITurboBWave3Service w3) : Controller
+public partial class Invoice_InvoiceController(AppDbContext db, ITurboBWave3Service w3) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(string? invoiceCode) => CopyAndCreate(invoiceCode);
@@ -312,7 +312,7 @@ public class Invoice_InvoiceController(AppDbContext db, ITurboBWave3Service w3) 
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> CopyAndCreate(
-        InvoiceInvoice invoice, string? sourceInvoiceCode,
+        InvoiceInvoice invoice, string? copyFromInvoiceCode,
         string[]? specCodes, string[]? specNames, string[]? unitCodes,
         decimal[]? qtys, decimal[]? unitPrices, decimal[]? vatRates)
     {
@@ -339,7 +339,7 @@ public class Invoice_InvoiceController(AppDbContext db, ITurboBWave3Service w3) 
         }
         var res = await w3.CopyAndCreateInvoiceAsync(new InvoiceCopyCreateInput
         {
-            SourceInvoiceCode = sourceInvoiceCode,
+            SourceInvoiceCode = copyFromInvoiceCode,
             Invoice = invoice,
             Details = details
         }, "web");
@@ -347,7 +347,7 @@ public class Invoice_InvoiceController(AppDbContext db, ITurboBWave3Service w3) 
         if (!res.Ok)
         {
             TempData["Error"] = $"{res.Error} ({res.ErrorCode})";
-            return RedirectToAction(nameof(CopyAndCreate), new { invoiceCode = sourceInvoiceCode });
+            return RedirectToAction(nameof(CopyAndCreate), new { invoiceCode = copyFromInvoiceCode });
         }
         TempData["Success"] = $"Đã Copy & Tạo mới hóa đơn '{res.Data.Invoice.InvoiceCode}' — Tổng thanh toán: {res.Data.Invoice.TotalValPmt:N0} đ.";
         return RedirectToAction(nameof(CopyAndCreate), new { invoiceCode = res.Data.Invoice.InvoiceCode });

@@ -1,0 +1,109 @@
+@model List<EventEvent>
+@{
+    ViewData["Title"] = "Danh sách sự kiện truy xuất (BindDataEvent_Event)";
+    int pageCur = (int)(ViewBag.PageCur ?? 0);
+    int recordCount = (int)(ViewBag.RecordCount ?? 10);
+    int itemCount = (int)(ViewBag.ItemCount ?? 0);
+    int pageCount = (int)(ViewBag.PageCount ?? 0);
+    var q = (ViewBag.Q as string) ?? "";
+    var cteCode = (ViewBag.CTECode as string) ?? "";
+    var ctes = ViewBag.ListMst_CTE as List<MstCTE> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">Sự kiện truy xuất nguồn gốc (port 1:1 BindDataEvent_Event.cshtml — Event_Event)</h1>
+        <small class="text-muted">Tổng: @itemCount sự kiện · Trang @(pageCur + 1)/@(pageCount == 0 ? 1 : pageCount)</small>
+    </div>
+    <div class="d-flex gap-2">
+        <form method="get" action="@Url.Action("BindDataEvent_Event", "Event_Event")" class="d-flex gap-2">
+            <input name="q" value="@q" class="form-control form-control-sm" placeholder="Mã sự kiện / GLN / ghi chú..." />
+            <select name="cteCode" class="form-select form-select-sm">
+                <option value="">-- Tất cả CTE --</option>
+                @foreach (var c in ctes)
+                {
+                    <option value="@c.CTECode" selected="@(c.CTECode == cteCode)">@c.CTECode</option>
+                }
+            </select>
+            <input type="hidden" name="recordcount" value="@recordCount" />
+            <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-search"></i></button>
+        </form>
+        <a class="btn btn-primary btn-sm" href="@Url.Action("BindDataCTE_KDE", "Event_Event", new { viewType = "create" })"><i class="bi bi-plus-circle me-1"></i>Tạo mới</a>
+    </div>
+</div>
+
+<form method="post" action="@Url.Action("DeleteMulti", "Event_Event")">
+    @Html.AntiForgeryToken()
+    <div class="card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-bold">Bảng sự kiện Event_Event</span>
+            <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Xóa sự kiện đã chọn</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th style="width:36px;"><input type="checkbox" id="chkAllEvents" class="form-check-input" /></th>
+                        <th>STT</th>
+                        <th>Mã sự kiện</th>
+                        <th>Loại sự kiện</th>
+                        <th>GLN</th>
+                        <th>Thời điểm tạo</th>
+                        <th>Người tạo</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        int idx = 0;
+                        int startCount = pageCur * recordCount;
+                    }
+                    @foreach (var item in Model)
+                    {
+                        var stt = startCount + (++idx);
+                        <tr>
+                            <td><input type="checkbox" name="eventNos" value="@item.EventNo" class="form-check-input chk-ev-row" /></td>
+                            <td>@stt</td>
+                            <td class="fw-semibold">
+                                <a href="@Url.Action("BindDataCTE_KDE", "Event_Event", new { eventNo = item.EventNo })">@item.EventNo</a>
+                            </td>
+                            <td>@item.CTEDesc <div class="small text-muted">@item.CTECode</div></td>
+                            <td>@item.GLNOrgName <div class="small text-muted">@item.GLNOrgCode</div></td>
+                            <td class="small">@item.CreateDTimeUTC</td>
+                            <td class="small">@item.CreateBy</td>
+                            <td class="small">@item.Remark</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (pageCount > 1)
+        {
+            <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+                <span class="small text-muted">Trang @(pageCur + 1) / @pageCount</span>
+                <div class="btn-group btn-group-sm">
+                    @for (int p = 0; p < pageCount; p++)
+                    {
+                        <a class="btn @(p == pageCur ? "btn-primary" : "btn-outline-secondary")"
+                           href="@Url.Action("BindDataEvent_Event", "Event_Event", new { q, cteCode, page = p, recordcount = recordCount })">@(p + 1)</a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</form>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var chkAll = document.getElementById("chkAllEvents");
+    if (!chkAll) return;
+    chkAll.addEventListener("change", function () {
+        var rows = document.querySelectorAll(".chk-ev-row");
+        for (var i = 0; i < rows.length; i++) {
+            rows[i].checked = chkAll.checked;
+        }
+    });
+});
+</script>
+}
