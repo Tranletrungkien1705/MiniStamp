@@ -455,6 +455,26 @@ public class Event_EventController(AppDbContext db, ITurboBWave4Service w4) : Co
                 });
             }
         }
+        if (ev.Id > 0)
+        {
+            var upd = await w4.UpdateEventAsync(ev.Id, new EventPatch
+            {
+                GLNOrgCode = ev.GLNOrgCode,
+                GLNOrgName = ev.GLNOrgName,
+                GPSLat = ev.GPSLat,
+                GPSLong = ev.GPSLong,
+                EventStatus = ev.EventStatus,
+                Remark = ev.Remark,
+                Specs = specs
+            }, "web");
+            if (!upd.Ok)
+            {
+                TempData["Error"] = $"{upd.Error} ({upd.ErrorCode})";
+                return RedirectToAction(nameof(BindDataCTE_KDE), new { eventNo = ev.EventNo, cteCode = ev.CTECode });
+            }
+            TempData["Success"] = $"Đã cập nhật sự kiện '{upd.Data.Event.EventNo}' ({upd.Data.Specs.Count} KDE).";
+            return RedirectToAction(nameof(BindDataCTE_KDE), new { eventNo = upd.Data.Event.EventNo });
+        }
         var res = await w4.SaveEventAsync(new EventSaveInput { Event = ev, Specs = specs }, "web");
         if (!res.Ok)
         {

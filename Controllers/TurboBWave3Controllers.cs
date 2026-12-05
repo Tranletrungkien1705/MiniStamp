@@ -411,7 +411,7 @@ public partial class Mst_NNTController
 }
 
 // ── 9 & 10. Views/InvoiceTempGroup/ViewCreate.cshtml & ViewUpdate.cshtml ─────
-public class InvoiceTempGroupController(AppDbContext db, ITurboBWave3Service w3) : Controller
+public partial class InvoiceTempGroupController(AppDbContext db, ITurboBWave3Service w3) : Controller
 {
     private static readonly Dictionary<string, string> SellerFields = new()
     {

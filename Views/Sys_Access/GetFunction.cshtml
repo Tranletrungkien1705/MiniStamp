@@ -1,0 +1,104 @@
+@model List<SysObject>
+@{
+    ViewData["Title"] = "Gán FUNC vào Menu (Sys_Access/GetFunction)";
+    var menus = ViewBag.Menus as List<SysObject> ?? new();
+    var objectCode = (ViewBag.ObjectCode as string) ?? "";
+    var keyword = (ViewBag.Keyword as string) ?? "";
+    var selectedList = ViewBag.SelectedList as List<string> ?? new();
+    var selectedSet = new HashSet<string>(selectedList, StringComparer.OrdinalIgnoreCase);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h5 fw-bold mb-0">
+        Gán FUNC vào Menu: <span class="text-danger">@objectCode</span>
+        <span class="text-muted fs-6 fw-normal">(port 1:1 Sys_Access/GetFunction.cshtml — Sys_Object &amp; Sys_ObjectFunction)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Sys_Group/GetSysObject" class="btn btn-sm btn-outline-secondary">Gán Menu-Button vào nhóm</a>
+        <a href="/api/v1/turbo-b/w5/sys-access/functions?objectCode=@Uri.EscapeDataString(objectCode)" target="_blank" class="btn btn-sm btn-outline-primary">JSON API</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Danh sách Menu (@menus.Count)</div>
+            <div class="list-group list-group-flush small">
+                @foreach (var m in menus)
+                {
+                    <a href="/Sys_Access/GetFunction?objectCode=@Uri.EscapeDataString(m.ObjectCode)&keyword=@Uri.EscapeDataString(keyword)"
+                       class="list-group-item list-group-item-action @(string.Equals(m.ObjectCode, objectCode, StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                        <div class="fw-semibold">@m.ObjectCode</div>
+                        <div>@m.ObjectName</div>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>Danh sách FUNC (@Model.Count) — Anti-wipe khi lọc từ khóa</span>
+                <form method="get" action="/Sys_Access/GetFunction" class="d-flex gap-1">
+                    <input type="hidden" name="objectCode" value="@objectCode" />
+                    <input name="keyword" value="@keyword" class="form-control form-control-sm" placeholder="Lọc mã / tên FUNC..." />
+                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i></button>
+                </form>
+            </div>
+            <div class="card-body">
+                <form method="post" action="/Sys_Access/SaveFuncObjectInMenu">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="objectCode" value="@objectCode" />
+                    <input type="hidden" name="keyword" value="@keyword" />
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th class="text-center" style="width:45px">
+                                        <input type="checkbox" id="chkAllFuncs" class="form-check-input" title="Chọn tất cả" />
+                                    </th>
+                                    <th>Object Code (FUNC)</th>
+                                    <th>Object Name</th>
+                                    <th>Type</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model)
+                                {
+                                    var isChecked = selectedSet.Contains(item.ObjectCode);
+                                    <tr>
+                                        <td class="text-center">
+                                            <input type="checkbox" name="selectedFuncCodes" value="@item.ObjectCode" class="form-check-input chk-func-row" checked="@isChecked" />
+                                            <input type="hidden" name="visibleFuncCodes" value="@item.ObjectCode" />
+                                        </td>
+                                        <td><code>@item.ObjectCode</code></td>
+                                        <td>@item.ObjectName</td>
+                                        <td><span class="badge bg-info text-dark">@item.ObjectType</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span class="small text-muted">Đang gán tổng @selectedSet.Count FUNC cho Menu @objectCode (tự recompute union MENU+BUTTON+FUNC cho các nhóm).</span>
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Cập nhật FUNC</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var chkAll = document.getElementById('chkAllFuncs');
+    if (chkAll) {
+        chkAll.addEventListener('change', function () {
+            document.querySelectorAll('.chk-func-row').forEach(function (el) {
+                el.checked = chkAll.checked;
+            });
+        });
+    }
+})();
+</script>

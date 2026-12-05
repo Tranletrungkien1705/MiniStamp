@@ -59,7 +59,7 @@ public class TurboBWave4Tests
         {
             var bad = await w4.UpsertDashboardRowAsync(new RptInvoiceForDashboard { MST = "", ReportType = "InvoiceInvoiceDate" });
             Assert.False(bad.Ok);
-            Assert.Equal("ErridInBrand.Mst_NNT_InvalidMST", bad.ErrorCode);
+            Assert.Equal("ErridInBrand.Mst_NNT_Create_InvalidNNTCode", bad.ErrorCode);
 
             var ok = await w4.UpsertDashboardRowAsync(new RptInvoiceForDashboard
             {
@@ -285,7 +285,7 @@ public class TurboBWave4Tests
     [Fact]
     public async Task Wave3AuditFixes_VnPayGuard_BuyPackagePaymentMethod_TempGroupUpdate_CopyAndCreate()
     {
-        var (db, _, w3, conn) = NewEnv(); using (conn)
+        var (db, w4, w3, conn) = NewEnv(); using (conn)
         {
             // Mục 1: BuyPackage khi paymentMethod = "false" hoặc rỗng phải fallback "VNPAY"
             await w3.CreatePackageAsync(new OSInosPackage { PackageId = "PKG-W3", Name = "Gói W3", Price = 1000000, FlagActive = "1" });
@@ -366,6 +366,54 @@ public class TurboBWave4Tests
             });
             Assert.True(copyRes.Ok);
             Assert.Equal("INVOICEROOT", copyRes.Data.Invoice.SourceInvoiceCode);
+
+            // Audit W4 Fix 1 & 2 & 3:
+            var badActMst = await w4.ActivateMstAsync("");
+            Assert.False(badActMst.Ok);
+            Assert.Equal("ErridInBrand.Mst_NNT_Create_InvalidNNTCode", badActMst.ErrorCode);
+
+            var badXmlMst = await w4.BuildStopServiceXmlAsync("", "1", "Test");
+            Assert.False(badXmlMst.Ok);
+            Assert.Equal("ErridInBrand.Mst_NNT_Create_InvalidNNTCode", badXmlMst.ErrorCode);
+
+            // Fix 2: UpdateEventAsync cập nhật sự kiện đã có không bị EventExist
+            var cteRes = await w4.CreateMstCTEAsync(new MstCTE { CTECode = "CTE.W4.FIX", CTEDesc = "CTE Fix" });
+            Assert.True(cteRes.Ok);
+            await w4.CreateMstKDEAsync(new MstKDE { KDECode = "KDE.LIST1", KDEDesc = "List 1", DataType = "TEXT", FlagList = "1" });
+            await w4.CreateMstKDEAsync(new MstKDE { KDECode = "KDE.LIST2", KDEDesc = "List 2", DataType = "TEXT", FlagList = "1" });
+            await w4.CreateMstKDEAsync(new MstKDE { KDECode = "KDE.KEY1", KDEDesc = "Key 1", DataType = "TEXT", FlagList = "0" });
+
+            // Fix 3: Tối đa 1 KDE FlagList=1 mỗi CTE
+            var badMultiList = await w4.SaveCteKdeMappingsAsync("CTE.W4.FIX", new List<CteKdeMappingItem>
+            {
+                new() { KDECode = "KDE.KEY1", FlagKey = "1" },
+                new() { KDECode = "KDE.LIST1", FlagKey = "0" },
+                new() { KDECode = "KDE.LIST2", FlagKey = "0" }
+            });
+            Assert.False(badMultiList.Ok);
+            Assert.Equal("ErridInBrand.CTE_KDE_Save_AllowOnlyOneListPerCTE", badMultiList.ErrorCode);
+
+            var okMap = await w4.SaveCteKdeMappingsAsync("CTE.W4.FIX", new List<CteKdeMappingItem>
+            {
+                new() { KDECode = "KDE.KEY1", FlagKey = "1" },
+                new() { KDECode = "KDE.LIST1", FlagKey = "0" }
+            });
+            Assert.True(okMap.Ok);
+
+            var evCreated = await w4.SaveEventAsync(new EventSaveInput
+            {
+                Event = new EventEvent { EventNo = "EVT-W4-FIX-01", CTECode = "CTE.W4.FIX", GLNOrgName = "Kho A" },
+                Specs = new List<EventEventSpec> { new() { KDECode = "KDE.KEY1", KDEValue = "VAL1" } }
+            });
+            Assert.True(evCreated.Ok);
+            var evUpdated = await w4.UpdateEventAsync(evCreated.Data.Event.Id, new EventPatch
+            {
+                GLNOrgName = "Kho B",
+                Specs = new List<EventEventSpec> { new() { KDECode = "KDE.KEY1", KDEValue = "VAL2" } }
+            });
+            Assert.True(evUpdated.Ok);
+            Assert.Equal("Kho B", evUpdated.Data.Event.GLNOrgName);
+            Assert.Equal("VAL2", evUpdated.Data.Specs.First(s => s.KDECode == "KDE.KEY1").KDEValue);
         }
     }
 }

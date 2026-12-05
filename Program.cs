@@ -31,6 +31,7 @@ builder.Services.AddScoped<ITurboBService, TurboBService>();
 builder.Services.AddScoped<ITurboBWave2Service, TurboBWave2Service>();
 builder.Services.AddScoped<ITurboBWave3Service, TurboBWave3Service>();
 builder.Services.AddScoped<ITurboBWave4Service, TurboBWave4Service>();
+builder.Services.AddScoped<ITurboBWave5Service, TurboBWave5Service>();
 builder.Services.AddHttpClient();   // đồng bộ danh mục từ MiniPIM
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 // SSO chung: tin token MiniSSO (OIDC RS256).

@@ -37,6 +37,7 @@
             <div class="card-body">
                 <form method="post" action="@Url.Action("SaveEvent", "Event_Event")" class="row g-2">
                     @Html.AntiForgeryToken()
+                    <input type="hidden" name="ev.Id" value="@Model.Id" />
                     <div class="col-md-4">
                         <label class="form-label small">Mã sự kiện (EventNo) *</label>
                         <input name="ev.EventNo" value="@(string.IsNullOrWhiteSpace(Model.EventNo) ? newEventNo : Model.EventNo)" class="form-control form-control-sm fw-bold" required />

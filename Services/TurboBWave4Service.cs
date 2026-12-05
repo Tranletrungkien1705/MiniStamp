@@ -353,7 +353,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
         var mst = (input.MST ?? "").Trim();
         var rptType = (input.ReportType ?? "").Trim();
         if (string.IsNullOrWhiteSpace(mst))
-            return BizResult<RptInvoiceForDashboard>.Bad("ErridInBrand.Mst_NNT_InvalidMST", "Mã số thuế không được trống.");
+            return BizResult<RptInvoiceForDashboard>.Bad("ErridInBrand.Mst_NNT_Create_InvalidNNTCode", "Mã số thuế không được trống.");
         if (string.IsNullOrWhiteSpace(rptType))
             return BizResult<RptInvoiceForDashboard>.Bad("ErridNTVAN.Invoice_Invoice_CheckDB_InvoiceNotFound", "ReportType không được trống.");
 
@@ -476,7 +476,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
     {
         var m = (mst ?? "").Trim();
         if (string.IsNullOrWhiteSpace(m))
-            return BizResult<MstNNT>.Bad("ErridInBrand.Mst_NNT_InvalidMST", "Mã số thuế kích hoạt không được trống.");
+            return BizResult<MstNNT>.Bad("ErridInBrand.Mst_NNT_Create_InvalidNNTCode", "Mã số thuế kích hoạt không được trống.");
 
         var nnt = await db.MstNNTs.FirstOrDefaultAsync(x => x.MST == m);
         if (nnt == null)
@@ -669,7 +669,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
     {
         var m = (mst ?? "").Trim();
         if (string.IsNullOrWhiteSpace(m))
-            return BizResult<string>.Bad("ErridInBrand.Mst_NNT_InvalidMST", "Mã số thuế không được trống.");
+            return BizResult<string>.Bad("ErridInBrand.Mst_NNT_Create_InvalidNNTCode", "Mã số thuế không được trống.");
         var nnt = await db.MstNNTs.AsNoTracking().FirstOrDefaultAsync(x => x.MST == m);
         if (nnt == null)
             return BizResult<string>.Missing("ErridInBrand.Mst_NNT_CheckDB_NNTNotFound", $"Không tìm thấy đơn vị MST '{m}'.");
@@ -1031,6 +1031,17 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
             return BizResult<List<CTEKDE>>.Bad("ErridInBrand.CTE_KDE_Save_MustHasAtLeastOneKeyPerCTE", "Mỗi CTE phải có ít nhất 1 KDE là trường khóa (FlagKey = 1).");
 
         var kdeMap = await db.MstKDEs.AsNoTracking().ToDictionaryAsync(k => k.KDECode);
+        int listKdeCount = 0;
+        foreach (var it in items)
+        {
+            var kCode = (it.KDECode ?? "").Trim();
+            if (!kdeMap.TryGetValue(kCode, out var kde))
+                return BizResult<List<CTEKDE>>.Bad("ErridInBrand.CTE_KDE_Save_Mst_KDENotFound", $"Không tìm thấy KDE '{kCode}'.");
+            if (kde.FlagList == "1") listKdeCount++;
+        }
+        if (listKdeCount > 1)
+            return BizResult<List<CTEKDE>>.Bad("ErridInBrand.CTE_KDE_Save_AllowOnlyOneListPerCTE", "Mỗi CTE chỉ được phép có tối đa 1 KDE dạng danh sách (FlagList = 1).");
+
         var now = NowUtc();
         var old = await db.CTEKDEs.Where(x => x.CTECode == code).ToListAsync();
         db.CTEKDEs.RemoveRange(old);
@@ -1039,8 +1050,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
         foreach (var it in items)
         {
             var kCode = (it.KDECode ?? "").Trim();
-            if (!kdeMap.TryGetValue(kCode, out var kde))
-                return BizResult<List<CTEKDE>>.Bad("ErridInBrand.CTE_KDE_Save_Mst_KDENotFound", $"Không tìm thấy KDE '{kCode}'.");
+            var kde = kdeMap[kCode];
 
             var row = new CTEKDE
             {
