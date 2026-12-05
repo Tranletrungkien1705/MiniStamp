@@ -247,9 +247,6 @@ public partial class RegisterController
 public partial class Sys_UserController(AppDbContext db, ITurboBWave3Service w3) : Controller
 {
     [HttpGet]
-    public Task<IActionResult> Index(string? usercode) => ChangePassword(usercode);
-
-    [HttpGet]
     public async Task<IActionResult> ChangePassword(string? usercode)
     {
         var users = await db.SysUsers.AsNoTracking().OrderBy(u => u.UserCode).ToListAsync();
@@ -281,9 +278,6 @@ public partial class Sys_UserController(AppDbContext db, ITurboBWave3Service w3)
 // ── 6. Views/Invoice_Invoice/CopyAndCreate.cshtml ────────────────────────────
 public partial class Invoice_InvoiceController(AppDbContext db, ITurboBWave3Service w3) : Controller
 {
-    [HttpGet]
-    public Task<IActionResult> Index(string? invoiceCode) => CopyAndCreate(invoiceCode);
-
     [HttpGet]
     public async Task<IActionResult> CopyAndCreate(string? invoiceCode)
     {
@@ -438,9 +432,6 @@ public partial class InvoiceTempGroupController(AppDbContext db, ITurboBWave3Ser
         ViewBag.DicCustomer = BuyerFields;
         ViewBag.AllGroups = await w3.ListInvoiceTempGroupsAsync(null);
     }
-
-    [HttpGet]
-    public Task<IActionResult> Index() => ViewCreate();
 
     [HttpGet]
     public async Task<IActionResult> ViewCreate()

@@ -936,8 +936,8 @@ public class MstNetwork : IOrgOwned
     public string? SolutionCode { get; set; } = "INBRAND"; // Mã giải pháp (:43)
 }
 
-// ── Wave 4 (4/6): Tài khoản người dùng hệ thống (port 1:1 từ Sys_User.cs, 25 cột) ──
-public class SysUser : IOrgOwned
+// ── Wave 4 (4/6): Tài khoản người dùng hệ thống (port 1:1 từ Sys_User.cs, 25+5 cột) ──
+public partial class SysUser : IOrgOwned
 {
     public int Id { get; set; }
     [JsonIgnore]

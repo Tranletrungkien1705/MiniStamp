@@ -220,6 +220,15 @@ public class TurboBWave9Tests
             Assert.False(badPts.Ok);
             Assert.Equal("ErridInBrand.RptSvND_Plc_ExchangePolicy_SaveX_InvalidValExchangePoint", badPts.ErrorCode);
 
+            var badDate = await w9.SaveExchangePolicyAsync(new ExchangePolicySaveRequest
+            {
+                PolicyNo = "PLC-PAST",
+                EffDatePolicyFrom = DateTime.UtcNow.AddDays(-2).ToString("yyyy-MM-dd"),
+                Items = [new ExchangePolicyDtlDto { ProductCode = "G1", ValExchangePoint = 100, QtyRemain = 1 }]
+            }, "test");
+            Assert.False(badDate.Ok);
+            Assert.Equal("ErridInBrand.RptSvND_Plc_ExchangePolicy_Save", badDate.ErrorCode);
+
             var saved = await w9.SaveExchangePolicyAsync(new ExchangePolicySaveRequest
             {
                 PolicyNo = "PLC-1", ExchangeGuide = "Đổi tại quầy",
@@ -230,6 +239,22 @@ public class TurboBWave9Tests
             }, "test");
             Assert.True(saved.Ok);
             Assert.Equal(2, saved.Data!.Details.Count);
+
+            // Đổi điểm quy đổi trên chính sách cũ -> sinh PolicyNo mới, giữ nguyên chính sách cũ
+            var v2 = await w9.SaveExchangePolicyAsync(new ExchangePolicySaveRequest
+            {
+                PolicyNo = "PLC-1", ExchangeGuide = "Phiên bản 2",
+                Items = [
+                    new ExchangePolicyDtlDto { ProductCode = "G1", ProductName = "Quà 1", ValExchangePoint = 120, QtyRemain = 10 },
+                    new ExchangePolicyDtlDto { ProductCode = "G2", ProductName = "Quà 2", ValExchangePoint = 200, QtyRemain = 5 }
+                ]
+            }, "test");
+            Assert.True(v2.Ok);
+            Assert.NotEqual("PLC-1", v2.Data!.Policy!.PolicyNo);
+            Assert.Equal(120m, v2.Data.Details.First(d => d.ProductCode == "G1").ValExchangePoint);
+            var oldPolicy = await w9.GetExchangePolicyAsync("PLC-1");
+            Assert.Equal("0", oldPolicy.Policy!.FlagActive);
+            Assert.Equal(100m, oldPolicy.Details.First(d => d.ProductCode == "G1").ValExchangePoint);
         }
     }
 

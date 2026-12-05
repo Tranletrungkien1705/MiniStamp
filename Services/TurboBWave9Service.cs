@@ -1075,6 +1075,14 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         try
         {
             var pol = await db.RptSvNDPlcExchangePolicies.FirstOrDefaultAsync(x => x.PolicyNo == pn);
+            if ((pol == null || (!string.IsNullOrWhiteSpace(req.EffDatePolicyFrom) && !string.Equals(effFrom, pol.EffDatePolicyFrom, StringComparison.Ordinal)))
+                && string.CompareOrdinal(effFrom, todayDate) < 0)
+            {
+                await tx.RollbackAsync();
+                db.ChangeTracker.Clear();
+                return Fail<ExchangePolicyVm>("ErridInBrand.RptSvND_Plc_ExchangePolicy_Save", "Ngày bắt đầu hiệu lực chính sách (EffDatePolicyFrom) phải >= ngày hiện tại.", 400);
+            }
+
             if (pol == null)
             {
                 pol = new RptSvNDPlcExchangePolicy
@@ -1082,8 +1090,8 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
                     PolicyNo = pn,
                     OrgID = req.OrgID ?? "ORG001",
                     NetworkID = req.NetworkID ?? "NET001",
-                    EffDatePolicyFrom = req.EffDatePolicyFrom ?? DateTime.UtcNow.ToString("yyyy-MM-dd"),
-                    EffDatePolicyTo = req.EffDatePolicyTo ?? "2100-01-01",
+                    EffDatePolicyFrom = effFrom,
+                    EffDatePolicyTo = effTo,
                     ExchangeGuide = req.ExchangeGuide ?? "",
                     MST = req.MST ?? "0106881234",
                     NNTFullName = req.NNTFullName ?? "Đơn vị triển khai InBrand",
@@ -1098,10 +1106,84 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
                 };
                 db.RptSvNDPlcExchangePolicies.Add(pol);
             }
+            else if (req.Items != null)
+            {
+                var existing = await db.RptSvNDPlcExchangePolicyDtls.Where(x => x.PolicyNo == pn).ToListAsync();
+                var oldMap = existing.ToDictionary(x => x.ProductCode, x => x.ValExchangePoint, StringComparer.OrdinalIgnoreCase);
+                var newDedup = req.Items.GroupBy(i => i.ProductCode.Trim(), StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
+                var structuralChange = oldMap.Count != newDedup.Count
+                    || newDedup.Any(i => !oldMap.TryGetValue(i.ProductCode.Trim(), out var oldPts) || oldPts != i.ValExchangePoint);
+
+                if (structuralChange)
+                {
+                    // RptSv.QLND.cs:4842-4943 — Khi thêm/bớt SP hoặc đổi điểm quy đổi trên policy cũ, sinh PolicyNo mới
+                    var basePn = pn;
+                    var seq = 2;
+                    var nextPn = $"{basePn}-V{seq}";
+                    while (await db.RptSvNDPlcExchangePolicies.AnyAsync(x => x.PolicyNo == nextPn))
+                    {
+                        seq++;
+                        nextPn = $"{basePn}-V{seq}";
+                    }
+                    pol.FlagActive = "0";
+                    pol.LUDTimeUTC = now;
+                    pol.LUBy = actor;
+                    pol.LogLUDTimeUTC = now;
+                    pol.LogLUBy = actor;
+
+                    pol = new RptSvNDPlcExchangePolicy
+                    {
+                        PolicyNo = nextPn,
+                        OrgID = req.OrgID ?? pol.OrgID,
+                        NetworkID = req.NetworkID ?? pol.NetworkID,
+                        EffDatePolicyFrom = !string.IsNullOrWhiteSpace(req.EffDatePolicyFrom) ? effFrom : (string.CompareOrdinal(pol.EffDatePolicyFrom ?? todayDate, todayDate) < 0 ? todayDate : pol.EffDatePolicyFrom),
+                        EffDatePolicyTo = !string.IsNullOrWhiteSpace(req.EffDatePolicyTo) ? effTo : pol.EffDatePolicyTo,
+                        ExchangeGuide = req.ExchangeGuide != null ? req.ExchangeGuide.Trim() : pol.ExchangeGuide,
+                        MST = req.MST != null ? req.MST.Trim() : pol.MST,
+                        NNTFullName = req.NNTFullName != null ? req.NNTFullName.Trim() : pol.NNTFullName,
+                        FlagActive = req.FlagActive ?? "1",
+                        Remark = req.Remark != null ? req.Remark.Trim() : pol.Remark,
+                        CreateDTimeUTC = now,
+                        CreateBy = actor,
+                        LUDTimeUTC = now,
+                        LUBy = actor,
+                        LogLUDTimeUTC = now,
+                        LogLUBy = actor
+                    };
+                    db.RptSvNDPlcExchangePolicies.Add(pol);
+                    pn = nextPn;
+                }
+                else
+                {
+                    if (req.EffDatePolicyFrom != null) pol.EffDatePolicyFrom = effFrom;
+                    if (req.EffDatePolicyTo != null) pol.EffDatePolicyTo = effTo;
+                    if (req.ExchangeGuide != null) pol.ExchangeGuide = req.ExchangeGuide.Trim();
+                    if (req.MST != null) pol.MST = req.MST.Trim();
+                    if (req.NNTFullName != null) pol.NNTFullName = req.NNTFullName.Trim();
+                    if (req.FlagActive != null) pol.FlagActive = req.FlagActive.Trim();
+                    if (req.Remark != null) pol.Remark = req.Remark.Trim();
+                    pol.LUDTimeUTC = now;
+                    pol.LUBy = actor;
+                    pol.LogLUDTimeUTC = now;
+                    pol.LogLUBy = actor;
+
+                    foreach (var d in newDedup)
+                    {
+                        var row = existing.First(x => string.Equals(x.ProductCode, d.ProductCode.Trim(), StringComparison.OrdinalIgnoreCase));
+                        row.QtyRemain = d.QtyRemain;
+                        if (!string.IsNullOrWhiteSpace(d.ProductName)) row.ProductName = d.ProductName.Trim();
+                        row.LogLUDTimeUTC = now;
+                        row.LogLUBy = actor;
+                    }
+                    await db.SaveChangesAsync();
+                    await tx.CommitAsync();
+                    return BizResult<ExchangePolicyVm>.Success(await GetExchangePolicyAsync(pn));
+                }
+            }
             else
             {
-                if (req.EffDatePolicyFrom != null) pol.EffDatePolicyFrom = req.EffDatePolicyFrom.Trim();
-                if (req.EffDatePolicyTo != null) pol.EffDatePolicyTo = req.EffDatePolicyTo.Trim();
+                if (req.EffDatePolicyFrom != null) pol.EffDatePolicyFrom = effFrom;
+                if (req.EffDatePolicyTo != null) pol.EffDatePolicyTo = effTo;
                 if (req.ExchangeGuide != null) pol.ExchangeGuide = req.ExchangeGuide.Trim();
                 if (req.MST != null) pol.MST = req.MST.Trim();
                 if (req.NNTFullName != null) pol.NNTFullName = req.NNTFullName.Trim();
@@ -1116,10 +1198,6 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
 
             if (req.Items != null)
             {
-                var existing = await db.RptSvNDPlcExchangePolicyDtls.Where(x => x.PolicyNo == pn).ToListAsync();
-                db.RptSvNDPlcExchangePolicyDtls.RemoveRange(existing);
-                await db.SaveChangesAsync();
-
                 var dedup = req.Items.GroupBy(i => i.ProductCode.Trim(), StringComparer.OrdinalIgnoreCase).Select(g => g.First());
                 foreach (var d in dedup)
                 {

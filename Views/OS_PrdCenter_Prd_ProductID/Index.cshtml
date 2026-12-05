@@ -81,6 +81,8 @@
                     <th>Số Lot</th>
                     <th>Ngày SX</th>
                     <th>Ngày mua</th>
+                    <th>Ngày BĐ bảo hành</th>
+                    <th>Ngày hết bảo hành</th>
                     <th>Thời hạn BH</th>
                     <th>Khách hàng</th>
                     @foreach (var f in customFields)
@@ -94,7 +96,7 @@
             <tbody>
                 @if (Model.Count == 0)
                 {
-                    <tr><td colspan="@(12 + customFields.Count)" class="text-center text-muted py-3">Không có dữ liệu ProductID.</td></tr>
+                    <tr><td colspan="@(14 + customFields.Count)" class="text-center text-muted py-3">Không có dữ liệu ProductID.</td></tr>
                 }
                 else
                 {
@@ -111,6 +113,8 @@
                             <td>@it.LOTNo</td>
                             <td>@it.ProductionDate</td>
                             <td>@it.BuyDate</td>
+                            <td>@it.WarrantyStartDate</td>
+                            <td>@it.WarrantyExpiredDate</td>
                             <td>@(it.WarrantyDuration?.ToString() ?? "-")</td>
                             <td>@it.Buyer</td>
                             @foreach (var f in customFields)

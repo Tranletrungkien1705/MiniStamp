@@ -111,18 +111,24 @@
                             <td class="text-center"><span class="badge @(it.PrintTempStatus == "APPROVE" ? "bg-success" : it.PrintTempStatus == "CANCEL" ? "bg-danger" : "bg-warning text-dark")">@it.PrintTempStatus</span></td>
                             <td class="text-center"><span class="badge @(it.FlagActive == "1" ? "bg-success" : "bg-secondary")">@it.FlagActive</span></td>
                             <td class="text-center text-nowrap">
-                                <form method="post" action="/Temp_PrintTemp/ChangeTemplateStatus" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="printTempCode" value="@it.PrintTempCode" />
-                                    <input type="hidden" name="targetStatus" value="APPROVE" />
-                                    <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Duyệt</button>
-                                </form>
-                                <form method="post" action="/Temp_PrintTemp/ChangeTemplateStatus" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="printTempCode" value="@it.PrintTempCode" />
-                                    <input type="hidden" name="targetStatus" value="CANCEL" />
-                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Hủy</button>
-                                </form>
+                                @if (it.PrintTempStatus == "PENDING")
+                                {
+                                    <form method="post" action="/Temp_PrintTemp/ChangeTemplateStatus" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="printTempCode" value="@it.PrintTempCode" />
+                                        <input type="hidden" name="targetStatus" value="APPROVE" />
+                                        <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Duyệt</button>
+                                    </form>
+                                }
+                                else if (it.PrintTempStatus == "APPROVE")
+                                {
+                                    <form method="post" action="/Temp_PrintTemp/ChangeTemplateStatus" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="printTempCode" value="@it.PrintTempCode" />
+                                        <input type="hidden" name="targetStatus" value="CANCEL" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Hủy</button>
+                                    </form>
+                                }
                             </td>
                         </tr>
                     }

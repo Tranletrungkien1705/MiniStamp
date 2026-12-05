@@ -122,9 +122,6 @@ public partial class RegisterController
 public partial class Invoice_TempInvoiceController(AppDbContext db, ITurboBWave5Service w5, ITurboBWave3Service w3) : Controller
 {
     [HttpGet]
-    public Task<IActionResult> Index(string? invoiceTGroupCode) => CreateReportbro(invoiceTGroupCode);
-
-    [HttpGet]
     public async Task<IActionResult> CreateReportbro(string? invoiceTGroupCode)
     {
         var groups = await w3.ListInvoiceTempGroupsAsync(null);
@@ -203,9 +200,6 @@ public partial class AccountController(AppDbContext db, ITurboBWave5Service w5) 
 public partial class Sys_AccessController(ITurboBWave5Service w5) : Controller
 {
     [HttpGet]
-    public Task<IActionResult> Index(string? objectCode, string? keyword) => GetFunction(objectCode, keyword);
-
-    [HttpGet]
     public async Task<IActionResult> GetFunction(string? objectCode, string? keyword)
     {
         var menus = await w5.ListMenuObjectsAsync();
@@ -242,11 +236,8 @@ public partial class Sys_AccessController(ITurboBWave5Service w5) : Controller
 }
 
 // ── 8 & 9. Views/Sys_Group/GetSysObject.cshtml & Sys_Group/GetSysUser.cshtml ──
-public class Sys_GroupController(ITurboBWave5Service w5) : Controller
+public partial class Sys_GroupController(ITurboBWave5Service w5) : Controller
 {
-    [HttpGet]
-    public Task<IActionResult> Index(string? groupCode, string? keyword) => GetSysObject(groupCode, keyword);
-
     // 8. Views/Sys_Group/GetSysObject.cshtml (chỉ ObjectType != "FUNC")
     [HttpGet]
     public async Task<IActionResult> GetSysObject(string? groupCode, string? keyword)

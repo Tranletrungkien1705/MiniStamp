@@ -117,8 +117,13 @@ public class TurboBWave10Tests
             }, "test");
             Assert.True(created.Ok);
 
-            var (_, exactMiss) = await w10.SearchOSProductIdsAsync(null, "PID-W10", null, null, null, null, null, 0, 10);
-            Assert.Equal(0, exactMiss);
+            // LIKE cho ProductID, SpecCode, BrandCode, ModelCode; exact cho OrgID
+            var (likeHit, likeTotal) = await w10.SearchOSProductIdsAsync(null, "PID-W10", "SPEC", null, null, "BR0", "MDL0", 0, 10);
+            Assert.Equal(1, likeTotal);
+            Assert.Equal("PID-W10-01", likeHit[0].ProductID);
+
+            var (_, miss) = await w10.SearchOSProductIdsAsync(null, "NOPE-999", null, null, null, null, null, 0, 10);
+            Assert.Equal(0, miss);
 
             var (found, total) = await w10.SearchOSProductIdsAsync("ORG001", null, "SPEC-A", "100%", "Minh Phát", "BR01", "MDL01", 0, 10);
             Assert.Equal(1, total);
@@ -265,9 +270,22 @@ public class TurboBWave10Tests
             Assert.True(patched.Ok);
             Assert.Equal("DECAL_VO", patched.Data!.StampMaterial);
 
+            // Chỉ cho CANCEL từ APPROVE, chỉ cho APPROVE từ PENDING
+            var badCancel = await w10.ChangePrintTempStatusAsync("PT-W10-01", "CANCEL", "admin");
+            Assert.Equal(400, badCancel.StatusCode);
+            Assert.Equal("ErridInBrand.Temp_PrintTemp_SaveX_StatusNotMatched", badCancel.ErrorCode);
+
             var appr = await w10.ChangePrintTempStatusAsync("PT-W10-01", "APPROVE", "admin");
             Assert.True(appr.Ok);
             Assert.Equal("APPROVE", appr.Data!.PrintTempStatus);
+
+            var reAppr = await w10.ChangePrintTempStatusAsync("PT-W10-01", "APPROVE", "admin");
+            Assert.Equal(400, reAppr.StatusCode);
+            Assert.Equal("ErridInBrand.Temp_PrintTemp_SaveX_StatusNotMatched", reAppr.ErrorCode);
+
+            var cancelOk = await w10.ChangePrintTempStatusAsync("PT-W10-01", "CANCEL", "admin");
+            Assert.True(cancelOk.Ok);
+            Assert.Equal("CANCEL", cancelOk.Data!.PrintTempStatus);
 
             var badPdf = await w10.RecordRenderPdfJobAsync(new RenderPdfJob { PdfUrl = "" }, "test");
             Assert.Equal(400, badPdf.StatusCode);
@@ -280,25 +298,47 @@ public class TurboBWave10Tests
 
     // ── 12 & 13. RptSvND_ExchangePoint & RptSvND_StorePoint ──────────────────
     [Fact]
-    public async Task ExchangePoint_DeductsStorePointAndGiftQty_And_ValidatesBalance()
+    public async Task ExchangePoint_DeductsStorePointAndGiftQty_FEFO_And_RejectsExpired()
     {
         var (db, w10, conn) = NewEnv(); using (conn)
         {
-            db.RptSvNDStorePoints.Add(new RptSvNDStorePoint
-            {
-                PhoneNumber = "0909111222", ProgramNoSys = "PRG-1", ProgramNo = "LP01",
-                TotalValPoint = 500m, TotalValPointUsed = 0m, TotalValPointExpired = 0m, TotalValPointAvail = 500m, FlagActive = "1"
-            });
+            var expiredDay = DateTime.UtcNow.AddDays(-5).ToString("yyyy-MM-dd");
+            var soonDay = DateTime.UtcNow.AddDays(5).ToString("yyyy-MM-dd");
+            var laterDay = DateTime.UtcNow.AddDays(30).ToString("yyyy-MM-dd");
+            db.RptSvNDStorePoints.AddRange(
+                new RptSvNDStorePoint
+                {
+                    PhoneNumber = "0909888777", ProgramNoSys = "PRG-EXP", ProgramNo = "LP0", ExpiryDTime = expiredDay,
+                    TotalValPoint = 999m, TotalValPointAvail = 999m, FlagActive = "1"
+                },
+                new RptSvNDStorePoint
+                {
+                    PhoneNumber = "0909111222", ProgramNoSys = "PRG-LATE", ProgramNo = "LP2", ExpiryDTime = laterDay,
+                    TotalValPoint = 300m, TotalValPointUsed = 0m, TotalValPointExpired = 0m, TotalValPointAvail = 300m, FlagActive = "1"
+                },
+                new RptSvNDStorePoint
+                {
+                    PhoneNumber = "0909111222", ProgramNoSys = "PRG-SOON", ProgramNo = "LP1", ExpiryDTime = soonDay,
+                    TotalValPoint = 250m, TotalValPointUsed = 0m, TotalValPointExpired = 0m, TotalValPointAvail = 250m, FlagActive = "1"
+                });
             db.RptSvNDPlcExchangePolicyDtls.Add(new RptSvNDPlcExchangePolicyDtl
             {
                 PolicyNo = "PLC-1", ProductCode = "GIFT-1", ProductName = "Áo mưa", ValExchangePoint = 200m, QtyRemain = 10m
             });
             await db.SaveChangesAsync();
 
+            var expiredErr = await w10.SaveExchangePointAsync(new ExchangePointCreateRequest
+            {
+                PhoneNumber = "0909888777",
+                Products = new() { new() { ProductCode = "GIFT-1", Qty = 1m } }
+            }, "test");
+            Assert.Equal(400, expiredErr.StatusCode);
+            Assert.Equal("ErridInBrand.RptSvND_ExchangePoint_AddX_InvalidTotalValPointAvailOfPhoneNumber", expiredErr.ErrorCode);
+
             var over = await w10.SaveExchangePointAsync(new ExchangePointCreateRequest
             {
                 PhoneNumber = "0909111222",
-                Products = new() { new() { ProductCode = "GIFT-1", Qty = 3m } } // 600 > 500
+                Products = new() { new() { ProductCode = "GIFT-1", Qty = 3m } } // 600 > 550
             }, "test");
             Assert.Equal(400, over.StatusCode);
             Assert.Equal("ErridInBrand.RptSvND_ExchangePoint_AddX_InvalidTotalValPointAvailOfPhoneNumber", over.ErrorCode);
@@ -306,14 +346,17 @@ public class TurboBWave10Tests
             var ok = await w10.SaveExchangePointAsync(new ExchangePointCreateRequest
             {
                 ExchangeNo = "EXC-W10-01", PhoneNumber = "0909111222", Remark = "Hà Nội",
-                Products = new() { new() { ProductCode = "GIFT-1", Qty = 2m } } // 400 <= 500
+                Products = new() { new() { ProductCode = "GIFT-1", Qty = 2m } } // 400: trừ 250 từ PRG-SOON trước, 150 từ PRG-LATE
             }, "test");
             Assert.True(ok.Ok);
             Assert.Equal(400m, ok.Data!.ValUsedPoint);
 
-            var spVm = await w10.SearchStorePointsIndexAsync("0909111222", null, 0, 10);
-            Assert.Equal(100m, spVm.SumTotalValPointAvail);
-            Assert.Equal(400m, spVm.SumTotalValPointUsed);
+            var spSoon = await db.RptSvNDStorePoints.AsNoTracking().FirstAsync(x => x.ProgramNoSys == "PRG-SOON");
+            var spLate = await db.RptSvNDStorePoints.AsNoTracking().FirstAsync(x => x.ProgramNoSys == "PRG-LATE");
+            Assert.Equal(0m, spSoon.TotalValPointAvail);
+            Assert.Equal(250m, spSoon.TotalValPointUsed);
+            Assert.Equal(150m, spLate.TotalValPointAvail);
+            Assert.Equal(150m, spLate.TotalValPointUsed);
 
             var gift = await db.RptSvNDPlcExchangePolicyDtls.AsNoTracking().FirstAsync(g => g.ProductCode == "GIFT-1");
             Assert.Equal(8m, gift.QtyRemain);

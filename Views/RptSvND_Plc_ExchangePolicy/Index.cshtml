@@ -20,7 +20,7 @@
     </div>
     <div class="card-body row g-2">
         <div class="col-md-3"><label class="form-label small mb-1">Mã chính sách *</label><input type="text" name="PolicyNo" class="form-control form-control-sm" value="@policyNo" required /></div>
-        <div class="col-md-2"><label class="form-label small mb-1">Thời gian từ</label><input type="text" name="EffDatePolicyFrom" class="form-control form-control-sm" value="@(pol?.EffDatePolicyFrom ?? "2026-01-01")" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Thời gian từ</label><input type="text" name="EffDatePolicyFrom" class="form-control form-control-sm" value="@(pol?.EffDatePolicyFrom ?? DateTime.UtcNow.ToString("yyyy-MM-dd"))" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Thời gian đến</label><input type="text" name="EffDatePolicyTo" class="form-control form-control-sm" value="@(pol?.EffDatePolicyTo ?? "2100-01-01")" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">MST</label><input type="text" name="MST" class="form-control form-control-sm" value="@(pol?.MST ?? "0106881234")" /></div>
         <div class="col-md-2"><label class="form-label small mb-1">Ghi chú</label><input type="text" name="Remark" class="form-control form-control-sm" value="@pol?.Remark" /></div>

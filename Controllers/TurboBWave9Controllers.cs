@@ -359,8 +359,9 @@ public class RptSvND_Plc_ExchangePolicyController(ITurboBWave9Service w9) : Cont
         req.FlagActive = TurboBPagination.FormFlag(Request, "FlagActive");
         req.Items = items;
         var res = await w9.SaveExchangePolicyAsync(req, "web");
-        TempData[res.Ok ? "Success" : "Error"] = res.Ok ? $"Đã lưu chính sách '{req.PolicyNo}'." : $"{res.Error} ({res.ErrorCode})";
-        return RedirectToAction(nameof(Index), new { policyNo = req.PolicyNo });
+        var savedNo = res.Ok ? (res.Data!.Policy?.PolicyNo ?? req.PolicyNo) : req.PolicyNo;
+        TempData[res.Ok ? "Success" : "Error"] = res.Ok ? $"Đã lưu chính sách '{savedNo}'." : $"{res.Error} ({res.ErrorCode})";
+        return RedirectToAction(nameof(Index), new { policyNo = savedNo });
     }
 }
 

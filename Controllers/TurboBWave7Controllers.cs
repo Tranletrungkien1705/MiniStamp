@@ -12,12 +12,8 @@ namespace MiniStamp.Controllers;
 // ═════════════════════════════════════════════════════════════════════════════
 
 // ── 1. Invoice_ImportExcel/LoadTableInvoice_ImportExcel ──────────────────────
-public class Invoice_ImportExcelController(ITurboBWave7Service w7) : Controller
+public partial class Invoice_ImportExcelController(ITurboBWave7Service w7) : Controller
 {
-    [HttpGet]
-    public Task<IActionResult> Index(string? keyword, string? status, string? formNo, string? sign, int page = 0, int recordCount = 10)
-        => LoadTableInvoice_ImportExcel(keyword, status, formNo, sign, page, recordCount);
-
     [HttpGet]
     public async Task<IActionResult> LoadTableInvoice_ImportExcel(
         string? keyword, string? status, string? formNo, string? sign, int page = 0, int recordCount = 10)

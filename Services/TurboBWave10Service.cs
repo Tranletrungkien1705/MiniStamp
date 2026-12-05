@@ -555,13 +555,13 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
         }
         if (!string.IsNullOrWhiteSpace(productId))
         {
-            var pid = productId.Trim();
-            q = q.Where(x => x.ProductID == pid);
+            var pat = $"%{EscapeLike(productId.Trim())}%";
+            q = q.Where(x => EF.Functions.Like(x.ProductID, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(specCode))
         {
-            var sc = specCode.Trim();
-            q = q.Where(x => x.SpecCode == sc);
+            var pat = $"%{EscapeLike(specCode.Trim())}%";
+            q = q.Where(x => x.SpecCode != null && EF.Functions.Like(x.SpecCode, pat, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(specName))
         {
@@ -575,14 +575,14 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
         }
         if (!string.IsNullOrWhiteSpace(brand))
         {
-            var b = brand.Trim();
-            var pat = $"%{EscapeLike(b)}%";
-            q = q.Where(x => x.mb_BrandCode == b || (x.mb_BrandName != null && EF.Functions.Like(x.mb_BrandName, pat, "\\")));
+            var pat = $"%{EscapeLike(brand.Trim())}%";
+            q = q.Where(x => (x.mb_BrandCode != null && EF.Functions.Like(x.mb_BrandCode, pat, "\\"))
+                || (x.mb_BrandName != null && EF.Functions.Like(x.mb_BrandName, pat, "\\")));
         }
         if (!string.IsNullOrWhiteSpace(modelCode))
         {
-            var mc = modelCode.Trim();
-            q = q.Where(x => x.mm_ModelCode == mc);
+            var pat = $"%{EscapeLike(modelCode.Trim())}%";
+            q = q.Where(x => x.mm_ModelCode != null && EF.Functions.Like(x.mm_ModelCode, pat, "\\"));
         }
 
         var total = await q.CountAsync();
@@ -1342,6 +1342,12 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
         if (cur == null)
             return Fail<TempPrintTemp>("ErridInBrand.Temp_PrintTemp_CheckDB_PrintTempNotFound", $"Không tìm thấy mẫu tem '{code}'.", 404);
 
+        var curStatus = (cur.PrintTempStatus ?? "PENDING").Trim().ToUpperInvariant();
+        if (st == "APPROVE" && curStatus != "PENDING")
+            return Fail<TempPrintTemp>("ErridInBrand.Temp_PrintTemp_SaveX_StatusNotMatched", $"Chỉ được duyệt (APPROVE) mẫu tem đang PENDING (hiện tại '{curStatus}').", 400);
+        if (st == "CANCEL" && curStatus != "APPROVE")
+            return Fail<TempPrintTemp>("ErridInBrand.Temp_PrintTemp_SaveX_StatusNotMatched", $"Chỉ được hủy (CANCEL) mẫu tem đã duyệt APPROVE (hiện tại '{curStatus}').", 400);
+
         var now = NowUtc();
         cur.PrintTempStatus = st;
         if (st == "APPROVE") { cur.ApprDTimeUTC = now; cur.ApprBy = actor; }
@@ -1440,13 +1446,19 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
         try
         {
             var now = NowUtc();
-            var storePoints = await db.RptSvNDStorePoints
+            var todayDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            var allPoints = await db.RptSvNDStorePoints
                 .Where(x => x.PhoneNumber == phone && x.FlagActive == "1")
-                .OrderBy(x => x.Id)
                 .ToListAsync();
+            // RptSv.QLND.cs:6636-6642 — Chỉ tính điểm còn hạn (ExpiryDTime >= today) và trừ theo FEFO
+            var storePoints = allPoints
+                .Where(x => string.IsNullOrWhiteSpace(x.ExpiryDTime) || string.CompareOrdinal(x.ExpiryDTime.Trim(), todayDate) >= 0)
+                .OrderBy(x => string.IsNullOrWhiteSpace(x.ExpiryDTime) ? "9999-12-31" : x.ExpiryDTime.Trim(), StringComparer.Ordinal)
+                .ThenBy(x => x.Id)
+                .ToList();
             var availPoints = storePoints.Sum(x => x.TotalValPointAvail);
             if (availPoints <= 0)
-                return await FailTxAsync<RptSvNDExchangePoint>(tx, "ErridInBrand.RptSvND_ExchangePoint_AddX_InvalidTotalValPointAvailOfPhoneNumber", $"SĐT '{phone}' không còn điểm khả dụng.", 400);
+                return await FailTxAsync<RptSvNDExchangePoint>(tx, "ErridInBrand.RptSvND_ExchangePoint_AddX_InvalidTotalValPointAvailOfPhoneNumber", $"SĐT '{phone}' không còn điểm khả dụng (hoặc điểm đã hết hạn).", 400);
 
             decimal totalUsed = 0m;
             var prodRows = new List<RptSvNDExchangePointInstProduct>();
