@@ -40,6 +40,8 @@ public class InvoiceTempInvoice : IOrgOwned
     public string? StartInvoiceNo { get; set; }            // Từ số hóa đơn (:57)
     public string? EndInvoiceNo { get; set; }              // Đến số hóa đơn (:59)
     public decimal QtyUsed { get; set; }                   // Số lượng hóa đơn đã sử dụng (:61)
+    public string? LastInvoiceNo { get; set; }             // Số hóa đơn cấp phát gần nhất
+    public string? LastInvoiceDateUTC { get; set; }        // Ngày hóa đơn cấp phát gần nhất yyyy-MM-dd
     public string? CreateDTimeUTC { get; set; }            // Thời điểm tạo UTC (:63)
     public string? CreateBy { get; set; }                  // Người tạo (:65)
     public string? LUDTimeUTC { get; set; }                // Thời điểm cập nhật UTC (:67)

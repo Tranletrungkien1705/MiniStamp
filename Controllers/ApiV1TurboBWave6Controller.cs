@@ -55,7 +55,7 @@ public class ApiV1TurboBWave6Controller(ITurboBWave6Service w6, AppDbContext db)
         t.TInvoiceName, t.FormNo, t.Sign, t.EffDateStart, t.EffDateEnd, t.InvoiceCode,
         t.NNTName, t.NNTAddress, t.NNTPhone, t.NNTFax, t.NNTEmail, t.NNTWebsite, t.NNTAccNo, t.NNTBankName,
         t.LogoFilePath, t.TInvoiceBody, t.WatermarkFilePath, t.InvoiceTGroupCode,
-        t.StartInvoiceNo, t.EndInvoiceNo, t.QtyUsed, t.TInvoiceStatus, t.FlagActive,
+        t.StartInvoiceNo, t.EndInvoiceNo, t.QtyUsed, t.LastInvoiceNo, t.LastInvoiceDateUTC, t.TInvoiceStatus, t.FlagActive,
         t.Remark, t.CreateDTimeUTC, t.CreateBy, t.LUDTimeUTC, t.LUBy,
         t.UpdQtyInvoiceNoDTimeUTC, t.UpdQtyInvoiceBy, t.IssuedDTimeUTC, t.Issuedby,
         t.InActiveDTimeUTC, t.InActiveBy, t.LogLUDTimeUTC, t.LogLUBy, t.TInvoiceFilePathXML,

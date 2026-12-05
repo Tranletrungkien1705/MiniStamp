@@ -95,7 +95,7 @@
                                 var chk = selectedGroups.Contains(g.GroupCode);
                                 <tr>
                                     <td class="text-center">
-                                        <input class="form-check-input" type="checkbox" name="selectedGroupCodes" value="@g.GroupCode" checked="@chk" />
+                                        <input class="form-check-input" type="checkbox" name="groupCodes" value="@g.GroupCode" checked="@chk" />
                                         <input type="hidden" name="visibleGroupCodes" value="@g.GroupCode" />
                                     </td>
                                     <td><code>@g.GroupCode</code></td>

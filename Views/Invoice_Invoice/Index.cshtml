@@ -60,7 +60,10 @@
                     <option value="INVOICEADJ" selected="@(f.SourceInvoiceCode == "INVOICEADJ")">Hóa đơn điều chỉnh</option>
                 </select>
             </div>
+            <div class="col-md-2"><label class="form-label small mb-1">Ngày tạo từ</label><input type="date" name="fromdate" class="form-control form-control-sm" value="@f.FromDate" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Ngày tạo đến</label><input type="date" name="todate" class="form-control form-control-sm" value="@f.ToDate" /></div>
             <div class="col-md-2"><label class="form-label small mb-1">Ngày HĐ từ</label><input type="date" name="ngayhdfrom" class="form-control form-control-sm" value="@f.NgayHDFrom" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Ngày HĐ đến</label><input type="date" name="ngayhdto" class="form-control form-control-sm" value="@f.NgayHDTo" /></div>
             <div class="col-md-2 d-flex gap-1">
                 <input type="hidden" name="recordCount" value="@recordCount" />
                 <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
@@ -136,8 +139,26 @@
                                     <form method="post" action="/Invoice_Invoice/WorkflowAction" class="d-inline">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="invoiceCode" value="@it.InvoiceCode" />
+                                        <input type="hidden" name="op" value="GUI_MAIL" />
+                                        <button type="submit" class="btn btn-outline-info btn-sm py-0 px-1">Gửi mail</button>
+                                    </form>
+                                }
+                                @if ((it.InvoiceStatus == "PENDING" && !string.IsNullOrEmpty(it.InvoiceNo)) || it.InvoiceStatus == "APPROVED")
+                                {
+                                    <form method="post" action="/Invoice_Invoice/WorkflowAction" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="invoiceCode" value="@it.InvoiceCode" />
                                         <input type="hidden" name="op" value="HUY" />
                                         <button type="submit" class="btn btn-outline-warning btn-sm py-0 px-1">Hủy</button>
+                                    </form>
+                                }
+                                @if (it.InvoiceStatus == "ISSUED" || (it.InvoiceStatus == "PENDING" && string.IsNullOrEmpty(it.InvoiceNo)))
+                                {
+                                    <form method="post" action="/Invoice_Invoice/WorkflowAction" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="invoiceCode" value="@it.InvoiceCode" />
+                                        <input type="hidden" name="op" value="XOA" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-1">Xóa</button>
                                     </form>
                                 }
                             </td>

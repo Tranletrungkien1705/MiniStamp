@@ -27,6 +27,8 @@ public class SysUserCreateRequest
     public string? CustomerCodeSys { get; set; }
     public string? CustomerCode { get; set; }
     public string? CustomerName { get; set; }
+    public string? Avatar { get; set; }
+    public string? ACAvatar { get; set; }
     public string? FlagDLAdmin { get; set; }
     public string? FlagSysAdmin { get; set; }
     public string? FlagNNTAdmin { get; set; }
@@ -50,6 +52,8 @@ public class SysUserPatchW11
     public string? CustomerCodeSys { get; set; }
     public string? CustomerCode { get; set; }
     public string? CustomerName { get; set; }
+    public string? Avatar { get; set; }
+    public string? ACAvatar { get; set; }
     public string? FlagDLAdmin { get; set; }
     public string? FlagSysAdmin { get; set; }
     public string? FlagNNTAdmin { get; set; }
@@ -361,18 +365,27 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
 
         var gc = groupCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var grp = await db.SysGroups.FirstOrDefaultAsync(x => x.GroupCode == gc);
-        if (grp == null)
-            return await FailTxAsync<bool>(tx, "ErridNTVAN.Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm '{gc}'.", 404);
+        try
+        {
+            var grp = await db.SysGroups.FirstOrDefaultAsync(x => x.GroupCode == gc);
+            if (grp == null)
+                return await FailTxAsync<bool>(tx, "ErridNTVAN.Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm '{gc}'.", 404);
 
-        var userLinks = await db.SysUserInGroups.Where(x => x.GroupCode == gc).ToListAsync();
-        var accessLinks = await db.SysAccesses.Where(x => x.GroupCode == gc).ToListAsync();
-        db.SysUserInGroups.RemoveRange(userLinks);
-        db.SysAccesses.RemoveRange(accessLinks);
-        db.SysGroups.Remove(grp);
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return BizResult<bool>.Success(true);
+            var userLinks = await db.SysUserInGroups.Where(x => x.GroupCode == gc).ToListAsync();
+            var accessLinks = await db.SysAccesses.Where(x => x.GroupCode == gc).ToListAsync();
+            db.SysUserInGroups.RemoveRange(userLinks);
+            db.SysAccesses.RemoveRange(accessLinks);
+            db.SysGroups.Remove(grp);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<bool>.Success(true);
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     // ── 3. Sys_User/Index ────────────────────────────────────────────────────
@@ -460,6 +473,7 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             CustomerCodeSys = req.CustomerCodeSys?.Trim(),
             CustomerCode = req.CustomerCode?.Trim(),
             CustomerName = req.CustomerName?.Trim(),
+            Avatar = req.Avatar?.Trim(),
             FlagDLAdmin = string.IsNullOrWhiteSpace(req.FlagDLAdmin) ? "0" : req.FlagDLAdmin.Trim(),
             FlagSysAdmin = flagSysAdmin,
             FlagNNTAdmin = string.IsNullOrWhiteSpace(req.FlagNNTAdmin) ? "1" : req.FlagNNTAdmin.Trim(),
@@ -468,6 +482,7 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             ACEmail = string.IsNullOrWhiteSpace(req.EMail) ? uc : req.EMail.Trim(),
             ACName = req.UserName.Trim(),
             ACPhone = string.IsNullOrWhiteSpace(req.ACPhone) ? req.PhoneNo?.Trim() : req.ACPhone.Trim(),
+            ACAvatar = req.ACAvatar?.Trim(),
             ACLanguage = string.IsNullOrWhiteSpace(req.ACLanguage) ? "vi" : req.ACLanguage.Trim(),
             ACTimeZone = string.IsNullOrWhiteSpace(req.ACTimeZone) ? "7" : req.ACTimeZone.Trim(),
             LogLUDTimeUTC = NowUtc(),
@@ -511,6 +526,8 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
         if (patch.CustomerCodeSys != null) row.CustomerCodeSys = patch.CustomerCodeSys.Trim();
         if (patch.CustomerCode != null) row.CustomerCode = patch.CustomerCode.Trim();
         if (patch.CustomerName != null) row.CustomerName = patch.CustomerName.Trim();
+        if (patch.Avatar != null) row.Avatar = patch.Avatar.Trim();
+        if (patch.ACAvatar != null) row.ACAvatar = patch.ACAvatar.Trim();
         if (patch.FlagDLAdmin != null) row.FlagDLAdmin = patch.FlagDLAdmin.Trim();
         if (patch.FlagNNTAdmin != null) row.FlagNNTAdmin = patch.FlagNNTAdmin.Trim();
         if (patch.ACLanguage != null) row.ACLanguage = patch.ACLanguage.Trim();
@@ -542,16 +559,25 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             return Fail<bool>("ErridNTVAN.Sys_User_CheckDB_UserCodeNotFound", "Mã người dùng không được trống.", 400);
         var uc = userCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var row = await db.SysUsers.FirstOrDefaultAsync(x => x.UserCode == uc);
-        if (row == null)
-            return await FailTxAsync<bool>(tx, "ErridNTVAN.Sys_User_CheckDB_UserCodeNotFound", $"Không tìm thấy người dùng '{uc}'.", 404);
+        try
+        {
+            var row = await db.SysUsers.FirstOrDefaultAsync(x => x.UserCode == uc);
+            if (row == null)
+                return await FailTxAsync<bool>(tx, "ErridNTVAN.Sys_User_CheckDB_UserCodeNotFound", $"Không tìm thấy người dùng '{uc}'.", 404);
 
-        var groupLinks = await db.SysUserInGroups.Where(x => x.UserCode == uc).ToListAsync();
-        db.SysUserInGroups.RemoveRange(groupLinks);
-        db.SysUsers.Remove(row);
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return BizResult<bool>.Success(true);
+            var groupLinks = await db.SysUserInGroups.Where(x => x.UserCode == uc).ToListAsync();
+            db.SysUserInGroups.RemoveRange(groupLinks);
+            db.SysUsers.Remove(row);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<bool>.Success(true);
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     // ── 4. RptSv_Sys_Access/Index ────────────────────────────────────────────
@@ -586,44 +612,53 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
 
         var oc = req.ObjectCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var obj = await db.RptSvSysObjects.AsNoTracking().FirstOrDefaultAsync(x => x.ObjectCode == oc);
-        if (obj == null)
-            return await FailTxAsync<List<RptSvSysAccess>>(tx, "ErridInBrand.RptSv_Sys_Object_CheckDB_ObjectCodeNotFound", $"Không tìm thấy đối tượng '{oc}'.", 404);
+        try
+        {
+            var obj = await db.RptSvSysObjects.AsNoTracking().FirstOrDefaultAsync(x => x.ObjectCode == oc);
+            if (obj == null)
+                return await FailTxAsync<List<RptSvSysAccess>>(tx, "ErridInBrand.RptSv_Sys_Object_CheckDB_ObjectCodeNotFound", $"Không tìm thấy đối tượng '{oc}'.", 404);
 
-        var targetGroups = (req.GroupCodes ?? new List<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct().ToList();
-        var existing = await db.RptSvSysAccesses.Where(a => a.ObjectCode == oc).ToListAsync();
-        if (req.Scoped)
-        {
-            if (req.VisibleGroupCodes == null || req.VisibleGroupCodes.Count == 0)
-                return await FailTxAsync<List<RptSvSysAccess>>(tx, "ErridInBrand.RptSv_Sys_Access_Save_InputTblDtlNotFound", "Thiếu danh sách nhóm hiển thị trong phạm vi lọc.", 400);
-            var visSet = new HashSet<string>(req.VisibleGroupCodes.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()));
-            db.RptSvSysAccesses.RemoveRange(existing.Where(a => visSet.Contains(a.GroupCode)));
-            targetGroups = targetGroups.Where(g => visSet.Contains(g)).ToList();
-        }
-        else
-        {
-            db.RptSvSysAccesses.RemoveRange(existing);
-        }
-
-        var now = NowUtc();
-        foreach (var gc in targetGroups)
-        {
-            db.RptSvSysAccesses.Add(new RptSvSysAccess
+            var targetGroups = (req.GroupCodes ?? new List<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct().ToList();
+            var existing = await db.RptSvSysAccesses.Where(a => a.ObjectCode == oc).ToListAsync();
+            if (req.Scoped)
             {
-                GroupCode = gc,
-                ObjectCode = oc,
-                so_ObjectCode = obj.ObjectCode,
-                so_ObjectName = obj.ObjectName,
-                so_ServiceCode = obj.ServiceCode,
-                so_ObjectType = obj.ObjectType,
-                so_FlagExecModal = obj.FlagExecModal,
-                so_FlagActive = obj.FlagActive,
-                LogLUDTimeUTC = now,
-                LogLUBy = actor
-            });
+                if (req.VisibleGroupCodes == null || req.VisibleGroupCodes.Count == 0)
+                    return await FailTxAsync<List<RptSvSysAccess>>(tx, "ErridInBrand.RptSv_Sys_Access_Save_InputTblDtlNotFound", "Thiếu danh sách nhóm hiển thị trong phạm vi lọc.", 400);
+                var visSet = new HashSet<string>(req.VisibleGroupCodes.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()));
+                db.RptSvSysAccesses.RemoveRange(existing.Where(a => visSet.Contains(a.GroupCode)));
+                targetGroups = targetGroups.Where(g => visSet.Contains(g)).ToList();
+            }
+            else
+            {
+                db.RptSvSysAccesses.RemoveRange(existing);
+            }
+
+            var now = NowUtc();
+            foreach (var gc in targetGroups)
+            {
+                db.RptSvSysAccesses.Add(new RptSvSysAccess
+                {
+                    GroupCode = gc,
+                    ObjectCode = oc,
+                    so_ObjectCode = obj.ObjectCode,
+                    so_ObjectName = obj.ObjectName,
+                    so_ServiceCode = obj.ServiceCode,
+                    so_ObjectType = obj.ObjectType,
+                    so_FlagExecModal = obj.FlagExecModal,
+                    so_FlagActive = obj.FlagActive,
+                    LogLUDTimeUTC = now,
+                    LogLUBy = actor
+                });
+            }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
         }
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
         var updated = await db.RptSvSysAccesses.AsNoTracking().Where(a => a.ObjectCode == oc).OrderBy(a => a.GroupCode).ToListAsync();
         return BizResult<List<RptSvSysAccess>>.Success(updated);
     }
@@ -635,40 +670,116 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
 
         var mc = req.MenuCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var menu = await db.RptSvSysObjects.AsNoTracking().FirstOrDefaultAsync(x => x.ObjectCode == mc);
-        if (menu == null)
-            return await FailTxAsync<List<string>>(tx, "ErridInBrand.RptSv_Sys_Object_CheckDB_ObjectCodeNotFound", $"Không tìm thấy Menu '{mc}'.", 404);
+        try
+        {
+            var menu = await db.RptSvSysObjects.AsNoTracking().FirstOrDefaultAsync(x => x.ObjectCode == mc);
+            if (menu == null)
+                return await FailTxAsync<List<string>>(tx, "ErridInBrand.RptSv_Sys_Object_CheckDB_ObjectCodeNotFound", $"Không tìm thấy Menu '{mc}'.", 404);
 
-        var targetFuncs = (req.FuncCodes ?? new List<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct().ToList();
-        var existing = await db.RptSvSysObjectFunctions.Where(f => f.MenuCode == mc).ToListAsync();
-        if (req.Scoped)
-        {
-            if (req.VisibleFuncCodes == null || req.VisibleFuncCodes.Count == 0)
-                return await FailTxAsync<List<string>>(tx, "ErridInBrand.RptSv_Sys_Access_Save_InputTblDtlNotFound", "Thiếu danh sách FUNC hiển thị trong phạm vi lọc.", 400);
-            var visSet = new HashSet<string>(req.VisibleFuncCodes.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()));
-            db.RptSvSysObjectFunctions.RemoveRange(existing.Where(f => visSet.Contains(f.FuncCode)));
-            targetFuncs = targetFuncs.Where(f => visSet.Contains(f)).ToList();
-        }
-        else
-        {
-            db.RptSvSysObjectFunctions.RemoveRange(existing);
-        }
-
-        var now = NowUtc();
-        foreach (var fc in targetFuncs)
-        {
-            db.RptSvSysObjectFunctions.Add(new RptSvSysObjectFunction
+            var targetFuncs = (req.FuncCodes ?? new List<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct().ToList();
+            var existing = await db.RptSvSysObjectFunctions.Where(f => f.MenuCode == mc).ToListAsync();
+            if (req.Scoped)
             {
-                MenuCode = mc,
-                FuncCode = fc,
-                LogLUDTimeUTC = now,
-                LogLUBy = actor
-            });
+                if (req.VisibleFuncCodes == null || req.VisibleFuncCodes.Count == 0)
+                    return await FailTxAsync<List<string>>(tx, "ErridInBrand.RptSv_Sys_Access_Save_InputTblDtlNotFound", "Thiếu danh sách FUNC hiển thị trong phạm vi lọc.", 400);
+                var visSet = new HashSet<string>(req.VisibleFuncCodes.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()));
+                db.RptSvSysObjectFunctions.RemoveRange(existing.Where(f => visSet.Contains(f.FuncCode)));
+                targetFuncs = targetFuncs.Where(f => visSet.Contains(f)).ToList();
+            }
+            else
+            {
+                db.RptSvSysObjectFunctions.RemoveRange(existing);
+            }
+
+            var now = NowUtc();
+            foreach (var fc in targetFuncs)
+            {
+                db.RptSvSysObjectFunctions.Add(new RptSvSysObjectFunction
+                {
+                    MenuCode = mc,
+                    FuncCode = fc,
+                    LogLUDTimeUTC = now,
+                    LogLUBy = actor
+                });
+            }
+            await db.SaveChangesAsync();
+
+            // Recompute union MENU+BUTTON+FUNC trên RptSvSysAccesses cho tất cả nhóm đang được gán MenuCode này
+            var affectedGroups = await db.RptSvSysAccesses.AsNoTracking()
+                .Where(x => x.ObjectCode == mc)
+                .Select(x => x.GroupCode)
+                .Distinct()
+                .ToListAsync();
+            foreach (var g in affectedGroups)
+                await RecomputeRptSvGroupAccessUnionInternalAsync(g, menuButtonOverride: null, actor);
+
+            await tx.CommitAsync();
         }
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
         var saved = await db.RptSvSysObjectFunctions.AsNoTracking().Where(f => f.MenuCode == mc).Select(f => f.FuncCode).ToListAsync();
         return BizResult<List<string>>.Success(saved);
+    }
+
+    private async Task<List<RptSvSysAccess>> RecomputeRptSvGroupAccessUnionInternalAsync(
+        string groupCode, HashSet<string>? menuButtonOverride, string actor)
+    {
+        var allObjects = await db.RptSvSysObjects.AsNoTracking().ToDictionaryAsync(x => x.ObjectCode, StringComparer.OrdinalIgnoreCase);
+        var currentAccesses = await db.RptSvSysAccesses.Where(x => x.GroupCode == groupCode).ToListAsync();
+
+        var baseMenuButtons = menuButtonOverride ?? new HashSet<string>(
+            currentAccesses.Where(x => x.so_ObjectType != "FUNC"
+                                    && allObjects.TryGetValue(x.ObjectCode, out var obj)
+                                    && obj.ObjectType != "FUNC")
+                           .Select(x => x.ObjectCode),
+            StringComparer.OrdinalIgnoreCase);
+
+        var selectedMenus = baseMenuButtons
+            .Where(c => allObjects.TryGetValue(c, out var obj) && obj.ObjectType == "MENU")
+            .ToList();
+
+        var mappedFuncs = selectedMenus.Count == 0
+            ? new List<string>()
+            : await db.RptSvSysObjectFunctions.AsNoTracking()
+                .Where(f => selectedMenus.Contains(f.MenuCode))
+                .Select(f => f.FuncCode)
+                .Distinct()
+                .ToListAsync();
+
+        var unionCodes = new HashSet<string>(baseMenuButtons, StringComparer.OrdinalIgnoreCase);
+        foreach (var fc in mappedFuncs)
+        {
+            if (allObjects.ContainsKey(fc)) unionCodes.Add(fc);
+        }
+
+        db.RptSvSysAccesses.RemoveRange(currentAccesses);
+        var now = NowUtc();
+        var nextRows = new List<RptSvSysAccess>();
+        foreach (var code in unionCodes.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!allObjects.TryGetValue(code, out var obj)) continue;
+            var row = new RptSvSysAccess
+            {
+                GroupCode = groupCode,
+                ObjectCode = obj.ObjectCode,
+                so_ObjectCode = obj.ObjectCode,
+                so_ObjectName = obj.ObjectName,
+                so_ServiceCode = obj.ServiceCode,
+                so_ObjectType = obj.ObjectType,
+                so_FlagExecModal = obj.FlagExecModal,
+                so_FlagActive = obj.FlagActive,
+                LogLUDTimeUTC = now,
+                LogLUBy = actor
+            };
+            nextRows.Add(row);
+            db.RptSvSysAccesses.Add(row);
+        }
+        await db.SaveChangesAsync();
+        return nextRows;
     }
 
     // ── 5 & 6. RptSv_Sys_Group & RptSv_Sys_GroupOnlyAssign ───────────────────
@@ -774,16 +885,25 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             return Fail<bool>("ErridInBrand.RptSv_Sys_Group_CheckDB_GroupCodeNotFound", "Mã nhóm không được trống.", 400);
         var gc = groupCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var row = await db.RptSvSysGroups.FirstOrDefaultAsync(x => x.GroupCode == gc);
-        if (row == null)
-            return await FailTxAsync<bool>(tx, "ErridInBrand.RptSv_Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm '{gc}'.", 404);
+        try
+        {
+            var row = await db.RptSvSysGroups.FirstOrDefaultAsync(x => x.GroupCode == gc);
+            if (row == null)
+                return await FailTxAsync<bool>(tx, "ErridInBrand.RptSv_Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm '{gc}'.", 404);
 
-        db.RptSvSysUserInGroups.RemoveRange(await db.RptSvSysUserInGroups.Where(x => x.GroupCode == gc).ToListAsync());
-        db.RptSvSysAccesses.RemoveRange(await db.RptSvSysAccesses.Where(x => x.GroupCode == gc).ToListAsync());
-        db.RptSvSysGroups.Remove(row);
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return BizResult<bool>.Success(true);
+            db.RptSvSysUserInGroups.RemoveRange(await db.RptSvSysUserInGroups.Where(x => x.GroupCode == gc).ToListAsync());
+            db.RptSvSysAccesses.RemoveRange(await db.RptSvSysAccesses.Where(x => x.GroupCode == gc).ToListAsync());
+            db.RptSvSysGroups.Remove(row);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<bool>.Success(true);
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<(List<RptSvSysObject> NonFuncObjects, List<RptSvSysAccess> Accesses)> GetRptSvGroupObjectsAsync(string groupCode, string? keyword)
@@ -808,50 +928,59 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
 
         var gc = req.GroupCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var grp = await db.RptSvSysGroups.AsNoTracking().FirstOrDefaultAsync(x => x.GroupCode == gc);
-        if (grp == null)
-            return await FailTxAsync<List<RptSvSysAccess>>(tx, "ErridInBrand.RptSv_Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm '{gc}'.", 404);
-
-        var targetObjs = (req.ObjectCodes ?? new List<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct().ToList();
-        var existing = await db.RptSvSysAccesses.Where(a => a.GroupCode == gc).ToListAsync();
-        if (req.Scoped)
+        try
         {
-            if (req.VisibleObjectCodes == null || req.VisibleObjectCodes.Count == 0)
-                return await FailTxAsync<List<RptSvSysAccess>>(tx, "ErridInBrand.RptSv_Sys_Access_Save_InputTblDtlNotFound", "Thiếu danh sách đối tượng hiển thị trong phạm vi lọc.", 400);
-            var visSet = new HashSet<string>(req.VisibleObjectCodes.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()));
-            db.RptSvSysAccesses.RemoveRange(existing.Where(a => visSet.Contains(a.ObjectCode)));
-            targetObjs = targetObjs.Where(o => visSet.Contains(o)).ToList();
-        }
-        else
-        {
-            db.RptSvSysAccesses.RemoveRange(existing);
-        }
+            var grp = await db.RptSvSysGroups.AsNoTracking().FirstOrDefaultAsync(x => x.GroupCode == gc);
+            if (grp == null)
+                return await FailTxAsync<List<RptSvSysAccess>>(tx, "ErridInBrand.RptSv_Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm '{gc}'.", 404);
 
-        // Union các FUNC gắn vào MENU đã chọn
-        var allObjs = await db.RptSvSysObjects.AsNoTracking().ToDictionaryAsync(o => o.ObjectCode);
-        var menuFuncs = await db.RptSvSysObjectFunctions.AsNoTracking().Where(f => targetObjs.Contains(f.MenuCode)).Select(f => f.FuncCode).ToListAsync();
-        var finalCodes = targetObjs.Concat(menuFuncs).Distinct().ToList();
-
-        var now = NowUtc();
-        foreach (var oc in finalCodes)
-        {
-            allObjs.TryGetValue(oc, out var meta);
-            db.RptSvSysAccesses.Add(new RptSvSysAccess
+            var targetObjs = (req.ObjectCodes ?? new List<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct().ToList();
+            var existing = await db.RptSvSysAccesses.Where(a => a.GroupCode == gc).ToListAsync();
+            if (req.Scoped)
             {
-                GroupCode = gc,
-                ObjectCode = oc,
-                so_ObjectCode = oc,
-                so_ObjectName = meta?.ObjectName,
-                so_ServiceCode = meta?.ServiceCode,
-                so_ObjectType = meta?.ObjectType,
-                so_FlagExecModal = meta?.FlagExecModal,
-                so_FlagActive = meta?.FlagActive,
-                LogLUDTimeUTC = now,
-                LogLUBy = actor
-            });
+                if (req.VisibleObjectCodes == null || req.VisibleObjectCodes.Count == 0)
+                    return await FailTxAsync<List<RptSvSysAccess>>(tx, "ErridInBrand.RptSv_Sys_Access_Save_InputTblDtlNotFound", "Thiếu danh sách đối tượng hiển thị trong phạm vi lọc.", 400);
+                var visSet = new HashSet<string>(req.VisibleObjectCodes.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()));
+                db.RptSvSysAccesses.RemoveRange(existing.Where(a => visSet.Contains(a.ObjectCode)));
+                targetObjs = targetObjs.Where(o => visSet.Contains(o)).ToList();
+            }
+            else
+            {
+                db.RptSvSysAccesses.RemoveRange(existing);
+            }
+
+            // Union các FUNC gắn vào MENU đã chọn
+            var allObjs = await db.RptSvSysObjects.AsNoTracking().ToDictionaryAsync(o => o.ObjectCode);
+            var menuFuncs = await db.RptSvSysObjectFunctions.AsNoTracking().Where(f => targetObjs.Contains(f.MenuCode)).Select(f => f.FuncCode).ToListAsync();
+            var finalCodes = targetObjs.Concat(menuFuncs).Distinct().ToList();
+
+            var now = NowUtc();
+            foreach (var oc in finalCodes)
+            {
+                allObjs.TryGetValue(oc, out var meta);
+                db.RptSvSysAccesses.Add(new RptSvSysAccess
+                {
+                    GroupCode = gc,
+                    ObjectCode = oc,
+                    so_ObjectCode = oc,
+                    so_ObjectName = meta?.ObjectName,
+                    so_ServiceCode = meta?.ServiceCode,
+                    so_ObjectType = meta?.ObjectType,
+                    so_FlagExecModal = meta?.FlagExecModal,
+                    so_FlagActive = meta?.FlagActive,
+                    LogLUDTimeUTC = now,
+                    LogLUBy = actor
+                });
+            }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
         }
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
         var saved = await db.RptSvSysAccesses.AsNoTracking().Where(a => a.GroupCode == gc).OrderBy(a => a.ObjectCode).ToListAsync();
         return BizResult<List<RptSvSysAccess>>.Success(saved);
     }
@@ -878,42 +1007,51 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
 
         var gc = req.GroupCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var grp = await db.RptSvSysGroups.AsNoTracking().FirstOrDefaultAsync(x => x.GroupCode == gc);
-        if (grp == null)
-            return await FailTxAsync<List<RptSvSysUserInGroup>>(tx, "ErridInBrand.RptSv_Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm '{gc}'.", 404);
+        try
+        {
+            var grp = await db.RptSvSysGroups.AsNoTracking().FirstOrDefaultAsync(x => x.GroupCode == gc);
+            if (grp == null)
+                return await FailTxAsync<List<RptSvSysUserInGroup>>(tx, "ErridInBrand.RptSv_Sys_Group_CheckDB_GroupCodeNotFound", $"Không tìm thấy nhóm '{gc}'.", 404);
 
-        var targetUsers = (req.UserCodes ?? new List<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct().ToList();
-        var existing = await db.RptSvSysUserInGroups.Where(u => u.GroupCode == gc).ToListAsync();
-        if (req.Scoped)
-        {
-            if (req.VisibleUserCodes == null || req.VisibleUserCodes.Count == 0)
-                return await FailTxAsync<List<RptSvSysUserInGroup>>(tx, "ErridInBrand.RptSv_Sys_UserInGroup_Save_InputTblDtlNotFound", "Thiếu danh sách người dùng hiển thị trong phạm vi lọc.", 400);
-            var visSet = new HashSet<string>(req.VisibleUserCodes.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()));
-            db.RptSvSysUserInGroups.RemoveRange(existing.Where(u => visSet.Contains(u.UserCode)));
-            targetUsers = targetUsers.Where(u => visSet.Contains(u)).ToList();
-        }
-        else
-        {
-            db.RptSvSysUserInGroups.RemoveRange(existing);
-        }
-
-        var userDict = await db.RptSvSysUsers.AsNoTracking().ToDictionaryAsync(u => u.UserCode);
-        var now = NowUtc();
-        foreach (var uc in targetUsers)
-        {
-            userDict.TryGetValue(uc, out var meta);
-            db.RptSvSysUserInGroups.Add(new RptSvSysUserInGroup
+            var targetUsers = (req.UserCodes ?? new List<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct().ToList();
+            var existing = await db.RptSvSysUserInGroups.Where(u => u.GroupCode == gc).ToListAsync();
+            if (req.Scoped)
             {
-                GroupCode = gc,
-                UserCode = uc,
-                su_UserCode = uc,
-                su_UserName = meta?.UserName ?? uc,
-                LogLUDTimeUTC = now,
-                LogLUBy = actor
-            });
+                if (req.VisibleUserCodes == null || req.VisibleUserCodes.Count == 0)
+                    return await FailTxAsync<List<RptSvSysUserInGroup>>(tx, "ErridInBrand.RptSv_Sys_UserInGroup_Save_InputTblDtlNotFound", "Thiếu danh sách người dùng hiển thị trong phạm vi lọc.", 400);
+                var visSet = new HashSet<string>(req.VisibleUserCodes.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()));
+                db.RptSvSysUserInGroups.RemoveRange(existing.Where(u => visSet.Contains(u.UserCode)));
+                targetUsers = targetUsers.Where(u => visSet.Contains(u)).ToList();
+            }
+            else
+            {
+                db.RptSvSysUserInGroups.RemoveRange(existing);
+            }
+
+            var userDict = await db.RptSvSysUsers.AsNoTracking().ToDictionaryAsync(u => u.UserCode);
+            var now = NowUtc();
+            foreach (var uc in targetUsers)
+            {
+                userDict.TryGetValue(uc, out var meta);
+                db.RptSvSysUserInGroups.Add(new RptSvSysUserInGroup
+                {
+                    GroupCode = gc,
+                    UserCode = uc,
+                    su_UserCode = uc,
+                    su_UserName = meta?.UserName ?? uc,
+                    LogLUDTimeUTC = now,
+                    LogLUBy = actor
+                });
+            }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
         }
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
         var saved = await db.RptSvSysUserInGroups.AsNoTracking().Where(u => u.GroupCode == gc).OrderBy(u => u.UserCode).ToListAsync();
         return BizResult<List<RptSvSysUserInGroup>>.Success(saved);
     }
@@ -1087,15 +1225,24 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             return Fail<bool>("ErridInBrand.RptSv_Sys_User_CheckDB_UserCodeNotFound", "Mã tài khoản không được trống.", 400);
         var uc = userCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var row = await db.RptSvSysUsers.FirstOrDefaultAsync(x => x.UserCode == uc);
-        if (row == null)
-            return await FailTxAsync<bool>(tx, "ErridInBrand.RptSv_Sys_User_CheckDB_UserCodeNotFound", $"Không tìm thấy tài khoản '{uc}'.", 404);
+        try
+        {
+            var row = await db.RptSvSysUsers.FirstOrDefaultAsync(x => x.UserCode == uc);
+            if (row == null)
+                return await FailTxAsync<bool>(tx, "ErridInBrand.RptSv_Sys_User_CheckDB_UserCodeNotFound", $"Không tìm thấy tài khoản '{uc}'.", 404);
 
-        db.RptSvSysUserInGroups.RemoveRange(await db.RptSvSysUserInGroups.Where(x => x.UserCode == uc).ToListAsync());
-        db.RptSvSysUsers.Remove(row);
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return BizResult<bool>.Success(true);
+            db.RptSvSysUserInGroups.RemoveRange(await db.RptSvSysUserInGroups.Where(x => x.UserCode == uc).ToListAsync());
+            db.RptSvSysUsers.Remove(row);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<bool>.Success(true);
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     // ── 8. DMS_Invoice/Index ─────────────────────────────────────────────────
@@ -1163,83 +1310,92 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
 
         var ic = req.InvoiceCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        if (await db.OSInvoiceInvoiceTemps.AnyAsync(x => x.InvoiceCode == ic))
-            return await FailTxAsync<(OSInvoiceInvoiceTemp, List<OSInvoiceInvoiceTempDtl>)>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_CheckDB_InvoiceExist", $"Hóa đơn DMS '{ic}' đã tồn tại.", 409);
-
-        var now = NowUtc();
-        var dtls = new List<OSInvoiceInvoiceTempDtl>();
-        decimal sumGoods = 0m, sumVat = 0m;
-        for (var i = 0; i < req.Details.Count; i++)
+        try
         {
-            var d = req.Details[i];
-            if (d.Qty <= 0 || d.UnitPrice < 0)
-                return await FailTxAsync<(OSInvoiceInvoiceTemp, List<OSInvoiceInvoiceTempDtl>)>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_SaveX_Input_InvoiceDtlTblInvalid", $"Dòng hàng #{i + 1} có số lượng/đơn giá không hợp lệ.", 400);
+            if (await db.OSInvoiceInvoiceTemps.AnyAsync(x => x.InvoiceCode == ic))
+                return await FailTxAsync<(OSInvoiceInvoiceTemp, List<OSInvoiceInvoiceTempDtl>)>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_CheckDB_InvoiceExist", $"Hóa đơn DMS '{ic}' đã tồn tại.", 409);
 
-            var valInv = d.ValInvoice > 0 ? d.ValInvoice : Math.Round(d.Qty * d.UnitPrice - d.ValDiscount, 2);
-            var valTax = d.ValTax > 0 ? d.ValTax : Math.Round(valInv * d.VATRate / 100m, 2);
-            sumGoods += valInv;
-            sumVat += valTax;
+            var now = NowUtc();
+            var dtls = new List<OSInvoiceInvoiceTempDtl>();
+            decimal sumGoods = 0m, sumVat = 0m;
+            for (var i = 0; i < req.Details.Count; i++)
+            {
+                var d = req.Details[i];
+                if (d.Qty <= 0 || d.UnitPrice < 0)
+                    return await FailTxAsync<(OSInvoiceInvoiceTemp, List<OSInvoiceInvoiceTempDtl>)>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_SaveX_Input_InvoiceDtlTblInvalid", $"Dòng hàng #{i + 1} có số lượng/đơn giá không hợp lệ.", 400);
 
-            dtls.Add(new OSInvoiceInvoiceTempDtl
+                var valInv = d.ValInvoice > 0 ? d.ValInvoice : Math.Round(d.Qty * d.UnitPrice - d.ValDiscount, 2);
+                var valTax = d.ValTax > 0 ? d.ValTax : Math.Round(valInv * d.VATRate / 100m, 2);
+                sumGoods += valInv;
+                sumVat += valTax;
+
+                dtls.Add(new OSInvoiceInvoiceTempDtl
+                {
+                    InvoiceCode = ic,
+                    Idx = i + 1,
+                    NetworkID = string.IsNullOrWhiteSpace(req.NetworkID) ? "NET001" : req.NetworkID.Trim(),
+                    SpecCode = d.SpecCode?.Trim(),
+                    SpecName = d.SpecName?.Trim(),
+                    ProductID = d.ProductID?.Trim(),
+                    ProductName = d.ProductName?.Trim(),
+                    VATRateCode = string.IsNullOrWhiteSpace(d.VATRateCode) ? $"VAT{(int)d.VATRate}" : d.VATRateCode.Trim(),
+                    VATRate = d.VATRate,
+                    UnitCode = d.UnitCode?.Trim(),
+                    UnitName = d.UnitName?.Trim(),
+                    UnitPrice = d.UnitPrice,
+                    Qty = d.Qty,
+                    ValInvoice = valInv,
+                    ValTax = valTax,
+                    InventoryCode = d.InventoryCode?.Trim(),
+                    DiscountRate = d.DiscountRate,
+                    ValDiscount = d.ValDiscount,
+                    InvoiceDtlStatus = "ACTIVE",
+                    Remark = d.Remark?.Trim(),
+                    LogLUDTimeUTC = now,
+                    LogLUBy = actor
+                });
+            }
+
+            var hdr = new OSInvoiceInvoiceTemp
             {
                 InvoiceCode = ic,
-                Idx = i + 1,
+                MST = string.IsNullOrWhiteSpace(req.MST) ? "0106881234" : req.MST.Trim(),
                 NetworkID = string.IsNullOrWhiteSpace(req.NetworkID) ? "NET001" : req.NetworkID.Trim(),
-                SpecCode = d.SpecCode?.Trim(),
-                SpecName = d.SpecName?.Trim(),
-                ProductID = d.ProductID?.Trim(),
-                ProductName = d.ProductName?.Trim(),
-                VATRateCode = string.IsNullOrWhiteSpace(d.VATRateCode) ? $"VAT{(int)d.VATRate}" : d.VATRateCode.Trim(),
-                VATRate = d.VATRate,
-                UnitCode = d.UnitCode?.Trim(),
-                UnitName = d.UnitName?.Trim(),
-                UnitPrice = d.UnitPrice,
-                Qty = d.Qty,
-                ValInvoice = valInv,
-                ValTax = valTax,
-                InventoryCode = d.InventoryCode?.Trim(),
-                DiscountRate = d.DiscountRate,
-                ValDiscount = d.ValDiscount,
-                InvoiceDtlStatus = "ACTIVE",
-                Remark = d.Remark?.Trim(),
+                OS_DMS_RefNo = string.IsNullOrWhiteSpace(req.OS_DMS_RefNo) ? $"DMS-{ic}" : req.OS_DMS_RefNo.Trim(),
+                OS_DMS_RefID = string.IsNullOrWhiteSpace(req.OS_DMS_RefID) ? "DMS_BATCH_01" : req.OS_DMS_RefID.Trim(),
+                FormNo = string.IsNullOrWhiteSpace(req.FormNo) ? "01GTKT0/001" : req.FormNo.Trim(),
+                Sign = string.IsNullOrWhiteSpace(req.Sign) ? "IB/26E" : req.Sign.Trim(),
+                InvoiceDateUTC = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                CustomerNNTCode = req.CustomerNNTCode?.Trim(),
+                CustomerNNTName = req.CustomerNNTName?.Trim(),
+                CustomerMST = req.CustomerMST?.Trim(),
+                CustomerNNTBuyerName = req.CustomerNNTBuyerName?.Trim(),
+                PaymentMethodCode = string.IsNullOrWhiteSpace(req.PaymentMethodCode) ? "TM/CK" : req.PaymentMethodCode.Trim(),
+                InvoiceType2 = "DMS",
+                TotalValInvoice = sumGoods,
+                TotalValVAT = sumVat,
+                TotalValPmt = sumGoods + sumVat,
+                InvoiceStatus = "PENDING",
+                SignStatus = "PENDING",
+                CreateDTimeUTC = now,
+                CreateBy = actor,
                 LogLUDTimeUTC = now,
-                LogLUBy = actor
-            });
+                LogLUBy = actor,
+                Remark = req.Remark?.Trim()
+            };
+
+            db.OSInvoiceInvoiceTemps.Add(hdr);
+            db.OSInvoiceInvoiceTempDtls.AddRange(dtls);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<(OSInvoiceInvoiceTemp, List<OSInvoiceInvoiceTempDtl>)>.Success((hdr, dtls));
         }
-
-        var hdr = new OSInvoiceInvoiceTemp
+        catch
         {
-            InvoiceCode = ic,
-            MST = string.IsNullOrWhiteSpace(req.MST) ? "0106881234" : req.MST.Trim(),
-            NetworkID = string.IsNullOrWhiteSpace(req.NetworkID) ? "NET001" : req.NetworkID.Trim(),
-            OS_DMS_RefNo = string.IsNullOrWhiteSpace(req.OS_DMS_RefNo) ? $"DMS-{ic}" : req.OS_DMS_RefNo.Trim(),
-            OS_DMS_RefID = string.IsNullOrWhiteSpace(req.OS_DMS_RefID) ? "DMS_BATCH_01" : req.OS_DMS_RefID.Trim(),
-            FormNo = string.IsNullOrWhiteSpace(req.FormNo) ? "01GTKT0/001" : req.FormNo.Trim(),
-            Sign = string.IsNullOrWhiteSpace(req.Sign) ? "IB/26E" : req.Sign.Trim(),
-            InvoiceDateUTC = DateTime.UtcNow.ToString("yyyy-MM-dd"),
-            CustomerNNTCode = req.CustomerNNTCode?.Trim(),
-            CustomerNNTName = req.CustomerNNTName?.Trim(),
-            CustomerMST = req.CustomerMST?.Trim(),
-            CustomerNNTBuyerName = req.CustomerNNTBuyerName?.Trim(),
-            PaymentMethodCode = string.IsNullOrWhiteSpace(req.PaymentMethodCode) ? "TM/CK" : req.PaymentMethodCode.Trim(),
-            InvoiceType2 = "DMS",
-            TotalValInvoice = sumGoods,
-            TotalValVAT = sumVat,
-            TotalValPmt = sumGoods + sumVat,
-            InvoiceStatus = "PENDING",
-            SignStatus = "PENDING",
-            CreateDTimeUTC = now,
-            CreateBy = actor,
-            LogLUDTimeUTC = now,
-            LogLUBy = actor,
-            Remark = req.Remark?.Trim()
-        };
-
-        db.OSInvoiceInvoiceTemps.Add(hdr);
-        db.OSInvoiceInvoiceTempDtls.AddRange(dtls);
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return BizResult<(OSInvoiceInvoiceTemp, List<OSInvoiceInvoiceTempDtl>)>.Success((hdr, dtls));
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<BizResult<List<OSInvoiceInvoiceTemp>>> UpdateDmsMultiSignStatusAsync(List<DmsUpdSignStatusItem> items, string actor)
@@ -1248,49 +1404,58 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             return Fail<List<OSInvoiceInvoiceTemp>>("ErridNTVAN.OS_Invoice_InvoiceTemp_UpdMultiSignStatus_Input_OS_Invoice_InvoiceTemptblNotFound", "Danh sách hóa đơn DMS cập nhật trạng thái ký không được trống.", 400);
 
         await using var tx = await db.Database.BeginTransactionAsync();
-        var updated = new List<OSInvoiceInvoiceTemp>();
-        var now = NowUtc();
-        foreach (var it in items)
+        try
         {
-            if (string.IsNullOrWhiteSpace(it.InvoiceCode))
-                return await FailTxAsync<List<OSInvoiceInvoiceTemp>>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_SaveX_InvalidInvoiceCode", "Số tra cứu hóa đơn DMS không được trống.", 400);
-
-            var ss = (it.SignStatus ?? "").Trim().ToUpperInvariant();
-            if (ss is not ("PENDING" or "SUCCESS" or "FAILED"))
-                return await FailTxAsync<List<OSInvoiceInvoiceTemp>>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_SaveX_InvalidSignStatus", $"Trạng thái ký '{it.SignStatus}' không hợp lệ (chỉ nhận PENDING/SUCCESS/FAILED).", 400);
-
-            var ic = it.InvoiceCode.Trim();
-            var row = await db.OSInvoiceInvoiceTemps.FirstOrDefaultAsync(x => x.InvoiceCode == ic);
-            if (row == null)
-                return await FailTxAsync<List<OSInvoiceInvoiceTemp>>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_CheckDB_InvoiceNotFound", $"Không tìm thấy hóa đơn DMS '{ic}'.", 404);
-
-            row.SignStatus = ss;
-            if (it.DetailErr != null) row.DetailErr = it.DetailErr.Trim();
-            if (it.FileBase64Pdf != null) row.FileBase64Pdf = it.FileBase64Pdf;
-            if (ss == "SUCCESS")
+            var updated = new List<OSInvoiceInvoiceTemp>();
+            var now = NowUtc();
+            foreach (var it in items)
             {
-                row.InvoiceStatus = "ISSUED";
-                row.SignDTimeUTC = now;
-                row.SignBy = actor;
-                row.IssuedDTimeUTC = now;
-                row.IssuedBy = actor;
-                if (string.IsNullOrWhiteSpace(row.InvoiceNo))
-                    row.InvoiceNo = (1000000 + row.Id).ToString()[^7..];
-                var dtls = await db.OSInvoiceInvoiceTempDtls.Where(d => d.InvoiceCode == ic).ToListAsync();
-                foreach (var d in dtls) d.InvoiceDtlStatus = "ISSUED";
+                if (string.IsNullOrWhiteSpace(it.InvoiceCode))
+                    return await FailTxAsync<List<OSInvoiceInvoiceTemp>>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_SaveX_InvalidInvoiceCode", "Số tra cứu hóa đơn DMS không được trống.", 400);
+
+                var ss = (it.SignStatus ?? "").Trim().ToUpperInvariant();
+                if (ss is not ("PENDING" or "SUCCESS" or "FAILED"))
+                    return await FailTxAsync<List<OSInvoiceInvoiceTemp>>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_SaveX_InvalidSignStatus", $"Trạng thái ký '{it.SignStatus}' không hợp lệ (chỉ nhận PENDING/SUCCESS/FAILED).", 400);
+
+                var ic = it.InvoiceCode.Trim();
+                var row = await db.OSInvoiceInvoiceTemps.FirstOrDefaultAsync(x => x.InvoiceCode == ic);
+                if (row == null)
+                    return await FailTxAsync<List<OSInvoiceInvoiceTemp>>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_CheckDB_InvoiceNotFound", $"Không tìm thấy hóa đơn DMS '{ic}'.", 404);
+
+                row.SignStatus = ss;
+                if (it.DetailErr != null) row.DetailErr = it.DetailErr.Trim();
+                if (it.FileBase64Pdf != null) row.FileBase64Pdf = it.FileBase64Pdf;
+                if (ss == "SUCCESS")
+                {
+                    row.InvoiceStatus = "ISSUED";
+                    row.SignDTimeUTC = now;
+                    row.SignBy = actor;
+                    row.IssuedDTimeUTC = now;
+                    row.IssuedBy = actor;
+                    if (string.IsNullOrWhiteSpace(row.InvoiceNo))
+                        row.InvoiceNo = (1000000 + row.Id).ToString()[^7..];
+                    var dtls = await db.OSInvoiceInvoiceTempDtls.Where(d => d.InvoiceCode == ic).ToListAsync();
+                    foreach (var d in dtls) d.InvoiceDtlStatus = "ISSUED";
+                }
+                else if (ss == "FAILED")
+                {
+                    row.InvoiceStatus = "PENDING";
+                }
+                row.LogLUDTimeUTC = now;
+                row.LogLUBy = actor;
+                updated.Add(row);
             }
-            else if (ss == "FAILED")
-            {
-                row.InvoiceStatus = "PENDING";
-            }
-            row.LogLUDTimeUTC = now;
-            row.LogLUBy = actor;
-            updated.Add(row);
+
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<List<OSInvoiceInvoiceTemp>>.Success(updated);
         }
-
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return BizResult<List<OSInvoiceInvoiceTemp>>.Success(updated);
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<BizResult<bool>> DeleteDmsInvoiceAsync(string invoiceCode)
@@ -1299,18 +1464,27 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             return Fail<bool>("ErridNTVAN.OS_Invoice_InvoiceTemp_CheckDB_InvoiceNotFound", "Số tra cứu hóa đơn DMS không được trống.", 400);
         var ic = invoiceCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var row = await db.OSInvoiceInvoiceTemps.FirstOrDefaultAsync(x => x.InvoiceCode == ic);
-        if (row == null)
-            return await FailTxAsync<bool>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_CheckDB_InvoiceNotFound", $"Không tìm thấy hóa đơn DMS '{ic}'.", 404);
-        if (row.SignStatus == "SUCCESS")
-            return await FailTxAsync<bool>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_CheckDB_InvoiceStatusNotMatched", $"Hóa đơn DMS '{ic}' đã ký số thành công, không thể xóa.", 409);
+        try
+        {
+            var row = await db.OSInvoiceInvoiceTemps.FirstOrDefaultAsync(x => x.InvoiceCode == ic);
+            if (row == null)
+                return await FailTxAsync<bool>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_CheckDB_InvoiceNotFound", $"Không tìm thấy hóa đơn DMS '{ic}'.", 404);
+            if (row.SignStatus == "SUCCESS")
+                return await FailTxAsync<bool>(tx, "ErridNTVAN.OS_Invoice_InvoiceTemp_CheckDB_InvoiceStatusNotMatched", $"Hóa đơn DMS '{ic}' đã ký số thành công, không thể xóa.", 409);
 
-        var dtls = await db.OSInvoiceInvoiceTempDtls.Where(d => d.InvoiceCode == ic).ToListAsync();
-        db.OSInvoiceInvoiceTempDtls.RemoveRange(dtls);
-        db.OSInvoiceInvoiceTemps.Remove(row);
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return BizResult<bool>.Success(true);
+            var dtls = await db.OSInvoiceInvoiceTempDtls.Where(d => d.InvoiceCode == ic).ToListAsync();
+            db.OSInvoiceInvoiceTempDtls.RemoveRange(dtls);
+            db.OSInvoiceInvoiceTemps.Remove(row);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<bool>.Success(true);
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     // ── 9. Invoice_ImportExcel/Index ─────────────────────────────────────────
@@ -1357,71 +1531,80 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             return Fail<List<InvoiceImportExcel>>("ErridNTVAN.Invoice_TempInvoice_CheckDB_TempInvoiceNotFound", $"Không tìm thấy mẫu hóa đơn '{tCode}'.", 404);
 
         await using var tx = await db.Database.BeginTransactionAsync();
-        var customers = await db.MstCustomerNNTs.AsNoTracking().ToDictionaryAsync(c => c.CustomerNNTCode);
-        var specs = await db.MstSpecs.AsNoTracking().ToDictionaryAsync(s => s.SpecCode);
-        var saved = new List<InvoiceImportExcel>();
-
-        for (var i = 0; i < req.Rows.Count; i++)
+        try
         {
-            var r = req.Rows[i];
-            var ic = (r.InvoiceCode ?? "").Trim();
-            var cCode = (r.CustomerNNTCode ?? "").Trim();
-            var sCode = (r.SpecCode ?? "").Trim();
-            var flag = "1";
-            var msg = "Hợp lệ — sẵn sàng phát hành";
+            var customers = await db.MstCustomerNNTs.AsNoTracking().ToDictionaryAsync(c => c.CustomerNNTCode);
+            var specs = await db.MstSpecs.AsNoTracking().ToDictionaryAsync(s => s.SpecCode);
+            var saved = new List<InvoiceImportExcel>();
 
-            if (string.IsNullOrEmpty(ic) || string.IsNullOrEmpty(cCode) || string.IsNullOrEmpty(sCode) || r.Qty <= 0 || r.UnitPrice < 0)
+            for (var i = 0; i < req.Rows.Count; i++)
             {
-                flag = "0";
-                msg = "Thiếu InvoiceCode/CustomerNNTCode/SpecCode hoặc Qty<=0.";
-            }
-            else if (req.CheckCustomer && !customers.ContainsKey(cCode))
-            {
-                flag = "2";
-                msg = $"Không tìm thấy khách hàng '{cCode}' trong danh mục.";
-            }
-            else if (await db.InvoiceImportExcels.AnyAsync(x => x.InvoiceCode == ic) || await db.InvoiceInvoices.AnyAsync(x => x.InvoiceCode == ic))
-            {
-                flag = "2";
-                msg = $"Số tra cứu '{ic}' đã tồn tại.";
+                var r = req.Rows[i];
+                var ic = (r.InvoiceCode ?? "").Trim();
+                var cCode = (r.CustomerNNTCode ?? "").Trim();
+                var sCode = (r.SpecCode ?? "").Trim();
+                var flag = "1";
+                var msg = "Hợp lệ — sẵn sàng phát hành";
+
+                if (string.IsNullOrEmpty(ic) || string.IsNullOrEmpty(cCode) || string.IsNullOrEmpty(sCode) || r.Qty <= 0 || r.UnitPrice < 0)
+                {
+                    flag = "0";
+                    msg = "Thiếu InvoiceCode/CustomerNNTCode/SpecCode hoặc Qty<=0.";
+                }
+                else if (req.CheckCustomer && !customers.ContainsKey(cCode))
+                {
+                    flag = "2";
+                    msg = $"Không tìm thấy khách hàng '{cCode}' trong danh mục.";
+                }
+                else if (await db.InvoiceImportExcels.AnyAsync(x => x.InvoiceCode == ic) || await db.InvoiceInvoices.AnyAsync(x => x.InvoiceCode == ic))
+                {
+                    flag = "2";
+                    msg = $"Số tra cứu '{ic}' đã tồn tại.";
+                }
+
+                customers.TryGetValue(cCode, out var cust);
+                specs.TryGetValue(sCode, out var spec);
+                var valInv = Math.Round(r.Qty * r.UnitPrice, 2);
+                var valTax = Math.Round(valInv * r.VATRate / 100m, 2);
+
+                var row = new InvoiceImportExcel
+                {
+                    InvoiceCode = string.IsNullOrEmpty(ic) ? $"IMP-ERR-{i + 1}-{Guid.NewGuid().ToString("N")[..4]}" : ic,
+                    FormNo = tmpl.FormNo,
+                    Sign = tmpl.Sign,
+                    InvoiceStatus = "PENDING",
+                    Idx = i + 1,
+                    InvoiceDateUTC = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                    CustomerNNTCode = cCode,
+                    CustomerNNTName = r.CustomerNNTName ?? cust?.CustomerNNTName ?? cCode,
+                    CustomerMST = r.CustomerMST ?? cust?.CustomerMST,
+                    EmailSend = r.EmailSend ?? cust?.ContactEmail,
+                    SpecCode = sCode,
+                    SpecName = r.SpecName ?? spec?.SpecName ?? sCode,
+                    VATRate = r.VATRate,
+                    VATRateCode = $"VAT{(int)r.VATRate}",
+                    UnitPrice = r.UnitPrice,
+                    Qty = r.Qty,
+                    ValInvoice = valInv,
+                    ValTax = valTax,
+                    Remark = r.Remark,
+                    FlagResult = flag,
+                    ImportResult = msg
+                };
+                db.InvoiceImportExcels.Add(row);
+                saved.Add(row);
             }
 
-            customers.TryGetValue(cCode, out var cust);
-            specs.TryGetValue(sCode, out var spec);
-            var valInv = Math.Round(r.Qty * r.UnitPrice, 2);
-            var valTax = Math.Round(valInv * r.VATRate / 100m, 2);
-
-            var row = new InvoiceImportExcel
-            {
-                InvoiceCode = string.IsNullOrEmpty(ic) ? $"IMP-ERR-{i + 1}-{Guid.NewGuid().ToString("N")[..4]}" : ic,
-                FormNo = tmpl.FormNo,
-                Sign = tmpl.Sign,
-                InvoiceStatus = "PENDING",
-                Idx = i + 1,
-                InvoiceDateUTC = DateTime.UtcNow.ToString("yyyy-MM-dd"),
-                CustomerNNTCode = cCode,
-                CustomerNNTName = r.CustomerNNTName ?? cust?.CustomerNNTName ?? cCode,
-                CustomerMST = r.CustomerMST ?? cust?.CustomerMST,
-                EmailSend = r.EmailSend ?? cust?.ContactEmail,
-                SpecCode = sCode,
-                SpecName = r.SpecName ?? spec?.SpecName ?? sCode,
-                VATRate = r.VATRate,
-                VATRateCode = $"VAT{(int)r.VATRate}",
-                UnitPrice = r.UnitPrice,
-                Qty = r.Qty,
-                ValInvoice = valInv,
-                ValTax = valTax,
-                Remark = r.Remark,
-                FlagResult = flag,
-                ImportResult = msg
-            };
-            db.InvoiceImportExcels.Add(row);
-            saved.Add(row);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<List<InvoiceImportExcel>>.Success(saved);
         }
-
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return BizResult<List<InvoiceImportExcel>>.Success(saved);
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<BizResult<List<InvoiceInvoice>>> CommitValidImportRowsAsync(string tInvoiceCode, string actor)
@@ -1435,75 +1618,84 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             return Fail<List<InvoiceInvoice>>("ErridNTVAN.Invoice_TempInvoice_CheckDB_TempInvoiceNotFound", $"Không tìm thấy mẫu hóa đơn '{tCode}'.", 404);
 
         await using var tx = await db.Database.BeginTransactionAsync();
-        var validRows = await db.InvoiceImportExcels.Where(x => x.FlagResult == "1" && x.InvoiceStatus != "COMMITTED").ToListAsync();
-        if (validRows.Count == 0)
-            return await FailTxAsync<List<InvoiceInvoice>>(tx, "ErridNTVAN.Invoice_Invoice_SaveX_Input_InvoiceTblNotFound", "Không có dòng hợp lệ (FlagResult=1) chưa kết chuyển.", 400);
-
-        var created = new List<InvoiceInvoice>();
-        var now = NowUtc();
-        foreach (var r in validRows)
+        try
         {
-            if (await db.InvoiceInvoices.AnyAsync(x => x.InvoiceCode == r.InvoiceCode))
-            {
-                r.FlagResult = "2";
-                r.ImportResult = $"Số tra cứu '{r.InvoiceCode}' đã tồn tại trong Invoice_Invoice.";
-                continue;
-            }
-            var inv = new InvoiceInvoice
-            {
-                InvoiceCode = r.InvoiceCode,
-                MST = tmpl.MST,
-                NetworkID = tmpl.NetworkID ?? "NET001",
-                FormNo = tmpl.FormNo,
-                Sign = tmpl.Sign,
-                TInvoiceCode = tmpl.TInvoiceCode,
-                SourceInvoiceCode = "INVOICEROOT",
-                PaymentMethodCode = r.PaymentMethodCode ?? "TM/CK",
-                InvoiceDateUTC = r.InvoiceDateUTC ?? DateTime.UtcNow.ToString("yyyy-MM-dd"),
-                CustomerNNTCode = r.CustomerNNTCode,
-                CustomerNNTName = r.CustomerNNTName,
-                CustomerMST = r.CustomerMST,
-                CustomerNNTBuyerName = r.CustomerNNTBuyerName,
-                EmailSend = r.EmailSend,
-                TotalValInvoice = r.ValInvoice,
-                TotalValVAT = r.ValTax,
-                TotalValPmt = r.ValInvoice + r.ValTax,
-                InvoiceStatus = "PENDING",
-                CreateDTimeUTC = now,
-                CreateBy = actor,
-                LogLUDTimeUTC = now,
-                LogLUBy = actor,
-                Remark = r.Remark
-            };
-            var dtl = new InvoiceInvoiceDtl
-            {
-                InvoiceCode = r.InvoiceCode,
-                Idx = 1,
-                NetworkID = inv.NetworkID,
-                SpecCode = r.SpecCode,
-                SpecName = r.SpecName,
-                VATRateCode = r.VATRateCode,
-                VATRate = r.VATRate,
-                UnitCode = r.UnitCode,
-                UnitName = r.UnitName,
-                UnitPrice = r.UnitPrice,
-                Qty = r.Qty,
-                ValInvoice = r.ValInvoice,
-                ValTax = r.ValTax,
-                InvoiceDtlStatus = "ACTIVE",
-                LogLUDTimeUTC = now,
-                LogLUBy = actor
-            };
-            db.InvoiceInvoices.Add(inv);
-            db.InvoiceInvoiceDtls.Add(dtl);
-            r.InvoiceStatus = "COMMITTED";
-            r.ImportResult = "Đã đẩy sang Invoice_Invoice (PENDING)";
-            created.Add(inv);
-        }
+            var validRows = await db.InvoiceImportExcels.Where(x => x.FlagResult == "1" && x.InvoiceStatus != "COMMITTED").ToListAsync();
+            if (validRows.Count == 0)
+                return await FailTxAsync<List<InvoiceInvoice>>(tx, "ErridNTVAN.Invoice_Invoice_SaveX_Input_InvoiceTblNotFound", "Không có dòng hợp lệ (FlagResult=1) chưa kết chuyển.", 400);
 
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return BizResult<List<InvoiceInvoice>>.Success(created);
+            var created = new List<InvoiceInvoice>();
+            var now = NowUtc();
+            foreach (var r in validRows)
+            {
+                if (await db.InvoiceInvoices.AnyAsync(x => x.InvoiceCode == r.InvoiceCode))
+                {
+                    r.FlagResult = "2";
+                    r.ImportResult = $"Số tra cứu '{r.InvoiceCode}' đã tồn tại trong Invoice_Invoice.";
+                    continue;
+                }
+                var inv = new InvoiceInvoice
+                {
+                    InvoiceCode = r.InvoiceCode,
+                    MST = tmpl.MST,
+                    NetworkID = tmpl.NetworkID ?? "NET001",
+                    FormNo = tmpl.FormNo,
+                    Sign = tmpl.Sign,
+                    TInvoiceCode = tmpl.TInvoiceCode,
+                    SourceInvoiceCode = "INVOICEROOT",
+                    PaymentMethodCode = r.PaymentMethodCode ?? "TM/CK",
+                    InvoiceDateUTC = r.InvoiceDateUTC ?? DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                    CustomerNNTCode = r.CustomerNNTCode,
+                    CustomerNNTName = r.CustomerNNTName,
+                    CustomerMST = r.CustomerMST,
+                    CustomerNNTBuyerName = r.CustomerNNTBuyerName,
+                    EmailSend = r.EmailSend,
+                    TotalValInvoice = r.ValInvoice,
+                    TotalValVAT = r.ValTax,
+                    TotalValPmt = r.ValInvoice + r.ValTax,
+                    InvoiceStatus = "PENDING",
+                    CreateDTimeUTC = now,
+                    CreateBy = actor,
+                    LogLUDTimeUTC = now,
+                    LogLUBy = actor,
+                    Remark = r.Remark
+                };
+                var dtl = new InvoiceInvoiceDtl
+                {
+                    InvoiceCode = r.InvoiceCode,
+                    Idx = 1,
+                    NetworkID = inv.NetworkID,
+                    SpecCode = r.SpecCode,
+                    SpecName = r.SpecName,
+                    VATRateCode = r.VATRateCode,
+                    VATRate = r.VATRate,
+                    UnitCode = r.UnitCode,
+                    UnitName = r.UnitName,
+                    UnitPrice = r.UnitPrice,
+                    Qty = r.Qty,
+                    ValInvoice = r.ValInvoice,
+                    ValTax = r.ValTax,
+                    InvoiceDtlStatus = "ACTIVE",
+                    LogLUDTimeUTC = now,
+                    LogLUBy = actor
+                };
+                db.InvoiceInvoices.Add(inv);
+                db.InvoiceInvoiceDtls.Add(dtl);
+                r.InvoiceStatus = "COMMITTED";
+                r.ImportResult = "Đã đẩy sang Invoice_Invoice (PENDING)";
+                created.Add(inv);
+            }
+
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<List<InvoiceInvoice>>.Success(created);
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     // ── 10. Invoice_Invoice/Index ────────────────────────────────────────────
@@ -1563,6 +1755,42 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
         return (items, total, nnts);
     }
 
+    private async Task AllocateNumberInternalAsync(InvoiceInvoice inv, string now, string actor)
+    {
+        var tmpl = !string.IsNullOrWhiteSpace(inv.TInvoiceCode)
+            ? await db.InvoiceTempInvoices.FirstOrDefaultAsync(t => t.TInvoiceCode == inv.TInvoiceCode)
+            : await db.InvoiceTempInvoices.FirstOrDefaultAsync(t => t.MST == inv.MST && t.FormNo == inv.FormNo && t.Sign == inv.Sign);
+
+        var existingNos = await db.InvoiceInvoices.AsNoTracking()
+            .Where(x => x.FormNo == inv.FormNo && x.Sign == inv.Sign && x.InvoiceNo != null)
+            .Select(x => x.InvoiceNo!)
+            .ToListAsync();
+        var maxExisting = existingNos.Select(s => int.TryParse(s, out var n) ? n : 0).DefaultIfEmpty(0).Max();
+        var startNo = (tmpl != null && int.TryParse(tmpl.StartInvoiceNo, out var sn) && sn > 0) ? sn : 1;
+        var nextFromTmpl = tmpl != null ? startNo + (int)tmpl.QtyUsed : 1;
+        var nextNo = Math.Max(maxExisting + 1, nextFromTmpl);
+
+        inv.InvoiceNo = nextNo.ToString("D7");
+        inv.InvoiceNoDTimeUTC = now;
+        inv.InvoiceNoBy = actor;
+
+        if (tmpl != null)
+        {
+            tmpl.QtyUsed += 1m;
+            tmpl.LastInvoiceNo = inv.InvoiceNo;
+            tmpl.LastInvoiceDateUTC = inv.InvoiceDateUTC ?? now[..10];
+            tmpl.LogLUDTimeUTC = now;
+            tmpl.LogLUBy = actor;
+        }
+        var lic = await db.InvoiceLicenses.FirstOrDefaultAsync(l => l.MST == inv.MST);
+        if (lic != null)
+        {
+            lic.TotalQtyUsed += 1m;
+            lic.LogLUDTimeUTC = now;
+            lic.LogLUBy = actor;
+        }
+    }
+
     public async Task<BizResult<InvoiceInvoice>> AllocateInvoiceNoAsync(string invoiceCode, string actor)
     {
         if (string.IsNullOrWhiteSpace(invoiceCode))
@@ -1570,28 +1798,31 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
 
         var ic = invoiceCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var inv = await db.InvoiceInvoices.FirstOrDefaultAsync(x => x.InvoiceCode == ic);
-        if (inv == null)
-            return await FailTxAsync<InvoiceInvoice>(tx, "ErridNTVAN.Invoice_Invoice_CheckDB_InvoiceNotFound", $"Không tìm thấy hóa đơn '{ic}'.", 404);
-        if (inv.InvoiceStatus is not ("PENDING" or "DRAFT"))
-            return await FailTxAsync<InvoiceInvoice>(tx, "ErridNTVAN.Invoice_Invoice_CheckDB_CheckDB_InvoiceStatusNotMatched", $"Chỉ được cấp số cho hóa đơn PENDING/DRAFT (hiện tại '{inv.InvoiceStatus}').", 409);
-        if (!string.IsNullOrWhiteSpace(inv.InvoiceNo))
-            return await FailTxAsync<InvoiceInvoice>(tx, "ErridNTVAN.Invoice_Invoice_AllocatedInv_NotAllowAllocatedInv", $"Hóa đơn '{ic}' đã được cấp số '{inv.InvoiceNo}'.", 409);
+        try
+        {
+            var inv = await db.InvoiceInvoices.FirstOrDefaultAsync(x => x.InvoiceCode == ic);
+            if (inv == null)
+                return await FailTxAsync<InvoiceInvoice>(tx, "ErridNTVAN.Invoice_Invoice_CheckDB_InvoiceNotFound", $"Không tìm thấy hóa đơn '{ic}'.", 404);
+            if (inv.InvoiceStatus is not ("PENDING" or "DRAFT"))
+                return await FailTxAsync<InvoiceInvoice>(tx, "ErridNTVAN.Invoice_Invoice_CheckDB_CheckDB_InvoiceStatusNotMatched", $"Chỉ được cấp số cho hóa đơn PENDING/DRAFT (hiện tại '{inv.InvoiceStatus}').", 409);
+            if (!string.IsNullOrWhiteSpace(inv.InvoiceNo))
+                return await FailTxAsync<InvoiceInvoice>(tx, "ErridNTVAN.Invoice_Invoice_AllocatedInv_NotAllowAllocatedInv", $"Hóa đơn '{ic}' đã được cấp số '{inv.InvoiceNo}'.", 409);
 
-        var existingNos = await db.InvoiceInvoices.AsNoTracking()
-            .Where(x => x.FormNo == inv.FormNo && x.Sign == inv.Sign && x.InvoiceNo != null)
-            .Select(x => x.InvoiceNo!)
-            .ToListAsync();
-        var maxNo = existingNos.Select(s => int.TryParse(s, out var n) ? n : 0).DefaultIfEmpty(0).Max();
-        inv.InvoiceNo = (maxNo + 1).ToString("D7");
-        inv.InvoiceStatus = "PENDING";
-        inv.InvoiceNoDTimeUTC = NowUtc();
-        inv.InvoiceNoBy = actor;
-        inv.LogLUDTimeUTC = NowUtc();
-        inv.LogLUBy = actor;
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return BizResult<InvoiceInvoice>.Success(inv);
+            var now = NowUtc();
+            await AllocateNumberInternalAsync(inv, now, actor);
+            inv.InvoiceStatus = "PENDING";
+            inv.LogLUDTimeUTC = now;
+            inv.LogLUBy = actor;
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<InvoiceInvoice>.Success(inv);
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<BizResult<InvoiceInvoice>> SignAndIssueInvoiceAsync(string invoiceCode, bool sendMail, string actor)
@@ -1601,49 +1832,49 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
 
         var ic = invoiceCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var inv = await db.InvoiceInvoices.FirstOrDefaultAsync(x => x.InvoiceCode == ic);
-        if (inv == null)
-            return await FailTxAsync<InvoiceInvoice>(tx, "ErridNTVAN.Invoice_Invoice_CheckDB_InvoiceNotFound", $"Không tìm thấy hóa đơn '{ic}'.", 404);
-        if (inv.InvoiceStatus is not ("PENDING" or "APPROVED"))
-            return await FailTxAsync<InvoiceInvoice>(tx, "ErridNTVAN.Invoice_Invoice_CheckDB_CheckDB_InvoiceStatusNotMatched", $"Chỉ được ký phát hành hóa đơn PENDING/APPROVED (hiện tại '{inv.InvoiceStatus}').", 409);
-
-        var dtls = await db.InvoiceInvoiceDtls.Where(d => d.InvoiceCode == ic).ToListAsync();
-        if (dtls.Count == 0)
-            return await FailTxAsync<InvoiceInvoice>(tx, "ErridNTVAN.Invoice_Invoice_Issued_InvoiceDtlNotFound", $"Hóa đơn '{ic}' không có chi tiết hàng hóa.", 400);
-
-        var now = NowUtc();
-        if (string.IsNullOrWhiteSpace(inv.InvoiceNo))
+        try
         {
-            var existingNos = await db.InvoiceInvoices.AsNoTracking()
-                .Where(x => x.FormNo == inv.FormNo && x.Sign == inv.Sign && x.InvoiceNo != null)
-                .Select(x => x.InvoiceNo!)
-                .ToListAsync();
-            var maxNo = existingNos.Select(s => int.TryParse(s, out var n) ? n : 0).DefaultIfEmpty(0).Max();
-            inv.InvoiceNo = (maxNo + 1).ToString("D7");
-            inv.InvoiceNoDTimeUTC = now;
-            inv.InvoiceNoBy = actor;
-        }
+            var inv = await db.InvoiceInvoices.FirstOrDefaultAsync(x => x.InvoiceCode == ic);
+            if (inv == null)
+                return await FailTxAsync<InvoiceInvoice>(tx, "ErridNTVAN.Invoice_Invoice_CheckDB_InvoiceNotFound", $"Không tìm thấy hóa đơn '{ic}'.", 404);
+            if (inv.InvoiceStatus is not ("PENDING" or "APPROVED"))
+                return await FailTxAsync<InvoiceInvoice>(tx, "ErridNTVAN.Invoice_Invoice_CheckDB_CheckDB_InvoiceStatusNotMatched", $"Chỉ được ký phát hành hóa đơn PENDING/APPROVED (hiện tại '{inv.InvoiceStatus}').", 409);
 
-        inv.InvoiceStatus = "ISSUED";
-        inv.SignDTimeUTC = now;
-        inv.SignBy = actor;
-        inv.SignedDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
-        inv.ApprDTimeUTC ??= now;
-        inv.ApprBy ??= actor;
-        inv.IssuedDTimeUTC = now;
-        inv.IssuedBy = actor;
-        if (sendMail)
+            var dtls = await db.InvoiceInvoiceDtls.Where(d => d.InvoiceCode == ic).ToListAsync();
+            if (dtls.Count == 0)
+                return await FailTxAsync<InvoiceInvoice>(tx, "ErridNTVAN.Invoice_Invoice_Issued_InvoiceDtlNotFound", $"Hóa đơn '{ic}' không có chi tiết hàng hóa.", 400);
+
+            var now = NowUtc();
+            if (string.IsNullOrWhiteSpace(inv.InvoiceNo))
+                await AllocateNumberInternalAsync(inv, now, actor);
+
+            inv.InvoiceStatus = "ISSUED";
+            inv.SignDTimeUTC = now;
+            inv.SignBy = actor;
+            inv.SignedDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            inv.ApprDTimeUTC ??= now;
+            inv.ApprBy ??= actor;
+            inv.IssuedDTimeUTC = now;
+            inv.IssuedBy = actor;
+            if (sendMail)
+            {
+                inv.SendEmailDTimeUTC = now;
+                inv.SendEmailBy = actor;
+            }
+            inv.LogLUDTimeUTC = now;
+            inv.LogLUBy = actor;
+
+            foreach (var d in dtls) d.InvoiceDtlStatus = "ISSUED";
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<InvoiceInvoice>.Success(inv);
+        }
+        catch
         {
-            inv.SendEmailDTimeUTC = now;
-            inv.SendEmailBy = actor;
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
         }
-        inv.LogLUDTimeUTC = now;
-        inv.LogLUBy = actor;
-
-        foreach (var d in dtls) d.InvoiceDtlStatus = "ISSUED";
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return BizResult<InvoiceInvoice>.Success(inv);
     }
 
     public async Task<BizResult<InvoiceInvoice>> SendInvoiceMailAsync(string invoiceCode, string actor)
@@ -1675,8 +1906,10 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
         var inv = await db.InvoiceInvoices.FirstOrDefaultAsync(x => x.InvoiceCode == ic);
         if (inv == null)
             return Fail<InvoiceInvoice>("ErridNTVAN.Invoice_Invoice_CheckDB_InvoiceNotFound", $"Không tìm thấy hóa đơn '{ic}'.", 404);
-        if (inv.InvoiceStatus is not ("ISSUED" or "APPROVED"))
-            return Fail<InvoiceInvoice>("ErridNTVAN.Invoice_Invoice_CheckDB_CheckDB_InvoiceStatusNotMatched", $"Chỉ được hủy hóa đơn ISSUED/APPROVED (hiện tại '{inv.InvoiceStatus}').", 409);
+        if (inv.InvoiceStatus is not ("PENDING" or "APPROVED"))
+            return Fail<InvoiceInvoice>("ErridNTVAN.Invoice_Invoice_CheckDB_CheckDB_InvoiceStatusNotMatched", $"Chỉ được hủy hóa đơn PENDING/APPROVED (hiện tại '{inv.InvoiceStatus}').", 409);
+        if (inv.InvoiceStatus == "PENDING" && string.IsNullOrWhiteSpace(inv.InvoiceNo))
+            return Fail<InvoiceInvoice>("ErridNTVAN.Invoice_Invoice_Cancel_InvoiceNoIsNotNull", $"Hóa đơn PENDING '{ic}' chưa được cấp số hóa đơn nên không thể hủy.", 400);
 
         var now = NowUtc();
         inv.InvoiceStatus = "CANCELED";
@@ -1685,6 +1918,14 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
         if (!string.IsNullOrWhiteSpace(reason)) inv.DeleteReason = reason.Trim();
         inv.LogLUDTimeUTC = now;
         inv.LogLUBy = actor;
+
+        var dtls = await db.InvoiceInvoiceDtls.Where(d => d.InvoiceCode == ic).ToListAsync();
+        foreach (var d in dtls)
+        {
+            d.InvoiceDtlStatus = "CANCELED";
+            d.LogLUDTimeUTC = now;
+            d.LogLUBy = actor;
+        }
         await db.SaveChangesAsync();
         return BizResult<InvoiceInvoice>.Success(inv);
     }
@@ -1698,18 +1939,40 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
         var inv = await db.InvoiceInvoices.FirstOrDefaultAsync(x => x.InvoiceCode == ic);
         if (inv == null)
             return Fail<InvoiceInvoice>("ErridNTVAN.Invoice_Invoice_CheckDB_InvoiceNotFound", $"Không tìm thấy hóa đơn '{ic}'.", 404);
-        if (inv.InvoiceStatus is "DELETED" or "CANCELED")
-            return Fail<InvoiceInvoice>("ErridNTVAN.Invoice_Invoice_Deleted", $"Hóa đơn '{ic}' đã ở trạng thái '{inv.InvoiceStatus}'.", 409);
 
         var now = NowUtc();
-        inv.InvoiceStatus = "DELETED";
-        inv.DeleteDTimeUTC = now;
-        inv.DeleteBy = actor;
-        if (!string.IsNullOrWhiteSpace(reason)) inv.DeleteReason = reason.Trim();
-        inv.LogLUDTimeUTC = now;
-        inv.LogLUBy = actor;
-        await db.SaveChangesAsync();
-        return BizResult<InvoiceInvoice>.Success(inv);
+        var dtls = await db.InvoiceInvoiceDtls.Where(d => d.InvoiceCode == ic).ToListAsync();
+        if (inv.InvoiceStatus == "ISSUED")
+        {
+            inv.InvoiceStatus = "DELETED";
+            inv.DeleteDTimeUTC = now;
+            inv.DeleteBy = actor;
+            if (!string.IsNullOrWhiteSpace(reason)) inv.DeleteReason = reason.Trim();
+            inv.LogLUDTimeUTC = now;
+            inv.LogLUBy = actor;
+            foreach (var d in dtls)
+            {
+                d.InvoiceDtlStatus = "DELETED";
+                d.LogLUDTimeUTC = now;
+                d.LogLUBy = actor;
+            }
+            await db.SaveChangesAsync();
+            return BizResult<InvoiceInvoice>.Success(inv);
+        }
+
+        if (inv.InvoiceStatus == "PENDING" && string.IsNullOrWhiteSpace(inv.InvoiceNo))
+        {
+            db.InvoiceInvoiceDtls.RemoveRange(dtls);
+            db.InvoiceInvoices.Remove(inv);
+            await db.SaveChangesAsync();
+            inv.InvoiceStatus = "DELETED";
+            inv.DeleteDTimeUTC = now;
+            inv.DeleteBy = actor;
+            if (!string.IsNullOrWhiteSpace(reason)) inv.DeleteReason = reason.Trim();
+            return BizResult<InvoiceInvoice>.Success(inv);
+        }
+
+        return Fail<InvoiceInvoice>("ErridNTVAN.Invoice_Invoice_SaveX_StatusNotMatched", $"Không thể xóa hóa đơn trạng thái '{inv.InvoiceStatus}' (chỉ xóa ISSUED hoặc PENDING chưa cấp số).", 409);
     }
 
     // ── 11. Invoice_TempInvoice/Index ────────────────────────────────────────
@@ -1763,29 +2026,38 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
 
         var tc = tInvoiceCode.Trim();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var row = await db.InvoiceTempInvoices.FirstOrDefaultAsync(x => x.TInvoiceCode == tc);
-        if (row == null)
-            return await FailTxAsync<InvoiceTempInvoice>(tx, "ErridNTVAN.Invoice_TempInvoice_CheckDB_TempInvoiceNotFound", $"Không tìm thấy mẫu hóa đơn '{tc}'.", 404);
-        if (row.TInvoiceStatus != "PENDING")
-            return await FailTxAsync<InvoiceTempInvoice>(tx, "ErridNTVAN.Invoice_TempInvoice_CheckDB_TempInvoiceStatusNotMatched", $"Mẫu '{tc}' phải ở trạng thái PENDING để phát hành.", 409);
-
-        var now = NowUtc();
-        row.TInvoiceStatus = "ISSUED";
-        row.IssuedDTimeUTC = now;
-        row.Issuedby = actor;
-        row.LogLUDTimeUTC = now;
-        row.LogLUBy = actor;
-
-        if (int.TryParse(row.StartInvoiceNo, out var startNo) && int.TryParse(row.EndInvoiceNo, out var endNo) && endNo >= startNo)
+        try
         {
+            var row = await db.InvoiceTempInvoices.FirstOrDefaultAsync(x => x.TInvoiceCode == tc);
+            if (row == null)
+                return await FailTxAsync<InvoiceTempInvoice>(tx, "ErridNTVAN.Invoice_TempInvoice_CheckDB_TempInvoiceNotFound", $"Không tìm thấy mẫu hóa đơn '{tc}'.", 404);
+            if (row.TInvoiceStatus != "PENDING")
+                return await FailTxAsync<InvoiceTempInvoice>(tx, "ErridNTVAN.Invoice_TempInvoice_CheckDB_StatusNotMatched", $"Mẫu '{tc}' phải ở trạng thái PENDING để phát hành.", 409);
+
+            if (!int.TryParse(row.StartInvoiceNo, out var startNo) || !int.TryParse(row.EndInvoiceNo, out var endNo) || startNo <= 0 || endNo <= 0 || endNo < startNo)
+                return await FailTxAsync<InvoiceTempInvoice>(tx, "ErridNTVAN.Invoice_TempInvoice_IssuedX_InvalidEndInvoiceNoAndStatrInvoiceNo", $"Dải số hóa đơn ({row.StartInvoiceNo} - {row.EndInvoiceNo}) không hợp lệ.", 400);
+
+            var now = NowUtc();
+            row.TInvoiceStatus = "ISSUED";
+            row.IssuedDTimeUTC = now;
+            row.Issuedby = actor;
+            row.LogLUDTimeUTC = now;
+            row.LogLUBy = actor;
+
             var rangeCount = endNo - startNo + 1;
             var lic = await db.InvoiceLicenses.FirstOrDefaultAsync(l => l.MST == row.MST);
             if (lic != null) lic.TotalQtyIssued += rangeCount;
-        }
 
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return BizResult<InvoiceTempInvoice>.Success(row);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return BizResult<InvoiceTempInvoice>.Success(row);
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     public async Task<BizResult<InvoiceTempInvoice>> DeactivateTempInvoiceAsync(string tInvoiceCode, string actor)
@@ -1798,7 +2070,7 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
         if (row == null)
             return Fail<InvoiceTempInvoice>("ErridNTVAN.Invoice_TempInvoice_CheckDB_TempInvoiceNotFound", $"Không tìm thấy mẫu hóa đơn '{tc}'.", 404);
         if (row.TInvoiceStatus != "ISSUED")
-            return Fail<InvoiceTempInvoice>("ErridNTVAN.Invoice_TempInvoice_CheckDB_TempInvoiceStatusNotMatched", "Chỉ được ngừng sử dụng mẫu hóa đơn đang ISSUED.", 409);
+            return Fail<InvoiceTempInvoice>("ErridNTVAN.Invoice_TempInvoice_CheckDB_StatusNotMatched", "Chỉ được ngừng sử dụng mẫu hóa đơn đang ISSUED.", 409);
 
         var now = NowUtc();
         row.TInvoiceStatus = "INACTIVE";
@@ -1821,7 +2093,7 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
         if (row == null)
             return Fail<bool>("ErridNTVAN.Invoice_TempInvoice_CheckDB_TempInvoiceNotFound", $"Không tìm thấy mẫu hóa đơn '{tc}'.", 404);
         if (row.TInvoiceStatus != "PENDING")
-            return Fail<bool>("ErridNTVAN.Invoice_TempInvoice_Delete", $"Chỉ được xóa mẫu hóa đơn PENDING (hiện tại '{row.TInvoiceStatus}').", 409);
+            return Fail<bool>("ErridNTVAN.Invoice_TempInvoice_SaveX_StatusNotMatched", $"Chỉ được xóa mẫu hóa đơn PENDING (hiện tại '{row.TInvoiceStatus}').", 409);
 
         db.InvoiceTempInvoices.Remove(row);
         await db.SaveChangesAsync();

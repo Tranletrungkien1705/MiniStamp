@@ -66,21 +66,26 @@ public class TurboBWave11Tests
             var ok = await w11.CreateSysUserAsync(new SysUserCreateRequest
             {
                 UserCode = "u1@test.vn", UserName = "Nguyễn Văn 100%", UserPassword = "secret123",
-                PhoneNo = "0909123456", CustomerName = "Khách VIP", Position = "Kế toán"
+                PhoneNo = "0909123456", CustomerName = "Khách VIP", Position = "Kế toán",
+                Avatar = "/img/u1.png", ACAvatar = "/img/ac_u1.png"
             }, "test");
             Assert.True(ok.Ok);
-            var originalHash = ok.Data!.UserPassword;
+            Assert.Equal("/img/u1.png", ok.Data!.Avatar);
+            Assert.Equal("/img/ac_u1.png", ok.Data.ACAvatar);
+            var originalHash = ok.Data.UserPassword;
             Assert.False(string.IsNullOrEmpty(originalHash));
 
             var dup = await w11.CreateSysUserAsync(new SysUserCreateRequest { UserCode = "u1@test.vn", UserName = "Dup", UserPassword = "secret123" }, "test");
             Assert.Equal(409, dup.StatusCode);
             Assert.Equal("ErridNTVAN.Sys_User_CheckDB_UserCodeExist", dup.ErrorCode);
 
-            // Partial PUT không xóa mật khẩu hay CustomerName
-            var patched = await w11.UpdateSysUserAsync("u1@test.vn", new SysUserPatchW11 { Position = "Trưởng phòng" }, "test");
+            // Partial PUT không xóa mật khẩu, CustomerName hay ACAvatar
+            var patched = await w11.UpdateSysUserAsync("u1@test.vn", new SysUserPatchW11 { Position = "Trưởng phòng", Avatar = "/img/u1_v2.png" }, "test");
             Assert.True(patched.Ok);
             Assert.Equal("Trưởng phòng", patched.Data!.Position);
             Assert.Equal("Khách VIP", patched.Data.CustomerName);
+            Assert.Equal("/img/u1_v2.png", patched.Data.Avatar);
+            Assert.Equal("/img/ac_u1.png", patched.Data.ACAvatar);
             Assert.Equal(originalHash, patched.Data.UserPassword);
 
             // EscapeLike với 100%
@@ -102,7 +107,8 @@ public class TurboBWave11Tests
         {
             db.RptSvSysObjects.AddRange(
                 new RptSvSysObject { ObjectCode = "M_RPT", ObjectName = "Menu Báo Cáo", ObjectType = "MENU", FlagActive = "1" },
-                new RptSvSysObject { ObjectCode = "F_EXP", ObjectName = "Func Xuất Excel", ObjectType = "FUNC", FlagActive = "1" });
+                new RptSvSysObject { ObjectCode = "F_EXP", ObjectName = "Func Xuất Excel", ObjectType = "FUNC", FlagActive = "1" },
+                new RptSvSysObject { ObjectCode = "F_PRT", ObjectName = "Func In Báo Cáo", ObjectType = "FUNC", FlagActive = "1" });
             await db.SaveChangesAsync();
 
             var gBad = await w11.CreateRptSvGroupAsync(new RptSvSysGroup { GroupCode = "", GroupName = "X" }, "test");
@@ -131,6 +137,20 @@ public class TurboBWave11Tests
             Assert.True(objSaved.Ok);
             Assert.Contains(objSaved.Data!, x => x.ObjectCode == "M_RPT");
             Assert.Contains(objSaved.Data!, x => x.ObjectCode == "F_EXP");
+
+            // Cập nhật FUNC của Menu M_RPT -> tự động recompute union trên RptSvSysAccesses cho RPT_G1
+            var fReSaved = await w11.SaveRptSvMenuFunctionsAsync(new RptSvSaveMenuFunctionsRequest
+            {
+                MenuCode = "M_RPT", FuncCodes = ["F_PRT"]
+            }, "test");
+            Assert.True(fReSaved.Ok);
+            var recomputedCodes = await db.RptSvSysAccesses.AsNoTracking()
+                .Where(x => x.GroupCode == "RPT_G1")
+                .Select(x => x.ObjectCode)
+                .ToListAsync();
+            Assert.Contains("M_RPT", recomputedCodes);
+            Assert.Contains("F_PRT", recomputedCodes);
+            Assert.DoesNotContain("F_EXP", recomputedCodes);
 
             // Gán User vào Group (RptSv_Sys_GroupOnlyAssign)
             var usrSaved = await w11.SaveRptSvGroupUsersAsync(new RptSvSaveGroupUsersRequest
@@ -212,22 +232,43 @@ public class TurboBWave11Tests
         var (db, w11, conn) = NewEnv(); using (conn)
         {
             db.InvoiceTempGroups.Add(new InvoiceTempGroup { InvoiceTGroupCode = "TG1", InvoiceTGroupName = "Mẫu chuẩn", MST = "0106881234", FlagActive = "1" });
-            db.InvoiceTempInvoices.Add(new InvoiceTempInvoice
-            {
-                TInvoiceCode = "TM-01", MST = "0106881234", InvoiceType = "01GTKT", TInvoiceName = "Mẫu 01",
-                FormNo = "01GTKT0/001", Sign = "IB/26E", StartInvoiceNo = "1", EndInvoiceNo = "100", TInvoiceStatus = "PENDING", FlagActive = "1"
-            });
+            db.InvoiceTempInvoices.AddRange(
+                new InvoiceTempInvoice
+                {
+                    TInvoiceCode = "TM-01", MST = "0106881234", InvoiceType = "01GTKT", TInvoiceName = "Mẫu 01",
+                    FormNo = "01GTKT0/001", Sign = "IB/26E", StartInvoiceNo = "1", EndInvoiceNo = "100", TInvoiceStatus = "PENDING", FlagActive = "1"
+                },
+                new InvoiceTempInvoice
+                {
+                    TInvoiceCode = "TM-BAD", MST = "0106881234", InvoiceType = "01GTKT", TInvoiceName = "Mẫu Lỗi Dải",
+                    FormNo = "01GTKT0/002", Sign = "IB/26Z", StartInvoiceNo = "50", EndInvoiceNo = "10", TInvoiceStatus = "PENDING", FlagActive = "1"
+                });
             db.InvoiceLicenses.Add(new InvoiceLicense { MST = "0106881234", TotalQty = 500m, TotalQtyUsed = 0m, TotalQtyIssued = 0m });
             db.MstCustomerNNTs.Add(new MstCustomerNNT { CustomerNNTCode = "KH-OK", CustomerNNTName = "Khách Hợp Lệ" });
             await db.SaveChangesAsync();
 
-            // Issue TempInvoice PENDING -> ISSUED, rồi thử xóa phải 409
+            // Guard StartInvoiceNo / EndInvoiceNo không hợp lệ
+            var badRange = await w11.IssueTempInvoiceAsync("TM-BAD", "admin");
+            Assert.Equal(400, badRange.StatusCode);
+            Assert.Equal("ErridNTVAN.Invoice_TempInvoice_IssuedX_InvalidEndInvoiceNoAndStatrInvoiceNo", badRange.ErrorCode);
+
+            // Ngừng SD mẫu đang PENDING -> lỗi chuẩn CheckDB_StatusNotMatched
+            var deactPending = await w11.DeactivateTempInvoiceAsync("TM-01", "admin");
+            Assert.Equal(409, deactPending.StatusCode);
+            Assert.Equal("ErridNTVAN.Invoice_TempInvoice_CheckDB_StatusNotMatched", deactPending.ErrorCode);
+
+            // Issue TempInvoice PENDING -> ISSUED, phát hành lại hoặc xóa phải 409 với đúng ErrorCode chuẩn
             var issuedTmpl = await w11.IssueTempInvoiceAsync("TM-01", "admin");
             Assert.True(issuedTmpl.Ok);
             Assert.Equal("ISSUED", issuedTmpl.Data!.TInvoiceStatus);
 
+            var reIssue = await w11.IssueTempInvoiceAsync("TM-01", "admin");
+            Assert.Equal(409, reIssue.StatusCode);
+            Assert.Equal("ErridNTVAN.Invoice_TempInvoice_CheckDB_StatusNotMatched", reIssue.ErrorCode);
+
             var delIssued = await w11.DeleteTempInvoiceAsync("TM-01");
             Assert.Equal(409, delIssued.StatusCode);
+            Assert.Equal("ErridNTVAN.Invoice_TempInvoice_SaveX_StatusNotMatched", delIssued.ErrorCode);
 
             // Import Excel: 1 dòng hợp lệ, 1 dòng sai KH (CheckCustomer=true)
             var imp = await w11.ValidateAndImportBatchAsync(new ImportExcelBatchRequest
@@ -249,21 +290,69 @@ public class TurboBWave11Tests
             Assert.True(committed.Ok);
             Assert.Single(committed.Data!);
 
-            // Cấp số -> Ký & Gửi -> Hủy
+            // Hủy hóa đơn PENDING chưa cấp số phải trả Invoice_Invoice_Cancel_InvoiceNoIsNotNull
+            var cancelNoInvNo = await w11.CancelInvoiceAsync("INV-IMP-1", "Chưa cấp số", "test");
+            Assert.False(cancelNoInvNo.Ok);
+            Assert.Equal("ErridNTVAN.Invoice_Invoice_Cancel_InvoiceNoIsNotNull", cancelNoInvNo.ErrorCode);
+
+            // Cấp số -> cập nhật QtyUsed, LastInvoiceNo, LastInvoiceDateUTC & TotalQtyUsed
             var alloc = await w11.AllocateInvoiceNoAsync("INV-IMP-1", "test");
             Assert.True(alloc.Ok);
             Assert.Equal("0000001", alloc.Data!.InvoiceNo);
+            var tmplAfterAlloc = await db.InvoiceTempInvoices.AsNoTracking().FirstAsync(t => t.TInvoiceCode == "TM-01");
+            var licAfterAlloc = await db.InvoiceLicenses.AsNoTracking().FirstAsync(l => l.MST == "0106881234");
+            Assert.Equal(1m, tmplAfterAlloc.QtyUsed);
+            Assert.Equal("0000001", tmplAfterAlloc.LastInvoiceNo);
+            Assert.False(string.IsNullOrEmpty(tmplAfterAlloc.LastInvoiceDateUTC));
+            Assert.Equal(1m, licAfterAlloc.TotalQtyUsed);
 
             var reAlloc = await w11.AllocateInvoiceNoAsync("INV-IMP-1", "test");
             Assert.Equal(409, reAlloc.StatusCode);
 
+            // Ký & Gửi (đã có số nên không tăng QtyUsed lần 2) -> thử Hủy ISSUED phải 409 -> Xóa mềm ISSUED phải lan sang detail
             var signed = await w11.SignAndIssueInvoiceAsync("INV-IMP-1", true, "test");
             Assert.True(signed.Ok);
             Assert.Equal("ISSUED", signed.Data!.InvoiceStatus);
+            var licAfterSign = await db.InvoiceLicenses.AsNoTracking().FirstAsync(l => l.MST == "0106881234");
+            Assert.Equal(1m, licAfterSign.TotalQtyUsed);
 
-            var canceled = await w11.CancelInvoiceAsync("INV-IMP-1", "Sai thông tin", "test");
-            Assert.True(canceled.Ok);
-            Assert.Equal("CANCELED", canceled.Data!.InvoiceStatus);
+            var cancelIssued = await w11.CancelInvoiceAsync("INV-IMP-1", "Không hợp lệ", "test");
+            Assert.Equal(409, cancelIssued.StatusCode);
+            Assert.Equal("ErridNTVAN.Invoice_Invoice_CheckDB_CheckDB_InvoiceStatusNotMatched", cancelIssued.ErrorCode);
+
+            var deletedIssued = await w11.SoftDeleteInvoiceAsync("INV-IMP-1", "Xóa mềm HĐ đã phát hành", "test");
+            Assert.True(deletedIssued.Ok);
+            Assert.Equal("DELETED", deletedIssued.Data!.InvoiceStatus);
+            var dtlAfterDel = await db.InvoiceInvoiceDtls.AsNoTracking().Where(d => d.InvoiceCode == "INV-IMP-1").ToListAsync();
+            Assert.All(dtlAfterDel, d => Assert.Equal("DELETED", d.InvoiceDtlStatus));
+
+            var delAgain = await w11.SoftDeleteInvoiceAsync("INV-IMP-1", null, "test");
+            Assert.Equal(409, delAgain.StatusCode);
+            Assert.Equal("ErridNTVAN.Invoice_Invoice_SaveX_StatusNotMatched", delAgain.ErrorCode);
+
+            // Test Hủy hóa đơn PENDING đã cấp số (lan InvoiceDtlStatus = CANCELED) & Xóa PENDING chưa cấp số
+            db.InvoiceInvoices.AddRange(
+                new InvoiceInvoice { InvoiceCode = "INV-PEND-CAP", MST = "0106881234", FormNo = "01GTKT0/001", Sign = "IB/26E", TInvoiceCode = "TM-01", InvoiceStatus = "PENDING", InvoiceDateUTC = "2026-12-05" },
+                new InvoiceInvoice { InvoiceCode = "INV-PEND-RAW", MST = "0106881234", FormNo = "01GTKT0/001", Sign = "IB/26E", TInvoiceCode = "TM-01", InvoiceStatus = "PENDING", InvoiceDateUTC = "2026-12-05" });
+            db.InvoiceInvoiceDtls.AddRange(
+                new InvoiceInvoiceDtl { InvoiceCode = "INV-PEND-CAP", Idx = 1, SpecCode = "SP1", Qty = 1, UnitPrice = 10000, InvoiceDtlStatus = "ACTIVE" },
+                new InvoiceInvoiceDtl { InvoiceCode = "INV-PEND-RAW", Idx = 1, SpecCode = "SP1", Qty = 1, UnitPrice = 10000, InvoiceDtlStatus = "ACTIVE" });
+            await db.SaveChangesAsync();
+
+            var alloc2 = await w11.AllocateInvoiceNoAsync("INV-PEND-CAP", "test");
+            Assert.True(alloc2.Ok);
+            Assert.Equal("0000002", alloc2.Data!.InvoiceNo);
+
+            var canceledPend = await w11.CancelInvoiceAsync("INV-PEND-CAP", "Hủy sau cấp số", "test");
+            Assert.True(canceledPend.Ok);
+            Assert.Equal("CANCELED", canceledPend.Data!.InvoiceStatus);
+            var capDtls = await db.InvoiceInvoiceDtls.AsNoTracking().Where(d => d.InvoiceCode == "INV-PEND-CAP").ToListAsync();
+            Assert.All(capDtls, d => Assert.Equal("CANCELED", d.InvoiceDtlStatus));
+
+            var delRawPend = await w11.SoftDeleteInvoiceAsync("INV-PEND-RAW", "Xóa nháp chưa cấp số", "test");
+            Assert.True(delRawPend.Ok);
+            Assert.Null(await db.InvoiceInvoices.AsNoTracking().FirstOrDefaultAsync(x => x.InvoiceCode == "INV-PEND-RAW"));
+            Assert.Empty(await db.InvoiceInvoiceDtls.AsNoTracking().Where(d => d.InvoiceCode == "INV-PEND-RAW").ToListAsync());
 
             // TempGroup search
             var (tgItems, tgTotal) = await w11.SearchTempGroupsIndexAsync("0106881234", null, "1", "chuẩn", 0, 10);

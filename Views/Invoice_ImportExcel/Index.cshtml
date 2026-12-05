@@ -80,7 +80,13 @@
         {
             <form method="post" action="/Invoice_ImportExcel/CommitValidIndex" class="mt-2 d-flex gap-2 align-items-center">
                 @Html.AntiForgeryToken()
-                <input type="hidden" name="tInvoiceCode" value="@tempInvs[0].TInvoiceCode" />
+                <label class="form-label small mb-0">Mẫu kết chuyển:</label>
+                <select name="tInvoiceCode" class="form-select form-select-sm w-auto" required>
+                    @foreach (var tm in tempInvs)
+                    {
+                        <option value="@tm.TInvoiceCode">@tm.TInvoiceName (@tm.FormNo - @tm.Sign)</option>
+                    }
+                </select>
                 <button type="submit" class="btn btn-primary btn-sm">Kết chuyển các dòng hợp lệ (FlagResult=1) sang Invoice_Invoice</button>
             </form>
         }

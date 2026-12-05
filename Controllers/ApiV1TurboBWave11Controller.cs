@@ -74,7 +74,7 @@ public class ApiV1TurboBWave11Controller(ITurboBWave11Service w11, ITurboBWave6S
     {
         x.Id, x.TInvoiceCode, x.NetworkID, x.MST, x.PaymentMethodCode, x.InvoiceType,
         x.TInvoiceName, x.FormNo, x.Sign, x.EffDateStart, x.EffDateEnd,
-        x.StartInvoiceNo, x.EndInvoiceNo, x.QtyUsed, x.TInvoiceStatus, x.FlagActive,
+        x.StartInvoiceNo, x.EndInvoiceNo, x.QtyUsed, x.LastInvoiceNo, x.LastInvoiceDateUTC, x.TInvoiceStatus, x.FlagActive,
         x.IssuedDTimeUTC, x.Issuedby, x.InActiveDTimeUTC, x.InActiveBy,
         x.CreateDTimeUTC, x.CreateBy, x.LogLUDTimeUTC, x.LogLUBy
     };
