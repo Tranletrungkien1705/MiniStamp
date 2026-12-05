@@ -256,4 +256,54 @@ public class Wave12Tests
         }
         conn.Close();
     }
+
+    // ── Master Polish: NormFlag("false"/"0") + SearchProduct escape '_' ──
+    [Fact]
+    public async Task W12_Polish_FlagFalseToZero_And_SearchProduct_UnderscoreEscape()
+    {
+        var (db, biz, conn) = NewEnv(); using (conn)
+        {
+            var tpl = new TempPrintTemp
+            {
+                PrintTempCode = "TMP.POLISH", PrintTempName = "Mẫu Polish",
+                FlagPIN = "1", FlagActive = "1"
+            };
+            db.PrintTemps.Add(tpl);
+            db.Products.AddRange(
+                new Product { Code = "SP_1", Name = "Hàng gạch dưới", ProductCode = "SP_1", ProductCodeUser = "SP_1", ProductName = "Hàng gạch dưới" },
+                new Product { Code = "SPX1", Name = "Hàng chữ X", ProductCode = "SPX1", ProductCodeUser = "SPX1", ProductName = "Hàng chữ X" });
+            await db.SaveChangesAsync();
+
+            var turnOffFalse = await biz.UpdateTempPrintDetailPopupAsync(tpl.Id, new TempPrintDetailPopupPatch
+            {
+                FlagPIN = "false",
+                FlagActive = "false"
+            }, "kien");
+            Assert.True(turnOffFalse.Ok);
+            Assert.Equal("0", turnOffFalse.Data!.FlagPIN);
+            Assert.Equal("0", turnOffFalse.Data.FlagActive);
+
+            var turnOn = await biz.UpdateTempPrintDetailPopupAsync(tpl.Id, new TempPrintDetailPopupPatch
+            {
+                FlagActive = "1"
+            }, "kien");
+            Assert.True(turnOn.Ok);
+            Assert.Equal("1", turnOn.Data!.FlagActive);
+
+            var turnOffZero = await biz.UpdateTempPrintDetailPopupAsync(tpl.Id, new TempPrintDetailPopupPatch
+            {
+                FlagActive = "0"
+            }, "kien");
+            Assert.True(turnOffZero.Ok);
+            Assert.Equal("0", turnOffZero.Data!.FlagActive);
+
+            var ctrl = new ReportsController(db);
+            var jsonRes = Assert.IsType<JsonResult>(await ctrl.SearchProduct("SP_1"));
+            var items = Assert.IsAssignableFrom<System.Collections.IEnumerable>(jsonRes.Value);
+            var list = items.Cast<object>().ToList();
+            Assert.Single(list);
+            var codeProp = list[0].GetType().GetProperty("ProductCode");
+            Assert.Equal("SP_1", codeProp?.GetValue(list[0])?.ToString());
+        }
+    }
 }

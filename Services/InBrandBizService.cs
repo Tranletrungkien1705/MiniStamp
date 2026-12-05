@@ -832,7 +832,12 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         { "PRODUCT", "COMBO", "SERVICE" };
 
     private static string NowUtc() => DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-    private static string NormFlag(string? v, string def = "0") => v is "1" or "on" or "true" ? "1" : v == "0" ? "0" : def;
+    private static string NormFlag(string? v, string def = "0") => v?.Trim().ToLowerInvariant() switch
+    {
+        "1" or "on" or "true" => "1",
+        "0" or "false" or "off" => "0",
+        _ => def
+    };
 
     // ═════════════════════════════════════════════════════════════════════════
     // WAVE 1 AUDIT FIXES — Mst_Product, Mst_Customer, InvF_InventoryOutDtl

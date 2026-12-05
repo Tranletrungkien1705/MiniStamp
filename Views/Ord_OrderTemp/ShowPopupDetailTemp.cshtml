@@ -12,7 +12,7 @@
         Thông tin chi tiết mẫu tem <span class="text-muted fs-6 fw-normal">(port 1:1 Ord_OrderTemp/ShowPopupDetailTemp.cshtml — Temp_PrintTemp)</span>
     </h1>
     <div class="d-flex gap-2">
-        <a href="/OrderTemp/Tab_SelectTemp" class="btn btn-sm btn-outline-secondary">Tab chọn mẫu tem</a>
+        <a href="/Temp_PrintTemp/Tab_SelectTemp" class="btn btn-sm btn-outline-secondary">Tab chọn mẫu tem</a>
         <a href="/api/v1/order-temp/detail-temp?printtempcode=@Uri.EscapeDataString(Model.PrintTempCode)" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
     </div>
 </div>
@@ -84,12 +84,12 @@
                 <div class="col-md-3 d-flex align-items-end gap-3">
                     <div class="form-check">
                         <input type="checkbox" class="form-check-input" id="chkFlagPIN" name="FlagPIN" value="1" @(isPin ? "checked" : null) />
-                        <input type="hidden" name="FlagPIN" value="false" />
+                        <input type="hidden" name="FlagPIN" value="0" />
                         <label class="form-check-label small" for="chkFlagPIN">Có số PIN</label>
                     </div>
                     <div class="form-check">
                         <input type="checkbox" class="form-check-input" id="chkFlagActive" name="FlagActive" value="1" @(isActive ? "checked" : null) />
-                        <input type="hidden" name="FlagActive" value="false" />
+                        <input type="hidden" name="FlagActive" value="0" />
                         <label class="form-check-label small" for="chkFlagActive">Đang dùng</label>
                     </div>
                 </div>

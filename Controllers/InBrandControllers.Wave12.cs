@@ -201,11 +201,11 @@ public partial class ReportsController
         if (!string.IsNullOrWhiteSpace(prdid))
         {
             var pat = $"%{EscapeLikeRpt(prdid.Trim())}%";
-            q = q.Where(p => EF.Functions.Like(p.Code, pat)
-                          || (p.ProductCode != null && EF.Functions.Like(p.ProductCode, pat))
-                          || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, pat))
-                          || EF.Functions.Like(p.Name, pat)
-                          || (p.ProductName != null && EF.Functions.Like(p.ProductName, pat)));
+            q = q.Where(p => EF.Functions.Like(p.Code, pat, "\\")
+                          || (p.ProductCode != null && EF.Functions.Like(p.ProductCode, pat, "\\"))
+                          || (p.ProductCodeUser != null && EF.Functions.Like(p.ProductCodeUser, pat, "\\"))
+                          || EF.Functions.Like(p.Name, pat, "\\")
+                          || (p.ProductName != null && EF.Functions.Like(p.ProductName, pat, "\\")));
         }
         var items = await q.OrderBy(p => p.Code).Take(20).Select(p => new
         {
