@@ -1,0 +1,192 @@
+@model List<MiniStamp.Models.Product>
+@{
+    ViewData["Title"] = "Chọn sản phẩm chương trình tích điểm (LoadDataMst_Product)";
+    string programNoSys = ViewBag.ProgramNoSys ?? "";
+    string productcodePU = ViewBag.ProductCodePU ?? "";
+    string productgroupcodePU = ViewBag.ProductGroupCodePU ?? "";
+    var programs = ViewBag.Programs as List<MiniStamp.Models.MstLoyaltyProgram> ?? new();
+    var progDtls = ViewBag.ProgramDetails as List<MiniStamp.Models.MstLoyaltyProgramDtl> ?? new();
+    var groups = ViewBag.ProductGroups as Dictionary<string, string> ?? new();
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    var showText = itemCount > 0 ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}" : "0 trong số 0";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Sản phẩm Chương trình tích điểm <span class="text-muted fs-6 fw-normal">(port 1:1 Mst_LoyaltyProgram/LoadDataMst_Product.cshtml — Mst_LoyaltyProgram &amp; Mst_Product)</span>
+    </h1>
+    <a href="/api/v1/loyalty-programs/products?productcodePU=@Uri.EscapeDataString(productcodePU)&productgroupcodePU=@Uri.EscapeDataString(productgroupcodePU)" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/Mst_LoyaltyProgram/LoadDataMst_Product" class="row g-2 align-items-end">
+        <input type="hidden" name="page" value="0" />
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Chương trình tích điểm</label>
+            <select name="programNoSys" class="form-select form-select-sm">
+                @foreach (var pr in programs)
+                {
+                    <option value="@pr.ProgramNoSys" selected="@(pr.ProgramNoSys == programNoSys ? "selected" : null)">@pr.ProgramNo — @pr.ProgramName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Mã / Tên sản phẩm</label>
+            <input name="productcodePU" value="@productcodePU" class="form-control form-control-sm" placeholder="SP001..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Nhóm sản phẩm</label>
+            <select name="productgroupcodePU" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var g in groups)
+                {
+                    <option value="@g.Key" selected="@(g.Key == productgroupcodePU ? "selected" : null)">@g.Value</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small fw-semibold">Hiển thị</label>
+            <select name="recordcount" class="form-select form-select-sm">
+                @foreach (var sz in new[] { 10, 20, 50 })
+                {
+                    <option value="@sz" selected="@(recordCount == sz ? "selected" : null)">@sz</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">Tìm</button>
+            <a href="/Mst_LoyaltyProgram/LoadDataMst_Product" class="btn btn-outline-secondary btn-sm">Xóa lọc</a>
+        </div>
+    </form>
+    <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top small">
+        <span class="text-muted">Hiển thị: <strong>@showText</strong></span>
+        <div class="btn-group btn-group-sm">
+            @if (pageCur > 0)
+            {
+                <a class="btn btn-outline-secondary" href="/Mst_LoyaltyProgram/LoadDataMst_Product?programNoSys=@Uri.EscapeDataString(programNoSys)&productcodePU=@Uri.EscapeDataString(productcodePU)&productgroupcodePU=@Uri.EscapeDataString(productgroupcodePU)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+            }
+            @if (pageCur + 1 < pageCount)
+            {
+                <a class="btn btn-outline-secondary" href="/Mst_LoyaltyProgram/LoadDataMst_Product?programNoSys=@Uri.EscapeDataString(programNoSys)&productcodePU=@Uri.EscapeDataString(productcodePU)&productgroupcodePU=@Uri.EscapeDataString(productgroupcodePU)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-7">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Danh sách sản phẩm chọn cho Chương trình tích điểm</h6>
+            <form method="post" action="/Mst_LoyaltyProgram/SaveLoyaltyProgram" id="frmSaveLoyalty">
+                @Html.AntiForgeryToken()
+                <div class="table-responsive mb-3">
+                    <table class="table table-bordered table-sm align-middle mb-0" id="tblLoyaltyProducts">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width:45px">
+                                    <input type="checkbox" class="form-check-input" id="chkAllLoyaltyPrd" />
+                                    <input type="hidden" value="false" />
+                                </th>
+                                <th>Mã sản phẩm</th>
+                                <th>Tên sản phẩm</th>
+                                <th>Nhóm sản phẩm</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td class="text-center">
+                                        <input type="checkbox" class="form-check-input js-loyalty-prd" name="selectedProductCodes" value="@(item.ProductCode ?? item.Code)" />
+                                        <input type="hidden" value="false" />
+                                    </td>
+                                    <td class="fw-semibold">@(item.ProductCodeUser ?? item.Code)</td>
+                                    <td>@(item.ProductName ?? item.Name)</td>
+                                    <td>@(item.mpg_ProductGrpName ?? item.ProductGrpCode)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row g-2 align-items-end border-top pt-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Mã chương trình *</label>
+                        <input name="programNo" value="CT-NEW-2026" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Tên chương trình *</label>
+                        <input name="programName" value="Chương trình tích điểm mới" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Điểm / SP</label>
+                        <input type="number" step="1" min="0" name="valPoint" value="10" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Từ ngày</label>
+                        <input type="date" name="effDateProgramStart" value="2026-01-01" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Đến ngày</label>
+                        <input type="date" name="effDateProgramEnd" value="2026-12-31" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4 d-flex align-items-center justify-content-between">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="chkLoyaltyActive" name="FlagActive" value="1" checked />
+                            <input type="hidden" name="FlagActive" value="false" />
+                            <label class="form-check-label small" for="chkLoyaltyActive">Hiệu lực</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Tạo CT</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Chi tiết sản phẩm trong CT (@programNoSys)</h6>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã SP</th>
+                            <th>Tên SP</th>
+                            <th class="text-end">Điểm</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in progDtls)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@(d.ProductCodeUser ?? d.ProductCode)</td>
+                                <td>@(d.ProductName ?? d.md_ProductName)</td>
+                                <td class="text-end fw-bold">@d.ValPoint.ToString("N0")</td>
+                            </tr>
+                        }
+                        @if (progDtls.Count == 0)
+                        {
+                            <tr><td colspan="3" class="text-center text-muted py-3">Chưa có sản phẩm trong chương trình.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+var chkAll = document.getElementById('chkAllLoyaltyPrd');
+if (chkAll) {
+    chkAll.addEventListener('change', function () {
+        document.querySelectorAll('#tblLoyaltyProducts input.js-loyalty-prd').forEach(function (c) {
+            c.checked = chkAll.checked;
+        });
+    });
+}
+</script>
+}

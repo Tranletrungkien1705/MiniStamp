@@ -522,6 +522,18 @@ public partial class InBrandBizService
 
             if (patch.Specs != null)
             {
+                var cteKdes = await db.CteKdes.AsNoTracking().Where(x => x.CTECode == master.CTECode).ToListAsync();
+                foreach (var ck in cteKdes.Where(x => x.FlagKey == "1"))
+                {
+                    var matched = patch.Specs.FirstOrDefault(s => s.KDECode != null && s.KDECode.Trim() == ck.KDECode);
+                    if (matched == null || (string.IsNullOrWhiteSpace(matched.KDEValue) && string.IsNullOrWhiteSpace(matched.KDEValueKeys)))
+                    {
+                        await tx.RollbackAsync();
+                        db.ChangeTracker.Clear();
+                        return BizResult<EventEventFullResult>.Bad("ErridInBrand.Event_Event_Save_EventNotEnoughKeyValues", $"Trường khóa bắt buộc '{ck.KDEDesc ?? ck.KDECode}' chưa được nhập giá trị.");
+                    }
+                }
+
                 var oldSpecs = await db.EventEventSpecs.Where(x => x.EventNo == master.EventNo).ToListAsync();
                 db.EventEventSpecs.RemoveRange(oldSpecs);
                 foreach (var s in patch.Specs)
@@ -534,6 +546,7 @@ public partial class InBrandBizService
                         db.ChangeTracker.Clear();
                         return BizResult<EventEventFullResult>.Bad("ErridInBrand.Event_Event_Save_InvalidKDECode", $"Mã KDE '{kCode}' không tồn tại.");
                     }
+                    var ck = cteKdes.FirstOrDefault(x => x.KDECode == kCode);
                     db.EventEventSpecs.Add(new EventEventSpec
                     {
                         EventNo = master.EventNo,
@@ -544,9 +557,12 @@ public partial class InBrandBizService
                         KDEValueKeys = s.KDEValueKeys?.Trim(),
                         EventStatusSpec = s.EventStatusSpec is "0" ? "0" : "1",
                         KDEDesc = kde.KDEDesc,
+                        FlagOSOrgView = ck?.FlagOSOrgView ?? kde.FlagOSOrgView ?? "1",
+                        FlagQuery = kde.FlagQuery,
                         mkde_DataType = kde.DataType,
                         mkde_RefNoList = kde.RefNoList,
                         mkde_FlagList = kde.FlagList,
+                        ctekde_FlagKey = ck?.FlagKey ?? "0",
                         LogLUDTimeUTC = now,
                         LogLUBy = actor
                     });

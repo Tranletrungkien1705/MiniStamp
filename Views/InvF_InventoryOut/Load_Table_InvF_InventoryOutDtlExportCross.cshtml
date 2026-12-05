@@ -1,0 +1,199 @@
+@model List<MiniStamp.Models.InvFInventoryOutCover>
+@{
+    ViewData["Title"] = "Bảng chi tiết xuất kho chéo (ExportCross)";
+    string ifInvOutNo = ViewBag.IfInvOutNo ?? "";
+    string productCode = ViewBag.ProductCode ?? "";
+    string q = ViewBag.Q ?? "";
+    var lots = ViewBag.Lots as List<MiniStamp.Models.InvFInventoryOutInstLot> ?? new();
+    var serials = ViewBag.Serials as List<MiniStamp.Models.InvFInventoryOutInstSerial> ?? new();
+    var invOuts = ViewBag.InventoryOuts as List<MiniStamp.Models.InvFInventoryOut> ?? new();
+    var products = ViewBag.Products as List<MiniStamp.Models.Product> ?? new();
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 0;
+    var showText = itemCount > 0 ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}" : "0 trong số 0";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Chi tiết xuất kho chéo <span class="text-muted fs-6 fw-normal">(port 1:1 InvF_InventoryOut/Load_Table_InvF_InventoryOutDtlExportCross.cshtml — InvF_InventoryOutCover)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/api/v1/inv-out-export-cross?ifInvOutNo=@Uri.EscapeDataString(ifInvOutNo)" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtlExportCross" class="row g-2 align-items-end">
+        <input type="hidden" name="page" value="0" />
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Phiếu xuất (IF_InvOutNo)</label>
+            <select name="ifInvOutNo" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var o in invOuts)
+                {
+                    <option value="@o.IF_InvOutNo" selected="@(o.IF_InvOutNo == ifInvOutNo ? "selected" : null)">@o.IF_InvOutNo (@o.IF_InvOutStatus)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Mã hàng hóa gốc (=)</label>
+            <input name="productCode" value="@productCode" class="form-control form-control-sm" placeholder="PRD.SP001..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Tìm từ khóa</label>
+            <input name="q" value="@q" class="form-control form-control-sm" placeholder="Tên hàng, số phiếu..." />
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small fw-semibold">Hiển thị</label>
+            <select name="recordcount" class="form-select form-select-sm">
+                @foreach (var sz in new[] { 10, 20, 50 })
+                {
+                    <option value="@sz" selected="@(recordCount == sz ? "selected" : null)">@sz</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+            <a href="/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtlExportCross" class="btn btn-outline-secondary btn-sm">Xóa lọc</a>
+        </div>
+    </form>
+    <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top small">
+        <span class="text-muted">Hiển thị: <strong>@showText</strong> | Tổng dòng hàng: <strong id="spanTotalPrd">@itemCount</strong></span>
+        <div class="btn-group btn-group-sm">
+            @if (pageCur > 0)
+            {
+                <a class="btn btn-outline-secondary" href="/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtlExportCross?ifInvOutNo=@Uri.EscapeDataString(ifInvOutNo)&productCode=@Uri.EscapeDataString(productCode)&q=@Uri.EscapeDataString(q)&recordcount=@recordCount&page=@(pageCur - 1)">Trước</a>
+            }
+            @if (pageCur + 1 < pageCount)
+            {
+                <a class="btn btn-outline-secondary" href="/InvF_InventoryOut/Load_Table_InvF_InventoryOutDtlExportCross?ifInvOutNo=@Uri.EscapeDataString(ifInvOutNo)&productCode=@Uri.EscapeDataString(productCode)&q=@Uri.EscapeDataString(q)&recordcount=@recordCount&page=@(pageCur + 1)">Sau</a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover table-sm align-middle mb-0 text-nowrap">
+            <thead class="table-light">
+                <tr>
+                    <th>Số phiếu</th>
+                    <th>Mã hàng hóa</th>
+                    <th>Tên hàng hóa (TV)</th>
+                    <th>ĐVT</th>
+                    <th class="text-end">SL ban đầu</th>
+                    <th class="text-end">Tồn kho</th>
+                    <th class="text-end">Giá bán</th>
+                    <th class="text-end">Giảm giá</th>
+                    <th class="text-end">Thành tiền</th>
+                    <th>Kho xuất thực tế</th>
+                    <th>Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@item.IF_InvOutNo</td>
+                        <td>@(item.mp_root_ProductCodeUser ?? item.ProductCodeRoot)</td>
+                        <td>@item.mp_root_ProductName</td>
+                        <td>@item.UnitCode</td>
+                        <td class="text-end fw-bold">@item.Qty.ToString("N2")</td>
+                        <td class="text-end">@item.QtyInv.ToString("N2")</td>
+                        <td class="text-end">@item.UPOut.ToString("N0")</td>
+                        <td class="text-end">@item.ValOutDesc.ToString("N0")</td>
+                        <td class="text-end fw-semibold text-danger">@item.ValOutAfterDesc.ToString("N0")</td>
+                        <td>@(item.ListInvCodeOutActual ?? item.InvCodeOutActual)</td>
+                        <td>@item.Remark</td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="11" class="text-center text-muted py-3">Chưa có dòng xuất chéo nào.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Lưu dòng xuất chéo (SaveExportCross)</h6>
+            <form method="post" action="/InvF_InventoryOut/SaveExportCross" class="row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Phiếu xuất *</label>
+                    <select name="ifInvOutNo" class="form-select form-select-sm" required>
+                        @foreach (var o in invOuts)
+                        {
+                            <option value="@o.IF_InvOutNo" selected="@(o.IF_InvOutNo == ifInvOutNo ? "selected" : null)">@o.IF_InvOutNo</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Hàng hóa gốc *</label>
+                    <select name="productCodeRoot" class="form-select form-select-sm" required>
+                        @foreach (var p in products)
+                        {
+                            <option value="@(p.ProductCode ?? p.Code)">@p.Code — @(p.ProductName ?? p.Name)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Kho xuất thực tế</label>
+                    <input name="invCodeOutActual" value="KHO.HN.A01" class="form-control form-control-sm" />
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Số lượng *</label>
+                    <input type="number" step="0.01" min="0.01" name="qty" value="10" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Giá bán</label>
+                    <input type="number" step="1" min="0" name="upOut" value="185000" class="form-control form-control-sm" />
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Giảm giá/đv</label>
+                    <input type="number" step="1" min="0" name="upOutDesc" value="0" class="form-control form-control-sm" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Ghi chú</label>
+                    <input name="remark" class="form-control form-control-sm" placeholder="Xuất chéo..." />
+                </div>
+                <div class="col-12 mt-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-save me-1"></i>Lưu xuất chéo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Chi tiết LOT (@lots.Count)</h6>
+            <ul class="list-group list-group-flush small">
+                @foreach (var l in lots)
+                {
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                        <span><strong>@l.IF_InvOutNo</strong> · @l.ProductCode · Lô <code>@l.ProductLotNo</code></span>
+                        <span class="fw-bold">@l.Qty</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Chi tiết Serial (@serials.Count)</h6>
+            <ul class="list-group list-group-flush small">
+                @foreach (var s in serials)
+                {
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                        <span><strong>@s.IF_InvOutNo</strong> · @s.ProductCode</span>
+                        <code>@s.SerialNo</code>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

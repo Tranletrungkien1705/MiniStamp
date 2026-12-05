@@ -406,7 +406,7 @@ public class Event_EventController(AppDbContext db, IInBrandBizService biz) : Co
 
     [HttpPost("/Event_Event/SaveEvent"), ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveEvent(
-        string? eventNo, string cteCode, string? glnOrgCode, string? remark,
+        string? eventNo, string cteCode, string? glnOrgCode, string? uiStyleCode, string? remark,
         string[]? kdeCode, string[]? kdeValue)
     {
         var eventStatus = Request.Form["EventStatus"].Any(v => v is "1" or "true" or "on") ? "1" : "0";
@@ -423,15 +423,35 @@ public class Event_EventController(AppDbContext db, IInBrandBizService biz) : Co
                 });
             }
         }
-        var res = await biz.SaveEventAsync(new EventSaveRequest
+        var normEventNo = (eventNo ?? "").Trim();
+        var existing = !string.IsNullOrWhiteSpace(normEventNo)
+            ? await db.EventEvents.AsNoTracking().FirstOrDefaultAsync(x => x.EventNo == normEventNo)
+            : null;
+        BizResult<EventEventFullResult> res;
+        if (existing != null)
         {
-            EventNo = eventNo,
-            CTECode = cteCode ?? "",
-            GLNOrgCode = glnOrgCode,
-            EventStatus = eventStatus,
-            Remark = remark,
-            Specs = specs
-        }, "web");
+            res = await biz.UpdateEventAsync(existing.Id, new EventUpdatePatch
+            {
+                GLNOrgCode = glnOrgCode ?? "",
+                UIStyleCode = uiStyleCode,
+                EventStatus = eventStatus,
+                Remark = remark,
+                Specs = specs
+            }, "web");
+        }
+        else
+        {
+            res = await biz.SaveEventAsync(new EventSaveRequest
+            {
+                EventNo = eventNo,
+                CTECode = cteCode ?? "",
+                GLNOrgCode = glnOrgCode,
+                UIStyleCode = uiStyleCode,
+                EventStatus = eventStatus,
+                Remark = remark,
+                Specs = specs
+            }, "web");
+        }
         TempData[res.Ok ? "Success" : "Error"] = res.Ok
             ? $"Đã lưu sự kiện '{res.Data!.Master.EventNo}' ({res.Data.Specs.Count} chỉ tiêu KDE)."
             : $"{res.Error} ({res.ErrorCode})";

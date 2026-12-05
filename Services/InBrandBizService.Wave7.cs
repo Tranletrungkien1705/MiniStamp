@@ -62,6 +62,22 @@ public class InventoryBalancePatch
     public string? mp_ProductCodeBase { get; set; }
     public string? mp_ProductCodeUser { get; set; }
     public string? mp_ProductName { get; set; }
+    public string? mp_ProductCodeRoot { get; set; }
+    public string? mp_ProductNameEN { get; set; }
+    public string? mp_FlagLot { get; set; }
+    public string? mp_FlagSerial { get; set; }
+    public string? mp_ProductType { get; set; }
+    public string? mp_UnitCode { get; set; }
+    public decimal? mp_ValConvert { get; set; }
+    public decimal? Qty { get; set; }
+    public decimal? ValMixBase { get; set; }
+    public decimal? ValMixBaseDesc { get; set; }
+    public decimal? ValMixBaseAfterDesc { get; set; }
+    public decimal? TotalValMixBase { get; set; }
+    public decimal? TotalValMixBaseDesc { get; set; }
+    public decimal? TotalValMixBaseAfterDesc { get; set; }
+    public decimal? UPInv { get; set; }
+    public decimal? TotalValInv { get; set; }
 }
 
 public record LocationOutQtyReq(string InvCode, decimal QtyOut);
@@ -353,6 +369,22 @@ public partial class InBrandBizService
             existing.QtyBlockNG = input.QtyBlockNG;
             existing.QtyAvailNG = Math.Max(0, input.QtyTotalNG - input.QtyBlockNG);
             if (!string.IsNullOrWhiteSpace(input.mp_ProductName)) existing.mp_ProductName = input.mp_ProductName.Trim();
+            if (!string.IsNullOrWhiteSpace(input.mp_ProductCodeRoot)) existing.mp_ProductCodeRoot = input.mp_ProductCodeRoot.Trim();
+            if (!string.IsNullOrWhiteSpace(input.mp_ProductNameEN)) existing.mp_ProductNameEN = input.mp_ProductNameEN.Trim();
+            if (!string.IsNullOrWhiteSpace(input.mp_FlagLot)) existing.mp_FlagLot = input.mp_FlagLot.Trim();
+            if (!string.IsNullOrWhiteSpace(input.mp_FlagSerial)) existing.mp_FlagSerial = input.mp_FlagSerial.Trim();
+            if (!string.IsNullOrWhiteSpace(input.mp_ProductType)) existing.mp_ProductType = input.mp_ProductType.Trim();
+            if (!string.IsNullOrWhiteSpace(input.mp_UnitCode)) existing.mp_UnitCode = input.mp_UnitCode.Trim();
+            if (input.mp_ValConvert > 0) existing.mp_ValConvert = input.mp_ValConvert;
+            existing.Qty = input.Qty;
+            existing.ValMixBase = input.ValMixBase;
+            existing.ValMixBaseDesc = input.ValMixBaseDesc;
+            existing.ValMixBaseAfterDesc = input.ValMixBaseAfterDesc;
+            existing.TotalValMixBase = input.TotalValMixBase;
+            existing.TotalValMixBaseDesc = input.TotalValMixBaseDesc;
+            existing.TotalValMixBaseAfterDesc = input.TotalValMixBaseAfterDesc;
+            existing.UPInv = input.UPInv;
+            existing.TotalValInv = input.TotalValInv;
             existing.LogLUDTimeUTC = now;
             existing.LogLUBy = actor;
             await db.SaveChangesAsync();
@@ -394,6 +426,22 @@ public partial class InBrandBizService
         if (patch.mp_ProductCodeBase != null) existing.mp_ProductCodeBase = patch.mp_ProductCodeBase.Trim();
         if (patch.mp_ProductCodeUser != null) existing.mp_ProductCodeUser = patch.mp_ProductCodeUser.Trim();
         if (patch.mp_ProductName != null) existing.mp_ProductName = patch.mp_ProductName.Trim();
+        if (patch.mp_ProductCodeRoot != null) existing.mp_ProductCodeRoot = patch.mp_ProductCodeRoot.Trim();
+        if (patch.mp_ProductNameEN != null) existing.mp_ProductNameEN = patch.mp_ProductNameEN.Trim();
+        if (patch.mp_FlagLot != null) existing.mp_FlagLot = patch.mp_FlagLot.Trim();
+        if (patch.mp_FlagSerial != null) existing.mp_FlagSerial = patch.mp_FlagSerial.Trim();
+        if (patch.mp_ProductType != null) existing.mp_ProductType = patch.mp_ProductType.Trim();
+        if (patch.mp_UnitCode != null) existing.mp_UnitCode = patch.mp_UnitCode.Trim();
+        if (patch.mp_ValConvert.HasValue && patch.mp_ValConvert.Value > 0) existing.mp_ValConvert = patch.mp_ValConvert.Value;
+        if (patch.Qty.HasValue) existing.Qty = patch.Qty.Value;
+        if (patch.ValMixBase.HasValue) existing.ValMixBase = patch.ValMixBase.Value;
+        if (patch.ValMixBaseDesc.HasValue) existing.ValMixBaseDesc = patch.ValMixBaseDesc.Value;
+        if (patch.ValMixBaseAfterDesc.HasValue) existing.ValMixBaseAfterDesc = patch.ValMixBaseAfterDesc.Value;
+        if (patch.TotalValMixBase.HasValue) existing.TotalValMixBase = patch.TotalValMixBase.Value;
+        if (patch.TotalValMixBaseDesc.HasValue) existing.TotalValMixBaseDesc = patch.TotalValMixBaseDesc.Value;
+        if (patch.TotalValMixBaseAfterDesc.HasValue) existing.TotalValMixBaseAfterDesc = patch.TotalValMixBaseAfterDesc.Value;
+        if (patch.UPInv.HasValue) existing.UPInv = patch.UPInv.Value;
+        if (patch.TotalValInv.HasValue) existing.TotalValInv = patch.TotalValInv.Value;
 
         existing.QtyAvailOK = Math.Max(0, existing.QtyTotalOK - existing.QtyBlockOK);
         existing.QtyAvailNG = Math.Max(0, existing.QtyTotalNG - existing.QtyBlockNG);
@@ -686,7 +734,7 @@ public partial class InBrandBizService
             existing.LogLUBy = actor;
             await db.SaveChangesAsync();
 
-            if (patch.PmtVal.HasValue && !string.IsNullOrWhiteSpace(existing.OrderNoSys))
+            if ((patch.PmtVal.HasValue || patch.PmtStatus != null) && !string.IsNullOrWhiteSpace(existing.OrderNoSys))
             {
                 var order = await db.OrdOrderTemps.FirstOrDefaultAsync(x => x.OrderSRNoSys == existing.OrderNoSys);
                 if (order != null)

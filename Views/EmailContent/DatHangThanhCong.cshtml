@@ -1,0 +1,89 @@
+@model List<MiniStamp.Models.OrdOrderTempDtl>
+@{
+    ViewData["Title"] = "Email xác nhận đặt hàng thành công (DatHangThanhCong)";
+    var order = ViewBag.Order as MiniStamp.Models.OrdOrderTemp ?? new MiniStamp.Models.OrdOrderTemp();
+    var orders = ViewBag.Orders as List<MiniStamp.Models.OrdOrderTemp> ?? new();
+    var cust = ViewBag.Customer as MiniStamp.Models.MstCustomer;
+    var nnt = ViewBag.MstNNT as MiniStamp.Models.MstNNT;
+    var customerName = cust?.Org_NNTFullName ?? order.CustomerName ?? "Quý khách hàng";
+    var orgName = cust?.Network_NNTFullName ?? nnt?.NNTFullName ?? order.CustomerName ?? "Công ty CP Quốc tế Long Quang";
+    var address = cust?.CustomerAddress ?? nnt?.NNTAddress ?? "";
+    var mst = cust?.MST ?? order.ct_MST ?? nnt?.MST ?? "";
+    var buyerName = order.CustomerContactName ?? cust?.ContactName ?? "";
+    var buyerPhone = order.CustomerContactPhone ?? cust?.ContactPhone ?? "";
+    var buyerEmail = cust?.ContactEmail ?? cust?.InvoiceEmailSend ?? "";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Mẫu Email đặt hàng thành công <span class="text-muted fs-6 fw-normal">(port 1:1 EmailContent/DatHangThanhCong.cshtml — Ord_OrderSR)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <form method="get" action="/EmailContent/DatHangThanhCong" class="d-flex gap-2">
+            <select name="orderSRNoSys" class="form-select form-select-sm" style="min-width:220px">
+                @foreach (var o in orders)
+                {
+                    <option value="@o.OrderSRNoSys" selected="@(o.OrderSRNoSys == order.OrderSRNoSys ? "selected" : null)">@o.OrderNo (@o.OrderSRNoSys)</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">Xem mẫu</button>
+        </form>
+        <a href="/api/v1/email-content/dat-hang-thanh-cong?orderSRNoSys=@Uri.EscapeDataString(order.OrderSRNoSys)" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="card p-4">
+    <div class="border rounded p-4 bg-white">
+        <p class="fw-bold">Kính gửi <span class="text-uppercase text-primary">@customerName</span></p>
+        <p>Công ty Cổ phần Quốc tế Long Quang xin chân thành cảm ơn Quý khách đã tin tưởng, lựa chọn sử dụng sản phẩm Tem thông minh eTEM. Chúng tôi xin xác nhận thông tin đơn đặt hàng <strong>@order.OrderNo</strong> như sau:</p>
+
+        <div class="table-responsive my-3">
+            <table class="table table-bordered table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:55px" class="text-center">STT</th>
+                        <th>Hàng hóa</th>
+                        <th style="width:110px">Đơn vị tính</th>
+                        <th style="width:110px" class="text-end">SL</th>
+                        <th style="width:140px" class="text-end">Đơn giá</th>
+                        <th style="width:170px" class="text-end">Thành tiền (VND)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ var idx = 1; }
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="text-center">@(idx++)</td>
+                            <td class="fw-semibold">@item.ProductName</td>
+                            <td>@(item.UnitName ?? item.UnitCode)</td>
+                            <td class="text-end fw-bold">@item.QtyAppr.ToString("N0")</td>
+                            <td class="text-end fw-bold">@item.UPActual.ToString("N0")</td>
+                            <td class="text-end">@item.TPApprAfterDiffer.ToString("N0")</td>
+                        </tr>
+                    }
+                    @if (Model.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-3">Đơn hàng chưa có chi tiết sản phẩm.</td></tr>
+                    }
+                    <tr class="table-light fw-bold">
+                        <td colspan="5" class="text-end text-primary">Tổng</td>
+                        <td class="text-end text-primary">@order.TotalValOrderApprAfterDiffer.ToString("N0")</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="fw-bold mb-2">Thông tin Long Quang xuất hóa đơn cho Quý khách</p>
+        <ul class="list-unstyled small mb-3">
+            <li>- Tên công ty: <span class="fw-semibold">@orgName</span></li>
+            <li>- Địa chỉ: <span>@address</span></li>
+            <li>- MST: <span>@mst</span></li>
+            <li>- Người mua hàng: <span>@buyerName</span></li>
+            <li>- Điện thoại: <span>@buyerPhone</span></li>
+            <li>- Email: <span>@buyerEmail</span></li>
+        </ul>
+        <p class="mb-1">Trân trọng cảm ơn!</p>
+        <p class="fw-semibold mb-0">Công ty CP Quốc tế Long Quang</p>
+    </div>
+</div>

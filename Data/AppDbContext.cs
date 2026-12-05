@@ -70,6 +70,21 @@ public class AppDbContext : DbContext
     public DbSet<CteKde> CteKdes => Set<CteKde>();
     public DbSet<EventEvent> EventEvents => Set<EventEvent>();
     public DbSet<EventEventSpec> EventEventSpecs => Set<EventEventSpec>();
+    // ── Wave 9 DbSets ──
+    public DbSet<DvpInvStampUserImportErr> DvpInvStampUserImportErrs => Set<DvpInvStampUserImportErr>();
+    public DbSet<DvpInvStampUserImportErrDtl> DvpInvStampUserImportErrDtls => Set<DvpInvStampUserImportErrDtl>();
+    public DbSet<InvInventoryBalanceLot> InvInventoryBalanceLots => Set<InvInventoryBalanceLot>();
+    public DbSet<InvFInventoryOutInstLot> InvFInventoryOutInstLots => Set<InvFInventoryOutInstLot>();
+    public DbSet<InvFInventoryOutInstSerial> InvFInventoryOutInstSerials => Set<InvFInventoryOutInstSerial>();
+    public DbSet<InvFInventoryOutCover> InvFInventoryOutCovers => Set<InvFInventoryOutCover>();
+    public DbSet<MapCustomerAndArea> MapCustomerAndAreas => Set<MapCustomerAndArea>();
+    public DbSet<PrdAttribute> PrdAttributes => Set<PrdAttribute>();
+    public DbSet<MstLoyaltyProgram> MstLoyaltyPrograms => Set<MstLoyaltyProgram>();
+    public DbSet<MstLoyaltyProgramDtl> MstLoyaltyProgramDtls => Set<MstLoyaltyProgramDtl>();
+    public DbSet<MstArea> MstAreas => Set<MstArea>();
+    public DbSet<MstCustomerInArea> MstCustomerInAreas => Set<MstCustomerInArea>();
+    public DbSet<MstCustomerGroup> MstCustomerGroups => Set<MstCustomerGroup>();
+    public DbSet<MstCustomerSource> MstCustomerSources => Set<MstCustomerSource>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -465,6 +480,105 @@ public class AppDbContext : DbContext
             e.ToTable("EventEventSpecs");
             e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
             e.HasIndex(x => new { x.OrgId, x.EventNo, x.KDECode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        // ── Wave 9 entity configurations ──
+        b.Entity<DvpInvStampUserImportErr>(e =>
+        {
+            e.ToTable("DvpInvStampUserImportErrs");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_SUIENo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<DvpInvStampUserImportErrDtl>(e =>
+        {
+            e.ToTable("DvpInvStampUserImportErrDtls");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_SUIENo, x.IDNo_UserRemark }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvInventoryBalanceLot>(e =>
+        {
+            e.ToTable("InvInventoryBalanceLots");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.InvCode, x.ProductCode, x.ProductLotNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryOutInstLot>(e =>
+        {
+            e.ToTable("InvFInventoryOutInstLots");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvOutNo, x.InvCodeOutActual, x.ProductCode, x.ProductLotNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryOutInstSerial>(e =>
+        {
+            e.ToTable("InvFInventoryOutInstSerials");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvOutNo, x.ProductCode, x.SerialNo }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<InvFInventoryOutCover>(e =>
+        {
+            e.ToTable("InvFInventoryOutCovers");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.IF_InvOutNo, x.ProductCodeRoot }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MapCustomerAndArea>(e =>
+        {
+            e.ToTable("MapCustomerAndAreas");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.CustomerCodeSys, x.MarketAreaCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<PrdAttribute>(e =>
+        {
+            e.ToTable("PrdAttributes");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.ProductCode, x.AttributeCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstLoyaltyProgram>(e =>
+        {
+            e.ToTable("MstLoyaltyPrograms");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.ProgramNoSys }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstLoyaltyProgramDtl>(e =>
+        {
+            e.ToTable("MstLoyaltyProgramDtls");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.ProgramNoSys, x.ProductCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstArea>(e =>
+        {
+            e.ToTable("MstAreas");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.AreaCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstCustomerInArea>(e =>
+        {
+            e.ToTable("MstCustomerInAreas");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.CustomerCodeSys, x.AreaCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstCustomerGroup>(e =>
+        {
+            e.ToTable("MstCustomerGroups");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.CustomerGrpCode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstCustomerSource>(e =>
+        {
+            e.ToTable("MstCustomerSources");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.CustomerSourceCode }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

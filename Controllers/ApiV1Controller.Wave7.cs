@@ -112,7 +112,12 @@ public partial class ApiV1Controller
         x.QtyTotalOK, x.QtyBlockOK, x.QtyAvailOK,
         x.QtyTotalNG, x.QtyBlockNG, x.QtyAvailNG,
         x.LogLUDTimeUTC, x.LogLUBy,
-        x.mp_ProductCodeBase, x.mp_ProductCodeUser, x.mp_ProductName
+        x.mp_ProductCodeBase, x.mp_ProductCodeUser, x.mp_ProductName,
+        x.mp_ProductCodeRoot, x.mp_ProductNameEN, x.mp_FlagLot, x.mp_FlagSerial,
+        x.mp_ProductType, x.mp_UnitCode, x.mp_ValConvert,
+        x.Qty, x.ValMixBase, x.ValMixBaseDesc, x.ValMixBaseAfterDesc,
+        x.TotalValMixBase, x.TotalValMixBaseDesc, x.TotalValMixBaseAfterDesc,
+        x.UPInv, x.TotalValInv
     };
 
     [HttpGet("inventory-balances")]

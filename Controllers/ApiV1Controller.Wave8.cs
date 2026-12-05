@@ -256,17 +256,32 @@ public partial class ApiV1Controller
                 var qtyBlock = g.Sum(x => x.QtyBlockOK);
                 return new
                 {
+                    orgID = first.OrgID ?? "ORG001",
+                    invCode = first.InvCode,
                     productCode = first.ProductCode,
+                    mp_ProductCodeBase = first.mp_ProductCodeBase ?? prd?.ProductCodeBase ?? first.ProductCode,
+                    mp_ProductCodeRoot = first.mp_ProductCodeRoot ?? prd?.ProductCodeRoot ?? first.ProductCode,
                     mp_ProductCodeUser = first.mp_ProductCodeUser ?? prd?.ProductCodeUser ?? prd?.Code,
                     mp_ProductName = first.mp_ProductName ?? prd?.ProductName ?? prd?.Name,
+                    mp_ProductNameEN = first.mp_ProductNameEN ?? prd?.ProductNameEN,
                     mp_UnitCode = unitCode,
                     mp_FlagSerial = first.mp_FlagSerial ?? prd?.FlagSerial ?? "0",
                     mp_FlagLot = first.mp_FlagLot ?? prd?.FlagLot ?? "0",
+                    mp_ProductType = first.mp_ProductType ?? prd?.ProductType,
                     mp_ValConvert = valConvert,
                     listInvCode = string.Join(",", g.Select(x => x.InvCode).Distinct()),
+                    qty = g.Sum(x => x.Qty),
+                    valMixBase = g.Sum(x => x.ValMixBase),
+                    valMixBaseDesc = g.Sum(x => x.ValMixBaseDesc),
+                    valMixBaseAfterDesc = g.Sum(x => x.ValMixBaseAfterDesc),
+                    totalValMixBase = g.Sum(x => x.TotalValMixBase),
+                    totalValMixBaseDesc = g.Sum(x => x.TotalValMixBaseDesc),
+                    totalValMixBaseAfterDesc = g.Sum(x => x.TotalValMixBaseAfterDesc),
                     qtyTotalOK = qtyTotal,
                     qtyAvailOK = qtyAvail,
-                    qtyBlockOK = qtyBlock
+                    qtyBlockOK = qtyBlock,
+                    upInv = first.UPInv,
+                    totalValInv = g.Sum(x => x.TotalValInv)
                 };
             })
             .OrderBy(x => x.mp_ProductCodeUser)
