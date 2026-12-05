@@ -123,7 +123,7 @@
                         @for (int p = 0; p < pageCount; p++)
                         {
                             <li class="page-item @(p == pageCur ? "active" : "")">
-                                <a class="page-link" href="/Mst_TplViewEvent/Mst_TplViewEvent_Info?q=@Uri.EscapeDataString(q)&recordcount=@recordcount&page=@p">@(p + 1)</a>
+                                <a class="page-link" href="/Mst_TplViewEvent/Mst_TplViewEvent_Info?tplVECode=@Uri.EscapeDataString(Model.TplVECode ?? "")&viewType=@Uri.EscapeDataString(viewType)&q=@Uri.EscapeDataString(q)&recordcount=@recordcount&page=@p">@(p + 1)</a>
                             </li>
                         }
                     </ul>

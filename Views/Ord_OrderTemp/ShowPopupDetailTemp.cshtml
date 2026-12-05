@@ -1,0 +1,137 @@
+@model MiniStamp.Models.TempPrintTemp
+@{
+    ViewData["Title"] = "Thông tin chi tiết mẫu tem (ShowPopupDetailTemp)";
+    var templates = ViewBag.AllTemplates as List<MiniStamp.Models.TempPrintTemp> ?? new();
+    string selectedCode = ViewBag.PrintTempCode ?? Model.PrintTempCode;
+    bool isPin = Model.FlagPIN == "1";
+    bool isActive = Model.FlagActive == "1";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Thông tin chi tiết mẫu tem <span class="text-muted fs-6 fw-normal">(port 1:1 Ord_OrderTemp/ShowPopupDetailTemp.cshtml — Temp_PrintTemp)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/OrderTemp/Tab_SelectTemp" class="btn btn-sm btn-outline-secondary">Tab chọn mẫu tem</a>
+        <a href="/api/v1/order-temp/detail-temp?printtempcode=@Uri.EscapeDataString(Model.PrintTempCode)" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="get" action="/Ord_OrderTemp/ShowPopupDetailTemp" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Chọn mẫu tem (PrintTempCode)</label>
+            <select name="printtempcode" class="form-select form-select-sm">
+                @foreach (var t in templates)
+                {
+                    <option value="@t.PrintTempCode" selected="@(selectedCode == t.PrintTempCode ? "selected" : null)">@t.PrintTempCode — @t.PrintTempName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Xem mẫu tem</button>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Hình ảnh &amp; File mẫu tem</h6>
+            <div class="border rounded p-3 text-center bg-light mb-3">
+                <div class="small text-muted mb-1">ImageUrl</div>
+                <code class="small text-break">@(string.IsNullOrWhiteSpace(Model.ImageUrl) ? "/Images/no-image.png" : Model.ImageUrl)</code>
+            </div>
+            <div class="small">
+                <div><strong>File mẫu tem:</strong> @(string.IsNullOrWhiteSpace(Model.TempFileName) ? "(chưa đính kèm)" : Model.TempFileName)</div>
+                <div class="text-muted text-break">@Model.TempFilePath</div>
+                <hr />
+                <div><strong>Thời gian tạo:</strong> @Model.CreateDTimeUTC</div>
+                <div><strong>Người tạo:</strong> @Model.CreateBy</div>
+                <div><strong>Cập nhật cuối:</strong> @Model.LUDTimeUTC (@Model.LUBy)</div>
+                <div><strong>Dùng gần nhất:</strong> @Model.LastUsedDTimeUTC</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-3">Thông tin mẫu tem (Temp_PrintTemp)</h6>
+            <form method="post" action="/Ord_OrderTemp/UpdatePopupDetailTemp" class="row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="printtempcode" value="@Model.PrintTempCode" />
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Tên mẫu (PrintTempName)</label>
+                    <input name="PrintTempName" value="@Model.PrintTempName" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Mã mẫu (PrintTempCodeUser)</label>
+                    <input name="PrintTempCodeUser" value="@Model.PrintTempCodeUser" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Mã HT (PrintTempCode)</label>
+                    <input value="@Model.PrintTempCode" class="form-control form-control-sm" readonly />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Thương hiệu (NNTName)</label>
+                    <input name="NNTName" value="@Model.NNTName" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Hình thức (PrintTempType)</label>
+                    <input value="@(Model.mptt_PrintTempTypeName ?? Model.PrintTempType)" class="form-control form-control-sm" readonly />
+                </div>
+                <div class="col-md-3 d-flex align-items-end gap-3">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="chkFlagPIN" name="FlagPIN" value="1" @(isPin ? "checked" : null) />
+                        <input type="hidden" name="FlagPIN" value="false" />
+                        <label class="form-check-label small" for="chkFlagPIN">Có số PIN</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="chkFlagActive" name="FlagActive" value="1" @(isActive ? "checked" : null) />
+                        <input type="hidden" name="FlagActive" value="false" />
+                        <label class="form-check-label small" for="chkFlagActive">Đang dùng</label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Chất liệu (StampMaterial)</label>
+                    <input name="StampMaterial" value="@Model.StampMaterial" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Kích thước (TempType)</label>
+                    <input value="@(Model.mttp_TempTypeName ?? Model.TempType)" class="form-control form-control-sm" readonly />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Quy cách (StampType)</label>
+                    <input name="StampType" value="@Model.StampType" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">OrgID</label>
+                    <input value="@Model.OrgID" class="form-control form-control-sm" readonly />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Mã nhóm mẫu (PrintTempParent)</label>
+                    <input name="PrintTempParent" value="@Model.PrintTempParent" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">LQRefNo</label>
+                    <input name="LQRefNo" value="@Model.LQRefNo" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">LQRefNoSys</label>
+                    <input name="LQRefNoSys" value="@Model.LQRefNoSys" class="form-control form-control-sm" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Mô tả (Remark)</label>
+                    <textarea name="Remark" rows="2" class="form-control form-control-sm">@Model.Remark</textarea>
+                </div>
+                <div class="col-12 text-end">
+                    @if (Model.Id > 0)
+                    {
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu chi tiết mẫu tem</button>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

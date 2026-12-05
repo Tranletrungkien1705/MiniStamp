@@ -280,7 +280,7 @@ public class RptInvBalanceRowVm
     public decimal QtyBlockOK { get; set; }
 }
 
-public class ReportsController(AppDbContext db) : Controller
+public partial class ReportsController(AppDbContext db) : Controller
 {
     [HttpGet("/Reports")]
     [HttpGet("/Reports/BindDataRptInv_InventoryBalance")]

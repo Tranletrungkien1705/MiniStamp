@@ -56,7 +56,7 @@
         </div>
         <div class="col-md-4">
             <label class="form-label small fw-semibold">Template (<code>TplVECode</code>) <span class="text-danger">*</span></label>
-            <select id="TplVECode" name="tplVECode" class="form-select form-select-sm" disabled="@(isDetail ? "disabled" : null)">
+            <select id="TplVECode" name="tplVECode" class="form-select form-select-sm" disabled="@(isDetail ? "disabled" : null)" required>
                 <option value="">&nbsp;</option>
                 @foreach (var t in templates)
                 {

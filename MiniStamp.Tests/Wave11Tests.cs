@@ -87,6 +87,10 @@ public class Wave11Tests
             Assert.Equal("1", updFlag.Data!.FlagUsed);
             Assert.Equal("Gốc", updFlag.Data.Remark); // anti-wipe
 
+            var alreadyUsed = await biz.UpdateInventorySecretFlagUsedAsync("SEC-W11-01", "0", null);
+            Assert.False(alreadyUsed.Ok);
+            Assert.Equal("ErridInBrand.Inv_InventorySecret_UpdateFlagUsed_InvalidFlagUsed", alreadyUsed.ErrorCode);
+
             var patch = await biz.UpdateInventorySecretAsync(c.Data!.Id, new InventorySecretPatch { Remark = "Đã sửa" });
             Assert.True(patch.Ok);
             Assert.Equal("99112233", patch.Data!.SecretNo); // anti-wipe
@@ -118,6 +122,11 @@ public class Wave11Tests
             Assert.False(dupLot.Ok);
             Assert.Equal(409, dupLot.StatusCode);
             Assert.Equal("ErridInBrand.InvF_InventoryIn_SaveX_InvF_InventoryInInstLotTbl_LotNoExistDtl", dupLot.ErrorCode);
+
+            // Empty lines guard (exact V21 Error.idN.InBrand.cs:2819 code)
+            var emptyLines = await biz.SaveInvInTemplateBatchAsync(new InvInTemplateBatchRequest { IF_InvInNo = "PNK.W11", Lines = [] });
+            Assert.False(emptyLines.Ok);
+            Assert.Equal("ErridInBrand.InvF_InventoryIn_SaveX_InvFInventoryInDtlTblNotFound", emptyLines.ErrorCode);
 
             // Batch conversion: 3 * 12 = 36
             var batch = await biz.SaveInvInTemplateBatchAsync(new InvInTemplateBatchRequest
@@ -193,6 +202,19 @@ public class Wave11Tests
             Assert.Equal(400000m, ok.Data.TotalValOut);
             Assert.Equal(40000m, ok.Data.TotalValOutDesc);
             Assert.Equal(360000m, ok.Data.TotalValOutAfterDesc);
+
+            // ReplaceAll = false keeps existing PRD.EC1 when upserting PRD.EC2
+            db.Products.Add(new Product { Code = "EC2", Name = "SP EC2", ProductCode = "PRD.EC2", ProductName = "SP EC2", UnitCode = "CAI" });
+            await db.SaveChangesAsync();
+            var upsert = await biz.SaveExportCrossLinesAsync(new ExportCrossLinesSaveRequest
+            {
+                IF_InvOutNo = "PXK.W11",
+                ReplaceAll = false,
+                Lines = [new ExportCrossLineInput { ProductCodeRoot = "PRD.EC2", Qty = 10m, QtyOut = 2m, UPOut = 10000m, UPOutDesc = 0m }]
+            });
+            Assert.True(upsert.Ok);
+            Assert.Equal(2, upsert.Data!.Covers.Count);
+            Assert.Equal(380000m, upsert.Data.TotalValOutAfterDesc);
         }
     }
 
@@ -218,7 +240,7 @@ public class Wave11Tests
                 IF_InvOutNo = "LXT.W11", ProductCode = "PRD.VO1", Qty = 4m, ValConvert = 20m, UnitCode = "TAN"
             });
             Assert.True(ok.Ok);
-            Assert.Equal(80m, ok.Data!.QtyConvert);
+            Assert.Equal(0.2m, ok.Data!.QtyConvert); // QtyConvert = Qty / ValConvert = 4 / 20 = 0.2
         }
     }
 
@@ -250,13 +272,61 @@ public class Wave11Tests
             Assert.Equal("Gốc", tplPatch.Data!.Remark);
 
             // Used by MstCte -> cannot delete
-            var cte = await biz.CreateCteAsync(new MstCte { CTECode = "CTE.W11", CTEDesc = "Sự kiện W11", TplVECode = "TPL.W11" });
+            var cte = await biz.CreateCteAsync(new MstCte { CTECode = "CTE.W11", CTEDesc = "Sự kiện W11", TplVECode = "TPL.W11", APIsLink = "https://inbrand.vn/api/trace" });
             Assert.True(cte.Ok);
+
+            var badCteTpl = await biz.CreateCteAsync(new MstCte { CTECode = "CTE.BAD", CTEDesc = "Bad", TplVECode = "TPL.NOTEXIST" });
+            Assert.False(badCteTpl.Ok);
+            Assert.Equal("ErridInBrand.Mst_CTE_Create_InvalidTplVECode", badCteTpl.ErrorCode);
+
+            var badCteUrl = await biz.CreateCteAsync(new MstCte { CTECode = "CTE.BAD2", CTEDesc = "Bad URL", TplVECode = "TPL.W11", APIsLink = "not a valid url" });
+            Assert.False(badCteUrl.Ok);
+            Assert.Equal("ErridInBrand.Mst_CTE_Create", badCteUrl.ErrorCode);
+
+            var ctePatch = await biz.UpdateCteAsync(cte.Data!.Id, new MstCtePatch { CTEDesc = "Sự kiện W11 cập nhật" });
+            Assert.True(ctePatch.Ok);
+            Assert.Equal("https://inbrand.vn/api/trace", ctePatch.Data!.APIsLink); // anti-wipe
 
             var tplDelBlocked = await biz.DeleteTplViewEventAsync(tpl.Data.Id);
             Assert.False(tplDelBlocked.Ok);
             Assert.Equal(409, tplDelBlocked.StatusCode);
             Assert.Equal("ErridInBrand.Mst_TplViewEvent_Delete_TplVECodeIsUsed", tplDelBlocked.ErrorCode);
+
+            // Update TplViewEvent keeps CTECode immutable
+            var tplUpdCte = await biz.UpdateTplViewEventAsync(tpl.Data.Id, new TplViewEventPatch { CTECode = "OTHER.CTE", TplVEDesc = "Đổi mô tả" });
+            Assert.True(tplUpdCte.Ok);
+            Assert.Null(tplUpdCte.Data!.CTECode);
+
+            // FlagBG == "1" blocks Update and Delete
+            var tplBg = await biz.CreateTplViewEventAsync(new MstTplViewEvent
+            {
+                TplVECode = "TPL.BG1", TplVEDesc = "Nền mặc định", TplVEDetail = "<div>BG</div>", FlagBG = "1"
+            });
+            Assert.True(tplBg.Ok);
+            var bgUpd = await biz.UpdateTplViewEventAsync(tplBg.Data!.Id, new TplViewEventPatch { TplVEDesc = "Thử sửa" });
+            Assert.False(bgUpd.Ok);
+            Assert.Equal(409, bgUpd.StatusCode);
+            Assert.Equal("ErridInBrand.Mst_TplViewEvent_CheckDB_FlagBGNotMatched", bgUpd.ErrorCode);
+            var bgDel = await biz.DeleteTplViewEventAsync(tplBg.Data.Id);
+            Assert.False(bgDel.Ok);
+            Assert.Equal(409, bgDel.StatusCode);
+            Assert.Equal("ErridInBrand.Mst_TplViewEvent_CheckDB_FlagBGNotMatched", bgDel.ErrorCode);
+
+            // Mst_KDE: DataType & MasterData + block FlagList=1 on SELECTLIST/MASTER
+            Assert.True((await biz.CreateDataTypeAsync(new MstDataType { DataType = "STRING", DataTypeDesc = "Chuỗi" })).Ok);
+            Assert.True((await biz.CreateDataTypeAsync(new MstDataType { DataType = "SELECTLIST", DataTypeDesc = "Chọn" })).Ok);
+            Assert.True((await biz.CreateDataTypeAsync(new MstDataType { DataType = "MASTER", DataTypeDesc = "Tham chiếu" })).Ok);
+            Assert.True((await biz.CreateMasterDataAsync(new MstMasterData { MDCode = "MD.PRODUCT", TableName = "Mst_Product" })).Ok);
+
+            var badKdeFlag = await biz.CreateKdeAsync(new MstKde { KDECode = "KDE.SEL1", KDEDesc = "Chọn 1", DataType = "SELECTLIST", RefNoList = "A;B", FlagList = "1" });
+            Assert.False(badKdeFlag.Ok);
+            Assert.Equal("ErridInBrand.Mst_KDE_Create_InvalidFlagList", badKdeFlag.ErrorCode);
+
+            var badKdeMd = await biz.CreateKdeAsync(new MstKde { KDECode = "KDE.MD1", KDEDesc = "MD", DataType = "MASTER", RefNoList = "MD.NOPE", FlagList = "0" });
+            Assert.False(badKdeMd.Ok);
+
+            var okKdeMd = await biz.CreateKdeAsync(new MstKde { KDECode = "KDE.MD2", KDEDesc = "MD OK", DataType = "MASTER", RefNoList = "MD.PRODUCT", FlagList = "0" });
+            Assert.True(okKdeMd.Ok);
         }
     }
 

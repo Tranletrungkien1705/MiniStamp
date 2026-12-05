@@ -42,10 +42,10 @@ public partial class ApiV1Controller
         if (!string.IsNullOrWhiteSpace(genTimesNo)) query = query.Where(x => x.GenTimesNo == genTimesNo.Trim());
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var pat = $"%{q.Trim()}%";
-            query = query.Where(x => EF.Functions.Like(x.SerialNo, pat)
-                                  || (x.SecretNo != null && EF.Functions.Like(x.SecretNo, pat))
-                                  || (x.QR_SerialNo != null && EF.Functions.Like(x.QR_SerialNo, pat)));
+            var pat = $"%{EscapeLikeW12(q.Trim())}%";
+            query = query.Where(x => EF.Functions.Like(x.SerialNo, pat, "\\")
+                                  || (x.SecretNo != null && EF.Functions.Like(x.SecretNo, pat, "\\"))
+                                  || (x.QR_SerialNo != null && EF.Functions.Like(x.QR_SerialNo, pat, "\\")));
         }
         var ordered = query.OrderByDescending(x => x.Id);
         var rows = recordcount is > 0 ? await ordered.Take(recordcount.Value).ToListAsync() : await ordered.ToListAsync();
@@ -85,8 +85,8 @@ public partial class ApiV1Controller
         if (!string.IsNullOrWhiteSpace(productCode)) query = query.Where(x => x.ProductCode == productCode.Trim());
         if (!string.IsNullOrWhiteSpace(productLotNo))
         {
-            var pat = $"%{productLotNo.Trim()}%";
-            query = query.Where(x => EF.Functions.Like(x.ProductLotNo, pat));
+            var pat = $"%{EscapeLikeW12(productLotNo.Trim())}%";
+            query = query.Where(x => EF.Functions.Like(x.ProductLotNo, pat, "\\"));
         }
         var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
         return Ok(rows.Select(ProjectInInstLot));
@@ -133,9 +133,9 @@ public partial class ApiV1Controller
         if (!string.IsNullOrWhiteSpace(ifInvOutNo)) query = query.Where(x => x.IF_InvOutNo == ifInvOutNo.Trim());
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var pat = $"%{q.Trim()}%";
-            query = query.Where(x => EF.Functions.Like(x.ProductCodeRoot, pat)
-                                  || (x.mp_root_ProductName != null && EF.Functions.Like(x.mp_root_ProductName, pat)));
+            var pat = $"%{EscapeLikeW12(q.Trim())}%";
+            query = query.Where(x => EF.Functions.Like(x.ProductCodeRoot, pat, "\\")
+                                  || (x.mp_root_ProductName != null && EF.Functions.Like(x.mp_root_ProductName, pat, "\\")));
         }
         var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
         return Ok(rows.Select(ProjectExportCrossCover));
@@ -190,8 +190,8 @@ public partial class ApiV1Controller
         var query = db.MstGovIDTypes.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var pat = $"%{q.Trim()}%";
-            query = query.Where(x => EF.Functions.Like(x.GovIDType, pat) || EF.Functions.Like(x.GovIDTypeName, pat));
+            var pat = $"%{EscapeLikeW12(q.Trim())}%";
+            query = query.Where(x => EF.Functions.Like(x.GovIDType, pat, "\\") || EF.Functions.Like(x.GovIDTypeName, pat, "\\"));
         }
         var rows = await query.OrderBy(x => x.GovIDType).ToListAsync();
         return Ok(rows.Select(ProjectGovIDType));
@@ -239,9 +239,9 @@ public partial class ApiV1Controller
         var query = db.MstTplViewEvents.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var pat = $"%{q.Trim()}%";
-            query = query.Where(x => EF.Functions.Like(x.TplVECode, pat)
-                                  || EF.Functions.Like(x.TplVEDesc, pat));
+            var pat = $"%{EscapeLikeW12(q.Trim())}%";
+            query = query.Where(x => EF.Functions.Like(x.TplVECode, pat, "\\")
+                                  || EF.Functions.Like(x.TplVEDesc, pat, "\\"));
         }
         var rows = await query.OrderBy(x => x.TplVECode).ToListAsync();
         return Ok(rows.Select(ProjectTplViewEvent));

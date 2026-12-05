@@ -1139,7 +1139,7 @@ public class InBrandBizTests
 
             var created = await biz.CreateKdeAsync(new MstKde
             {
-                KDECode = "KDE_LO", KDEDesc = "Số lô", DataType = "SELECTLIST", RefNoList = "A;B;C",
+                KDECode = "KDE_LO", KDEDesc = "Số lô", DataType = "STRING", RefNoList = "A;B;C",
                 FlagList = "1", FlagQuery = "1", APIsLink = "/api/v1/kdes"
             });
             Assert.True(created.Ok);

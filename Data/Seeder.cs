@@ -2053,6 +2053,123 @@ public static class Seeder
                 });
             await db.SaveChangesAsync();
         }
+
+        // ── Wave 12 Seeders ──
+        if (!await db.RptInvVerifiedIDInOutByPeriods.AnyAsync())
+        {
+            var todayDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            db.RptInvVerifiedIDInOutByPeriods.AddRange(
+                new RptInvVerifiedIDInOutByPeriod
+                {
+                    Factory = "Xưởng Đóng Gói Số 1 - Lâm Thao",
+                    CreateDTime = $"{todayDate} 08:15:00",
+                    RefNoSys = "PXK20260001",
+                    CustomerName = "Công ty TNHH Phân phối Minh Phát",
+                    AreaName = "Miền Bắc",
+                    ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    QtyInit = 500m,
+                    QtyVerified = 485m,
+                    QtyRemain = 15m,
+                    UnitCode = "BOX",
+                    NetworkID = "NET001",
+                    OrgID = "ORG001",
+                    LogLUDTimeUTC = nowUtc,
+                    LogLUBy = "seed"
+                },
+                new RptInvVerifiedIDInOutByPeriod
+                {
+                    Factory = "Xưởng Đóng Gói Số 2 - Việt Trì",
+                    CreateDTime = $"{todayDate} 09:30:00",
+                    RefNoSys = "PXK20260002",
+                    CustomerName = "Đại lý Vật tư Nông nghiệp Hòa Bình",
+                    AreaName = "Tây Bắc",
+                    ProductName = "Rượu vang Đà Lạt 750ml",
+                    QtyInit = 300m,
+                    QtyVerified = 300m,
+                    QtyRemain = 0m,
+                    UnitCode = "BOX",
+                    NetworkID = "NET001",
+                    OrgID = "ORG001",
+                    LogLUDTimeUTC = nowUtc,
+                    LogLUBy = "seed"
+                },
+                new RptInvVerifiedIDInOutByPeriod
+                {
+                    Factory = "Xưởng Lắp Ráp Hà Nội",
+                    CreateDTime = $"{todayDate} 10:45:00",
+                    RefNoSys = "PXK20260003",
+                    CustomerName = "Siêu thị Điện máy Xanh Miền Trung",
+                    AreaName = "Miền Trung",
+                    ProductName = "Máy lọc nước Karofi",
+                    QtyInit = 1200m,
+                    QtyVerified = 1180m,
+                    QtyRemain = 20m,
+                    UnitCode = "DONVI",
+                    NetworkID = "NET001",
+                    OrgID = "ORG001",
+                    LogLUDTimeUTC = nowUtc,
+                    LogLUBy = "seed"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.DvpInvStampGeneralBalances.AnyAsync())
+        {
+            db.DvpInvStampGeneralBalances.AddRange(
+                new DvpInvStampGeneralBalance
+                {
+                    NetworkID = "NET001", OrgID = "ORG001",
+                    ProductCode = "PRD.SP001", InvCode = "KHO.HN.A01", InvLocalCode = "KE-A01-T1",
+                    LotNo = "LOT-IN-2026-01",
+                    CreateDTime = nowUtc, CreateBy = "seed", LUDTime = nowUtc, LUBy = "seed",
+                    LogLUDTime = nowUtc, LogLUBy = "seed",
+                    QtyID = 250m,
+                    mp_ProductCode = "PRD.SP001", mp_ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    mp_ProductCodeBase = "PRD.SP001", mp_ProductCodeUser = "SP001",
+                    mp_UnitCode = "BAO", mp_ValConvert = 1m,
+                    mii_InvCode = "KHO.HN.A01", mii_InvName = "Kho Hà Nội - Kệ A01", mp_FlagSerial = "0"
+                },
+                new DvpInvStampGeneralBalance
+                {
+                    NetworkID = "NET001", OrgID = "ORG001",
+                    ProductCode = "PRD.SP001", InvCode = "KHO.TONG", InvLocalCode = "KE-TONG-01",
+                    LotNo = "LOT-IN-2026-02",
+                    CreateDTime = nowUtc, CreateBy = "seed", LUDTime = nowUtc, LUBy = "seed",
+                    LogLUDTime = nowUtc, LogLUBy = "seed",
+                    QtyID = 800m,
+                    mp_ProductCode = "PRD.SP001", mp_ProductName = "Phân bón NPK Lâm Thao 20kg",
+                    mp_ProductCodeBase = "PRD.SP001", mp_ProductCodeUser = "SP001",
+                    mp_UnitCode = "BAO", mp_ValConvert = 1m,
+                    mii_InvCode = "KHO.TONG", mii_InvName = "Kho Tổng Công Ty", mp_FlagSerial = "0"
+                },
+                new DvpInvStampGeneralBalance
+                {
+                    NetworkID = "NET001", OrgID = "ORG001",
+                    ProductCode = "PRD.SP002", InvCode = "KHO.HCM.C01", InvLocalCode = "KE-C01-02",
+                    LotNo = "LOT-VANG-2026-01",
+                    CreateDTime = nowUtc, CreateBy = "seed", LUDTime = nowUtc, LUBy = "seed",
+                    LogLUDTime = nowUtc, LogLUBy = "seed",
+                    QtyID = 120m,
+                    mp_ProductCode = "PRD.SP002", mp_ProductName = "Rượu vang Đà Lạt 750ml",
+                    mp_ProductCodeBase = "PRD.SP002", mp_ProductCodeUser = "SP002",
+                    mp_UnitCode = "THUNG", mp_ValConvert = 6m,
+                    mii_InvCode = "KHO.HCM.C01", mii_InvName = "Kho TP.HCM - Kệ C01", mp_FlagSerial = "1"
+                },
+                new DvpInvStampGeneralBalance
+                {
+                    NetworkID = "NET001", OrgID = "ORG001",
+                    ProductCode = "PRD.SP003", InvCode = "KHO.HN.B02", InvLocalCode = "KE-B02-01",
+                    LotNo = "LOT-KAROFI-2026",
+                    CreateDTime = nowUtc, CreateBy = "seed", LUDTime = nowUtc, LUBy = "seed",
+                    LogLUDTime = nowUtc, LogLUBy = "seed",
+                    QtyID = 30m,
+                    mp_ProductCode = "PRD.SP003", mp_ProductName = "Máy lọc nước Karofi",
+                    mp_ProductCodeBase = "PRD.SP003", mp_ProductCodeUser = "SP003",
+                    mp_UnitCode = "CAI", mp_ValConvert = 1m,
+                    mii_InvCode = "KHO.HN.B02", mii_InvName = "Kho Hà Nội - Kệ B02", mp_FlagSerial = "1"
+                });
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>

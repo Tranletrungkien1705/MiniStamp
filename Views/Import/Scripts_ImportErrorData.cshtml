@@ -1,0 +1,104 @@
+@model List<MiniStamp.Models.DvpInvStampUserImportErr>
+@{
+    ViewData["Title"] = "Script kiểm tra Import lỗi tem";
+    string today = ViewBag.Today ?? DateTime.UtcNow.ToString("yyyy-MM-dd");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Script kiểm tra Import lỗi tem <span class="text-muted fs-6 fw-normal">(port 1:1 Import/Scripts_ImportErrorData.cshtml — Inv_StampUserImportErrDtl)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Import/ImportErrorData" class="btn btn-sm btn-outline-secondary">Về màn Import lỗi</a>
+        <a href="/api/v1/import-error-data/template-spec" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>Spec API</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-3">Kiểm chuẩn biểu mẫu &amp; danh sách tem lỗi (checkForm 1:1)</h6>
+            <form id="frmValidateErr" class="row g-2">
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Mã đợt sản xuất (IF_SUIENo) *</label>
+                    <input id="IF_SUIENo" name="IF_SUIENo" class="form-control form-control-sm" value="SUIE-2026-VAL" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Ngày tạo</label>
+                    <input id="ImportDTime" name="ImportDTime" type="date" value="@today" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Số lượng (Qty) *</label>
+                    <input id="Qty" name="Qty" type="number" min="1" value="2" class="form-control form-control-sm Qty" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Tên tệp Excel/CSV kiểm tra</label>
+                    <input id="ErrFileName" class="form-control form-control-sm" value="import_error.xlsx" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Nội dung tem lỗi (mỗi dòng 1 mã IDNo_UserRemark)</label>
+                    <textarea id="ErrLines" rows="4" class="form-control form-control-sm">ERR-TEM-20260001-INMO
+ERR-TEM-20260002-RACH</textarea>
+                </div>
+                <div class="col-12 d-flex gap-2">
+                    <button type="button" id="btnValidateErr" class="btn btn-primary btn-sm"><i class="bi bi-check2-circle me-1"></i>Kiểm tra hợp lệ</button>
+                    <a href="/Import/ExportTemplateImportErrorData" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Tải mẫu</a>
+                </div>
+            </form>
+            <div id="errValidateResult" class="alert mt-3 d-none mb-0 small"></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Đợt Import lỗi gần đây (@Model.Count)</h6>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>IF_SUIENo</th><th>Ngày tạo</th><th class="text-end">Qty</th><th>Ghi chú</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var it in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@it.IF_SUIENo</td>
+                                <td>@it.ImportDTime</td>
+                                <td class="text-end">@it.Qty</td>
+                                <td>@it.Remark</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var btn = document.getElementById('btnValidateErr');
+    var box = document.getElementById('errValidateResult');
+    if (!btn || !box) return;
+    btn.addEventListener('click', async function () {
+        var suieNo = document.getElementById('IF_SUIENo').value.trim();
+        var qty = parseInt(document.getElementById('Qty').value || '0', 10);
+        var fileName = document.getElementById('ErrFileName').value.trim();
+        var lines = document.getElementById('ErrLines').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var resp = await fetch('/api/v1/import-error-data/validate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ IF_SUIENo: suieNo, Qty: qty, FileName: fileName, Lines: lines })
+        });
+        var data = await resp.json();
+        box.classList.remove('d-none', 'alert-success', 'alert-danger');
+        if (resp.ok && data.valid) {
+            box.classList.add('alert-success');
+            box.textContent = 'Hợp lệ: ' + data.batchNo + ' — ' + data.lineCount + ' dòng (prefix: ' + (data.parsedPrefixes || []).join(', ') + ')';
+        } else {
+            box.classList.add('alert-danger');
+            box.textContent = (data.error || 'Dữ liệu không hợp lệ') + (data.errorCode ? ' [' + data.errorCode + ']' : '');
+        }
+    });
+});
+</script>
+}

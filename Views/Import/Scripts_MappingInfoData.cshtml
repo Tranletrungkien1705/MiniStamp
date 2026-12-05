@@ -1,0 +1,99 @@
+@model List<MiniStamp.Models.DvpInvStampUser>
+@{
+    ViewData["Title"] = "Script kiểm tra Mapping số liệu Uzbekistan";
+    string today = ViewBag.Today ?? DateTime.UtcNow.ToString("yyyy-MM-dd");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Script kiểm tra Mapping số liệu UZ <span class="text-muted fs-6 fw-normal">(port 1:1 Import/Scripts_MappingInfoData.cshtml — DVP_Inv_StampUserDtl)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Import/MappingInfoData" class="btn btn-sm btn-outline-secondary">Về màn Mapping UZ</a>
+        <a href="/api/v1/mapping-info-data/template-spec" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>Spec API</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-3">Kiểm chuẩn biểu mẫu &amp; mã định danh tem (checkForm 1:1)</h6>
+            <form id="frmValidateMap" class="row g-2">
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Mã đợt sản xuất (IF_SUINo) *</label>
+                    <input id="IF_SUINo" name="IF_SUINo" class="form-control form-control-sm" value="SUI-2026-VAL" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Ngày tạo (ImportDTime)</label>
+                    <input id="ImportDTimeMap" name="ImportDTime" type="date" value="@today" class="form-control form-control-sm" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Tên tệp Excel/CSV kiểm tra</label>
+                    <input id="MapFileName" class="form-control form-control-sm" value="mapping_uz.xlsx" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Danh sách nội dung tem (mỗi dòng 1 mã IDNo_UserRemark)</label>
+                    <textarea id="MapLines" rows="4" class="form-control form-control-sm">UZ893601234001-0001
+UZ893601234001-0002</textarea>
+                </div>
+                <div class="col-12 d-flex gap-2">
+                    <button type="button" id="btnValidateMap" class="btn btn-primary btn-sm"><i class="bi bi-check2-circle me-1"></i>Kiểm tra hợp lệ</button>
+                    <a href="/Import/ExportTemplateMappingInfoData" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Tải mẫu</a>
+                </div>
+            </form>
+            <div id="mapValidateResult" class="alert mt-3 d-none mb-0 small"></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Đợt Mapping gần đây (@Model.Count)</h6>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>IF_SUINo</th><th>ImportDTime</th><th>Ghi chú</th><th>Trạng thái</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var it in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@it.IF_SUINo</td>
+                                <td>@it.ImportDTime</td>
+                                <td>@it.Remark</td>
+                                <td>@(it.FlagActive == "1" ? "Hiệu lực" : "Khóa")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var btn = document.getElementById('btnValidateMap');
+    var box = document.getElementById('mapValidateResult');
+    if (!btn || !box) return;
+    btn.addEventListener('click', async function () {
+        var suiNo = document.getElementById('IF_SUINo').value.trim();
+        var fileName = document.getElementById('MapFileName').value.trim();
+        var lines = document.getElementById('MapLines').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var resp = await fetch('/api/v1/mapping-info-data/validate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ IF_SUINo: suiNo, FileName: fileName, Lines: lines })
+        });
+        var data = await resp.json();
+        box.classList.remove('d-none', 'alert-success', 'alert-danger');
+        if (resp.ok && data.valid) {
+            box.classList.add('alert-success');
+            box.textContent = 'Hợp lệ: ' + data.batchNo + ' — ' + data.lineCount + ' tem (IDNo_User: ' + (data.parsedPrefixes || []).join(', ') + ')';
+        } else {
+            box.classList.add('alert-danger');
+            box.textContent = (data.error || 'Dữ liệu không hợp lệ') + (data.errorCode ? ' [' + data.errorCode + ']' : '');
+        }
+    });
+});
+</script>
+}

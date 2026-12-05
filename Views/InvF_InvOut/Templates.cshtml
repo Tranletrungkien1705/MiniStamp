@@ -128,7 +128,7 @@
                 </div>
                 <div class="col-4">
                     <label class="form-label small fw-semibold">SL quy đổi</label>
-                    <input type="text" id="txtInvOutQtyConvPreview" value="50.00" class="form-control form-control-sm" readonly />
+                    <input type="text" id="txtInvOutQtyConvPreview" value="0.50" class="form-control form-control-sm" readonly />
                 </div>
                 <div class="col-6">
                     <label class="form-label small fw-semibold">ĐVT</label>
@@ -168,7 +168,7 @@
     function calcConv() {
         var q = parseFloat(qEl ? qEl.value : '0') || 0;
         var v = parseFloat(vEl ? vEl.value : '1') || 0;
-        if (pEl) pEl.value = (q * v).toFixed(2);
+        if (pEl) pEl.value = (v > 0 ? (q / v) : 0).toFixed(2);
     }
     if (qEl) qEl.addEventListener('input', calcConv);
     if (vEl) vEl.addEventListener('input', calcConv);

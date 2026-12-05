@@ -2658,3 +2658,57 @@ public class MstTplViewEvent : IOrgOwned
     public string? mcte_CTEDesc { get; set; }           // Mô tả CTE join (:28)
     public string? FunctionActionType { get; set; }     // Loại thao tác chức năng (:30)
 }
+
+// ── Wave 12 (7/8): Báo cáo tổng kết về phiếu xuất kho theo kỳ (Rpt_Inv_VerifiedIDInOut_ByPeriod.cs — 9 cột nguồn + metadata) ──
+public class RptInvVerifiedIDInOutByPeriod : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ (cột DB "TenantOrgId")
+
+    public string Factory { get; set; } = "";           // Tên xưởng sản xuất (:11)
+    public string CreateDTime { get; set; } = "";       // Thời gian tạo yyyy-MM-dd HH:mm:ss (:12)
+    public string RefNoSys { get; set; } = "";          // Mã phiếu xuất kho (:13)
+    public string CustomerName { get; set; } = "";      // Tên đại lý / khách hàng (:14)
+    public string AreaName { get; set; } = "";          // Tên vùng thị trường (:15)
+    public string ProductName { get; set; } = "";       // Tên sản phẩm (:16)
+    public decimal QtyInit { get; set; }                // Số lượng dự kiến (:17)
+    public decimal QtyVerified { get; set; }            // Số lượng thực tế (:18)
+    public decimal QtyRemain { get; set; }              // Số lượng chênh lệch (:19)
+    public string UnitCode { get; set; } = "BOX";       // Đơn vị tính lọc: BOX / DONVI (RptInv_VerifiedIDInOut_ByPeriod.cshtml:38-39)
+    public string? NetworkID { get; set; }              // Mã mạng lưới
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn
+    public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC
+    public string? LogLUBy { get; set; }                // Người cập nhật cuối
+}
+
+// ── Wave 12 (8/8): Chi tiết tồn kho tem theo Lô & Vị trí (DVP_Inv_StampGeneralBalance.cs — 22 cột nguồn) ──
+public class DvpInvStampGeneralBalance : IOrgOwned
+{
+    public int Id { get; set; }
+    [JsonIgnore]
+    public Guid OrgId { get; set; }                     // Khóa tenant nội bộ (cột DB "TenantOrgId")
+
+    public string? NetworkID { get; set; }              // Mã mạng lưới (:11)
+    public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:12)
+    public string ProductCode { get; set; } = "";       // Mã loại sản phẩm (:13)
+    public string InvCode { get; set; } = "";           // Mã kho (:14)
+    public string InvLocalCode { get; set; } = "";      // Mã vị trí kho (:15)
+    public string LotNo { get; set; } = "";             // Số Lô (:16)
+    public string? CreateDTime { get; set; }            // Thời gian tạo (:17)
+    public string? CreateBy { get; set; }               // Người tạo (:18)
+    public string? LUDTime { get; set; }                // Thời gian cập nhật (:19)
+    public string? LUBy { get; set; }                   // Người cập nhật (:20)
+    public string? LogLUDTime { get; set; }             // Vết cập nhật cuối (:21)
+    public string? LogLUBy { get; set; }                // Người cập nhật log (:22)
+    public decimal QtyID { get; set; }                  // Số lượng tem tồn (:23)
+    public string? mp_ProductCode { get; set; }         // Mã SP join (:24)
+    public string? mp_ProductName { get; set; }         // Tên SP join (:25)
+    public string? mp_ProductCodeBase { get; set; }     // Mã SP Base join (:26)
+    public string? mp_ProductCodeUser { get; set; }     // Mã SP User join (:27)
+    public string? mp_UnitCode { get; set; }            // Mã đơn vị join (:28)
+    public decimal mp_ValConvert { get; set; } = 1;     // Giá trị quy đổi join (:29)
+    public string? mii_InvCode { get; set; }            // Mã kho hiển thị join (:30)
+    public string? mii_InvName { get; set; }            // Tên kho hiển thị join (:31)
+    public string? mp_FlagSerial { get; set; } = "0";   // Cờ quản lý Serial 1/0 (:32)
+}

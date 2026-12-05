@@ -102,6 +102,9 @@ public class AppDbContext : DbContext
     public DbSet<MstDataType> MstDataTypes => Set<MstDataType>();
     public DbSet<MstMasterData> MstMasterDatas => Set<MstMasterData>();
     public DbSet<MstTplViewEvent> MstTplViewEvents => Set<MstTplViewEvent>();
+    // ── Wave 12 DbSets ──
+    public DbSet<RptInvVerifiedIDInOutByPeriod> RptInvVerifiedIDInOutByPeriods => Set<RptInvVerifiedIDInOutByPeriod>();
+    public DbSet<DvpInvStampGeneralBalance> DvpInvStampGeneralBalances => Set<DvpInvStampGeneralBalance>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -693,6 +696,21 @@ public class AppDbContext : DbContext
         {
             e.ToTable("MstTplViewEvents");
             e.HasIndex(x => new { x.OrgId, x.TplVECode }).IsUnique();
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        // ── Wave 12 entity configurations ──
+        b.Entity<RptInvVerifiedIDInOutByPeriod>(e =>
+        {
+            e.ToTable("RptInvVerifiedIDInOutByPeriods");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.RefNoSys });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<DvpInvStampGeneralBalance>(e =>
+        {
+            e.ToTable("DvpInvStampGeneralBalances");
+            e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
+            e.HasIndex(x => new { x.OrgId, x.ProductCode, x.InvCode, x.InvLocalCode, x.LotNo }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

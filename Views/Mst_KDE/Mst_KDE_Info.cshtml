@@ -122,13 +122,24 @@
     var txt = document.getElementById('RefNoListText');
     var sel = document.getElementById('RefNoListSelect');
     var hid = document.getElementById('RefNoListHidden');
+    var chkList = document.getElementById('FlagList');
 
     function syncHidden() {
         var v = dt ? dt.value : '';
         if (v === 'SELECTLIST' && txt && hid) hid.value = txt.value;
         else if (v === 'MASTER' && sel && hid) hid.value = sel.value;
         else if (hid) hid.value = '';
+        if (chkList) {
+            var forbid = (v === 'SELECTLIST' || v === 'MASTER');
+            if (forbid) {
+                chkList.checked = false;
+                chkList.disabled = true;
+            } else if ('@viewType'.toLowerCase() !== 'detail') {
+                chkList.disabled = false;
+            }
+        }
     }
+    syncHidden();
     if (dt) {
         dt.addEventListener('change', function () {
             var v = dt.value;

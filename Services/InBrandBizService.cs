@@ -3977,6 +3977,15 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
     private static readonly HashSet<string> ValidKdeDataTypes = new(StringComparer.OrdinalIgnoreCase)
         { "STRING", "NUMBER", "DATE", "DATETIME", "SELECTLIST", "MASTER", "IMAGE", "FILE", "BOOL" };
 
+    private static bool IsValidApiLink(string? link)
+    {
+        if (string.IsNullOrWhiteSpace(link)) return true;
+        var s = link.Trim();
+        if (Uri.TryCreate(s, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps))
+            return true;
+        return s.StartsWith("/") && !s.Any(char.IsWhiteSpace);
+    }
+
     public async Task<BizResult<MstKde>> CreateKdeAsync(MstKde input, string actor = "api")
     {
         var code = (input.KDECode ?? "").Trim();
@@ -3988,14 +3997,28 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
             return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create_InvalidKDEDesc", "Mô tả KDE (KDEDesc) không được trống!");
 
         var dataType = string.IsNullOrWhiteSpace(input.DataType) ? "STRING" : input.DataType.Trim().ToUpperInvariant();
-        if (!ValidKdeDataTypes.Contains(dataType))
+        if (await db.MstDataTypes.AsNoTracking().AnyAsync())
+        {
+            if (!await db.MstDataTypes.AsNoTracking().AnyAsync(x => x.DataType == dataType && x.FlagActive == "1"))
+                return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create", $"DataType '{dataType}' không tồn tại hoặc đã khóa trong Mst_DataType!");
+        }
+        else if (!ValidKdeDataTypes.Contains(dataType))
             return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create", $"DataType '{dataType}' không hợp lệ!");
 
         if ((dataType == "SELECTLIST" || dataType == "MASTER") && string.IsNullOrWhiteSpace(input.RefNoList))
             return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create", $"DataType '{dataType}' bắt buộc nhập RefNoList!");
 
+        if (dataType == "MASTER" && await db.MstMasterDatas.AsNoTracking().AnyAsync())
+        {
+            var refMd = (input.RefNoList ?? "").Trim();
+            if (!await db.MstMasterDatas.AsNoTracking().AnyAsync(x => x.MDCode == refMd && x.FlagActive == "1"))
+                return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create", $"MasterData '{refMd}' không tồn tại hoặc không hoạt động!");
+        }
+
         if (input.FlagList is not (null or "0" or "1" or "on" or "true"))
             return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create_InvalidFlagList", "FlagList phải là '0' hoặc '1'!");
+        if ((dataType == "SELECTLIST" || dataType == "MASTER") && NormFlag(input.FlagList, "0") == "1")
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create_InvalidFlagList", $"DataType '{dataType}' không được tích chọn FlagList!");
         if (input.FlagQuery is not (null or "0" or "1" or "on" or "true"))
             return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Create_InvalidFlagQuery", "FlagQuery phải là '0' hoặc '1'!");
 
@@ -4033,15 +4056,29 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
             return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update_InvalidKDEDesc", "Mô tả KDE (KDEDesc) không được trống!");
 
         var nextDataType = r.DataType != null ? r.DataType.Trim().ToUpperInvariant() : (item.DataType ?? "STRING");
-        if (!ValidKdeDataTypes.Contains(nextDataType))
+        if (await db.MstDataTypes.AsNoTracking().AnyAsync())
+        {
+            if (!await db.MstDataTypes.AsNoTracking().AnyAsync(x => x.DataType == nextDataType && x.FlagActive == "1"))
+                return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update", $"DataType '{nextDataType}' không tồn tại hoặc đã khóa trong Mst_DataType!");
+        }
+        else if (!ValidKdeDataTypes.Contains(nextDataType))
             return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update", $"DataType '{nextDataType}' không hợp lệ!");
 
         var nextRef = r.RefNoList != null ? r.RefNoList.Trim() : (item.RefNoList ?? "");
         if ((nextDataType == "SELECTLIST" || nextDataType == "MASTER") && string.IsNullOrWhiteSpace(nextRef))
             return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update", $"DataType '{nextDataType}' bắt buộc nhập RefNoList!");
 
+        if (nextDataType == "MASTER" && await db.MstMasterDatas.AsNoTracking().AnyAsync())
+        {
+            if (!await db.MstMasterDatas.AsNoTracking().AnyAsync(x => x.MDCode == nextRef && x.FlagActive == "1"))
+                return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update", $"MasterData '{nextRef}' không tồn tại hoặc không hoạt động!");
+        }
+
         if (r.FlagList != null && r.FlagList is not ("0" or "1" or "on" or "true"))
             return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update_InvalidFlagList", "FlagList phải là '0' hoặc '1'!");
+        var nextFlagList = r.FlagList != null ? NormFlag(r.FlagList, item.FlagList ?? "0") : (item.FlagList ?? "0");
+        if ((nextDataType == "SELECTLIST" || nextDataType == "MASTER") && nextFlagList == "1")
+            return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update_InvalidFlagList", $"DataType '{nextDataType}' không được tích chọn FlagList!");
         if (r.FlagQuery != null && r.FlagQuery is not ("0" or "1" or "on" or "true"))
             return BizResult<MstKde>.Bad("ErridInBrand.Mst_KDE_Update_InvalidFlagQuery", "FlagQuery phải là '0' hoặc '1'!");
 
@@ -4093,6 +4130,13 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         var tplVECode = (input.TplVECode ?? "").Trim();
         if (string.IsNullOrWhiteSpace(tplVECode))
             return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Create_InvalidTplVECode", "Mã Template (TplVECode) không được trống!");
+        if (await db.MstTplViewEvents.AsNoTracking().AnyAsync())
+        {
+            if (!await db.MstTplViewEvents.AsNoTracking().AnyAsync(x => x.TplVECode == tplVECode && x.FlagActive == "1"))
+                return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Create_InvalidTplVECode", $"Template '{tplVECode}' không tồn tại hoặc không hoạt động!");
+        }
+        if (!IsValidApiLink(input.APIsLink))
+            return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Create", "APIsLink không hợp lệ!");
 
         if (await db.MstCTEs.AnyAsync(x => x.CTECode == code))
             return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_CheckDB_MstCTEExist", $"Mã CTE '{code}' đã tồn tại!");
@@ -4121,8 +4165,17 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
 
         if (r.CTEDesc != null && string.IsNullOrWhiteSpace(r.CTEDesc))
             return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Update_InvalidCTEDesc", "Mô tả CTE (CTEDesc) không được trống!");
-        if (r.TplVECode != null && string.IsNullOrWhiteSpace(r.TplVECode))
-            return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Update_InvalidTplVECode", "Mã Template (TplVECode) không được trống!");
+        if (r.TplVECode != null)
+        {
+            var tv = r.TplVECode.Trim();
+            if (string.IsNullOrWhiteSpace(tv))
+                return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Update_InvalidTplVECode", "Mã Template (TplVECode) không được trống!");
+            if (await db.MstTplViewEvents.AsNoTracking().AnyAsync()
+                && !await db.MstTplViewEvents.AsNoTracking().AnyAsync(x => x.TplVECode == tv && x.FlagActive == "1"))
+                return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Update_InvalidTplVECode", $"Template '{tv}' không tồn tại hoặc không hoạt động!");
+        }
+        if (r.APIsLink != null && !IsValidApiLink(r.APIsLink))
+            return BizResult<MstCte>.Bad("ErridInBrand.Mst_CTE_Update", "APIsLink không hợp lệ!");
 
         if (r.NetworkID != null) item.NetworkID = r.NetworkID.Trim();
         if (r.CTEDesc != null) item.CTEDesc = r.CTEDesc.Trim();

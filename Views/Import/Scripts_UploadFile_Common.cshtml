@@ -1,0 +1,79 @@
+@{
+    ViewData["Title"] = "Script kiểm tra Upload file chung";
+    int errCount = ViewBag.ErrCount ?? 0;
+    int mapCount = ViewBag.MapCount ?? 0;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Script Upload tệp dùng chung <span class="text-muted fs-6 fw-normal">(port 1:1 Import/Scripts_UploadFile_Common.cshtml — DVP_Inv_StampUser &amp; Inv_StampUserImportErr)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Import/MappingInfoData" class="btn btn-sm btn-outline-secondary">MappingInfoData (@mapCount)</a>
+        <a href="/Import/ImportErrorData" class="btn btn-sm btn-outline-secondary">ImportErrorData (@errCount)</a>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3">Kiểm tra tệp Excel/CSV trước khi đẩy lên hệ thống</h6>
+    <div class="row g-3 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Chọn tệp (.xlsx, .xls, .csv, .txt)</label>
+            <input type="file" id="commonUploadFile" class="form-control form-control-sm" accept=".xlsx,.xls,.csv,.txt" />
+            <div class="small text-muted mt-1">Tên tệp đã chọn: <strong class="FileName" id="commonFileName">(chưa chọn)</strong></div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Hoặc nhập tên tệp mô phỏng</label>
+            <input id="simFileName" class="form-control form-control-sm" value="batch_uz_2026.xlsx" />
+        </div>
+        <div class="col-md-3">
+            <button type="button" id="btnCheckCommonFile" class="btn btn-primary btn-sm w-100"><i class="bi bi-file-check me-1"></i>Kiểm tra định dạng</button>
+        </div>
+    </div>
+    <div id="commonFileResult" class="alert mt-3 d-none mb-0 small"></div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var inp = document.getElementById('commonUploadFile');
+    var lbl = document.getElementById('commonFileName');
+    var sim = document.getElementById('simFileName');
+    var btn = document.getElementById('btnCheckCommonFile');
+    var box = document.getElementById('commonFileResult');
+
+    if (inp) {
+        inp.addEventListener('change', function () {
+            if (inp.files && inp.files[0]) {
+                lbl.textContent = inp.files[0].name;
+                sim.value = inp.files[0].name;
+            } else {
+                lbl.textContent = '(chưa chọn)';
+            }
+        });
+    }
+
+    if (btn) {
+        btn.addEventListener('click', async function () {
+            var fileObj = inp && inp.files && inp.files[0] ? inp.files[0] : null;
+            var fileName = fileObj ? fileObj.name : sim.value.trim();
+            var size = fileObj ? fileObj.size : 1024;
+            var resp = await fetch('/api/v1/import/check-upload-file', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fileName: fileName, fileSizeBytes: size })
+            });
+            var data = await resp.json();
+            box.classList.remove('d-none', 'alert-success', 'alert-danger');
+            if (resp.ok && data.valid) {
+                box.classList.add('alert-success');
+                box.textContent = 'Tệp hợp lệ: ' + data.fileName + ' (' + data.extension + ', ' + data.fileSizeBytes + ' bytes)';
+            } else {
+                box.classList.add('alert-danger');
+                box.textContent = (data.error || 'Tệp không hợp lệ') + (data.errorCode ? ' [' + data.errorCode + ']' : '');
+            }
+        });
+    }
+});
+</script>
+}

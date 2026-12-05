@@ -14,6 +14,9 @@ namespace MiniStamp.Controllers;
 // ── 1/12: Event_Event/Script.cshtml ──
 public partial class Event_EventController
 {
+    private static string EscapeLikeW11(string raw)
+        => raw.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+
     [HttpGet("/Event_Event/Script")]
     public async Task<IActionResult> Script(string? eventNo, string? cteCode, string? glnOrgCode, string? q, int page = 0, int recordcount = 20)
     {
@@ -38,10 +41,10 @@ public partial class Event_EventController
         }
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var pat = $"%{q.Trim()}%";
-            query = query.Where(x => EF.Functions.Like(x.EventNo, pat)
-                                  || (x.CTEDesc != null && EF.Functions.Like(x.CTEDesc, pat))
-                                  || (x.Remark != null && EF.Functions.Like(x.Remark, pat)));
+            var pat = $"%{EscapeLikeW11(q.Trim())}%";
+            query = query.Where(x => EF.Functions.Like(x.EventNo, pat, "\\")
+                                  || (x.CTEDesc != null && EF.Functions.Like(x.CTEDesc, pat, "\\"))
+                                  || (x.Remark != null && EF.Functions.Like(x.Remark, pat, "\\")));
         }
 
         var itemCount = await query.CountAsync();
@@ -99,20 +102,24 @@ public class Inv_InventorySecretController(AppDbContext db, IInBrandBizService b
         }
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var pat = $"%{q.Trim()}%";
-            query = query.Where(x => EF.Functions.Like(x.SerialNo, pat)
-                                  || (x.SecretNo != null && EF.Functions.Like(x.SecretNo, pat))
-                                  || (x.QR_SerialNo != null && EF.Functions.Like(x.QR_SerialNo, pat))
-                                  || (x.Remark != null && EF.Functions.Like(x.Remark, pat)));
+            var pat = $"%{q.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+            query = query.Where(x => EF.Functions.Like(x.SerialNo, pat, "\\")
+                                  || (x.SecretNo != null && EF.Functions.Like(x.SecretNo, pat, "\\"))
+                                  || (x.QR_SerialNo != null && EF.Functions.Like(x.QR_SerialNo, pat, "\\"))
+                                  || (x.Remark != null && EF.Functions.Like(x.Remark, pat, "\\")));
         }
 
         var itemCount = await query.CountAsync();
-        if (int.TryParse(qty, out var qtyLimit) && qtyLimit > 0 && itemCount > qtyLimit)
+        var hasQtyLimit = int.TryParse(qty, out var qtyLimit) && qtyLimit > 0;
+        if (hasQtyLimit && itemCount > qtyLimit)
             itemCount = qtyLimit;
 
         var pageCount = itemCount == 0 ? 0 : (itemCount % recordcount == 0 ? itemCount / recordcount : itemCount / recordcount + 1);
         if (pageCount > 0 && page >= pageCount) page = pageCount - 1;
-        var items = await query.OrderByDescending(x => x.Id).Skip(page * recordcount).Take(recordcount).ToListAsync();
+        var takeCount = hasQtyLimit ? Math.Min(recordcount, Math.Max(0, qtyLimit - page * recordcount)) : recordcount;
+        var items = takeCount == 0
+            ? new List<InvInventorySecret>()
+            : await query.OrderByDescending(x => x.Id).Skip(page * recordcount).Take(takeCount).ToListAsync();
 
         var allSecrets = await db.InvInventorySecrets.AsNoTracking().ToListAsync();
         ViewBag.TotalQty = allSecrets.Count;
@@ -162,10 +169,21 @@ public class Inv_InventorySecretController(AppDbContext db, IInBrandBizService b
     [HttpGet("/Inv_InventorySecret/ExportCsv")]
     public async Task<IActionResult> ExportCsv(string? flagUsed, string? genTimesNo)
     {
-        var query = db.InvInventorySecrets.AsNoTracking().AsQueryable();
+        var query = db.InvInventorySecrets.AsQueryable();
         if (!string.IsNullOrWhiteSpace(flagUsed)) query = query.Where(x => x.FlagUsed == flagUsed.Trim());
         if (!string.IsNullOrWhiteSpace(genTimesNo)) query = query.Where(x => x.GenTimesNo == genTimesNo.Trim());
         var rows = await query.OrderBy(x => x.Id).ToListAsync();
+        var now = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        foreach (var r in rows)
+        {
+            if (r.FlagUsed != "1")
+            {
+                r.FlagUsed = "1";
+                r.LogLUDTimeUTC = now;
+                r.LogLUBy = "export";
+            }
+        }
+        await db.SaveChangesAsync();
         var sb = new StringBuilder("SerialNo,SecretNo,QR_SerialNo,GenTimesNo,FlagMap,FlagUsed,Remark\r\n");
         foreach (var r in rows)
             sb.AppendLine($"\"{r.SerialNo}\",\"{r.SecretNo}\",\"{r.QR_SerialNo}\",\"{r.GenTimesNo}\",\"{r.FlagMap}\",\"{r.FlagUsed}\",\"{r.Remark?.Replace("\"", "\"\"")}\"");
@@ -195,10 +213,10 @@ public partial class InventoryInController
         }
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var pat = $"%{q.Trim()}%";
-            dtlQuery = dtlQuery.Where(x => EF.Functions.Like(x.ProductCode, pat)
-                                        || (x.mp_ProductName != null && EF.Functions.Like(x.mp_ProductName, pat))
-                                        || (x.LotNo != null && EF.Functions.Like(x.LotNo, pat)));
+            var pat = $"%{q.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+            dtlQuery = dtlQuery.Where(x => EF.Functions.Like(x.ProductCode, pat, "\\")
+                                        || (x.mp_ProductName != null && EF.Functions.Like(x.mp_ProductName, pat, "\\"))
+                                        || (x.LotNo != null && EF.Functions.Like(x.LotNo, pat, "\\")));
         }
 
         var itemCount = await dtlQuery.CountAsync();
@@ -247,6 +265,16 @@ public partial class InventoryInController
             ? $"Đã lưu lô nhập '{res.Data!.ProductLotNo}' vào phiếu '{res.Data.IF_InvInNo}'."
             : $"{res.Error} ({res.ErrorCode})";
         return RedirectToAction(nameof(Template), new { ifInvInNo = input.IF_InvInNo });
+    }
+
+    [HttpPost("/InvF_InventoryIn/UpdateInstLot"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateInstLot(int id, string? ifInvInNo, InvInInstLotPatch patch)
+    {
+        var res = await biz.UpdateInvInInstLotAsync(id, patch, "web");
+        TempData[res.Ok ? "Success" : "Error"] = res.Ok
+            ? $"Đã cập nhật lô '{res.Data!.ProductLotNo}'."
+            : $"{res.Error} ({res.ErrorCode})";
+        return RedirectToAction(nameof(Template), new { ifInvInNo = res.Data?.IF_InvInNo ?? ifInvInNo });
     }
 
     [HttpPost("/InvF_InventoryIn/DeleteInstLot/{id:int}"), ValidateAntiForgeryToken]
@@ -299,10 +327,10 @@ public partial class InvF_InventoryOutController
         }
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var pat = $"%{q.Trim()}%";
-            cq = cq.Where(x => EF.Functions.Like(x.IF_InvOutNo, pat)
-                             || EF.Functions.Like(x.ProductCodeRoot, pat)
-                             || (x.mp_root_ProductName != null && EF.Functions.Like(x.mp_root_ProductName, pat)));
+            var pat = $"%{q.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+            cq = cq.Where(x => EF.Functions.Like(x.IF_InvOutNo, pat, "\\")
+                             || EF.Functions.Like(x.ProductCodeRoot, pat, "\\")
+                             || (x.mp_root_ProductName != null && EF.Functions.Like(x.mp_root_ProductName, pat, "\\")));
         }
 
         var itemCount = await cq.CountAsync();
@@ -331,11 +359,15 @@ public partial class InvF_InventoryOutController
     }
 
     [HttpGet("/InvF_InventoryOut/TemplateExportCross")]
-    public async Task<IActionResult> TemplateExportCross(string? ifInvOutNo, string? viewType)
+    public async Task<IActionResult> TemplateExportCross(string? ifInvOutNo, string? viewType, int page = 0, int recordcount = 20)
     {
-        var (covers, _, _, _, _) = await QueryExportCrossCoversAsync(ifInvOutNo, null, null, 0, 20);
+        var (covers, itemCount, pageCount, curPage, curRec) = await QueryExportCrossCoversAsync(ifInvOutNo, null, null, page, recordcount);
         ViewBag.IfInvOutNo = ifInvOutNo ?? "";
         ViewBag.ViewType = viewType ?? "update";
+        ViewBag.PageCur = curPage;
+        ViewBag.RecordCount = curRec;
+        ViewBag.ItemCount = itemCount;
+        ViewBag.PageCount = pageCount;
         ViewBag.InventoryOuts = await db.InventoryOuts.AsNoTracking().OrderByDescending(x => x.Id).ToListAsync();
         ViewBag.Products = await db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         ViewBag.AttachFiles = await db.InvFInventoryOutAttachFiles.AsNoTracking().OrderByDescending(x => x.Id).Take(20).ToListAsync();
@@ -343,11 +375,15 @@ public partial class InvF_InventoryOutController
     }
 
     [HttpGet("/InvF_InventoryOut/Template_ScriptsExportCross")]
-    public async Task<IActionResult> Template_ScriptsExportCross(string? ifInvOutNo, string? viewType)
+    public async Task<IActionResult> Template_ScriptsExportCross(string? ifInvOutNo, string? viewType, int page = 0, int recordcount = 20)
     {
-        var (covers, _, _, _, _) = await QueryExportCrossCoversAsync(ifInvOutNo, null, null, 0, 20);
+        var (covers, itemCount, pageCount, curPage, curRec) = await QueryExportCrossCoversAsync(ifInvOutNo, null, null, page, recordcount);
         ViewBag.IfInvOutNo = ifInvOutNo ?? "";
         ViewBag.ViewType = viewType ?? "update";
+        ViewBag.PageCur = curPage;
+        ViewBag.RecordCount = curRec;
+        ViewBag.ItemCount = itemCount;
+        ViewBag.PageCount = pageCount;
         ViewBag.InventoryOuts = await db.InventoryOuts.AsNoTracking().OrderByDescending(x => x.Id).ToListAsync();
         ViewBag.Products = await db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
         return View("Template_ScriptsExportCross", covers);
@@ -360,6 +396,7 @@ public partial class InvF_InventoryOutController
         var res = await biz.SaveExportCrossLinesAsync(new ExportCrossLinesSaveRequest
         {
             IF_InvOutNo = ifInvOutNo,
+            ReplaceAll = false,
             Lines = [new ExportCrossLineInput
             {
                 ProductCodeRoot = productCodeRoot, InvCodeOutActual = invCodeOutActual,
@@ -436,9 +473,9 @@ public partial class LoadDataCustomerController
         var query = db.MstGovIDTypes.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var pat = $"%{q.Trim()}%";
-            query = query.Where(x => EF.Functions.Like(x.GovIDType, pat)
-                                  || EF.Functions.Like(x.GovIDTypeName, pat));
+            var pat = $"%{q.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+            query = query.Where(x => EF.Functions.Like(x.GovIDType, pat, "\\")
+                                  || EF.Functions.Like(x.GovIDTypeName, pat, "\\"));
         }
 
         var itemCount = await query.CountAsync();
@@ -605,10 +642,10 @@ public class Mst_TplViewEventController(AppDbContext db, IInBrandBizService biz)
         var query = db.MstTplViewEvents.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var pat = $"%{q.Trim()}%";
-            query = query.Where(x => EF.Functions.Like(x.TplVECode, pat)
-                                  || EF.Functions.Like(x.TplVEDesc, pat)
-                                  || (x.Remark != null && EF.Functions.Like(x.Remark, pat)));
+            var pat = $"%{q.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+            query = query.Where(x => EF.Functions.Like(x.TplVECode, pat, "\\")
+                                  || EF.Functions.Like(x.TplVEDesc, pat, "\\")
+                                  || (x.Remark != null && EF.Functions.Like(x.Remark, pat, "\\")));
         }
 
         var itemCount = await query.CountAsync();
