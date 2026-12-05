@@ -415,7 +415,7 @@ public partial class InvF_InvOutController
 }
 
 // ── 6/12: LoadData/LoadMst_Ward.cshtml ──
-public class LoadDataController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class LoadDataController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet("/LoadData")]
     [HttpGet("/LoadData/LoadMst_Ward")]
@@ -584,7 +584,7 @@ public partial class Mst_CTEController
 }
 
 // ── 9/12 & 10/12: Mst_Customer/MainInformation.cshtml & Modals.cshtml ──
-public class Mst_CustomerController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class Mst_CustomerController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet("/Mst_Customer/MainInformation")]
     public async Task<IActionResult> MainInformation(string? customerCodeSys, string? mode)

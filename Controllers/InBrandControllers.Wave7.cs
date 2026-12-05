@@ -11,10 +11,9 @@ namespace MiniStamp.Controllers;
 // ═════════════════════════════════════════════════════════════════════════════
 
 // ── 1/12: RptSvND_ExchangePoint/BindDataRptSvND_ExchangePoint.cshtml ──
-public class RptSvND_ExchangePointController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class RptSvND_ExchangePointController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet("/RptSvND_ExchangePoint")]
-    [HttpGet("/RptSvND_ExchangePoint/Index")]
     [HttpGet("/RptSvND_ExchangePoint/BindDataRptSvND_ExchangePoint")]
     public async Task<IActionResult> BindDataRptSvND_ExchangePoint(string? phonenumber, int page = 0, int recordcount = 20)
     {
@@ -84,10 +83,9 @@ public class RptSvND_ExchangePointController(AppDbContext db, IInBrandBizService
 }
 
 // ── 2/12: RptSvND_StorePoint/BindDataStorePoint.cshtml ──
-public class RptSvND_StorePointController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class RptSvND_StorePointController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet("/RptSvND_StorePoint")]
-    [HttpGet("/RptSvND_StorePoint/Index")]
     [HttpGet("/RptSvND_StorePoint/BindDataStorePoint")]
     public async Task<IActionResult> BindDataStorePoint(string? phonenumber, string? programno, int page = 0, int recordcount = 20)
     {

@@ -1,0 +1,205 @@
+@model List<MstCTE>
+@{
+    ViewData["Title"] = "Danh mục CTE - Sự kiện theo dõi (BindDataMst_CTE)";
+    int pageCur = (int)(ViewBag.PageCur ?? 0);
+    int recordCount = (int)(ViewBag.RecordCount ?? 10);
+    int itemCount = (int)(ViewBag.ItemCount ?? 0);
+    int pageCount = (int)(ViewBag.PageCount ?? 0);
+    var q = (ViewBag.Q as string) ?? "";
+    var mappingCte = (ViewBag.MappingCteCode as string) ?? "";
+    var allKdes = ViewBag.AllKDEs as List<MstKDE> ?? new();
+    var currentMappings = ViewBag.CurrentMappings as List<CTEKDE> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">Danh mục CTE - Sự kiện theo dõi (port 1:1 BindDataMst_CTE.cshtml — Mst_CTE &amp; CTE_KDE)</h1>
+        <small class="text-muted">Tổng: @itemCount CTE · Trang @(pageCur + 1)/@(pageCount == 0 ? 1 : pageCount)</small>
+    </div>
+    <form method="get" action="@Url.Action("BindDataMst_CTE", "Mst_CTE")" class="d-flex gap-2">
+        <input name="q" value="@q" class="form-control form-control-sm" placeholder="Tìm mã CTE / mô tả..." />
+        <input type="hidden" name="mappingCteCode" value="@mappingCte" />
+        <input type="hidden" name="recordcount" value="@recordCount" />
+        <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-search"></i></button>
+    </form>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-bold">Danh sách CTE</div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0 align-middle">
+                    <thead>
+                        <tr><th>Thao tác</th><th>Mã CTE</th><th>Mô tả</th><th>Chi tiết template</th><th>APIsLink</th><th>Trạng thái</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr class="@(item.CTECode == mappingCte ? "table-active" : "")">
+                                <td class="text-nowrap">
+                                    <a class="btn btn-outline-primary btn-sm py-0 px-1" title="Mapping CTE-KDE"
+                                       href="@Url.Action("BindDataMst_CTE", "Mst_CTE", new { q, mappingCteCode = item.CTECode, page = pageCur, recordcount = recordCount })">
+                                        <i class="bi bi-diagram-3"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-1 btn-edit-cte" title="Sửa CTE"
+                                            data-id="@item.Id" data-code="@item.CTECode" data-desc="@item.CTEDesc"
+                                            data-tpl="@item.mtve_TplVEDetail" data-api="@item.APIsLink" data-active="@item.FlagActive">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <form method="post" action="@Url.Action("DeleteBindData", "Mst_CTE")" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-1" title="Xóa"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                                <td class="fw-semibold">@item.CTECode</td>
+                                <td>@item.CTEDesc</td>
+                                <td class="small">@item.mtve_TplVEDetail</td>
+                                <td class="small text-muted">@item.APIsLink</td>
+                                <td><span class="badge @(item.FlagActive == "1" ? "bg-success" : "bg-secondary")">@(item.FlagActive == "1" ? "Active" : "Inactive")</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (pageCount > 1)
+            {
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+                    <span class="small text-muted">Trang @(pageCur + 1) / @pageCount</span>
+                    <div class="btn-group btn-group-sm">
+                        @for (int p = 0; p < pageCount; p++)
+                        {
+                            <a class="btn @(p == pageCur ? "btn-primary" : "btn-outline-secondary")"
+                               href="@Url.Action("BindDataMst_CTE", "Mst_CTE", new { q, mappingCteCode = mappingCte, page = p, recordcount = recordCount })">@(p + 1)</a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Tạo mới CTE</div>
+            <div class="card-body">
+                <form method="post" action="@Url.Action("CreateBindData", "Mst_CTE")" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-4">
+                        <label class="form-label small">Mã CTE *</label>
+                        <input name="CTECode" class="form-control form-control-sm" placeholder="VD: CTE.KCS" required />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small">Mô tả sự kiện *</label>
+                        <input name="CTEDesc" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Chi tiết template</label>
+                        <input name="mtve_TplVEDetail" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">APIsLink</label>
+                        <input name="APIsLink" class="form-control form-control-sm" value="/api/v1/turbo-b/w4/events" />
+                    </div>
+                    <div class="col-12 d-flex justify-content-between align-items-center pt-1">
+                        <label class="form-check-label small">
+                            <input type="checkbox" name="FlagActive" value="1" class="form-check-input me-1" checked />
+                            <input type="hidden" name="FlagActive" value="false" />Hoạt động
+                        </label>
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Tạo CTE</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-3 d-none" id="editCteCard">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                <span>Sửa CTE: <code id="editCteCodeLabel"></code></span>
+                <button type="button" class="btn-close btn-sm" id="btnCloseEditCte" aria-label="Close"></button>
+            </div>
+            <div class="card-body">
+                <form method="post" action="@Url.Action("Edit", "Mst_CTE")" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="editCteId" />
+                    <div class="col-md-12">
+                        <label class="form-label small">Mô tả sự kiện *</label>
+                        <input name="CTEDesc" id="editCteDesc" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Chi tiết template</label>
+                        <input name="mtve_TplVEDetail" id="editCteTpl" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">APIsLink</label>
+                        <input name="APIsLink" id="editCteApi" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-12 d-flex justify-content-between align-items-center pt-1">
+                        <label class="form-check-label small">
+                            <input type="checkbox" name="FlagActive" id="editCteActive" value="1" class="form-check-input me-1" />
+                            <input type="hidden" name="FlagActive" value="false" />Hoạt động
+                        </label>
+                        <button type="submit" class="btn btn-warning btn-sm"><i class="bi bi-save me-1"></i>Cập nhật CTE</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Mapping CTE - KDE (@mappingCte)</div>
+            <div class="card-body">
+                @if (!string.IsNullOrWhiteSpace(mappingCte))
+                {
+                    <form method="post" action="@Url.Action("SaveMapping", "Mst_CTE")">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="cteCode" value="@mappingCte" />
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr><th>Chọn</th><th>KDE</th><th>Key</th><th>Ngoài Org</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var k in allKdes)
+                                {
+                                    var m = currentMappings.FirstOrDefault(x => x.KDECode == k.KDECode);
+                                    <tr>
+                                        <td><input type="checkbox" name="selectedKdes" value="@k.KDECode" class="form-check-input" checked="@(m != null)" /></td>
+                                        <td><strong>@k.KDECode</strong><div class="small text-muted">@k.KDEDesc (@k.DataType)</div></td>
+                                        <td><input type="checkbox" name="keyKdes" value="@k.KDECode" class="form-check-input" checked="@(m?.FlagKey == "1")" /></td>
+                                        <td><input type="checkbox" name="publicKdes" value="@k.KDECode" class="form-check-input" checked="@(m == null || m.FlagOSOrgView == "1")" /></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        <div class="text-end">
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu mapping CTE-KDE</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-muted small mb-0">Chọn một CTE bên trái để cấu hình mapping KDE.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.querySelectorAll('.btn-edit-cte').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        document.getElementById('editCteId').value = btn.dataset.id || '';
+        document.getElementById('editCteCodeLabel').textContent = btn.dataset.code || '';
+        document.getElementById('editCteDesc').value = btn.dataset.desc || '';
+        document.getElementById('editCteTpl').value = btn.dataset.tpl || '';
+        document.getElementById('editCteApi').value = btn.dataset.api || '';
+        document.getElementById('editCteActive').checked = btn.dataset.active === '1';
+        var card = document.getElementById('editCteCard');
+        card.classList.remove('d-none');
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+});
+var btnCloseEditCte = document.getElementById('btnCloseEditCte');
+if (btnCloseEditCte) {
+    btnCloseEditCte.addEventListener('click', function () {
+        document.getElementById('editCteCard').classList.add('d-none');
+    });
+}
+</script>

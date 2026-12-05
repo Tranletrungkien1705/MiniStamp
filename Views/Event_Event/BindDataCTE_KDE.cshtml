@@ -1,0 +1,147 @@
+@model EventEvent
+@{
+    ViewData["Title"] = "Nhập / Chi tiết KDE theo CTE (BindDataCTE_KDE)";
+    var viewType = (ViewBag.ViewType as string) ?? "create";
+    var ctes = ViewBag.ListMst_CTE as List<MstCTE> ?? new();
+    var selectedCte = (ViewBag.SelectedCTECode as string) ?? "";
+    var listCteKde = ViewBag.ListCTE_KDE as List<CTEKDE> ?? new();
+    var specs = ViewBag.ListEvent_EventSpec as List<EventEventSpec> ?? new();
+    var allEvents = ViewBag.AllEvents as List<EventEvent> ?? new();
+    var newEventNo = (ViewBag.NewEventNo as string) ?? $"EVT{DateTime.UtcNow:yyyyMMddHHmmss}";
+    var isReadonly = viewType == "detail";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">Biểu mẫu dữ liệu sự kiện CTE - KDE (port 1:1 BindDataCTE_KDE.cshtml — Event_EventSpec &amp; CTE_KDE)</h1>
+        <small class="text-muted">Sinh trường dữ liệu động KDE (TEXT, NUMBER, DATE, DATETIME, SELECTLIST, MASTER) theo loại sự kiện CTE</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("BindDataEvent_Event", "Event_Event")"><i class="bi bi-list-ul me-1"></i>Danh sách sự kiện</a>
+        <form method="get" action="@Url.Action("BindDataCTE_KDE", "Event_Event")" class="d-flex gap-2">
+            <select name="cteCode" class="form-select form-select-sm">
+                @foreach (var c in ctes)
+                {
+                    <option value="@c.CTECode" selected="@(c.CTECode == selectedCte)">@c.CTECode - @c.CTEDesc</option>
+                }
+            </select>
+            <button class="btn btn-sm btn-outline-primary" type="submit">Tải KDE</button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Thông tin sự kiện &amp; Giá trị KDE (@selectedCte)</div>
+            <div class="card-body">
+                <form method="post" action="@Url.Action("SaveEventBindData", "Event_Event")" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ev.Id" value="@Model.Id" />
+                    <div class="col-md-4">
+                        <label class="form-label small">Mã sự kiện (EventNo) *</label>
+                        <input name="ev.EventNo" value="@(string.IsNullOrWhiteSpace(Model.EventNo) ? newEventNo : Model.EventNo)" class="form-control form-control-sm fw-bold" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Loại sự kiện (CTECode) *</label>
+                        <input name="ev.CTECode" value="@selectedCte" class="form-control form-control-sm" readonly />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Mã GLN tổ chức</label>
+                        <input name="ev.GLNOrgCode" value="@(Model.GLNOrgCode ?? "8936012340000")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Tên địa điểm GLN</label>
+                        <input name="ev.GLNOrgName" value="@(Model.GLNOrgName ?? "Nhà máy Supe Lâm Thao")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Vĩ độ (GPSLat)</label>
+                        <input name="ev.GPSLat" value="@(Model.GPSLat ?? "21.3210")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Kinh độ (GPSLong)</label>
+                        <input name="ev.GPSLong" value="@(Model.GPSLong ?? "105.2915")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small">Ghi chú sự kiện</label>
+                        <input name="ev.Remark" value="@Model.Remark" class="form-control form-control-sm" />
+                    </div>
+
+                    <hr class="my-2" />
+                    <div class="col-12 fw-bold small text-primary">THÀNH PHẦN DỮ LIỆU KDE (@listCteKde.Count trường)</div>
+
+                    @foreach (var item in listCteKde)
+                    {
+                        var dataType = (item.mkde_DataType ?? "TEXT").ToUpperInvariant();
+                        var flagKey = item.FlagKey == "1";
+                        var flagList = item.mkde_FlagList == "1";
+                        var matchedSpec = specs.FirstOrDefault(s => s.KDECode == item.KDECode);
+                        var val = matchedSpec?.KDEValue ?? "";
+                        <div class="col-md-6 div-kde" data-type="@dataType" data-flag-key="@item.FlagKey">
+                            <label class="form-label small">
+                                @(item.KDEDesc ?? item.KDECode)
+                                @if (flagKey) { <span class="text-danger">*</span> }
+                                <span class="badge bg-light text-dark border ms-1">@dataType</span>
+                            </label>
+                            <input type="hidden" name="kdeCodes" value="@item.KDECode" />
+                            @if (dataType == "SELECTLIST")
+                            {
+                                var opts = (item.mkde_RefNoList ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                                <select name="kdeValues" class="form-select form-select-sm" disabled="@isReadonly">
+                                    <option value="">-- Chọn --</option>
+                                    @foreach (var o in opts)
+                                    {
+                                        <option value="@o" selected="@(o == val)">@o</option>
+                                    }
+                                </select>
+                            }
+                            else if (dataType == "NUMBER")
+                            {
+                                <input type="number" step="any" name="kdeValues" value="@val" class="form-control form-control-sm text-end" required="@flagKey" readonly="@isReadonly" />
+                            }
+                            else if (dataType == "DATE")
+                            {
+                                <input type="date" name="kdeValues" value="@val" class="form-control form-control-sm" required="@flagKey" readonly="@isReadonly" />
+                            }
+                            else if (dataType == "DATETIME")
+                            {
+                                <input type="datetime-local" name="kdeValues" value="@val" class="form-control form-control-sm" required="@flagKey" readonly="@isReadonly" />
+                            }
+                            else if (flagList)
+                            {
+                                <textarea name="kdeValues" rows="2" class="form-control form-control-sm" required="@flagKey" readonly="@isReadonly">@val</textarea>
+                            }
+                            else
+                            {
+                                <input type="text" name="kdeValues" value="@val" class="form-control form-control-sm" required="@flagKey" readonly="@isReadonly" />
+                            }
+                        </div>
+                    }
+
+                    @if (!isReadonly)
+                    {
+                        <div class="col-12 text-end mt-2">
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu sự kiện &amp; KDE</button>
+                        </div>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Sự kiện đã ghi nhận (@allEvents.Count)</div>
+            <div class="list-group list-group-flush">
+                @foreach (var ev in allEvents)
+                {
+                    <a class="list-group-item list-group-item-action @(ev.EventNo == Model.EventNo ? "active" : "")"
+                       href="@Url.Action("BindDataCTE_KDE", "Event_Event", new { eventNo = ev.EventNo })">
+                        <div class="d-flex justify-content-between"><strong>@ev.EventNo</strong><small>@ev.CTECode</small></div>
+                        <small class="d-block">@ev.GLNOrgName</small>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

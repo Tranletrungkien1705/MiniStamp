@@ -1,0 +1,108 @@
+@model List<MiniStamp.Models.OSPrdCenterPrdProductID>
+@{
+    ViewData["Title"] = "Danh sách Mã định danh Sản phẩm (ProductID)";
+    var specCode = ViewBag.SpecCode as string ?? "";
+    var productId = ViewBag.ProductID as string ?? "";
+    var lotNo = ViewBag.LOTNo as string ?? "";
+    var status = ViewBag.Status as string ?? "";
+    int pageIdx = ViewBag.Page ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int total = ViewBag.Total ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Danh sách Mã định danh Sản phẩm (ProductID) <small class="text-muted fs-6">(port 1:1 LoadProductID.cshtml — OS_PrdCenter_Prd_ProductID)</small></h1>
+        <div class="text-muted small">Quản lý serial/mã định danh sản phẩm (36 cột nguồn), lô sản xuất và thông tin bảo hành.</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w7/product-ids" target="_blank">JSON API</a>
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success py-2">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger py-2">@TempData["Error"]</div> }
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/Invoice_Invoice/LoadProductID" class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label small mb-1">ProductID / Tên hàng</label><input type="text" name="productId" class="form-control form-control-sm" value="@productId" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Mã Spec</label><input type="text" name="specCode" class="form-control form-control-sm" value="@specCode" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Số lô (LOTNo)</label><input type="text" name="lotNo" class="form-control form-control-sm" value="@lotNo" /></div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="ACTIVE" selected="@(status == "ACTIVE")">ACTIVE</option>
+                    <option value="WARRANTY" selected="@(status == "WARRANTY")">WARRANTY</option>
+                    <option value="SOLD" selected="@(status == "SOLD")">SOLD</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-1">
+                <input type="hidden" name="recordCount" value="@recordCount" />
+                <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/Invoice_Invoice/LoadProductID">Xóa</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Tạo mới ProductID</div>
+    <div class="card-body py-2">
+        <form method="post" action="/Invoice_Invoice/CreateProductId" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-3"><label class="form-label small mb-1">ProductID *</label><input type="text" name="ProductID" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">SpecCode *</label><input type="text" name="SpecCode" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Số lô</label><input type="text" name="LOTNo" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Bảo hành (tháng)</label><input type="number" name="WarrantyDuration" value="12" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Người mua</label><input type="text" name="Buyer" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><button type="submit" class="btn btn-success btn-sm w-100">Thêm</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>ProductID</th>
+                    <th>SpecCode / Tên hàng</th>
+                    <th>Số lô / NSX</th>
+                    <th>Bảo hành</th>
+                    <th>Người mua</th>
+                    <th class="text-center">Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-3">Không có dữ liệu ProductID.</td></tr>
+                }
+                else
+                {
+                    foreach (var p in Model)
+                    {
+                        <tr>
+                            <td><code>@p.ProductID</code></td>
+                            <td><code>@p.SpecCode</code> — @p.ms_SpecName</td>
+                            <td>@p.LOTNo <div class="small text-muted">NSX: @p.ProductionDate</div></td>
+                            <td>@p.WarrantyStartDate → @p.WarrantyExpiredDate <span class="text-muted">(@(p.WarrantyDuration ?? 0) th)</span></td>
+                            <td>@p.Buyer</td>
+                            <td class="text-center"><span class="badge bg-info text-dark">@p.ProductIDStatus</span></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Tổng: @total ProductID</span>
+        <div class="d-flex gap-1">
+            @for (var p = 0; p < pageCount; p++)
+            {
+                <a class="btn btn-sm @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")"
+                   href="@Url.Action("LoadProductID", "Invoice_Invoice", new { specCode, productId, lotNo, status, recordCount, page = p })">@(p + 1)</a>
+            }
+        </div>
+    </div>
+</div>

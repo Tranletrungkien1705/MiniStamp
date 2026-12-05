@@ -1,0 +1,90 @@
+@model List<MiniStamp.Models.Product>
+@{
+    ViewData["Title"] = "Tìm kiếm hàng hóa";
+    var prdId = ViewBag.PrdId as string ?? "";
+    var productGrpCode = ViewBag.ProductGrpCode as string ?? "";
+    int pageIdx = ViewBag.Page ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int total = ViewBag.Total ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Tìm kiếm hàng hóa theo mã / ProductID <small class="text-muted fs-6">(port 1:1 Mst_Product/SearchProduct.cshtml — Mst_Product)</small></h1>
+        <div class="text-muted small">Tra cứu nhanh hàng hóa phục vụ lập phiếu kho, định mức và truy xuất ProductID.</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w8/products/search" target="_blank">JSON API</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/Mst_Product/SearchProduct" class="row g-2 align-items-end">
+            <div class="col-md-5"><label class="form-label small mb-1">Mã SP / Tên hàng / ProductID</label><input type="text" name="prdId" class="form-control form-control-sm" value="@prdId" placeholder="VD: SP001 hoặc PID-SP001-0001" /></div>
+            <div class="col-md-3"><label class="form-label small mb-1">Nhóm hàng</label><input type="text" name="productGrpCode" class="form-control form-control-sm" value="@productGrpCode" /></div>
+            <div class="col-md-4 d-flex gap-1">
+                <input type="hidden" name="recordCount" value="@recordCount" />
+                <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/Mst_Product/SearchProduct">Xóa</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th>
+                    <th>Mã hàng</th>
+                    <th>Tên hàng</th>
+                    <th>Loại hàng</th>
+                    <th>Nhóm hàng</th>
+                    <th>Nhãn hiệu</th>
+                    <th>ĐVT</th>
+                    <th class="text-center">Mua</th>
+                    <th class="text-center">Bán</th>
+                    <th class="text-end">Giá mua</th>
+                    <th class="text-end">Giá bán</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="11" class="text-center text-muted py-3">Không tìm thấy hàng hóa phù hợp.</td></tr>
+                }
+                else
+                {
+                    var stt = pageIdx * recordCount;
+                    foreach (var p in Model)
+                    {
+                        stt++;
+                        <tr>
+                            <td>@stt</td>
+                            <td><code>@(p.ProductCodeUser ?? p.Code)</code></td>
+                            <td>@p.Name</td>
+                            <td>@p.ProductType</td>
+                            <td>@p.ProductGrpCode</td>
+                            <td>@p.BrandCode</td>
+                            <td>@p.UnitCode</td>
+                            <td class="text-center">@p.FlagBuy</td>
+                            <td class="text-center">@p.FlagSell</td>
+                            <td class="text-end">@p.UPBuy.ToString("N0")</td>
+                            <td class="text-end">@p.UPSell.ToString("N0")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Tổng: @total sản phẩm</span>
+        <div class="d-flex gap-1">
+            @for (var p = 0; p < pageCount; p++)
+            {
+                <a class="btn btn-sm @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")"
+                   href="@Url.Action("SearchProduct", "Mst_Product", new { prdId, productGrpCode, recordCount, page = p })">@(p + 1)</a>
+            }
+        </div>
+    </div>
+</div>

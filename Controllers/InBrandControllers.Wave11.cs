@@ -629,7 +629,7 @@ public partial class Mst_KDEController
 }
 
 // ── 12/12: Mst_TplViewEvent/Mst_TplViewEvent_Info.cshtml ──
-public class Mst_TplViewEventController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class Mst_TplViewEventController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet("/Mst_TplViewEvent")]
     [HttpGet("/Mst_TplViewEvent/Index")]

@@ -1,0 +1,139 @@
+@model List<MiniStamp.Models.InvoiceImportExcel>
+@{
+    ViewData["Title"] = "Nhập nhiều hóa đơn từ Excel (Invoice_ImportExcel)";
+    var invTypes = ViewBag.InvoiceTypes as List<MiniStamp.Models.MstInvoiceType> ?? new List<MiniStamp.Models.MstInvoiceType>();
+    var tempInvs = ViewBag.TempInvoices as List<MiniStamp.Models.InvoiceTempInvoice> ?? new List<MiniStamp.Models.InvoiceTempInvoice>();
+    var invoiceType = ViewBag.InvoiceType as string ?? "";
+    var flagResult = ViewBag.FlagResult as string ?? "";
+    var keyword = ViewBag.Keyword as string ?? "";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Nhập nhiều hóa đơn từ EXCEL <small class="text-muted fs-6">(port 1:1 Invoice_ImportExcel/Index.cshtml — Invoice_ImportExcel)</small></h1>
+        <div class="text-muted small">Chọn mẫu hóa đơn, tải file mẫu CSV, kiểm tra dữ liệu nhập và kết chuyển sang Invoice_Invoice.</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="/Invoice_ImportExcel/ExportTemplateCsv">Tải file mẫu CSV</a>
+        <a class="btn btn-outline-secondary btn-sm" href="/Invoice_ImportExcel/LoadTableInvoice_ImportExcel">Bảng chi tiết W7</a>
+        <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w11/import-excel" target="_blank">JSON API</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/Invoice_ImportExcel/Index" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Loại hóa đơn</label>
+                <select name="invoiceType" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    @foreach (var t in invTypes)
+                    {
+                        <option value="@t.InvoiceType" selected="@(invoiceType == t.InvoiceType)">@t.InvoiceType - @t.InvoiceTypeName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Kết quả kiểm tra</label>
+                <select name="flagResult" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="1" selected="@(flagResult == "1")">Hợp lệ (1)</option>
+                    <option value="0" selected="@(flagResult == "0")">Lỗi kiểm tra (0)</option>
+                    <option value="2" selected="@(flagResult == "2")">Lỗi nghiệp vụ (2)</option>
+                </select>
+            </div>
+            <div class="col-md-4"><label class="form-label small mb-1">Tìm kiếm</label><input type="text" name="keyword" class="form-control form-control-sm" value="@keyword" /></div>
+            <div class="col-md-3 d-flex gap-1">
+                <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/Invoice_ImportExcel/Index">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Nhập &amp; kiểm tra dòng hóa đơn theo mẫu</div>
+    <div class="card-body py-2">
+        <form method="post" action="/Invoice_ImportExcel/ImportBatchIndex" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Mẫu hóa đơn *</label>
+                <select name="tInvoiceCode" class="form-select form-select-sm" required>
+                    @foreach (var tm in tempInvs)
+                    {
+                        <option value="@tm.TInvoiceCode">@tm.TInvoiceName (@tm.FormNo - @tm.Sign)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><label class="form-label small mb-1">Số tra cứu *</label><input type="text" name="InvoiceCode" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Mã KH *</label><input type="text" name="CustomerNNTCode" class="form-control form-control-sm" value="KH001" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Mã hàng hóa *</label><input type="text" name="SpecCode" class="form-control form-control-sm" value="SP001" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">SL *</label><input type="number" step="0.01" min="0.01" name="Qty" class="form-control form-control-sm" value="1" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Đơn giá</label><input type="number" step="1" min="0" name="UnitPrice" class="form-control form-control-sm" value="100000" required /></div>
+            <div class="col-md-1 form-check ms-1">
+                <input class="form-check-input" type="checkbox" name="CheckCustomer" value="1" id="chkCustExcel" />
+                <input type="hidden" name="CheckCustomer" value="0" />
+                <label class="form-check-label small" for="chkCustExcel">Đ.soát KH</label>
+            </div>
+            <div class="col-md-12 mt-2"><button type="submit" class="btn btn-success btn-sm">Kiểm tra &amp; Nhập dòng</button></div>
+        </form>
+        @if (tempInvs.Count > 0)
+        {
+            <form method="post" action="/Invoice_ImportExcel/CommitValidIndex" class="mt-2 d-flex gap-2 align-items-center">
+                @Html.AntiForgeryToken()
+                <label class="form-label small mb-0">Mẫu kết chuyển:</label>
+                <select name="tInvoiceCode" class="form-select form-select-sm w-auto" required>
+                    @foreach (var tm in tempInvs)
+                    {
+                        <option value="@tm.TInvoiceCode">@tm.TInvoiceName (@tm.FormNo - @tm.Sign)</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Kết chuyển các dòng hợp lệ (FlagResult=1) sang Invoice_Invoice</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th>
+                    <th>Số tra cứu</th>
+                    <th>Mẫu số / Ký hiệu</th>
+                    <th>Khách hàng</th>
+                    <th>Hàng hóa</th>
+                    <th class="text-end">Thành tiền</th>
+                    <th class="text-end">VAT</th>
+                    <th class="text-center">FlagResult</th>
+                    <th>Kết quả</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-3">Chưa có dữ liệu import Excel.</td></tr>
+                }
+                else
+                {
+                    var idx = 0;
+                    foreach (var r in Model)
+                    {
+                        idx++;
+                        <tr>
+                            <td>@idx</td>
+                            <td><code>@r.InvoiceCode</code></td>
+                            <td>@r.FormNo / @r.Sign</td>
+                            <td>@r.CustomerNNTCode — @r.CustomerNNTName</td>
+                            <td>@r.SpecCode — @r.SpecName</td>
+                            <td class="text-end">@r.ValInvoice.ToString("N0")</td>
+                            <td class="text-end">@r.ValTax.ToString("N0")</td>
+                            <td class="text-center"><span class="badge @(r.FlagResult == "1" ? "bg-success" : r.FlagResult == "0" ? "bg-danger" : "bg-warning text-dark")">@r.FlagResult</span></td>
+                            <td class="small">@r.ImportResult</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

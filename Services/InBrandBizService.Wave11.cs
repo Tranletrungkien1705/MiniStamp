@@ -147,6 +147,8 @@ public class TplViewEventPatch
     public string? FlagActive { get; set; }
     public string? FlagBG { get; set; }
     public string? ELTSTplVEId { get; set; }
+    public string? mcte_CTEDesc { get; set; }
+    public string? FunctionActionType { get; set; }
 }
 
 public partial class InBrandBizService

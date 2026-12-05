@@ -644,7 +644,7 @@ public class OSPrdCenterMstSpec : IOrgOwned
 }
 
 // ── Wave 3 (3/6 & 5/6): Đơn vị / Chi nhánh / Người nộp thuế (port 1:1 từ Mst_NNT.cs:9-150, 64 cột) ──
-public class MstNNT : IOrgOwned
+public partial class MstNNT : IOrgOwned
 {
     public int Id { get; set; }
     [JsonIgnore]
@@ -953,8 +953,8 @@ public class MstNetwork : IOrgOwned
     public string? FunctionActionType { get; set; }     // Loại thao tác chức năng
 }
 
-// ── Wave 4 (4/6): Tài khoản người dùng hệ thống (port 1:1 từ Sys_User.cs, 25 cột) ──
-public class SysUser : IOrgOwned
+// ── Wave 4 (4/6): Tài khoản người dùng hệ thống (port 1:1 từ Sys_User.cs, 25+5 cột) ──
+public partial class SysUser : IOrgOwned
 {
     public int Id { get; set; }
     [JsonIgnore]
@@ -1738,6 +1738,13 @@ public class InvInventoryBalance : IOrgOwned
     public decimal TotalValMixBaseAfterDesc { get; set; } // Tổng giá trị quy đổi sau giảm (:49)
     public decimal UPInv { get; set; }                  // Đơn giá tồn kho (:57)
     public decimal TotalValInv { get; set; }            // Giá trị tồn kho (:59)
+    // ── Bổ sung cột từ Turbo-B Wave 2 (RptInv_BalanceSerial — Inv_InventoryBalance.cs) ──
+    public string PartCode { get; set; } = "";          // Mã sản phẩm / linh kiện (:13)
+    public string? PartName { get; set; }               // Tên sản phẩm join từ Mst_Part
+    public string? MST { get; set; }                    // Mã số thuế (:17)
+    public decimal QtyPlanTotal { get; set; }           // Tổng kế hoạch / hiển thị tồn (:31)
+    public decimal QtyPlanBlock { get; set; }           // Kế hoạch khóa (:33)
+    public decimal QtyPlanAvail { get; set; }           // Kế hoạch khả dụng (:35)
 }
 
 // ── Wave 7 (5/12 & 9/12): Chi tiết đơn đặt tem & thông tin ghép TTXT (Ord_OrderSRDtl.cs — 36 cột + 7 cột TTXT) ──
@@ -2518,7 +2525,7 @@ public class MstWard : IOrgOwned
     public string? LogLUBy { get; set; }                // Người cập nhật cuối (:18)
 }
 
-// ── Wave 10 (10/12): Trường động thông tin khách hàng (Customer_DynamicField.cs — 6 cột nguồn) ──
+// ── Wave 10 (10/12) + Turbo-B W1: Trường động thông tin khách hàng (Customer_DynamicField.cs) ──
 public class CustomerDynamicField : IOrgOwned
 {
     public int Id { get; set; }
@@ -2527,6 +2534,11 @@ public class CustomerDynamicField : IOrgOwned
 
     public string? OrgID { get; set; }                  // Mã tổ chức nguồn (:12)
     public string? NetworkID { get; set; }              // Mã mạng lưới (:13)
+    public string Code { get; set; } = "";              // Mã trường động ParamType (:61)
+    public string Title { get; set; } = "";             // Tiêu đề hiển thị ParamType (:62)
+    public int DataType { get; set; } = 1;              // Kiểu dữ liệu: 1=String, 2=Int, 3=Double, 4=Bool, 5=DateTime, 6=Date (:63)
+    public int ControlType { get; set; } = 1;           // Kiểu control: 0=Default, 1=TextBox, 3=Select (:64)
+    public string? DefaultValue { get; set; }           // Giá trị mặc định (:65)
     public string? Detail { get; set; } = "[]";         // JSON danh sách CustomerDynamicFieldParamType (:16)
     public string? FlagActive { get; set; } = "1";      // Cờ hiệu lực 1/0 (:34)
     public string? LogLUDTimeUTC { get; set; }          // Thời điểm cập nhật cuối UTC (:35)

@@ -643,7 +643,6 @@ public partial class OrderTempController
 {
     [HttpGet("/OrderTemp/BindData_Ord_OrderTemp")]
     [HttpGet("/Ord_OrderTemp/BindData_Ord_OrderTemp")]
-    [HttpGet("/Ord_OrderTemp/Index")]
     public async Task<IActionResult> BindData_Ord_OrderTemp(string? q, string? orderStatus, string? createDTimeUTCFrom, string? createDTimeUTCTo, int page = 0, int recordcount = 20)
     {
         if (page < 0) page = 0;
@@ -728,7 +727,6 @@ public partial class OrderTempController
 public partial class CustomerController
 {
     [HttpGet("/Customer/AdditionalInformation/{id?}")]
-    [HttpGet("/Mst_Customer/AdditionalInformation/{id?}")]
     public async Task<IActionResult> AdditionalInformation(int? id)
     {
         var customers = await db.Customers.AsNoTracking().OrderBy(x => x.CustomerCode).ToListAsync();

@@ -1,0 +1,132 @@
+@model List<MiniStamp.Models.OSPrdCenterMstSpecUnit>
+@{
+    ViewData["Title"] = "Quy đổi Đơn vị tính Đặc tả (SpecUnit)";
+    var specCode = ViewBag.SpecCode as string ?? "";
+    var unitCode = ViewBag.UnitCode as string ?? "";
+    var flagActive = ViewBag.FlagActive as string ?? "";
+    int pageIdx = ViewBag.Page ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int total = ViewBag.Total ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Quy đổi Đơn vị tính (SpecUnit) <small class="text-muted fs-6">(port 1:1 OS_PrdCenter_Mst_SpecUnit/Index.cshtml — OS_PrdCenter_Mst_SpecUnit)</small></h1>
+        <div class="text-muted small">Quản lý tỷ lệ quy đổi, kích thước (Dài × Rộng × Cao), thể tích &amp; khối lượng (16 cột chuẩn).</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w9/spec-units" target="_blank">JSON API</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/OS_PrdCenter_Mst_SpecUnit/Index" class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label small mb-1">SpecCode</label><input type="text" name="specCode" class="form-control form-control-sm" value="@specCode" /></div>
+            <div class="col-md-3"><label class="form-label small mb-1">UnitCode</label><input type="text" name="unitCode" class="form-control form-control-sm" value="@unitCode" /></div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái</label>
+                <select name="flagActive" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="1" selected="@(flagActive == "1")">Hoạt động (1)</option>
+                    <option value="0" selected="@(flagActive == "0")">Ngưng (0)</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-1">
+                <input type="hidden" name="recordCount" value="@recordCount" />
+                <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/OS_PrdCenter_Mst_SpecUnit/Index">Xóa</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Thêm mới Quy đổi Đơn vị</div>
+    <div class="card-body py-2">
+        <form method="post" action="/OS_PrdCenter_Mst_SpecUnit/Create" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-2"><label class="form-label small mb-1">SpecCode *</label><input type="text" name="SpecCode" class="form-control form-control-sm" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">ĐVT *</label><input type="text" name="UnitCode" class="form-control form-control-sm" required /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">ĐV chuẩn</label><input type="text" name="StandardUnitCode" class="form-control form-control-sm" value="CAI" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">SL QĐ *</label><input type="number" min="0.01" step="0.01" name="Qty" class="form-control form-control-sm" value="1" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-1">Mô tả</label><input type="text" name="SpecUnitDesc" class="form-control form-control-sm" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Dài</label><input type="number" min="0" step="0.01" name="Length" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Rộng</label><input type="number" min="0" step="0.01" name="Width" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Cao</label><input type="number" min="0" step="0.01" name="Height" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">Thể tích</label><input type="number" min="0" step="0.01" name="Volume" class="form-control form-control-sm" value="0" /></div>
+            <div class="col-md-1"><label class="form-label small mb-1">KL (kg) *</label><input type="number" min="0" step="0.01" name="Weight" class="form-control form-control-sm" value="0" required /></div>
+            <div class="col-md-3"><label class="form-label small mb-1">Ghi chú</label><input type="text" name="Remark" class="form-control form-control-sm" /></div>
+            <div class="col-md-1 form-check ms-2">
+                <input class="form-check-input" type="checkbox" name="FlagActive" value="1" id="chkSuActive" checked />
+                <input type="hidden" name="FlagActive" value="0" />
+                <label class="form-check-label small" for="chkSuActive">Active</label>
+            </div>
+            <div class="col-md-1"><button type="submit" class="btn btn-success btn-sm w-100">Lưu</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>STT</th>
+                    <th>SpecCode</th>
+                    <th>ĐVT</th>
+                    <th>ĐV chuẩn</th>
+                    <th class="text-end">Tỷ lệ QĐ</th>
+                    <th>Mô tả</th>
+                    <th class="text-end">D×R×C</th>
+                    <th class="text-end">Thể tích</th>
+                    <th class="text-end">KL</th>
+                    <th class="text-center">TT</th>
+                    <th class="text-center">Xóa</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="11" class="text-center text-muted py-3">Không có dữ liệu quy đổi.</td></tr>
+                }
+                else
+                {
+                    var idx = pageIdx * recordCount;
+                    foreach (var it in Model)
+                    {
+                        idx++;
+                        <tr>
+                            <td>@idx</td>
+                            <td><code>@it.SpecCode</code></td>
+                            <td>@it.UnitCode</td>
+                            <td>@it.StandardUnitCode</td>
+                            <td class="text-end">@it.Qty.ToString("N2")</td>
+                            <td>@it.SpecUnitDesc</td>
+                            <td class="text-end">@it.Length × @it.Width × @it.Height</td>
+                            <td class="text-end">@it.Volume.ToString("N2")</td>
+                            <td class="text-end">@it.Weight.ToString("N2")</td>
+                            <td class="text-center"><span class="badge @(it.FlagActive == "1" ? "bg-success" : "bg-secondary")">@it.FlagActive</span></td>
+                            <td class="text-center">
+                                <form method="post" action="/OS_PrdCenter_Mst_SpecUnit/Delete" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="specCode" value="@it.SpecCode" />
+                                    <input type="hidden" name="unitCode" value="@it.UnitCode" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Tổng: @total quy đổi</span>
+        <div class="d-flex gap-1">
+            @for (var p = 0; p < pageCount; p++)
+            {
+                <a class="btn btn-sm @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")"
+                   href="@Url.Action("Index", "OS_PrdCenter_Mst_SpecUnit", new { specCode, unitCode, flagActive, recordCount, page = p })">@(p + 1)</a>
+            }
+        </div>
+    </div>
+</div>

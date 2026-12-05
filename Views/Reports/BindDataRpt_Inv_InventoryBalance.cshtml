@@ -1,0 +1,245 @@
+@model List<RptInvInventoryBalanceUI>
+@{
+    ViewData["Title"] = "Báo cáo tồn kho";
+    var inventories = ViewBag.Inventories as List<MstInventory> ?? new List<MstInventory>();
+    var lots = ViewBag.Lots as List<RptInvInventoryBalanceLot> ?? new List<RptInvInventoryBalanceLot>();
+    var selectedInvs = ViewBag.InvCodes as string[] ?? Array.Empty<string>();
+    string productCode = ViewBag.ProductCode ?? "";
+    string reportDateUtc = ViewBag.ReportDateUTC ?? "";
+    bool flagShowPopup = (ViewBag.FlagShowPopup as string) == "1";
+    int pageCur = ViewBag.PageCur ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 20;
+    int itemCount = ViewBag.ItemCount ?? Model.Count;
+    int pageCount = ViewBag.PageCount ?? 1;
+    var showText = itemCount > 0
+        ? $"{pageCur * recordCount + 1}-{Math.Min((pageCur + 1) * recordCount, itemCount)} trong số {itemCount}"
+        : "0 trong số 0";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Báo cáo tồn kho
+        <span class="text-muted fs-6 fw-normal">(port 1:1 BindDataRpt_Inv_InventoryBalance.cshtml — Rpt_Inv_InventoryBalance)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#createBalBox">
+            <i class="bi bi-plus-circle me-1"></i>Ghi nhận tồn kho
+        </button>
+        <a href="/api/v1/turbo-b/reports/inventory-balance" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" asp-action="BindDataRpt_Inv_InventoryBalance" asp-controller="Reports" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Kho hàng</label>
+                <select name="invcode" class="form-select form-select-sm" multiple size="2">
+                    @foreach (var inv in inventories)
+                    {
+                        <option value="@inv.InvCode" selected="@selectedInvs.Contains(inv.InvCode)">@inv.InvCode — @inv.InvName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Hàng hóa (Mã / Tên)</label>
+                <input name="productcode" class="form-control form-control-sm" value="@productCode" placeholder="Nhập mã hoặc tên SP..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Ngày báo cáo</label>
+                <input name="reportdateutc" type="date" class="form-control form-control-sm" value="@reportDateUtc" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Số dòng/trang</label>
+                <select name="recordcount" class="form-select form-select-sm">
+                    @foreach (var rc in new[] { 10, 20, 50 })
+                    {
+                        <option value="@rc" selected="@(recordCount == rc)">@rc dòng</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+                <a href="/Reports/BindDataRpt_Inv_InventoryBalance" class="btn btn-sm btn-outline-secondary">Xóa</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="collapse mb-3" id="createBalBox">
+    <div class="card border-primary">
+        <div class="card-header bg-white fw-bold">Bổ sung dòng tồn kho (Rpt_Inv_InventoryBalance)</div>
+        <div class="card-body">
+            <form method="post" asp-action="CreateInventoryBalance" asp-controller="Reports" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">Kho *</label>
+                    <select name="InvCode" class="form-select form-select-sm" required>
+                        @foreach (var inv in inventories)
+                        {
+                            <option value="@inv.InvCode">@inv.InvCode</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2"><label class="form-label small text-muted">Mã hàng hóa *</label><input name="ProductCode" class="form-control form-control-sm" required placeholder="PRD.SP001" /></div>
+                <div class="col-md-3"><label class="form-label small text-muted">Tên hàng hóa</label><input name="mp_ProductName" class="form-control form-control-sm" /></div>
+                <div class="col-md-1"><label class="form-label small text-muted">ĐVT</label><input name="mp_UnitCode" class="form-control form-control-sm" value="CAI" /></div>
+                <div class="col-md-2"><label class="form-label small text-muted">SL tồn tổng OK *</label><input name="QtyTotalOK" type="number" step="0.01" class="form-control form-control-sm" required /></div>
+                <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Lưu</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center small text-muted">
+        <span>Hiển thị: <strong>@showText</strong></span>
+        <div class="d-flex gap-1 align-items-center">
+            @{
+                string BuildPageUrl(int targetPage)
+                {
+                    var parts = new List<string>
+                    {
+                        $"productcode={Uri.EscapeDataString(productCode)}",
+                        $"reportdateutc={Uri.EscapeDataString(reportDateUtc)}",
+                        $"page={targetPage}",
+                        $"recordcount={recordCount}"
+                    };
+                    foreach (var inv in selectedInvs)
+                        parts.Add($"invcode={Uri.EscapeDataString(inv)}");
+                    return "/Reports/BindDataRpt_Inv_InventoryBalance?" + string.Join("&", parts);
+                }
+            }
+            @if (pageCur > 0)
+            {
+                <a class="btn btn-sm btn-outline-secondary" href="@BuildPageUrl(pageCur - 1)">Trước</a>
+            }
+            <span class="px-2">Trang @(pageCount == 0 ? 0 : pageCur + 1)/@pageCount</span>
+            @if (pageCur + 1 < pageCount)
+            {
+                <a class="btn btn-sm btn-outline-secondary" href="@BuildPageUrl(pageCur + 1)">Sau</a>
+            }
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Mã hàng hoá</th>
+                    <th>Tên hàng hoá</th>
+                    <th>Đơn vị</th>
+                    <th>Kho</th>
+                    <th class="text-end">Số lượng tổng</th>
+                    <th class="text-end">Khả dụng</th>
+                    <th class="text-end">Tạm giữ</th>
+                    <th>Chi tiết Lô</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int stt = pageCur * recordCount + 1; }
+                @foreach (var item in Model)
+                {
+                    var invBadges = item.ListInvCode.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    <tr data-product-code="@item.ProductCode">
+                        <td>@stt</td>
+                        <td>
+                            <span class="fw-semibold">@item.mp_ProductCodeUser</span>
+                            @if (flagShowPopup && item.mp_FlagLot == "1") { <span class="badge bg-info text-dark ms-1">Lô</span> }
+                            @if (flagShowPopup && item.mp_FlagSerial == "1") { <span class="badge bg-warning text-dark ms-1">Serial</span> }
+                        </td>
+                        <td>@item.mp_ProductName</td>
+                        <td>
+                            <select class="form-select form-select-sm sel-unit-bal" style="width:100px">
+                                <option value="@item.ProductCode" data-qty="@item.QtyTotalOK" data-avail="@item.QtyAvailOK" data-block="@item.QtyBlockOK">@item.mp_UnitCode</option>
+                                @foreach (var ch in item.ListChild)
+                                {
+                                    <option value="@ch.ProductCode" data-qty="@ch.QtyTotalOK" data-avail="@ch.QtyAvailOK" data-block="@ch.QtyBlockOK">@ch.mp_UnitCode</option>
+                                }
+                            </select>
+                        </td>
+                        <td>
+                            @foreach (var ic in invBadges)
+                            {
+                                <span class="badge bg-success me-1">@ic</span>
+                            }
+                        </td>
+                        <td class="text-end fw-bold cell-qty-total">@item.QtyTotalOK.ToString("N2")</td>
+                        <td class="text-end cell-qty-avail">@item.QtyAvailOK.ToString("N2")</td>
+                        <td class="text-end cell-qty-block">@item.QtyBlockOK.ToString("N2")</td>
+                        <td>
+                            <button type="button" class="btn btn-xs btn-outline-primary btn-show-lot"
+                                    data-product="@item.ProductCode" data-invs="@item.ListInvCode"
+                                    data-bs-toggle="modal" data-bs-target="#lotModal">Chi tiết</button>
+                        </td>
+                    </tr>
+                    stt++;
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="lotModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chi tiết tồn kho theo Lô — <span id="lotPrdTitle" class="text-primary"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th>Kho</th><th>Mã LOT</th><th>Mã hàng hoá</th><th>Tên hàng hoá</th><th>ĐVT</th><th class="text-end">Tồn kho</th></tr></thead>
+                    <tbody id="lotModalBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".sel-unit-bal").forEach(function (sel) {
+        sel.addEventListener("change", function () {
+            var opt = sel.options[sel.selectedIndex];
+            var tr = sel.closest("tr");
+            if (opt && tr) {
+                tr.querySelector(".cell-qty-total").textContent = Number(opt.dataset.qty || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                tr.querySelector(".cell-qty-avail").textContent = Number(opt.dataset.avail || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                tr.querySelector(".cell-qty-block").textContent = Number(opt.dataset.block || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+        });
+    });
+
+    document.querySelectorAll(".btn-show-lot").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            var prd = btn.dataset.product || "";
+            var invs = btn.dataset.invs || "";
+            document.getElementById("lotPrdTitle").textContent = prd;
+            var tbody = document.getElementById("lotModalBody");
+            tbody.innerHTML = "<tr><td colspan=\"6\" class=\"text-center text-muted\">Đang tải...</td></tr>";
+            fetch("/api/v1/turbo-b/reports/inventory-balance-lot?productCode=" + encodeURIComponent(prd) + "&invCodes=" + encodeURIComponent(invs))
+                .then(function (r) { return r.json(); })
+                .then(function (rows) {
+                    if (!rows || rows.length === 0) {
+                        tbody.innerHTML = "<tr><td colspan=\"6\" class=\"text-center text-muted\">Không có dữ liệu lô.</td></tr>";
+                        return;
+                    }
+                    tbody.innerHTML = "";
+                    rows.forEach(function (r) {
+                        var tr = document.createElement("tr");
+                        [r.invCode, r.productLotNo, r.productCodeUser || r.productCode, r.productName, r.unitCode, r.qty].forEach(function (val, idx) {
+                            var td = document.createElement("td");
+                            if (idx === 5) td.className = "text-end fw-bold";
+                            td.textContent = val == null ? "" : String(val);
+                            tr.appendChild(td);
+                        });
+                        tbody.appendChild(tr);
+                    });
+                });
+        });
+    });
+});
+</script>
+}

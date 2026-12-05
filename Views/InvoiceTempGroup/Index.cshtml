@@ -1,0 +1,114 @@
+@model List<MiniStamp.Models.InvoiceTempGroup>
+@{
+    ViewData["Title"] = "Danh sách Loại mẫu hóa đơn (InvoiceTempGroup)";
+    var mst = ViewBag.MST as string ?? "";
+    var vatType = ViewBag.VATType as string ?? "";
+    var flagActive = ViewBag.FlagActive as string ?? "";
+    var keyword = ViewBag.Keyword as string ?? "";
+    int pageIdx = ViewBag.Page ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int total = ViewBag.Total ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Danh sách Loại mẫu hóa đơn <small class="text-muted fs-6">(port 1:1 InvoiceTempGroup/Index.cshtml — Invoice_TempGroup)</small></h1>
+        <div class="text-muted small">Quản lý nhóm loại mẫu hóa đơn (1VAT / nVAT, SPEC / PROCDUCT_ID, Thumbnail, TTType).</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-success btn-sm" href="/InvoiceTempGroup/ViewCreate">Tạo mới +</a>
+        <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w11/temp-groups" target="_blank">JSON API</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/InvoiceTempGroup/Index" class="row g-2 align-items-end">
+            <div class="col-md-2"><label class="form-label small mb-1">MST</label><input type="text" name="mst" class="form-control form-control-sm" value="@mst" /></div>
+            <div class="col-md-3"><label class="form-label small mb-1">Mã / Tên nhóm mẫu</label><input type="text" name="keyword" class="form-control form-control-sm" value="@keyword" /></div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Loại VAT</label>
+                <select name="vatType" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="1VAT" selected="@(vatType == "1VAT")">1VAT</option>
+                    <option value="nVAT" selected="@(vatType == "nVAT")">nVAT</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">FlagActive</label>
+                <select name="flagActive" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="1" selected="@(flagActive == "1")">Active (1)</option>
+                    <option value="0" selected="@(flagActive == "0")">Inactive (0)</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-1">
+                <input type="hidden" name="recordCount" value="@recordCount" />
+                <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/InvoiceTempGroup/Index">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>TT</th>
+                    <th>MST</th>
+                    <th>Mã nhóm</th>
+                    <th>Tên nhóm</th>
+                    <th>Loại (Spec_Prd_Type)</th>
+                    <th>VATType</th>
+                    <th>Link logo</th>
+                    <th class="text-center">FlagActive</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-3">Không có dữ liệu loại mẫu hóa đơn.</td></tr>
+                }
+                else
+                {
+                    var idx = pageIdx * recordCount;
+                    foreach (var it in Model)
+                    {
+                        idx++;
+                        <tr>
+                            <td>@idx</td>
+                            <td>@it.MST</td>
+                            <td><code>@it.InvoiceTGroupCode</code></td>
+                            <td>@it.InvoiceTGroupName</td>
+                            <td>@it.Spec_Prd_Type</td>
+                            <td>@it.VATType</td>
+                            <td class="small">@it.FilePathThumbnail</td>
+                            <td class="text-center"><span class="badge @(it.FlagActive == "1" ? "bg-success" : "bg-secondary")">@it.FlagActive</span></td>
+                            <td class="text-center">
+                                <a class="btn btn-outline-primary btn-sm py-0 px-2" href="/InvoiceTempGroup/ViewUpdate?id=@it.Id">Sửa</a>
+                                <form method="post" action="/InvoiceTempGroup/DeleteFromIndex" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="invoiceTGroupCode" value="@it.InvoiceTGroupCode" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Tổng: @total loại mẫu</span>
+        <div class="d-flex gap-1">
+            @for (var p = 0; p < pageCount; p++)
+            {
+                <a class="btn btn-sm @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")"
+                   href="@Url.Action("Index", "InvoiceTempGroup", new { mst, vatType, flagActive, keyword, recordCount, page = p })">@(p + 1)</a>
+            }
+        </div>
+    </div>
+</div>

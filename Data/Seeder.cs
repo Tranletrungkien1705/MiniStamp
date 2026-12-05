@@ -10,6 +10,13 @@ public static class Seeder
     public static async Task SeedAsync(AppDbContext db)
     {
         await db.Database.EnsureCreatedAsync();
+        await TurboBWave5Migration.EnsureSchemaAsync(db);
+        await TurboBWave6Migration.EnsureSchemaAsync(db);
+        await TurboBWave7Migration.EnsureSchemaAsync(db);
+        await TurboBWave8Migration.EnsureSchemaAsync(db);
+        await TurboBWave9Migration.EnsureSchemaAsync(db);
+        await TurboBWave10Migration.EnsureSchemaAsync(db);
+        await TurboBWave11Migration.EnsureSchemaAsync(db);
         await MigrateSqliteAutoAsync(db);
         await MigratePostgresAsync(db);
 
@@ -2170,6 +2177,17 @@ public static class Seeder
                 });
             await db.SaveChangesAsync();
         }
+        await TurboBSeeder.SeedAsync(db);
+        await TurboBWave2Seeder.SeedAsync(db);
+        await TurboBWave3Seeder.SeedAsync(db);
+        await TurboBWave4Seeder.SeedAsync(db);
+        await TurboBWave5Seeder.SeedAsync(db);
+        await TurboBWave6Seeder.SeedAsync(db);
+        await TurboBWave7Seeder.SeedAsync(db);
+        await TurboBWave8Seeder.SeedAsync(db);
+        await TurboBWave9Seeder.SeedAsync(db);
+        await TurboBWave10Seeder.SeedAsync(db);
+        await TurboBWave11Seeder.SeedAsync(db);
     }
 
     /// <summary>

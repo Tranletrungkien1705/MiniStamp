@@ -160,6 +160,9 @@ public class LoyaltyProgramSaveRequest
 
 public class LoyaltyProgramPatch
 {
+    public string? NetworkID { get; set; }
+    public string? OrgID { get; set; }
+    public string? ProgramNo { get; set; }
     public string? ProgramName { get; set; }
     public string? EffDateProgramStart { get; set; }
     public string? EffDateProgramEnd { get; set; }
@@ -167,6 +170,7 @@ public class LoyaltyProgramPatch
     public string? EffDatePointEnd { get; set; }
     public string? FlagActive { get; set; }
     public string? Remark { get; set; }
+    public List<MstLoyaltyProgramDtl>? Details { get; set; }
 }
 
 public record LoyaltyProgramFullResult(MstLoyaltyProgram Master, List<MstLoyaltyProgramDtl> Details);

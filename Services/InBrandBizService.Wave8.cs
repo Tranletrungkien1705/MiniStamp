@@ -56,6 +56,8 @@ public class OrderPOPatch
 
 public class InvOutTypePatch
 {
+    public string? OrgID { get; set; }
+    public string? NetworkID { get; set; }
     public string? InvOutTypeName { get; set; }
     public string? FlagActive { get; set; }
     public string? FlagStatistic { get; set; }

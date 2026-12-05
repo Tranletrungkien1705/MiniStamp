@@ -1,0 +1,83 @@
+@model MiniStamp.Services.NotificationSettingViewModel
+@{
+    ViewData["Title"] = "Cài đặt Thông báo";
+    var s = Model.Setting;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Cài đặt cấu hình nhận Thông báo <small class="text-muted fs-6">(port 1:1 Setting.cshtml — NotificationSetting)</small></h1>
+        <div class="text-muted small">Bật/tắt âm thanh, popup và các loại thông báo theo phân hệ nghiệp vụ / hệ thống.</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w7/notification/setting?userCode=@s.UserCode" target="_blank">JSON API</a>
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success py-2">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger py-2">@TempData["Error"]</div> }
+
+<form method="post" action="/Notification/Setting">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="userCode" value="@s.UserCode" />
+    <input type="hidden" name="networkId" value="@s.NetworkId" />
+    <input type="hidden" name="userId" value="@s.UserId" />
+
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">Kiểu thông báo chung (Tài khoản: <code>@s.UserCode</code>)</div>
+        <div class="card-body row g-3">
+            <div class="col-md-4">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="Sound" value="1" checked="@s.Sound" id="chkSound" />
+                    <input type="hidden" name="Sound" value="0" />
+                    <label class="form-check-label fw-semibold" for="chkSound">Âm thanh</label>
+                    <div class="small text-muted">Có âm thanh khi có thông báo mới</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="Popup" value="1" checked="@s.Popup" id="chkPopup" />
+                    <input type="hidden" name="Popup" value="0" />
+                    <label class="form-check-label fw-semibold" for="chkPopup">Popup</label>
+                    <div class="small text-muted">Hiển thị cửa sổ nổi khi có thông báo</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Những nội dung được thông báo</div>
+                <div class="card-body">
+                    @foreach (var item in Model.SolutionItems)
+                    {
+                        <input type="hidden" name="visibleTypeCodes" value="@item.TypeCode" />
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="enabledTypeCodes" value="@item.TypeCode" checked="@item.Enable" id="notif_@item.TypeCode" />
+                            <label class="form-check-label" for="notif_@item.TypeCode">
+                                <strong>@item.SolutionName</strong> <span class="text-muted small">(@item.Description)</span>
+                            </label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Thông báo hệ thống</div>
+                <div class="card-body">
+                    @foreach (var item in Model.SystemItems)
+                    {
+                        <input type="hidden" name="visibleTypeCodes" value="@item.TypeCode" />
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="enabledTypeCodes" value="@item.TypeCode" checked="@item.Enable" id="notif_@item.TypeCode" />
+                            <label class="form-check-label" for="notif_@item.TypeCode">
+                                <strong>@item.SolutionName</strong> <span class="text-muted small">(@item.Description)</span>
+                            </label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-sm">Lưu cấu hình thông báo</button>
+</form>

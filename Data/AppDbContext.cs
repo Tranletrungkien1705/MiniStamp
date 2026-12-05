@@ -3,7 +3,7 @@ using MiniStamp.Models;
 
 namespace MiniStamp.Data;
 
-public class AppDbContext : DbContext
+public partial class AppDbContext : DbContext
 {
     private readonly Guid _orgId;
 
@@ -428,7 +428,7 @@ public class AppDbContext : DbContext
         {
             e.ToTable("InvInventoryBalances");
             e.Property(x => x.OrgId).HasColumnName("TenantOrgId");
-            e.HasIndex(x => new { x.OrgId, x.InvCode, x.ProductCode }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.InvCode, x.ProductCode, x.PartCode }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         b.Entity<OrdOrderTempDtl>(e =>
@@ -713,6 +713,17 @@ public class AppDbContext : DbContext
             e.HasIndex(x => new { x.OrgId, x.ProductCode, x.InvCode, x.InvLocalCode, x.LotNo }).IsUnique();
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
+        OnModelCreatingTurboB(b);
+        OnModelCreatingTurboBWave2(b);
+        OnModelCreatingTurboBWave3(b);
+        OnModelCreatingTurboBWave4(b);
+        OnModelCreatingTurboBWave5(b);
+        OnModelCreatingTurboBWave6(b);
+        OnModelCreatingTurboBWave7(b);
+        OnModelCreatingTurboBWave8(b);
+        OnModelCreatingTurboBWave9(b);
+        OnModelCreatingTurboBWave10(b);
+        OnModelCreatingTurboBWave11(b);
     }
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }

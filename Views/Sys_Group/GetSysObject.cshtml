@@ -1,0 +1,119 @@
+@model List<SysObject>
+@{
+    ViewData["Title"] = "Gán Menu - Button vào nhóm (GetSysObject)";
+    var groups = ViewBag.Groups as List<SysGroup> ?? new();
+    var groupCode = (ViewBag.GroupCode as string) ?? "";
+    var keyword = (ViewBag.Keyword as string) ?? "";
+    var listSysAccess = ViewBag.ListSysAccess as List<SysAccess> ?? new();
+    var accessSet = new HashSet<string>(listSysAccess.Select(a => a.ObjectCode), StringComparer.OrdinalIgnoreCase);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h5 fw-bold mb-0">
+        Gán Menu - Button vào nhóm: <span class="text-danger">@groupCode</span>
+        <span class="text-muted fs-6 fw-normal">(port 1:1 Sys_Group/GetSysObject.cshtml — Sys_Access &amp; Sys_Object)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Sys_Group/GetSysUser?groupCode=@Uri.EscapeDataString(groupCode)" class="btn btn-sm btn-outline-secondary">Gán User vào nhóm</a>
+        <a href="/Sys_Access/GetFunction" class="btn btn-sm btn-outline-secondary">Gán FUNC vào Menu</a>
+        <a href="/api/v1/turbo-b/w5/sys-groups/@Uri.EscapeDataString(groupCode)/objects" target="_blank" class="btn btn-sm btn-outline-primary">JSON API</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-bold">Nhóm người dùng (@groups.Count)</div>
+            <div class="list-group list-group-flush small">
+                @foreach (var g in groups)
+                {
+                    <a href="/Sys_Group/GetSysObject?groupCode=@Uri.EscapeDataString(g.GroupCode)&keyword=@Uri.EscapeDataString(keyword)"
+                       class="list-group-item list-group-item-action @(string.Equals(g.GroupCode, groupCode, StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                        <div class="fw-semibold">@g.GroupCode</div>
+                        <div>@g.GroupName</div>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Union quyền nhóm hiện tại (@listSysAccess.Count)</div>
+            <div class="list-group list-group-flush small" style="max-height:260px;overflow-y:auto">
+                @foreach (var a in listSysAccess)
+                {
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><code>@a.ObjectCode</code> — @a.so_ObjectName</span>
+                        <span class="badge @(a.so_ObjectType == "FUNC" ? "bg-info text-dark" : a.so_ObjectType == "BUTTON" ? "bg-warning text-dark" : "bg-primary")">@a.so_ObjectType</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>Danh sách Menu - Button (ObjectType != FUNC, @Model.Count dòng)</span>
+                <form method="get" action="/Sys_Group/GetSysObject" class="d-flex gap-1">
+                    <input type="hidden" name="groupCode" value="@groupCode" />
+                    <input name="keyword" value="@keyword" class="form-control form-control-sm" placeholder="Lọc mã / tên module..." />
+                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i></button>
+                </form>
+            </div>
+            <div class="card-body">
+                <form method="post" action="/Sys_Group/SaveObjectInGroup">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="groupCode" value="@groupCode" />
+                    <input type="hidden" name="keyword" value="@keyword" />
+                    <input type="hidden" name="scoped" value="true" />
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th class="text-center" style="width:45px">
+                                        <input type="checkbox" id="chkAllSysObj" class="form-check-input" title="Chọn tất cả" />
+                                    </th>
+                                    <th>Mã module</th>
+                                    <th>Mô tả module</th>
+                                    <th>Loại</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model)
+                                {
+                                    var isChecked = accessSet.Contains(item.ObjectCode);
+                                    <tr>
+                                        <td class="text-center">
+                                            <input type="checkbox" name="selectedObjectCodes" value="@item.ObjectCode" class="form-check-input chk-sysobj-row" checked="@isChecked" />
+                                            <input type="hidden" name="visibleObjectCodes" value="@item.ObjectCode" />
+                                        </td>
+                                        <td><code>@item.ObjectCode</code></td>
+                                        <td>@item.ObjectName</td>
+                                        <td><span class="badge @(item.ObjectType == "BUTTON" ? "bg-warning text-dark" : "bg-primary")">@item.ObjectType</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span class="small text-muted">Anti-wipe khi lọc keyword; khi lưu tự recompute union MENU + BUTTON + FUNC.</span>
+                        <button type="submit" class="btn btn-primary btn-sm" disabled="@(Model.Count == 0)"><i class="bi bi-save me-1"></i>Cập nhật</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var chkAll = document.getElementById('chkAllSysObj');
+    if (chkAll) {
+        chkAll.addEventListener('change', function () {
+            document.querySelectorAll('.chk-sysobj-row').forEach(function (el) {
+                el.checked = chkAll.checked;
+            });
+        });
+    }
+})();
+</script>

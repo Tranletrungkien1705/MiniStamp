@@ -1,0 +1,91 @@
+@{
+    ViewData["Title"] = "Kết quả thanh toán VNPay (Bổ sung License)";
+    string msg = ViewBag.Msg ?? "";
+    bool isSuccess = ViewBag.IsSuccess ?? true;
+    string netId = ViewBag.NetworkID ?? "NET001";
+    var tx = ViewBag.Transaction as VnPayTransaction;
+    var orders = ViewBag.Orders as List<InosLicOrder> ?? new();
+    var nnts = ViewBag.NNTs as List<MstNNT> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Kết quả thanh toán VNPay (Bổ sung License)
+        <span class="text-muted fs-6 fw-normal">(port 1:1 VnPayReturnLiceseAdd.cshtml — Inos_LicOrder)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Register/BuyPackage" class="btn btn-sm btn-outline-primary">Mua gói mới</a>
+        <a href="/Mst_NNT/Update" class="btn btn-sm btn-outline-secondary">Về thông tin NNT (@netId)</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body text-center py-4">
+        <div class="fs-5 fw-bold mb-2 @(isSuccess ? "text-success" : "text-danger")">@msg</div>
+        @if (tx != null)
+        {
+            <div class="small text-muted mb-3">
+                Đơn hàng: <strong>@tx.OrderNo</strong> · Mã GD: <strong>@tx.vnp_TransactionNo</strong> ·
+                Số tiền: <strong>@tx.Amount.ToString("N0") đ</strong> · License cộng thêm: <strong class="text-primary">+@tx.LicenseQtyAdded</strong> ·
+                Trạng thái: <span class="badge @(tx.PaymentStatus == "PAID" ? "bg-success" : "bg-danger")">@tx.PaymentStatus</span>
+            </div>
+        }
+        <a href="/Mst_NNT/Detail" class="btn btn-sm btn-primary">Kiểm tra QtyLicense đơn vị</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Đơn hàng License &amp; Test callback bổ sung License</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>MST</th>
+                            <th class="text-end">Số tiền</th>
+                            <th>Trạng thái</th>
+                            <th>Callback License</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var o in orders)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@o.OrderNo</td>
+                                <td>@o.MST</td>
+                                <td class="text-end">@o.TotalCost.ToString("N0")</td>
+                                <td><span class="badge @(o.PaymentStatus == "PAID" ? "bg-success" : "bg-warning text-dark")">@o.PaymentStatus</span></td>
+                                <td>
+                                    <a class="btn btn-xs btn-outline-success"
+                                       href="/License/VnPayReturnLiceseAdd?orderNo=@o.OrderNo&vnp_TxnRef=@o.PaymentCode&vnp_ResponseCode=00&licenseQtyAdd=5000">Cộng +5.000 License (00)</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Hạn mức License hiện tại của đơn vị</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>MST</th><th>Tên đơn vị</th><th class="text-end">QtyLicense</th></tr></thead>
+                    <tbody>
+                        @foreach (var n in nnts)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@n.MST</td>
+                                <td class="small">@n.NNTFullName</td>
+                                <td class="text-end fw-bold text-primary">@n.QtyLicense.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

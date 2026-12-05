@@ -1,0 +1,100 @@
+@model List<MiniStamp.Models.InvoiceTempInvoice>
+@{
+    ViewData["Title"] = "Chọn mẫu hóa đơn phát hành";
+    var invoiceType = ViewBag.InvoiceType as string ?? "";
+    var ttType = ViewBag.TTType as string ?? "";
+    var flagActive = ViewBag.FlagActive as string ?? "";
+    int pageIdx = ViewBag.Page ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int total = ViewBag.Total ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Danh sách mẫu hóa đơn theo loại hóa đơn <small class="text-muted fs-6">(port 1:1 Invoice_Invoice/LoadMauHD.cshtml — Invoice_TempInvoice)</small></h1>
+        <div class="text-muted small">Tải danh sách mẫu hóa đơn (Mẫu số, Ký hiệu, Ngày hiệu lực, VATType) theo loại hóa đơn phát hành.</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w8/invoice/mau-hd" target="_blank">JSON API</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/Invoice_Invoice/LoadMauHD" class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label small mb-1">Loại hóa đơn</label><input type="text" name="invoiceType" class="form-control form-control-sm" value="@invoiceType" placeholder="01GTKT" /></div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Thông tư</label>
+                <select name="ttType" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="TT32" selected="@(ttType == "TT32")">TT32</option>
+                    <option value="TT68" selected="@(ttType == "TT68")">TT68</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái</label>
+                <select name="flagActive" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="1" selected="@(flagActive == "1")">Hoạt động (1)</option>
+                    <option value="0" selected="@(flagActive == "0")">Ngưng (0)</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-1">
+                <input type="hidden" name="recordCount" value="@recordCount" />
+                <button type="submit" class="btn btn-primary btn-sm">Tải mẫu HĐ</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/Invoice_Invoice/LoadMauHD">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã mẫu</th>
+                    <th>Tên mẫu hóa đơn</th>
+                    <th>Loại HĐ</th>
+                    <th>Mẫu số (FormNo)</th>
+                    <th>Ký hiệu (Sign)</th>
+                    <th>Nhóm mẫu</th>
+                    <th>VATType</th>
+                    <th>Ngày hiệu lực</th>
+                    <th class="text-center">TT</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-3">Không có mẫu hóa đơn phù hợp.</td></tr>
+                }
+                else
+                {
+                    foreach (var t in Model)
+                    {
+                        <tr>
+                            <td><code>@t.TInvoiceCode</code></td>
+                            <td>@t.TInvoiceName</td>
+                            <td>@t.InvoiceType</td>
+                            <td>@t.FormNo</td>
+                            <td><strong>@t.Sign</strong></td>
+                            <td>@t.InvoiceTGroupCode</td>
+                            <td>@t.itg_VATType</td>
+                            <td>@t.EffDateStart</td>
+                            <td class="text-center"><span class="badge @(t.FlagActive == "1" ? "bg-success" : "bg-secondary")">@t.FlagActive</span></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Tổng: @total mẫu hóa đơn</span>
+        <div class="d-flex gap-1">
+            @for (var p = 0; p < pageCount; p++)
+            {
+                <a class="btn btn-sm @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")"
+                   href="@Url.Action("LoadMauHD", "Invoice_Invoice", new { invoiceType, ttType, flagActive, recordCount, page = p })">@(p + 1)</a>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,202 @@
+@model InvoiceInvoice
+@{
+    ViewData["Title"] = "Hóa đơn GTGT 1 thuế suất (1VAT)";
+    var all = ViewBag.All1VatInvoices as List<InvoiceInvoice> ?? new();
+    var details = ViewBag.Details as List<InvoiceInvoiceDtl> ?? new();
+    var customers = ViewBag.CustomerNNTs as List<MstCustomerNNT> ?? new();
+    var products = ViewBag.Products as List<Product> ?? new();
+    var newCode = (ViewBag.NewInvoiceCode as string) ?? $"INV1VAT{DateTime.UtcNow:yyyyMMddHHmmss}";
+    var q = (ViewBag.Q as string) ?? "";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h5 mb-0 fw-bold">Hóa đơn GTGT 1 thuế suất (port 1:1 1VAT.cshtml — Invoice_Invoice &amp; Invoice_InvoiceDtl)</h1>
+        <small class="text-muted">Mẫu hóa đơn 1VAT áp dụng chung 1 mức thuế suất GTGT cho toàn bộ dòng hàng hóa</small>
+    </div>
+    <form method="get" action="@Url.Action("1VAT", "Invoice_Invoice")" class="d-flex gap-2">
+        <input name="q" value="@q" class="form-control form-control-sm" placeholder="Tìm số tra cứu / khách hàng..." />
+        <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-search"></i></button>
+    </form>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Danh sách hóa đơn 1VAT (@all.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Số tra cứu</th>
+                            <th>Khách hàng</th>
+                            <th class="text-end">Tổng TT</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var inv in all)
+                        {
+                            <tr class="@(inv.InvoiceCode == Model.InvoiceCode ? "table-active" : "")">
+                                <td><a href="@Url.Action("1VAT", "Invoice_Invoice", new { invoiceCode = inv.InvoiceCode, q })" class="fw-semibold">@inv.InvoiceCode</a></td>
+                                <td>@inv.CustomerNNTName</td>
+                                <td class="text-end">@inv.TotalValPmt.ToString("N0")</td>
+                                <td><span class="badge bg-secondary">@inv.InvoiceStatus</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between">
+                <span>Bản xem trước mẫu 1VAT: @(string.IsNullOrWhiteSpace(Model.InvoiceCode) ? "Chưa chọn" : Model.InvoiceCode)</span>
+                <span class="text-danger fw-bold">Tổng thanh toán: @Model.TotalValPmt.ToString("N0") @Model.CurrencyCode</span>
+            </div>
+            <div class="card-body">
+                <div class="row small mb-2">
+                    <div class="col-md-6"><strong>Đơn vị bán:</strong> @Model.NNTFullName (MST: @Model.MST)</div>
+                    <div class="col-md-6"><strong>Ngày HĐ:</strong> @Model.InvoiceDateUTC | <strong>Ký hiệu:</strong> @Model.FormNo/@Model.Sign</div>
+                    <div class="col-md-6"><strong>Khách hàng:</strong> @Model.CustomerNNTName (MST: @Model.CustomerMST)</div>
+                    <div class="col-md-6"><strong>Tiền hàng:</strong> @Model.TotalValInvoice.ToString("N0") | <strong>VAT:</strong> @Model.TotalValVAT.ToString("N0")</div>
+                </div>
+                <table class="table table-bordered table-sm mb-0">
+                    <thead>
+                        <tr><th>#</th><th>Mã hàng</th><th>Tên hàng hóa</th><th>ĐVT</th><th class="text-end">SL</th><th class="text-end">Đơn giá</th><th class="text-end">VAT%</th><th class="text-end">Thành tiền</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in details)
+                        {
+                            <tr>
+                                <td>@d.Idx</td><td>@d.SpecCode</td><td>@d.SpecName</td><td>@d.UnitCode</td>
+                                <td class="text-end">@d.Qty</td><td class="text-end">@d.UnitPrice.ToString("N0")</td>
+                                <td class="text-end">@d.VATRate%</td><td class="text-end">@d.ValInvoice.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Lập mới hóa đơn 1VAT</div>
+            <div class="card-body">
+                <form method="post" action="@Url.Action("Create1VAT", "Invoice_Invoice")" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-4">
+                        <label class="form-label small">Số tra cứu hóa đơn *</label>
+                        <input name="InvoiceCode" value="@newCode" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Khách hàng NNT</label>
+                        <select id="selCust1Vat" name="CustomerNNTCode" class="form-select form-select-sm">
+                            <option value="">-- Chọn khách hàng --</option>
+                            @foreach (var c in customers)
+                            {
+                                <option value="@c.CustomerNNTCode" data-name="@c.CustomerNNTName" data-mst="@c.CustomerMST" data-addr="@c.CustomerNNTAddress">@c.CustomerNNTCode - @c.CustomerNNTName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Thuế suất chung 1VAT (%)</label>
+                        <select name="vatRate" class="form-select form-select-sm">
+                            <option value="10" selected>10%</option>
+                            <option value="8">8%</option>
+                            <option value="5">5%</option>
+                            <option value="0">0%</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Tên khách hàng *</label>
+                        <input id="inpCustName1Vat" name="CustomerNNTName" class="form-control form-control-sm" value="@(customers.FirstOrDefault()?.CustomerNNTName ?? "Công ty TNHH Minh Phát")" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">MST khách hàng</label>
+                        <input id="inpCustMst1Vat" name="CustomerMST" class="form-control form-control-sm" value="@(customers.FirstOrDefault()?.CustomerMST ?? "0105556667")" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Ngày hóa đơn</label>
+                        <input name="InvoiceDateUTC" type="date" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label small">Địa chỉ khách hàng</label>
+                        <input id="inpCustAddr1Vat" name="CustomerNNTAddress" class="form-control form-control-sm" value="@(customers.FirstOrDefault()?.CustomerNNTAddress ?? "")" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Mã hàng hóa *</label>
+                        <select id="selPrd1Vat" name="specCodes" class="form-select form-select-sm">
+                            @foreach (var p in products)
+                            {
+                                <option value="@p.ProductCode" data-name="@p.Name" data-unit="@(p.UnitCode ?? "CAI")" data-price="@p.UPSell">@p.Code - @p.Name</option>
+                            }
+                            @if (!products.Any())
+                            {
+                                <option value="PRD.SP001" data-name="Sản phẩm mẫu 1VAT" data-unit="CAI" data-price="100000">SP001 - Sản phẩm mẫu</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Tên hàng hóa</label>
+                        <input id="inpPrdName1Vat" name="specNames" class="form-control form-control-sm" value="@(products.FirstOrDefault()?.Name ?? "Sản phẩm mẫu 1VAT")" />
+                        <input id="inpPrdUnit1Vat" type="hidden" name="unitCodes" value="@(products.FirstOrDefault()?.UnitCode ?? "CAI")" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Số lượng</label>
+                        <input name="qtys" type="number" step="1" min="1" value="1" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Đơn giá</label>
+                        <input id="inpPrdPrice1Vat" name="unitPrices" type="number" step="1000" min="0" value="@(products.FirstOrDefault()?.UPSell ?? 100000)" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-12 d-flex flex-wrap gap-3 pt-1">
+                        <label class="form-check-label small">
+                            <input type="checkbox" name="FlagChange" value="1" class="form-check-input me-1" checked />
+                            <input type="hidden" name="FlagChange" value="false" />In chuyển đổi
+                        </label>
+                        <label class="form-check-label small">
+                            <input type="checkbox" name="FlagConfirm" value="1" class="form-check-input me-1" checked />
+                            <input type="hidden" name="FlagConfirm" value="false" />Xác nhận hàng hóa
+                        </label>
+                        <label class="form-check-label small">
+                            <input type="checkbox" name="FlagCheckCustomer" value="1" class="form-check-input me-1" checked />
+                            <input type="hidden" name="FlagCheckCustomer" value="false" />Kiểm tra khách hàng
+                        </label>
+                    </div>
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Tạo hóa đơn 1VAT</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var selCust = document.getElementById("selCust1Vat");
+    if (selCust) {
+        selCust.addEventListener("change", function () {
+            var opt = selCust.options[selCust.selectedIndex];
+            if (!opt || !opt.value) return;
+            document.getElementById("inpCustName1Vat").value = opt.getAttribute("data-name") || "";
+            document.getElementById("inpCustMst1Vat").value = opt.getAttribute("data-mst") || "";
+            document.getElementById("inpCustAddr1Vat").value = opt.getAttribute("data-addr") || "";
+        });
+    }
+    var selPrd = document.getElementById("selPrd1Vat");
+    if (selPrd) {
+        selPrd.addEventListener("change", function () {
+            var opt = selPrd.options[selPrd.selectedIndex];
+            if (!opt) return;
+            document.getElementById("inpPrdName1Vat").value = opt.getAttribute("data-name") || "";
+            document.getElementById("inpPrdUnit1Vat").value = opt.getAttribute("data-unit") || "CAI";
+            document.getElementById("inpPrdPrice1Vat").value = opt.getAttribute("data-price") || "0";
+        });
+    }
+});
+</script>
+}

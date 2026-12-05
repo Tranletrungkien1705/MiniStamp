@@ -1,0 +1,133 @@
+@using MiniStamp.Models
+@model List<MstGovTaxID>
+@{
+    ViewData["Title"] = "Tra cứu Cơ quan Thuế trong giải pháp";
+    var provinces = ViewBag.Provinces as List<MstProvince> ?? new List<MstProvince>();
+    var districts = ViewBag.Districts as List<MstDistrict> ?? new List<MstDistrict>();
+    var districtCode = ViewBag.DistrictCode as string ?? "";
+    var provinceCode = ViewBag.ProvinceCode as string ?? "";
+    var flagActive = ViewBag.FlagActive as string ?? "";
+    var keyword = ViewBag.Keyword as string ?? "";
+    int pageIdx = ViewBag.Page ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int total = ViewBag.Total ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Tra cứu Cơ quan Thuế theo Quận/Huyện trong giải pháp <small class="text-muted fs-6">(port 1:1 AdminBase/LoadMst_GovTaxIDInSolution.cshtml — Mst_GovTaxID &amp; Mst_District)</small></h1>
+        <div class="text-muted small">Lọc liên thông Tỉnh/TP → Quận/Huyện → Cơ quan Thuế quản lý đơn vị trên giải pháp.</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w8/admin-base/gov-tax-ids" target="_blank">JSON API</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/AdminBase/LoadMst_GovTaxIDInSolution" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Tỉnh / TP</label>
+                <select name="provinceCode" class="form-select form-select-sm" id="selSolProvince">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (var p in provinces)
+                    {
+                        <option value="@p.ProvinceCode" selected="@(provinceCode == p.ProvinceCode)">@p.ProvinceCode — @p.ProvinceName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Quận / Huyện</label>
+                <select name="districtCode" class="form-select form-select-sm" id="selSolDistrict">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (var d in districts)
+                    {
+                        <option value="@d.DistrictCode" data-province="@d.ProvinceCode" selected="@(districtCode == d.DistrictCode)">@d.DistrictCode — @d.DistrictName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái</label>
+                <select name="flagActive" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="1" selected="@(flagActive == "1")">Hoạt động (1)</option>
+                    <option value="0" selected="@(flagActive == "0")">Ngưng (0)</option>
+                </select>
+            </div>
+            <div class="col-md-3"><label class="form-label small mb-1">Mã / Tên CQT</label><input type="text" name="keyword" class="form-control form-control-sm" value="@keyword" /></div>
+            <div class="col-md-2 d-flex gap-1">
+                <input type="hidden" name="recordCount" value="@recordCount" />
+                <button type="submit" class="btn btn-primary btn-sm">Tra cứu</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/AdminBase/LoadMst_GovTaxIDInSolution">Xóa</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã CQT</th>
+                    <th>Tên Cơ quan Thuế</th>
+                    <th>Tỉnh / Huyện</th>
+                    <th>Cấp</th>
+                    <th>Địa chỉ</th>
+                    <th>Điện thoại</th>
+                    <th class="text-center">TT</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">Không có cơ quan thuế theo điều kiện lọc.</td></tr>
+                }
+                else
+                {
+                    foreach (var g in Model)
+                    {
+                        <tr>
+                            <td><code>@g.GovTaxID</code></td>
+                            <td>@g.GovTaxName</td>
+                            <td>@g.ProvinceCode / @g.DistrictCode</td>
+                            <td>@g.Level</td>
+                            <td>@g.Address</td>
+                            <td>@g.ContactPhone</td>
+                            <td class="text-center"><span class="badge @(g.FlagActive == "1" ? "bg-success" : "bg-secondary")">@g.FlagActive</span></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Tổng: @total cơ quan thuế</span>
+        <div class="d-flex gap-1">
+            @for (var p = 0; p < pageCount; p++)
+            {
+                <a class="btn btn-sm @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")"
+                   href="@Url.Action("LoadMst_GovTaxIDInSolution", "AdminBase", new { districtCode, provinceCode, flagActive, keyword, recordCount, page = p })">@(p + 1)</a>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const provSel = document.getElementById("selSolProvince");
+    const distSel = document.getElementById("selSolDistrict");
+    if (!provSel || !distSel) return;
+    provSel.addEventListener("change", function () {
+        const pv = provSel.value;
+        Array.from(distSel.options).forEach(function (opt) {
+            if (!opt.value) { opt.hidden = false; return; }
+            const dp = opt.getAttribute("data-province") || "";
+            opt.hidden = pv !== "" && dp !== pv;
+        });
+        if (distSel.selectedOptions[0] && distSel.selectedOptions[0].hidden) {
+            distSel.value = "";
+        }
+    });
+});
+</script>
+}

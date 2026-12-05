@@ -1,0 +1,61 @@
+@model List<MiniStamp.Models.OSPrdCenterPrdPrdIDCustomField>
+@{
+    ViewData["Title"] = "Danh sách Field ProductID (OS_PrdCenter_PrdPrdIDCustomField)";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Danh sách Field ProductID <small class="text-muted fs-6">(port 1:1 OS_PrdCenter_PrdPrdIDCustomField/Index.cshtml — OS_PrdCenter_Prd_PrdIDCustomField)</small></h1>
+        <div class="text-muted small">Cấu hình các trường động gắn với mã định danh ProductID (9 cột chuẩn).</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w10/prdid-custom-fields" target="_blank">JSON API</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" action="/OS_PrdCenter_PrdPrdIDCustomField/Edit">
+            @Html.AntiForgeryToken()
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã trường</th>
+                            <th class="text-center" style="width:90px;">Kích hoạt</th>
+                            <th>Tên hiển thị ProductID Field</th>
+                            <th style="width:160px;">Kiểu dữ liệu</th>
+                            <th>Ghi chú</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.Count; i++)
+                        {
+                            var it = Model[i];
+                            <tr>
+                                <td>
+                                    <code>@it.PrdCustomFieldCode</code>
+                                    <input type="hidden" name="codes" value="@it.PrdCustomFieldCode" />
+                                </td>
+                                <td class="text-center">
+                                    <input class="form-check-input" type="checkbox" name="FlagActive_@i" value="1" checked="@(it.FlagActive == "1")" />
+                                    <input type="hidden" name="FlagActive_@i" value="0" />
+                                </td>
+                                <td><input type="text" name="names" class="form-control form-control-sm" value="@it.PrdCustomFieldName" /></td>
+                                <td>
+                                    <select name="dbTypes" class="form-select form-select-sm">
+                                        <option value="TEXT" selected="@(it.DBPhysicalType == "TEXT")">TEXT</option>
+                                        <option value="DATE" selected="@(it.DBPhysicalType == "DATE")">DATE</option>
+                                        <option value="DATETIME" selected="@(it.DBPhysicalType == "DATETIME")">DATETIME</option>
+                                        <option value="NUMBER" selected="@(it.DBPhysicalType == "NUMBER")">NUMBER</option>
+                                    </select>
+                                </td>
+                                <td><input type="text" name="remarks" class="form-control form-control-sm" value="@it.Remark" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex justify-content-end mt-2">
+                <button type="submit" class="btn btn-primary btn-sm">Lưu cấu hình Field</button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,77 @@
+@model List<MiniStamp.Models.DvpRptStampUserImportErrSum>
+@{
+    ViewData["Title"] = "Báo cáo tổng hợp dữ liệu Import & Lỗi";
+    var madotsx = ViewBag.MaDotSx as string ?? "";
+    var fromdate = ViewBag.FromDate as string ?? "";
+    var todate = ViewBag.ToDate as string ?? "";
+    decimal totalErr = ViewBag.TotalQtyErr ?? 0m;
+    decimal totalSerial = ViewBag.TotalSerial ?? 0m;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Báo cáo tổng hợp dữ liệu đã Import &amp; Lỗi <small class="text-muted fs-6">(port 1:1 Rpt_Import_Error.cshtml — DVP_Rpt_StampUserImportErrSum)</small></h1>
+        <div class="text-muted small">Theo dõi số lượng serial đã import và số lượng tem lỗi theo mã đợt sản xuất.</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w7/reports/import-error" target="_blank">JSON API</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/Reports/Rpt_Import_Error" class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label small mb-1">Mã đợt sản xuất</label><input type="text" name="madotsx" class="form-control form-control-sm" value="@madotsx" /></div>
+            <div class="col-md-3"><label class="form-label small mb-1">Ngày từ</label><input type="text" name="fromdate" class="form-control form-control-sm" value="@fromdate" placeholder="yyyy-MM-dd" /></div>
+            <div class="col-md-3"><label class="form-label small mb-1">Ngày đến</label><input type="text" name="todate" class="form-control form-control-sm" value="@todate" placeholder="yyyy-MM-dd" /></div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/Reports/Rpt_Import_Error">Xóa</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center">STT</th>
+                    <th>Mã đợt sản xuất (`IF_SUIENo`)</th>
+                    <th>Ngày import</th>
+                    <th class="text-end">Số lượng Serial</th>
+                    <th class="text-end">Số lượng lỗi</th>
+                    <th>Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-3">Không có dữ liệu lỗi import.</td></tr>
+                }
+                else
+                {
+                    var stt = 1;
+                    foreach (var r in Model)
+                    {
+                        <tr>
+                            <td class="text-center">@stt</td>
+                            <td><code>@r.IF_SUIENo</code></td>
+                            <td>@r.ImportDTimeUTC</td>
+                            <td class="text-end">@r.TotalIDNo_User.ToString("N0")</td>
+                            <td class="text-end text-danger fw-semibold">@r.Qty.ToString("N0")</td>
+                            <td class="small text-muted">@r.Remark</td>
+                        </tr>
+                        stt++;
+                    }
+                }
+            </tbody>
+            <tfoot>
+                <tr class="table-light fw-bold">
+                    <td colspan="3" class="text-end">Tổng cộng:</td>
+                    <td class="text-end">@totalSerial.ToString("N0")</td>
+                    <td class="text-end text-danger">@totalErr.ToString("N0")</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

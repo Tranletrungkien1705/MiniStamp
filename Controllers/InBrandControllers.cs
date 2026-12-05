@@ -1102,7 +1102,7 @@ public class OS_PrdCenter_Mst_SpecController(AppDbContext db, IInBrandBizService
 /// Wave 3 (3/6 & 5/6): Port 1:1 Mst_NNTController + Views/Mst_NNT/Update.cshtml + Detail.cshtml.
 /// Bảng: Mst_NNT (64 cột). Dùng MstNNTPatch khi submit Update để KHÔNG wipe cột ẩn (CA, QtyLicense, LogoFilePath...).
 /// </summary>
-public class Mst_NNTController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class Mst_NNTController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     [HttpGet]
     public Task<IActionResult> Index(int? id, string? mst) => Update(id, mst);
@@ -1588,7 +1588,7 @@ public class Inv_InventoryBoxController(AppDbContext db, IInBrandBizService biz)
 /// Wave 4 (4/6, 5/6, 6/6): Port 1:1 RegisterController (Create, CreateNetwork, CreateNetworkNoCreateOrg).
 /// Bảng: Mst_NNT + Sys_User + Mst_Network + Inos_LicOrder.
 /// </summary>
-public class RegisterController(AppDbContext db, IInBrandBizService biz) : Controller
+public partial class RegisterController(AppDbContext db, IInBrandBizService biz) : Controller
 {
     private async Task PopulateRegisterLookupsAsync()
     {

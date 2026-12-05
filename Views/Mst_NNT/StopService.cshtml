@@ -1,0 +1,107 @@
+@model MstNNT
+@{
+    ViewData["Title"] = "Đăng ký ngừng sử dụng dịch vụ";
+    var all = ViewBag.AllNNTs as List<MstNNT> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Đăng ký ngừng sử dụng dịch vụ
+        <span class="text-muted fs-6 fw-normal">(port 1:1 StopService.cshtml — Mst_NNT)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Mst_NNT/UpdateidnAdmin?id=@Model.Id" class="btn btn-sm btn-outline-secondary">Cập nhật Admin NNT</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
+        <span class="small fw-bold text-muted">Chọn đơn vị:</span>
+        @foreach (var n in all)
+        {
+            <a href="/Mst_NNT/StopService?id=@n.Id"
+               class="btn btn-sm @(n.Id == Model.Id ? "btn-primary" : "btn-outline-secondary")">
+                @n.MST — @n.NNTFullName
+            </a>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-bold">Đơn vị: @Model.MST — @Model.NNTFullName</span>
+        @if (!string.IsNullOrWhiteSpace(Model.ServiceStopStatus))
+        {
+            <span class="badge bg-warning text-dark">Trạng thái ngừng DV: @Model.ServiceStopStatus (Lý do @Model.ServiceStopReason)</span>
+        }
+    </div>
+    <div class="card-body">
+        <form method="post" asp-action="StopService" asp-controller="Mst_NNT" id="stopServiceForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="hidden" name="mst" value="@Model.MST" />
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Lý do ngừng dịch vụ *</label>
+                <div class="ps-3 d-flex flex-column gap-2">
+                    <label class="form-check-label">
+                        <input type="radio" id="lydo_duongtruyen" name="serviceStopReason" value="1" class="form-check-input me-2" checked="@(Model.ServiceStopReason == "1")" />
+                        Đường truyền mạng không đảm bảo
+                    </label>
+                    <label class="form-check-label">
+                        <input type="radio" id="lydo_thoigian" name="serviceStopReason" value="2" class="form-check-input me-2" checked="@(Model.ServiceStopReason == "2")" />
+                        Thời gian giao dịch quá lâu
+                    </label>
+                    <label class="form-check-label">
+                        <input type="radio" id="lydo_dichvu" name="serviceStopReason" value="3" class="form-check-input me-2" checked="@(Model.ServiceStopReason == "3")" />
+                        Dịch vụ không đáp ứng được yêu cầu
+                    </label>
+                    <div>
+                        <label class="form-check-label mb-1">
+                            <input type="radio" id="lydo_khac" name="serviceStopReason" value="4" class="form-check-input me-2" checked="@(Model.ServiceStopReason == "4")" />
+                            Lý do khác (bắt buộc nhập nội dung chi tiết)
+                        </label>
+                        <textarea rows="3" id="khac" name="serviceStopDetails" class="form-control form-control-sm mt-1" placeholder="Nhập lý do khác nếu chọn mục 4...">@(Model.ServiceStopReason == "4" ? Model.ServiceStopDetails : "")</textarea>
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.ServiceStopDetails))
+            {
+                <div class="alert alert-info small py-2">
+                    Đã ghi nhận lần gần nhất (@Model.ServiceStopDTimeUTC): <strong>[@Model.ServiceStopReason] @Model.ServiceStopDetails</strong>
+                </div>
+            }
+
+            <div class="text-end">
+                <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-stop-circle me-1"></i>Tiếp tục gửi yêu cầu ngừng dịch vụ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var form = document.getElementById("stopServiceForm");
+    if (form) {
+        form.addEventListener("submit", function (e) {
+            var checked = form.querySelector("input[name='serviceStopReason']:checked");
+            if (!checked) {
+                e.preventDefault();
+                alert("Chọn 1 lí do để tiếp tục.");
+                return;
+            }
+            if (checked.value === "4") {
+                var detail = (document.getElementById("khac").value || "").trim();
+                if (!detail) {
+                    e.preventDefault();
+                    alert("Nhập lí do khác.");
+                    document.getElementById("khac").focus();
+                }
+            }
+        });
+    }
+});
+</script>
+}

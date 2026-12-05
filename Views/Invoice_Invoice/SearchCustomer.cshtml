@@ -1,0 +1,117 @@
+@model List<MiniStamp.Models.MstCustomerNNT>
+@{
+    ViewData["Title"] = "Chọn khách hàng lập hóa đơn";
+    var cusMst = ViewBag.Customer_MST as string ?? "";
+    var phone = ViewBag.CustomerNNT_Phone as string ?? "";
+    var code = ViewBag.CustomerNNT_Code as string ?? "";
+    var name = ViewBag.CustomerNNT_Name as string ?? "";
+    int pageIdx = ViewBag.Page ?? 0;
+    int recordCount = ViewBag.RecordCount ?? 10;
+    int total = ViewBag.Total ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">Tìm kiếm &amp; Chọn khách hàng lập hóa đơn <small class="text-muted fs-6">(port 1:1 SearchCustomer.cshtml — Mst_CustomerNNT)</small></h1>
+        <div class="text-muted small">Tổng cộng: <strong>@total</strong> khách hàng NNT đang hoạt động</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/api/v1/turbo-b/w6/customers-nnt" target="_blank">JSON API</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" action="/Invoice_Invoice/SearchCustomer" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">MST khách hàng</label>
+                <input type="text" name="Customer_MST" class="form-control form-control-sm" value="@cusMst" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Số điện thoại</label>
+                <input type="text" name="CustomerNNT_Phone" class="form-control form-control-sm" value="@phone" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Mã khách hàng</label>
+                <input type="text" name="CustomerNNT_Code" class="form-control form-control-sm" value="@code" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Tên tổ chức</label>
+                <input type="text" name="CustomerNNT_Name" class="form-control form-control-sm" value="@name" />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <input type="hidden" name="recordCount" value="@recordCount" />
+                <button type="submit" class="btn btn-primary btn-sm">Tìm khách hàng</button>
+                <a class="btn btn-outline-secondary btn-sm" href="/Invoice_Invoice/SearchCustomer">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body p-0">
+        <table class="table table-hover table-striped table-sm mb-0" id="tblSearchCus">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã KH</th>
+                    <th>Tên tổ chức</th>
+                    <th>Người mua hàng</th>
+                    <th>Địa chỉ</th>
+                    <th>MST</th>
+                    <th>Số tài khoản</th>
+                    <th>Ngân hàng</th>
+                    <th>SĐT</th>
+                    <th>Email</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-3">Không tìm thấy khách hàng phù hợp.</td></tr>
+                }
+                else
+                {
+                    foreach (var cus in Model)
+                    {
+                        <tr class="cus-row" data-code="@cus.CustomerNNTCode" data-name="@cus.CustomerNNTName" data-mst="@cus.CustomerMST" data-addr="@cus.CustomerNNTAddress">
+                            <td><code>@cus.CustomerNNTCode</code></td>
+                            <td>@cus.CustomerNNTName</td>
+                            <td>@cus.ContactName</td>
+                            <td>@cus.CustomerNNTAddress</td>
+                            <td>@cus.CustomerMST</td>
+                            <td>@cus.AccNo</td>
+                            <td>@cus.BankName</td>
+                            <td>@cus.CustomerNNTPhone</td>
+                            <td>@(cus.ContactEmail ?? cus.CustomerNNTEmail)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <div class="small text-muted" id="selectedCustomerDisplay">Chưa chọn khách hàng (bấm vào dòng để chọn).</div>
+        <div class="d-flex gap-1">
+            @for (var p = 0; p < pageCount; p++)
+            {
+                <a class="btn btn-sm @(p == pageIdx ? "btn-primary" : "btn-outline-secondary")"
+                   href="@Url.Action("SearchCustomer", "Invoice_Invoice", new { Customer_MST = cusMst, CustomerNNT_Phone = phone, CustomerNNT_Code = code, CustomerNNT_Name = name, recordCount, page = p })">@(p + 1)</a>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var display = document.getElementById('selectedCustomerDisplay');
+    document.querySelectorAll('#tblSearchCus tr.cus-row').forEach(function (row) {
+        row.addEventListener('click', function () {
+            document.querySelectorAll('#tblSearchCus tr.cus-row').forEach(function (r) { r.classList.remove('table-primary'); });
+            row.classList.add('table-primary');
+            if (display) {
+                display.textContent = 'Đã chọn: ' + (row.dataset.code || '') + ' — ' + (row.dataset.name || '') + ' (MST: ' + (row.dataset.mst || '') + ')';
+            }
+        });
+    });
+});
+</script>
+}

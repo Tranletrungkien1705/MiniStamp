@@ -1,0 +1,177 @@
+@model MstNNT
+@{
+    ViewData["Title"] = "Chọn gói dịch vụ (BuyPackage)";
+    var packages = ViewBag.ListOS_Inos_Package as List<OSInosPackage> ?? new();
+    var recentOrders = ViewBag.RecentOrders as List<InosLicOrder> ?? new();
+    string orgId = ViewBag.OrgId ?? "ORG001";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">
+        Chọn gói dịch vụ &amp; Thanh toán
+        <span class="text-muted fs-6 fw-normal">(port 1:1 BuyPackage.cshtml — OS_Inos_Package)</span>
+    </h1>
+    <div class="d-flex gap-2">
+        <a href="/Register/VnPayReturn" class="btn btn-sm btn-outline-secondary">Lịch sử VNPay Return</a>
+        <a href="/api/v1/turbo-b/w3/packages" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-braces me-1"></i>JSON API</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-white fw-bold d-flex gap-3">
+                <span class="badge bg-primary">Bước 1: Chọn gói giải pháp</span>
+                <span class="badge bg-secondary" id="step2Badge">Bước 2: Thanh toán</span>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-action="BuyPackageOrder" asp-controller="Register" id="buyPkgForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="orgIdRef" value="@orgId" />
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4"><label class="form-label small text-muted">MST đơn vị</label><input name="mst" class="form-control form-control-sm" value="0106881234" /></div>
+                        <div class="col-md-4"><label class="form-label small text-muted">Ghi chú đơn hàng</label><input name="remark" class="form-control form-control-sm" value="Thanh toán mua License" /></div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted">Mã giảm giá (IDOCNET10 / WELCOME20)</label>
+                            <div class="input-group input-group-sm">
+                                <input name="discountCode" id="bpDiscountCode" class="form-control" placeholder="IDOCNET10" />
+                                <button type="button" id="btnApplyDiscount" class="btn btn-outline-success">Áp dụng</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive mb-3">
+                        <table class="table table-bordered align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Tên gói</th>
+                                    <th class="text-end">Đơn giá</th>
+                                    <th class="text-center" style="width:90px">SL</th>
+                                    <th class="text-center" style="width:90px">Chọn</th>
+                                    <th class="text-end">Thành tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyPackages">
+                                @{ int idx = 0; }
+                                @foreach (var pkg in packages)
+                                {
+                                    bool isFirst = idx == 0;
+                                    <tr class="pkg-row" data-price="@pkg.Price">
+                                        <td>
+                                            <input type="hidden" name="packageIds" value="@pkg.PackageId" />
+                                            <div class="fw-bold">@pkg.Name</div>
+                                            <div class="small text-muted">@pkg.Description</div>
+                                        </td>
+                                        <td class="text-end">@pkg.Price.ToString("N0")</td>
+                                        <td>
+                                            <input type="number" name="qtys" min="1" value="1" class="form-control form-control-sm text-end pkg-qty" />
+                                        </td>
+                                        <td class="text-center">
+                                            <input type="checkbox" name="activeFlags" value="@pkg.PackageId" class="form-check-input pkg-chk" checked="@isFirst" />
+                                            <input type="hidden" name="activeFlags" value="false" />
+                                        </td>
+                                        <td class="text-end fw-bold pkg-amount">@((isFirst ? pkg.Price : 0).ToString("N0"))</td>
+                                    </tr>
+                                    idx++;
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" class="text-end fw-bold">TỔNG TIỀN (VND)</td>
+                                    <td class="text-end fw-bold" id="bpTotalAmount">0</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" class="text-end fw-bold">GIẢM GIÁ (VND)</td>
+                                    <td class="text-end fw-bold text-success" id="bpDiscountAmount">0</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" class="text-end fw-bold text-danger">TỔNG TIỀN THANH TOÁN (VND)</td>
+                                    <td class="text-end fw-bold text-danger" id="bpGrandTotal">0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="border rounded p-3 mb-3 bg-light">
+                        <div class="fw-bold mb-2">HÌNH THỨC THANH TOÁN</div>
+                        <div class="d-flex gap-4">
+                            <label class="form-check-label">
+                                <input type="radio" name="paymentMethod" value="VNPAY" class="form-check-input me-1" checked />VNPay
+                            </label>
+                            <label class="form-check-label text-muted">
+                                <input type="radio" name="paymentMethod" value="BANK" class="form-check-input me-1" disabled />Chuyển khoản ngân hàng
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-credit-card me-1"></i>Tạo đơn &amp; Thanh toán VNPay</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Đơn mua gói gần đây (@recentOrders.Count)</div>
+            <div class="list-group list-group-flush small">
+                @foreach (var o in recentOrders)
+                {
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <strong>@o.OrderNo</strong>
+                            <span class="badge @(o.PaymentStatus == "PAID" ? "bg-success" : "bg-warning text-dark")">@o.PaymentStatus</span>
+                        </div>
+                        <div class="text-muted">@o.PackageName · @o.TotalCost.ToString("N0") đ</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var discPct = 0;
+    var discFlat = 0;
+
+    function recalcBuyPackage() {
+        var total = 0;
+        document.querySelectorAll("#tbodyPackages tr.pkg-row").forEach(function (tr) {
+            var price = Number(tr.dataset.price || 0);
+            var qty = Math.max(1, Number(tr.querySelector(".pkg-qty").value || 1));
+            var chk = tr.querySelector(".pkg-chk").checked;
+            var amt = chk ? price * qty : 0;
+            tr.querySelector(".pkg-amount").textContent = amt.toLocaleString("vi-VN");
+            total += amt;
+        });
+        var disc = discPct > 0 ? Math.round(total * discPct / 100) : Math.min(total, discFlat);
+        var grand = Math.max(0, total - disc);
+        document.getElementById("bpTotalAmount").textContent = total.toLocaleString("vi-VN");
+        document.getElementById("bpDiscountAmount").textContent = disc.toLocaleString("vi-VN");
+        document.getElementById("bpGrandTotal").textContent = grand.toLocaleString("vi-VN");
+    }
+
+    document.querySelectorAll(".pkg-qty, .pkg-chk").forEach(function (el) {
+        el.addEventListener("change", recalcBuyPackage);
+        el.addEventListener("input", recalcBuyPackage);
+    });
+
+    var btnDisc = document.getElementById("btnApplyDiscount");
+    if (btnDisc) {
+        btnDisc.addEventListener("click", function () {
+            var code = (document.getElementById("bpDiscountCode").value || "").trim().toUpperCase();
+            discPct = 0; discFlat = 0;
+            if (code === "IDOCNET10") discPct = 10;
+            else if (code === "WELCOME20") discPct = 20;
+            else if (code === "INBRAND50K") discFlat = 50000;
+            recalcBuyPackage();
+        });
+    }
+
+    recalcBuyPackage();
+});
+</script>
+}
