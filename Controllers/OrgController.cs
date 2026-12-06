@@ -41,7 +41,7 @@ public class OrgController(AppDbContext db) : Controller
     {
         Response.Cookies.Delete(TenantContext.CookieName);
         Response.Cookies.Delete("org_name");
-        TempData["Success"] = "Đã về nhà sản xuất mặc định (Demo Stamp).";
+        TempData["Success"] = "Đã về nhà sản xuất mặc định (VinaStamp).";
         return RedirectToAction("Index", "Home");
     }
 

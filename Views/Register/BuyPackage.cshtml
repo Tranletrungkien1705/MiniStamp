@@ -32,9 +32,9 @@
                         <div class="col-md-4"><label class="form-label small text-muted">MST đơn vị</label><input name="mst" class="form-control form-control-sm" value="0106881234" /></div>
                         <div class="col-md-4"><label class="form-label small text-muted">Ghi chú đơn hàng</label><input name="remark" class="form-control form-control-sm" value="Thanh toán mua License" /></div>
                         <div class="col-md-4">
-                            <label class="form-label small text-muted">Mã giảm giá (IDOCNET10 / WELCOME20)</label>
+                            <label class="form-label small text-muted">Mã giảm giá (WELCOME20 / INBRAND50K)</label>
                             <div class="input-group input-group-sm">
-                                <input name="discountCode" id="bpDiscountCode" class="form-control" placeholder="IDOCNET10" />
+                                <input name="discountCode" id="bpDiscountCode" class="form-control" placeholder="WELCOME20" />
                                 <button type="button" id="btnApplyDiscount" class="btn btn-outline-success">Áp dụng</button>
                             </div>
                         </div>
@@ -164,8 +164,7 @@ document.addEventListener("DOMContentLoaded", function () {
         btnDisc.addEventListener("click", function () {
             var code = (document.getElementById("bpDiscountCode").value || "").trim().toUpperCase();
             discPct = 0; discFlat = 0;
-            if (code === "IDOCNET10") discPct = 10;
-            else if (code === "WELCOME20") discPct = 20;
+            if (code === "WELCOME20") discPct = 20;
             else if (code === "INBRAND50K") discFlat = 50000;
             recalcBuyPackage();
         });

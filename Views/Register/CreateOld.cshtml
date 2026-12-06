@@ -48,11 +48,11 @@
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label small text-muted">Mã đại lý *</label>
-                                <input name="DLCode" value="@(Model.DLCode ?? "idocNet")" class="form-control form-control-sm" required />
+                                <input name="DLCode" value="@(Model.DLCode ?? "VinaStamp")" class="form-control form-control-sm" required />
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small text-muted">Mã giảm giá</label>
-                                <input name="DiscountCode" value="@Model.DiscountCode" class="form-control form-control-sm" placeholder="IDOCNET10" />
+                                <input name="DiscountCode" value="@Model.DiscountCode" class="form-control form-control-sm" placeholder="WELCOME20" />
                             </div>
                             <div class="col-12 small text-muted">
                                 Thành tiền tạm tính: <b class="text-danger" id="oldTotalLbl">@((Model.PackagePrice * Math.Max(1, Model.Qty)).ToString("N0"))</b> đ

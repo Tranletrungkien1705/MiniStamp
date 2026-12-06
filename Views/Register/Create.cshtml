@@ -41,17 +41,17 @@
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label small text-muted">Mã đại lý *</label>
-                                <input name="DLCode" value="@(Model.DLCode ?? "idocNet")" class="form-control form-control-sm" required />
+                                <input name="DLCode" value="@(Model.DLCode ?? "VinaStamp")" class="form-control form-control-sm" required />
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small text-muted">Mã giảm giá</label>
                                 <div class="input-group input-group-sm">
-                                    <input name="DiscountCode" id="regDiscCode" value="@Model.DiscountCode" class="form-control" placeholder="IDOCNET10" />
+                                    <input name="DiscountCode" id="regDiscCode" value="@Model.DiscountCode" class="form-control" placeholder="WELCOME20" />
                                     <button type="button" class="btn btn-outline-primary" onclick="checkRegDiscount()">Áp dụng</button>
                                 </div>
                             </div>
                             <div class="col-12 small">
-                                <span id="regDiscMsg" class="text-muted">Mã demo: <code>IDOCNET10</code> (-10%), <code>WELCOME20</code> (-20%), <code>INBRAND50K</code> (-50.000đ)</span>
+                                <span id="regDiscMsg" class="text-muted">Mã ưu đãi: <code>WELCOME20</code> (-20%), <code>INBRAND50K</code> (-50.000đ)</span>
                                 <div class="mt-1">Tạm tính: <b id="lblSubTotal">0</b> đ · Giảm: <b id="lblDiscAmt">0</b> đ · Thanh toán: <b class="text-danger" id="lblGrandTotal">0</b> đ</div>
                             </div>
                         </div>

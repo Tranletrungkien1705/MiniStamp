@@ -49,12 +49,12 @@
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label small text-muted">Mã đại lý *</label>
-                                <input name="DLCode" value="@(Model.DLCode ?? "idocNet")" class="form-control form-control-sm" required />
+                                <input name="DLCode" value="@(Model.DLCode ?? "VinaStamp")" class="form-control form-control-sm" required />
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small text-muted">Mã giảm giá</label>
                                 <div class="input-group input-group-sm">
-                                    <input name="DiscountCode" id="cnDiscountCode" value="@Model.DiscountCode" class="form-control" placeholder="IDOCNET10 / WELCOME20" />
+                                    <input name="DiscountCode" id="cnDiscountCode" value="@Model.DiscountCode" class="form-control" placeholder="WELCOME20 / INBRAND50K" />
                                     <button type="button" class="btn btn-outline-primary" onclick="checkCnDiscount()">Áp dụng</button>
                                 </div>
                                 <div id="cnDiscountMsg" class="small text-muted mt-1"></div>

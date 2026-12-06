@@ -54,11 +54,11 @@
                                 <input type="hidden" name="PackagePrice" id="noPkgPrice" value="@Model.PackagePrice" />
                             </div>
                             <div class="col-md-2"><label class="form-label small text-muted">Số lượng</label><input name="Qty" id="noQty" type="number" min="1" value="@(Model.Qty <= 0 ? 1 : Model.Qty)" class="form-control form-control-sm text-end" oninput="recalcNoTotal()" /></div>
-                            <div class="col-md-2"><label class="form-label small text-muted">Mã đại lý *</label><input name="DLCode" value="@(Model.DLCode ?? "idocNet")" class="form-control form-control-sm" required /></div>
+                            <div class="col-md-2"><label class="form-label small text-muted">Mã đại lý *</label><input name="DLCode" value="@(Model.DLCode ?? "VinaStamp")" class="form-control form-control-sm" required /></div>
                             <div class="col-md-4">
                                 <label class="form-label small text-muted">Mã giảm giá</label>
                                 <div class="input-group input-group-sm">
-                                    <input name="DiscountCode" id="noDiscountCode" value="@Model.DiscountCode" class="form-control" placeholder="IDOCNET10 / WELCOME20" />
+                                    <input name="DiscountCode" id="noDiscountCode" value="@Model.DiscountCode" class="form-control" placeholder="WELCOME20 / INBRAND50K" />
                                     <button type="button" class="btn btn-outline-primary" onclick="checkNoDiscount()">Áp dụng</button>
                                 </div>
                                 <div id="noDiscountMsg" class="small text-muted mt-1"></div>

@@ -15,6 +15,9 @@ public record VerifyResult(bool Found, bool Genuine, string Title, string Messag
 /// <summary>Tình trạng bảo hành 1 xe (tra theo VIN) — cho MiniService.</summary>
 public record VehicleWarranty(bool Found, bool Active, string Product, string? QrId, DateTime? WarrantyEnd, int? DaysLeft);
 
+/// <summary>Mã tem mẫu lấy từ DB để hiển thị gợi ý thử nhanh trên trang tra cứu công khai.</summary>
+public record SampleStampItem(string QrId, string ProductName, string ProductCode, string LotNo, StampStatus Status, int WarrantyMonths);
+
 public interface IStampService
 {
     // admin
@@ -37,6 +40,7 @@ public interface IStampService
         string productName, string lotNo, int quantity, string? manufacturer);
     Task<(int added, int updated, int total)> ImportFromPimAsync();   // đồng bộ danh mục từ MiniPIM
     // consumer (công khai, xuyên tenant theo QrId)
+    Task<List<SampleStampItem>> SampleStampsAsync(int count = 3);
     Task<VerifyResult> VerifyAsync(string qrId, string? ip);
     Task<(bool ok, string msg)> ActivateAsync(string qrId, string phone);
     Task<(bool ok, string prize)> SpinAsync(string qrId);
@@ -126,6 +130,49 @@ public class StampService(AppDbContext db, IHttpClientFactory httpFactory) : ISt
     }
 
     // ── CONSUMER (công khai) ─────────────────────────────────────────
+    public async Task<List<SampleStampItem>> SampleStampsAsync(int count = 3)
+    {
+        var candidates = await db.Stamps.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(s => s.Product)
+            .Include(s => s.Batch)
+            .Where(s => s.Status != StampStatus.Void)
+            .OrderByDescending(s => s.Product.WarrantyMonths > 0 ? 1 : 0)
+            .ThenBy(s => s.Status == StampStatus.Generated ? 0 : 1)
+            .ThenBy(s => s.Id)
+            .Take(120)
+            .ToListAsync();
+
+        var picked = new List<Stamp>();
+        var usedProducts = new HashSet<int>();
+
+        var freshWarranty = candidates.FirstOrDefault(s => s.Status == StampStatus.Generated && s.Product.WarrantyMonths > 0);
+        if (freshWarranty != null) { picked.Add(freshWarranty); usedProducts.Add(freshWarranty.ProductId); }
+
+        var activated = candidates.FirstOrDefault(s => s.Status == StampStatus.Activated && !usedProducts.Contains(s.ProductId));
+        if (activated != null && picked.Count < count) { picked.Add(activated); usedProducts.Add(activated.ProductId); }
+
+        foreach (var c in candidates)
+        {
+            if (picked.Count >= count) break;
+            if (picked.Any(x => x.Id == c.Id)) continue;
+            if (usedProducts.Add(c.ProductId)) picked.Add(c);
+        }
+        foreach (var c in candidates)
+        {
+            if (picked.Count >= count) break;
+            if (!picked.Any(x => x.Id == c.Id)) picked.Add(c);
+        }
+
+        return picked.Select(s => new SampleStampItem(
+            s.QrId,
+            s.Product?.Name ?? "Sản phẩm chính hãng",
+            s.Product?.Code ?? "",
+            s.Batch?.LotNo ?? "",
+            s.Status,
+            s.Product?.WarrantyMonths ?? 0)).ToList();
+    }
+
     public async Task<VerifyResult> VerifyAsync(string qrId, string? ip)
     {
         qrId = (qrId ?? "").Trim();
