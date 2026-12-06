@@ -1,5 +1,5 @@
 /**
- * App.jsx — Khung ứng dụng MiniStamp theo chuẩn eCore+ 2-Level Enterprise Layout.
+ * App.jsx — Khung ứng dụng MiniStamp theo chuẩn 2-Level Enterprise Layout.
  * - Top Navbar (56px, #be123c): Brand MiniStamp + 6 Module Tabs + Ctrl+K + Portal link.
  * - Left Sub-Sidebar (trắng, thu gọn được): Chỉ hiển thị 5–10 màn hình con thuộc Module đang chọn.
  * - Bảo toàn 100% route cốt lõi & 38 phân hệ danh mục, hỗ trợ lọc nhanh & Command Palette (Ctrl+K).
@@ -235,7 +235,7 @@ function Shell({ user, onLogout }) {
     const list = []
     for (const m of modules) {
       for (const it of m.items) {
-        list.push({ label: it.sub ? `${it.label} (${it.sub})` : it.label, group: m.label, path: it.to })
+        list.push({ label: it.label, group: m.label, path: it.to })
       }
     }
     for (const r of REPORTS_CATALOG) {
@@ -352,7 +352,7 @@ function Shell({ user, onLogout }) {
                 key={it.to}
                 to={it.to}
                 end={it.end}
-                title={it.sub ? `${it.label} (${it.sub})` : it.label}
+                title={it.label}
                 className={({ isActive }) => `ecore-sublink ${isActive ? 'active' : ''}`}
               >
                 <Icon name={it.icon || activeModule.icon} size={15} />

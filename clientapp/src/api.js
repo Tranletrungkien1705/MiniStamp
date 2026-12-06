@@ -168,10 +168,13 @@ export const api = {
   batches: () => apiFetch('/batches').then(extractList),
   batchGet: (id) => apiFetch(`/batches/${id}`),
   batchGenerate: (b) => apiFetch('/batches', { method: 'POST', body: b }),
+  batchRevoke: (id) => apiFetch(`/batches/${id}/revoke`, { method: 'POST' }),
+  stampQrSvgUrl: (code, px = 4) => `/api/v1/stamps/qr-svg?code=${encodeURIComponent(code)}&px=${px}`,
   stamps: (f) => apiFetch('/stamps' + qs(f)).then(extractList),
   rewards: () => apiFetch('/rewards').then(extractList),
 
   genTimes: (f) => apiFetch('/trademark-protection/gen-times' + qs(f)).then(extractList),
+  genTimesDetail: (id) => apiFetch(`/trademark-protection/gen-times/${id}/detail`),
   genTimesCreate: (b) => apiFetch('/trademark-protection/gen-times', { method: 'POST', body: b }),
   genTimesDelete: (id) => apiFetch(`/trademark-protection/gen-times/${id}`, { method: 'DELETE' }),
 
@@ -206,6 +209,7 @@ export const api = {
   inventoryOutDelete: (id) => apiFetch(`/inventory-out/${id}`, { method: 'DELETE' }),
   invOutQrs: (f) => apiFetch('/inv-out-qrs' + qs(f)).then(extractList),
   invOutQrsSave: (b) => apiFetch('/inv-out-qrs/save', { method: 'POST', body: b }),
+  invOutQrDelete: (id) => apiFetch(`/inv-out-qrs/${id}`, { method: 'DELETE' }),
 
   // Verify / Activation / Warranty / Area / GPS
   verify: (code) => apiFetch(`/verify/${encodeURIComponent(code)}`),
@@ -227,12 +231,16 @@ export const api = {
   orderSrDelete: (orderNo) => apiFetch(`/turbo-b/w10/order-srs/${encodeURIComponent(orderNo)}`, { method: 'DELETE' }),
 
   orderTemps: (f) => apiFetch('/order-temps' + qs(f)).then(extractList),
+  orderTempGet: (id) => apiFetch(`/order-temps/${id}`),
   orderTempCreate: (b) => apiFetch('/order-temps', { method: 'POST', body: b }),
+  orderTempUpdate: (id, b) => apiFetch(`/order-temps/${id}`, { method: 'PUT', body: b }),
   orderTempApprove: (id, remark) => apiFetch(`/order-temps/${id}/approve`, { method: 'POST', body: { remark } }),
   orderTempBatchDelete: (ids) => apiFetch('/order-temps/batch-delete', { method: 'POST', body: { ids } }),
 
   promotions: (f) => apiFetch('/promotions' + qs(f)).then(extractList),
+  promotionGet: (id) => apiFetch(`/promotions/${id}`),
   promotionCreate: (b) => apiFetch('/promotions', { method: 'POST', body: b }),
+  promotionUpdate: (id, b) => apiFetch(`/promotions/${id}`, { method: 'PUT', body: b }),
   promotionDelete: (id) => apiFetch(`/promotions/${id}`, { method: 'DELETE' }),
   promotionProducts: (f) => apiFetch('/promotion-products' + qs(f)).then(extractList),
 

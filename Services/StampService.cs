@@ -27,6 +27,7 @@ public interface IStampService
     Task<List<StampBatch>> BatchesAsync();
     Task<StampBatch?> GetBatchAsync(int id);
     Task<int> GenerateBatchAsync(StampBatch batch, int quantity);
+    Task<int> RevokeBatchAsync(int id);
     Task<List<Stamp>> StampsAsync(string? q, int? batchId);
     Task<List<LotteryReward>> RewardsAsync();
     Task<StampDash> DashboardAsync();
@@ -103,6 +104,23 @@ public class StampService(AppDbContext db, IHttpClientFactory httpFactory) : ISt
         db.Batches.Add(batch);
         await db.SaveChangesAsync();
         return batch.Id;
+    }
+
+    public async Task<int> RevokeBatchAsync(int id)
+    {
+        var b = await db.Batches.Include(x => x.Stamps).FirstOrDefaultAsync(x => x.Id == id);
+        if (b == null) return -1;
+        int count = 0;
+        foreach (var s in b.Stamps)
+        {
+            if (s.Status != StampStatus.Void)
+            {
+                s.Status = StampStatus.Void;
+                count++;
+            }
+        }
+        await db.SaveChangesAsync();
+        return count;
     }
 
     public async Task<List<Stamp>> StampsAsync(string? q, int? batchId)

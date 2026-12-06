@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { api, exportRowsCsv, fmtDateTime, fmtNum, todayIso } from '../api'
+import { api, exportRowsCsv, fmtDate, fmtDateTime, fmtNum, todayIso } from '../api'
+import { Icon } from '../components/EnterprisePrimitives'
 import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 
 const emptyLine = () => ({
@@ -32,11 +33,11 @@ export default function InventoryInPage() {
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Phiếu nhập kho Tem &amp; Hàng hóa (InvF_InventoryIn)</h2>
-            <div className="muted">Nhập kho đa dòng · Popup chọn Kho / Loại nhập / NCC / Hàng hóa · Quản lý Số lô SX, NSX, HSD · Duyệt / Hủy phiếu</div>
+            <h2 className="card-title">Phiếu nhập kho Tem &amp; Hàng hóa</h2>
+            <div className="muted">Nhập kho đa dòng · Chọn Kho / Loại nhập / NCC / Hàng hóa · Quản lý Số lô SX, NSX, HSD, Serial · Duyệt / Hủy phiếu</div>
           </div>
           <div className="row">
-            <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('InvF_InventoryIn.csv', rows)}>Xuất CSV</button>
+            <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('PhieuNhapKho.csv', rows)}>Xuất CSV</button>
             <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo phiếu nhập kho</button>
           </div>
         </div>
@@ -58,9 +59,9 @@ export default function InventoryInPage() {
             <label>Trạng thái</label>
             <select value={filter.status} onChange={e => setFilter({ ...filter, status: e.target.value })}>
               <option value="">Tất cả</option>
-              <option value="PENDING">Chờ duyệt (PENDING)</option>
-              <option value="APPROVE">Đã duyệt (APPROVE)</option>
-              <option value="CANCEL">Đã hủy (CANCEL)</option>
+              <option value="PENDING">Chờ duyệt</option>
+              <option value="APPROVE">Đã duyệt</option>
+              <option value="CANCEL">Đã hủy</option>
             </select>
           </div>
           <button type="button" className="btn sm" onClick={() => load(filter)}>Tìm kiếm</button>
@@ -180,7 +181,7 @@ function InventoryInCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tạo Phiếu nhập kho Đa dòng (InvF_InventoryIn)" size="xl" onClose={onClose} footer={
+    <Modal title="Tạo Phiếu nhập kho Đa dòng" size="xl" onClose={onClose} footer={
       <>
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 'auto', marginBottom: 0 }}>
           <input type="checkbox" checked={form.approveNow} onChange={e => setForm(p => ({ ...p, approveNow: e.target.checked }))} />
@@ -221,12 +222,14 @@ function InventoryInCreateModal({ onClose, onSaved }) {
             <thead>
               <tr>
                 <th>#</th>
-                <th style={{ minWidth: 180 }}>Mã sản phẩm *</th>
-                <th style={{ minWidth: 150 }}>Tên sản phẩm</th>
-                <th style={{ width: 80 }}>ĐVT</th>
-                <th style={{ width: 90 }}>SL *</th>
-                <th style={{ width: 130 }}>Số lô SX</th>
-                <th style={{ width: 130 }}>Ngày SX</th>
+                <th style={{ minWidth: 165 }}>Mã sản phẩm *</th>
+                <th style={{ minWidth: 135 }}>Tên sản phẩm</th>
+                <th style={{ width: 72 }}>ĐVT</th>
+                <th style={{ width: 78 }}>SL *</th>
+                <th style={{ width: 120 }}>Số lô SX</th>
+                <th style={{ width: 128 }}>Ngày SX</th>
+                <th style={{ width: 128 }}>Hạn sử dụng</th>
+                <th style={{ width: 125 }}>Số Serial</th>
                 <th style={{ width: 42 }}></th>
               </tr>
             </thead>
@@ -244,7 +247,9 @@ function InventoryInCreateModal({ onClose, onSaved }) {
                   <td><input value={l.userUnitCode} onChange={e => setLine(idx, { userUnitCode: e.target.value })} /></td>
                   <td><input type="number" min="1" value={l.userQty} onChange={e => setLine(idx, { userQty: e.target.value })} /></td>
                   <td><input value={l.lotNo} onChange={e => setLine(idx, { lotNo: e.target.value })} /></td>
-                  <td><input type="date" value={l.productionDate} onChange={e => setLine(idx, { productionDate: e.target.value })} /></td>
+                  <td><input type="date" aria-label="Ngày sản xuất" value={l.productionDate} onChange={e => setLine(idx, { productionDate: e.target.value })} /></td>
+                  <td><input type="date" aria-label="Hạn sử dụng" value={l.expiredDate} onChange={e => setLine(idx, { expiredDate: e.target.value })} /></td>
+                  <td><input aria-label="Số Serial" value={l.serialNo} onChange={e => setLine(idx, { serialNo: e.target.value })} placeholder="SN..." /></td>
                   <td><button type="button" className="btn danger xs" onClick={() => setLines(lines.filter((_, i) => i !== idx))}>×</button></td>
                 </tr>
               ))}
@@ -289,6 +294,9 @@ function InventoryInCreateModal({ onClose, onSaved }) {
 function InventoryInDetailModal({ id, onClose, onChanged }) {
   const [m, setM] = useState(null)
   const [dtls, setDtls] = useState([])
+  const [editing, setEditing] = useState(false)
+  const [editRemark, setEditRemark] = useState('')
+  const [editInv, setEditInv] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -296,6 +304,8 @@ function InventoryInDetailModal({ id, onClose, onChanged }) {
     try {
       const master = await api.inventoryInGet(id)
       setM(master)
+      setEditRemark(master.remark || '')
+      setEditInv(master.invCodeIn || '')
       const d = await api.inventoryInDtls({ ifInvInNo: master.iF_InvInNo })
       setDtls(d.items)
     } catch (e) { setErr(e.message) }
@@ -313,14 +323,16 @@ function InventoryInDetailModal({ id, onClose, onChanged }) {
     <Modal title={m ? `Phiếu nhập kho ${m.iF_InvInNo}` : 'Chi tiết Phiếu nhập'} size="wide" onClose={onClose} footer={
       m && (
         <>
+          <button type="button" className="btn ghost sm no-print" onClick={() => window.print()}><Icon name="printer" size={14} /> In phiếu nhập</button>
           {m.iF_InvInStatus === 'PENDING' && (
             <>
-              <button type="button" className="btn success sm" disabled={busy} onClick={() => act(() => api.inventoryInApprove(id, 'Duyệt qua SPA'), `Đã duyệt phiếu nhập ${m.iF_InvInNo}!`)}>Duyệt phiếu</button>
-              <button type="button" className="btn warning sm" disabled={busy} onClick={() => act(() => api.inventoryInCancel(id, 'Hủy qua SPA'), `Đã hủy phiếu nhập ${m.iF_InvInNo}!`)}>Hủy phiếu</button>
+              <button type="button" className="btn ghost sm no-print" onClick={() => setEditing(v => !v)}>{editing ? 'Hủy sửa' : 'Sửa phiếu'}</button>
+              <button type="button" className="btn success sm" disabled={busy} onClick={() => act(() => api.inventoryInApprove(id, 'Duyệt phiếu'), `Đã duyệt phiếu nhập ${m.iF_InvInNo}!`)}>Duyệt phiếu</button>
+              <button type="button" className="btn warning sm" disabled={busy} onClick={() => act(() => api.inventoryInCancel(id, 'Hủy phiếu'), `Đã hủy phiếu nhập ${m.iF_InvInNo}!`)}>Hủy phiếu</button>
               <button type="button" className="btn danger sm" disabled={busy} onClick={() => act(async () => { await api.inventoryInDelete(id); onClose() }, `Đã xóa phiếu nhập ${m.iF_InvInNo}!`)}>Xóa</button>
             </>
           )}
-          <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
+          <button type="button" className="btn gray sm no-print" onClick={onClose}>Đóng</button>
         </>
       )
     }>
@@ -332,13 +344,29 @@ function InventoryInDetailModal({ id, onClose, onChanged }) {
             <div className="dl-item"><span className="k">Kho nhập</span><span className="v">{m.invCodeIn} {m.mii_InvName ? `· ${m.mii_InvName}` : ''}</span></div>
             <div className="dl-item"><span className="k">NCC / Khách hàng</span><span className="v">{m.customerCode || '—'} {m.mct_CustomerName ? `· ${m.mct_CustomerName}` : ''}</span></div>
             <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={m.iF_InvInStatus} /></span></div>
+            {m.remark && <div className="dl-item" style={{ gridColumn: '1 / -1' }}><span className="k">Ghi chú</span><span className="v">{m.remark}</span></div>}
           </div>
+          {editing && m.iF_InvInStatus === 'PENDING' && (
+            <div className="filter-bar" style={{ marginBottom: 14 }}>
+              <div className="f-item" style={{ minWidth: 180 }}>
+                <PickerField label="Kho nhập" type="inventory" value={editInv} onChange={setEditInv} />
+              </div>
+              <div className="f-item" style={{ flex: 2 }}>
+                <label>Ghi chú phiếu nhập</label>
+                <input value={editRemark} onChange={e => setEditRemark(e.target.value)} />
+              </div>
+              <button type="button" className="btn sm" disabled={busy} onClick={() => act(async () => {
+                await api.inventoryInUpdate(id, { InvCodeIn: editInv, Remark: editRemark })
+                setEditing(false)
+              }, `Đã cập nhật phiếu nhập ${m.iF_InvInNo}!`)}>Lưu thay đổi</button>
+            </div>
+          )}
           <div className="section-h"><span>Dòng hàng hóa chi tiết ({dtls.length})</span></div>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>ProductCode</th><th>Tên sản phẩm</th><th>ĐVT</th><th className="right">SL</th><th>Số lô SX</th><th>Trạng thái</th></tr></thead>
+              <thead><tr><th>Mã sản phẩm</th><th>Tên sản phẩm</th><th>ĐVT</th><th className="right">SL</th><th>Số lô SX</th><th>NSX / HSD</th><th>Số Serial</th><th>Trạng thái</th></tr></thead>
               <tbody>
-                {dtls.length === 0 && <tr><td colSpan={6} className="center muted">Chưa có dòng chi tiết.</td></tr>}
+                {dtls.length === 0 && <tr><td colSpan={8} className="center muted">Chưa có dòng chi tiết.</td></tr>}
                 {dtls.map(d => (
                   <tr key={d.id}>
                     <td className="mono">{d.productCode}</td>
@@ -346,6 +374,8 @@ function InventoryInDetailModal({ id, onClose, onChanged }) {
                     <td>{d.userUnitCode || d.unitCode}</td>
                     <td className="right"><b>{fmtNum(d.userQty || d.qty)}</b></td>
                     <td className="mono">{d.lotNo || '—'}</td>
+                    <td className="mono">{d.productionDate ? fmtDate(d.productionDate) : '—'} / {d.expiredDate ? fmtDate(d.expiredDate) : '—'}</td>
+                    <td className="mono">{d.serialNo || '—'}</td>
                     <td><StatusBadge value={d.iF_InvInStatusDtl} /></td>
                   </tr>
                 ))}

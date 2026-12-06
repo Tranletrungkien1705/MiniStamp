@@ -18,7 +18,7 @@ export default function VerifyActivationPage() {
       <Flash msg={msg} onClose={() => setMsg(null)} />
       <div className="tabs">
         <button type="button" className={`tab-btn ${tab === 'qr' ? 'active' : ''}`} onClick={() => setTab('qr')}>1. Tra cứu QR &amp; Kích hoạt BH</button>
-        <button type="button" className={`tab-btn ${tab === 'verified' ? 'active' : ''}`} onClick={() => setTab('verified')}>2. Tem Xác thực Kho (Inv_InventoryVerifiedID)</button>
+        <button type="button" className={`tab-btn ${tab === 'verified' ? 'active' : ''}`} onClick={() => setTab('verified')}>2. Tem Xác thực Kho</button>
         <button type="button" className={`tab-btn ${tab === 'gps' ? 'active' : ''}`} onClick={() => setTab('gps')}>3. Lịch sử Quét GPS &amp; Cảnh báo</button>
       </div>
       {tab === 'qr' && <QrVerifyTab flash={flash} />}
@@ -143,7 +143,7 @@ function VerifiedIdsTab({ flash }) {
         </div>
         <button type="button" className="btn sm" onClick={() => load(filter)}>Tìm kiếm</button>
         <button type="button" className="btn ghost sm" onClick={checkArea}>Kiểm tra lấn vùng</button>
-        <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('Inv_InventoryVerifiedID.csv', rows)}>Xuất CSV</button>
+        <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('TemXacThucKho.csv', rows)}>Xuất CSV</button>
         <div className="sp" />
         <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Thêm tem xác thực</button>
       </div>
@@ -231,7 +231,7 @@ function VerifiedIdCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Thêm Tem Xác thực Kho (Inv_InventoryVerifiedID)" size="wide" onClose={onClose} footer={
+    <Modal title="Thêm Tem Xác thực Kho" size="wide" onClose={onClose} footer={
       <>
         <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
         <button type="submit" form="vid-create-form" className="btn" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu tem'}</button>
@@ -314,7 +314,7 @@ function GpsHistoryTab({ flash }) {
       <div className="toolbar">
         <input style={{ minWidth: 240 }} placeholder="Lọc theo ProductId / Mã tem..." value={productId} onChange={e => setProductId(e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} />
         <button type="button" className="btn sm" onClick={load}>Tìm kiếm</button>
-        <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('Search_GPSSearch.csv', rows)}>Xuất CSV</button>
+        <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('LichSuQuetGPS.csv', rows)}>Xuất CSV</button>
       </div>
       <div className="table-wrap">
         <table>

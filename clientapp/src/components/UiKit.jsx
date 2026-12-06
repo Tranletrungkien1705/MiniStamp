@@ -14,13 +14,13 @@ export function Flash({ msg, onClose }) {
 export function StatusBadge({ value }) {
   const v = String(value ?? '').toUpperCase()
   const map = {
-    PENDING: ['warning', 'Chờ duyệt (PENDING)'],
-    P: ['warning', 'Chờ duyệt (P)'],
-    APPROVE: ['success', 'Đã duyệt (APPROVE)'],
+    PENDING: ['warning', 'Chờ duyệt'],
+    P: ['warning', 'Chờ duyệt'],
+    APPROVE: ['success', 'Đã duyệt'],
     APPROVED: ['success', 'Đã duyệt'],
-    A: ['success', 'Đã duyệt (A)'],
-    CANCEL: ['dark', 'Đã hủy (CANCEL)'],
-    C: ['dark', 'Đã hủy (C)'],
+    A: ['success', 'Đã duyệt'],
+    CANCEL: ['dark', 'Đã hủy'],
+    C: ['dark', 'Đã hủy'],
     FINISH: ['primary', 'Hoàn tất'],
     PAID: ['success', 'Đã thanh toán'],
     PARTIAL: ['info', 'Thanh toán 1 phần'],
@@ -29,8 +29,8 @@ export function StatusBadge({ value }) {
     SUCCESS: ['success', 'Thành công'],
     FAILED: ['danger', 'Thất bại'],
     LOCKED: ['danger', 'Đã khóa'],
-    '1': ['success', 'Hoạt động (1)'],
-    '0': ['danger', 'Ngưng (0)'],
+    '1': ['success', 'Hoạt động'],
+    '0': ['danger', 'Ngưng'],
     ACTIVE: ['success', 'Hiệu lực'],
     INACTIVE: ['danger', 'Ngưng'],
   }
@@ -79,13 +79,13 @@ export function getPropCI(obj, key) {
 // Cấu hình toàn bộ Popup Picker cho MiniStamp (Sản phẩm, Đại lý/KH, Kho, Loại N/X, Mẫu tem, Lô, ĐVVC, Địa bàn, Truy xuất, User...)
 export const PICKER_CONFIGS = {
   product: {
-    title: 'Chọn Hàng hóa / Sản phẩm (Mst_Product)',
+    title: 'Chọn Hàng hóa / Sản phẩm',
     fetch: lookups.products,
     keyField: 'productCode',
     labelField: 'productName',
     cols: [
-      { k: 'productCode', l: 'ProductCode' },
-      { k: 'code', l: 'Mã user' },
+      { k: 'productCode', l: 'Mã hệ thống' },
+      { k: 'code', l: 'Mã SP' },
       { k: 'name', l: 'Tên sản phẩm' },
       { k: 'unitCode', l: 'ĐVT' },
       { k: 'upSell', l: 'Giá bán' },
@@ -93,13 +93,13 @@ export const PICKER_CONFIGS = {
     ]
   },
   stockProduct: {
-    title: 'Chọn Hàng hóa Xuất/Nhập Kho (PRODUCT đang hoạt động)',
+    title: 'Chọn Hàng hóa Xuất/Nhập Kho',
     fetch: lookups.stockProducts,
     keyField: 'productCode',
     labelField: 'productName',
     cols: [
-      { k: 'productCode', l: 'ProductCode' },
-      { k: 'code', l: 'Mã user' },
+      { k: 'productCode', l: 'Mã hệ thống' },
+      { k: 'code', l: 'Mã SP' },
       { k: 'name', l: 'Tên sản phẩm' },
       { k: 'unitCode', l: 'ĐVT' },
       { k: 'qtyEffSt', l: 'Tồn' },
@@ -107,20 +107,20 @@ export const PICKER_CONFIGS = {
     ]
   },
   productUserCode: {
-    title: 'Chọn Mã Sản phẩm User (Mst_Product)',
+    title: 'Chọn Mã Sản phẩm',
     fetch: lookups.products,
     keyField: 'code',
     labelField: 'name',
     cols: [
       { k: 'code', l: 'Mã SP' },
-      { k: 'productCode', l: 'ProductCode' },
+      { k: 'productCode', l: 'Mã hệ thống' },
       { k: 'name', l: 'Tên sản phẩm' },
       { k: 'unitCode', l: 'ĐVT' },
       { k: 'warrantyMonths', l: 'BH (tháng)' },
     ]
   },
   productId: {
-    title: 'Chọn Sản phẩm (theo ID lô tem)',
+    title: 'Chọn Sản phẩm (theo lô tem)',
     fetch: lookups.products,
     keyField: 'id',
     labelField: 'name',
@@ -133,7 +133,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   customer: {
-    title: 'Chọn Đại lý / Khách hàng (Mst_Customer)',
+    title: 'Chọn Đại lý / Khách hàng',
     fetch: lookups.customers,
     keyField: 'customerCode',
     labelField: 'customerName',
@@ -147,19 +147,19 @@ export const PICKER_CONFIGS = {
     ]
   },
   customerSys: {
-    title: 'Chọn Khách hàng theo Mã Hệ thống (CustomerCodeSys)',
+    title: 'Chọn Khách hàng theo Mã Hệ thống',
     fetch: lookups.customers,
     keyField: 'customerCodeSys',
     labelField: 'customerName',
     cols: [
-      { k: 'customerCodeSys', l: 'CustomerCodeSys' },
+      { k: 'customerCodeSys', l: 'Mã hệ thống' },
       { k: 'customerCode', l: 'Mã KH' },
       { k: 'customerName', l: 'Tên khách hàng / đại lý' },
       { k: 'mst', l: 'MST' },
     ]
   },
   inventory: {
-    title: 'Chọn Kho hàng / Kho tem (Mst_Inventory)',
+    title: 'Chọn Kho hàng / Kho tem',
     fetch: lookups.inventories,
     keyField: 'invCode',
     labelField: 'invName',
@@ -172,7 +172,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   invInType: {
-    title: 'Chọn Loại nhập kho (Mst_InvInType)',
+    title: 'Chọn Loại nhập kho',
     fetch: lookups.invInTypes,
     keyField: 'invInType',
     labelField: 'invInTypeName',
@@ -183,7 +183,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   invOutType: {
-    title: 'Chọn Loại xuất kho (Mst_InvOutType)',
+    title: 'Chọn Loại xuất kho',
     fetch: lookups.invOutTypes,
     keyField: 'invOutType',
     labelField: 'invOutTypeName',
@@ -194,7 +194,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   printTemp: {
-    title: 'Chọn Mẫu tem in (Temp_PrintTemp)',
+    title: 'Chọn Mẫu tem in',
     fetch: lookups.printTemps,
     keyField: 'printTempCode',
     labelField: 'printTempName',
@@ -220,7 +220,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   genTimes: {
-    title: 'Chọn Đợt sinh tem (Inv_GenTimes)',
+    title: 'Chọn Đợt sinh tem',
     fetch: lookups.genTimes,
     keyField: 'genTimesNo',
     labelField: 'productName',
@@ -233,7 +233,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   inventoryIn: {
-    title: 'Chọn Phiếu nhập kho (InvF_InventoryIn)',
+    title: 'Chọn Phiếu nhập kho',
     fetch: lookups.inventoryIns,
     keyField: 'iF_InvInNo',
     labelField: 'invCodeIn',
@@ -246,7 +246,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   inventoryOut: {
-    title: 'Chọn Phiếu xuất kho (InvF_InventoryOut)',
+    title: 'Chọn Phiếu xuất kho',
     fetch: lookups.inventoryOuts,
     keyField: 'iF_InvOutNo',
     labelField: 'customerCode',
@@ -258,7 +258,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   province: {
-    title: 'Chọn Tỉnh / Thành phố (Mst_Province)',
+    title: 'Chọn Tỉnh / Thành phố',
     fetch: lookups.provinces,
     keyField: 'provinceCode',
     labelField: 'provinceName',
@@ -269,7 +269,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   district: {
-    title: 'Chọn Quận / Huyện (Mst_District)',
+    title: 'Chọn Quận / Huyện',
     fetch: lookups.districts,
     keyField: 'districtCode',
     labelField: 'districtName',
@@ -280,7 +280,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   ward: {
-    title: 'Chọn Phường / Xã (Mst_Ward)',
+    title: 'Chọn Phường / Xã',
     fetch: lookups.wards,
     keyField: 'wardCode',
     labelField: 'wardName',
@@ -291,7 +291,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   area: {
-    title: 'Chọn Khu vực (Mst_Area)',
+    title: 'Chọn Khu vực',
     fetch: lookups.areas,
     keyField: 'areaCode',
     labelField: 'areaName',
@@ -302,7 +302,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   marketArea: {
-    title: 'Chọn Vùng thị trường (Mst_MarketArea)',
+    title: 'Chọn Vùng thị trường',
     fetch: lookups.marketAreas,
     keyField: 'marketAreaCode',
     labelField: 'marketAreaName',
@@ -313,7 +313,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   customerType: {
-    title: 'Chọn Loại khách hàng (Mst_CustomerType)',
+    title: 'Chọn Loại khách hàng',
     fetch: lookups.customerTypes,
     keyField: 'customerType',
     labelField: 'customerTypeName',
@@ -323,7 +323,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   customerGroup: {
-    title: 'Chọn Nhóm khách hàng (Mst_CustomerGroup)',
+    title: 'Chọn Nhóm khách hàng',
     fetch: lookups.customerGroups,
     keyField: 'customerGrpCode',
     labelField: 'customerGrpName',
@@ -333,7 +333,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   customerSource: {
-    title: 'Chọn Nguồn khách hàng (Mst_CustomerSource)',
+    title: 'Chọn Nguồn khách hàng',
     fetch: lookups.customerSources,
     keyField: 'customerSourceCode',
     labelField: 'customerSourceName',
@@ -343,7 +343,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   productGroup: {
-    title: 'Chọn Nhóm sản phẩm (Mst_ProductGroup)',
+    title: 'Chọn Nhóm sản phẩm',
     fetch: lookups.productGroups,
     keyField: 'productGrpCode',
     labelField: 'productGrpName',
@@ -354,40 +354,40 @@ export const PICKER_CONFIGS = {
     ]
   },
   brand: {
-    title: 'Chọn Thương hiệu (OS_PrdCenter_Mst_Brand)',
+    title: 'Chọn Thương hiệu',
     fetch: lookups.brands,
     keyField: 'brandCode',
     labelField: 'brandName',
     cols: [
-      { k: 'brandCode', l: 'Mã Brand' },
+      { k: 'brandCode', l: 'Mã thương hiệu' },
       { k: 'brandName', l: 'Tên thương hiệu' },
       { k: 'flagActive', l: 'TT' },
     ]
   },
   model: {
-    title: 'Chọn Model sản phẩm (OS_PrdCenter_Mst_Model)',
+    title: 'Chọn Model sản phẩm',
     fetch: lookups.models,
     keyField: 'modelCode',
     labelField: 'modelName',
     cols: [
       { k: 'modelCode', l: 'Mã Model' },
       { k: 'modelName', l: 'Tên Model' },
-      { k: 'brandCode', l: 'Brand' },
+      { k: 'brandCode', l: 'Thương hiệu' },
     ]
   },
   spec: {
-    title: 'Chọn Quy cách / Spec (OS_PrdCenter_Mst_Spec)',
+    title: 'Chọn Quy cách sản phẩm',
     fetch: lookups.specs,
     keyField: 'specCode',
     labelField: 'specName',
     cols: [
-      { k: 'specCode', l: 'Mã Spec' },
+      { k: 'specCode', l: 'Mã quy cách' },
       { k: 'specName', l: 'Tên quy cách' },
       { k: 'modelCode', l: 'Model' },
     ]
   },
   unit: {
-    title: 'Chọn Đơn vị tính (OS_PrdCenter_Mst_Unit)',
+    title: 'Chọn Đơn vị tính',
     fetch: lookups.units,
     keyField: 'unitCode',
     labelField: 'unitName',
@@ -398,7 +398,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   vatRate: {
-    title: 'Chọn Thuế suất VAT (OS_PrdCenter_Mst_VATRate)',
+    title: 'Chọn Thuế suất VAT',
     fetch: lookups.vatRates,
     keyField: 'vatRateCode',
     labelField: 'vatDesc',
@@ -409,79 +409,79 @@ export const PICKER_CONFIGS = {
     ]
   },
   promotion: {
-    title: 'Chọn Chương trình khuyến mãi (Prm_Promotion)',
+    title: 'Chọn Chương trình khuyến mãi',
     fetch: lookups.promotions,
     keyField: 'prmCodeSys',
     labelField: 'prmName',
     cols: [
-      { k: 'prmCodeSys', l: 'PRMCodeSys' },
+      { k: 'prmCodeSys', l: 'Mã hệ thống' },
       { k: 'prmCode', l: 'Mã CT' },
       { k: 'prmName', l: 'Tên chương trình' },
       { k: 'prmStatus', l: 'TT' },
     ]
   },
   cte: {
-    title: 'Chọn Sự kiện truy xuất CTE (Mst_CTE)',
+    title: 'Chọn Sự kiện truy xuất CTE',
     fetch: lookups.ctes,
     keyField: 'cteCode',
     labelField: 'cteDesc',
     cols: [
-      { k: 'cteCode', l: 'CTECode' },
+      { k: 'cteCode', l: 'Mã CTE' },
       { k: 'cteDesc', l: 'Mô tả sự kiện' },
-      { k: 'tplVECode', l: 'Template' },
+      { k: 'tplVECode', l: 'Mẫu hiển thị' },
     ]
   },
   kde: {
-    title: 'Chọn Trường dữ liệu truy xuất KDE (Mst_KDE)',
+    title: 'Chọn Trường dữ liệu truy xuất KDE',
     fetch: lookups.kdes,
     keyField: 'kdeCode',
     labelField: 'kdeDesc',
     cols: [
-      { k: 'kdeCode', l: 'KDECode' },
+      { k: 'kdeCode', l: 'Mã KDE' },
       { k: 'kdeDesc', l: 'Mô tả' },
       { k: 'dataType', l: 'Kiểu DL' },
     ]
   },
   gln: {
-    title: 'Chọn Mã địa điểm toàn cầu GLN (Mst_GLN)',
+    title: 'Chọn Mã địa điểm toàn cầu GLN',
     fetch: lookups.glns,
     keyField: 'glnCode',
     labelField: 'glnName',
     cols: [
-      { k: 'glnCode', l: 'GLNCode' },
+      { k: 'glnCode', l: 'Mã GLN' },
       { k: 'glnName', l: 'Tên địa điểm' },
     ]
   },
   nnt: {
-    title: 'Chọn Tổ chức / NNT (Mst_NNT)',
+    title: 'Chọn Tổ chức / Doanh nghiệp',
     fetch: lookups.nnts,
     keyField: 'mst',
     labelField: 'nntFullName',
     cols: [
       { k: 'mst', l: 'MST' },
       { k: 'nntFullName', l: 'Tên tổ chức' },
-      { k: 'orgID', l: 'OrgID' },
+      { k: 'orgID', l: 'Mã đơn vị' },
     ]
   },
   sysUser: {
-    title: 'Chọn Người dùng (Sys_User)',
+    title: 'Chọn Người dùng',
     fetch: lookups.sysUsers,
     keyField: 'userCode',
     labelField: 'userName',
     cols: [
-      { k: 'userCode', l: 'UserCode' },
+      { k: 'userCode', l: 'Tài khoản' },
       { k: 'userName', l: 'Họ tên' },
       { k: 'eMail', l: 'Email' },
       { k: 'organCode', l: 'Đơn vị' },
     ]
   },
   sysGroup: {
-    title: 'Chọn Nhóm quyền (Sys_Group)',
+    title: 'Chọn Nhóm quyền',
     fetch: lookups.sysGroups,
     keyField: 'groupCode',
     labelField: 'groupName',
     cols: [
-      { k: 'groupCode', l: 'GroupCode' },
+      { k: 'groupCode', l: 'Mã nhóm' },
       { k: 'groupName', l: 'Tên nhóm' },
       { k: 'flagActive', l: 'TT' },
     ]
@@ -563,7 +563,7 @@ export function PopupPickerModal({ type, multi = false, onSelect, onClose, title
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={cfg.cols.length + 1} className="muted center" style={{ padding: 18 }}>Đang tải dữ liệu thực từ API...</td></tr>}
+            {loading && <tr><td colSpan={cfg.cols.length + 1} className="muted center" style={{ padding: 18 }}>Đang tải dữ liệu...</td></tr>}
             {!loading && rows.length === 0 && <tr><td colSpan={cfg.cols.length + 1} className="muted center" style={{ padding: 18 }}>Không có dữ liệu phù hợp.</td></tr>}
             {!loading && rows.map((row, idx) => {
               const kv = String(getPropCI(row, cfg.keyField) ?? idx)

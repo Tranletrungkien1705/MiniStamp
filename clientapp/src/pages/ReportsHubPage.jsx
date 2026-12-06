@@ -73,7 +73,7 @@ export default function ReportsHubPage() {
       <div className="card" style={{ padding: 12, position: 'sticky', top: 68, maxHeight: 'calc(100vh - 90px)', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <h3 className="card-title" style={{ marginBottom: 8 }}>Trung tâm Báo cáo ({filteredList.length}/{REPORTS_CATALOG.length})</h3>
         <input
-          placeholder="Tìm tên hoặc mã Rpt..."
+          placeholder="Tìm tên hoặc phân loại báo cáo..."
           value={search}
           onChange={e => setSearch(e.target.value)}
           style={{ marginBottom: 8 }}
@@ -98,8 +98,8 @@ export default function ReportsHubPage() {
                 cursor: 'pointer'
               }}
             >
-              <div className="mono" style={{ fontWeight: 700, fontSize: 12, color: active?.id === r.id ? 'var(--brand)' : 'var(--ink)' }}>{r.code}</div>
-              <div className="muted" style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</div>
+              <div style={{ fontWeight: 700, fontSize: 12.5, color: active?.id === r.id ? 'var(--brand)' : 'var(--ink)' }}>{r.title}</div>
+              <div className="muted" style={{ fontSize: 11 }}>{r.wave}</div>
             </button>
           ))}
         </div>
@@ -110,13 +110,13 @@ export default function ReportsHubPage() {
           <div className="card">
             <div className="card-header">
               <div>
-                <h2 className="card-title">{active.title} <span className="pill">{active.code}</span></h2>
-                <div className="muted">API: <span className="mono">/api/v1{active.path}</span></div>
+                <h2 className="card-title">{active.title} <span className="pill">{active.wave}</span></h2>
+                <div className="muted">Thống kê quản trị thời gian thực · Xuất dữ liệu CSV</div>
               </div>
               <div className="row">
                 <button type="button" className="btn sm" onClick={() => runReport(active, filters)}>Chạy báo cáo</button>
                 <button type="button" className="btn ghost sm" onClick={() => {
-                  if (!exportRowsCsv(`${active.code}.csv`, rows)) setErr('Không có dữ liệu báo cáo để xuất CSV.')
+                  if (!exportRowsCsv(`${active.id}.csv`, rows)) setErr('Không có dữ liệu báo cáo để xuất CSV.')
                 }}>Xuất CSV</button>
               </div>
             </div>

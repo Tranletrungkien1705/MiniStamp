@@ -49,7 +49,7 @@ export default function InventoryOutPage() {
 
         <div className="tabs">
           <button type="button" className={`tab-btn ${tab === 'out' ? 'active' : ''}`} onClick={() => setTab('out')}>1. Danh sách Phiếu xuất kho</button>
-          <button type="button" className={`tab-btn ${tab === 'cross' ? 'active' : ''}`} onClick={() => setTab('cross')}>2. Xuất chéo kho (ExportCross)</button>
+          <button type="button" className={`tab-btn ${tab === 'cross' ? 'active' : ''}`} onClick={() => setTab('cross')}>2. Xuất chéo đa kho</button>
         </div>
 
         {tab === 'cross' ? <ExportCrossTab flash={flash} /> : (
@@ -70,9 +70,9 @@ export default function InventoryOutPage() {
             <label>Trạng thái</label>
             <select value={filter.status} onChange={e => setFilter({ ...filter, status: e.target.value })}>
               <option value="">Tất cả</option>
-              <option value="PENDING">Chờ duyệt (PENDING)</option>
-              <option value="APPROVE">Đã duyệt (APPROVE)</option>
-              <option value="CANCEL">Đã hủy (CANCEL)</option>
+              <option value="PENDING">Chờ duyệt</option>
+              <option value="APPROVE">Đã duyệt</option>
+              <option value="CANCEL">Đã hủy</option>
             </select>
           </div>
           <button type="button" className="btn sm" onClick={() => load(filter)}>Tìm kiếm</button>
@@ -190,7 +190,7 @@ function InventoryOutCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tạo Phiếu xuất kho Đa dòng (InvF_InventoryOut)" size="xl" onClose={onClose} footer={
+    <Modal title="Tạo Phiếu xuất kho Đa dòng" size="xl" onClose={onClose} footer={
       <>
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 'auto', marginBottom: 0 }}>
           <input type="checkbox" checked={form.approveNow} onChange={e => setForm(p => ({ ...p, approveNow: e.target.checked }))} />
@@ -305,6 +305,8 @@ function InventoryOutCreateModal({ onClose, onSaved }) {
 function InventoryOutDetailModal({ id, onClose, onChanged }) {
   const [data, setData] = useState(null)
   const [qrs, setQrs] = useState([])
+  const [targetProductCode, setTargetProductCode] = useState('')
+  const [qrType, setQrType] = useState('TEM')
   const [newQr, setNewQr] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -313,6 +315,8 @@ function InventoryOutDetailModal({ id, onClose, onChanged }) {
     try {
       const r = await api.inventoryOutFullGet(id)
       setData(r)
+      const details = r?.details || []
+      setTargetProductCode(prev => (prev && details.some(d => d.productCode === prev)) ? prev : (details[0]?.productCode || ''))
       if (r?.master?.iF_InvOutNo) {
         const qRes = await api.invOutQrs({ ifInvOutNo: r.master.iF_InvOutNo })
         setQrs(qRes.items)
@@ -332,14 +336,23 @@ function InventoryOutDetailModal({ id, onClose, onChanged }) {
   }
 
   const addQr = async () => {
-    if (!newQr.trim() || !dtls[0]) return
+    const prodCode = targetProductCode || dtls[0]?.productCode
+    const codes = newQr.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean)
+    if (codes.length === 0 || !prodCode) {
+      setErr('Vui lòng chọn sản phẩm và nhập ít nhất 1 mã QR.')
+      return
+    }
     await act(() => api.invOutQrsSave({
       IF_InvOutNo: m.iF_InvOutNo,
-      ScopeProductCode: dtls[0].productCode,
-      Scoped: false,
-      Items: [{ ProductCode: dtls[0].productCode, QRCode: newQr.trim(), QRType: 'TEM' }]
-    }), `Đã gán mã QR ${newQr.trim()} vào phiếu xuất ${m.iF_InvOutNo}!`)
+      ScopeProductCode: '',
+      Scoped: true,
+      Items: codes.map(code => ({ ProductCode: prodCode, QRCode: code, QRType: qrType }))
+    }), `Đã gán ${codes.length} mã QR cho sản phẩm ${prodCode} trên phiếu ${m.iF_InvOutNo}!`)
     setNewQr('')
+  }
+
+  const removeQr = async (qrId) => {
+    await act(() => api.invOutQrDelete(qrId), 'Đã gỡ mã QR khỏi phiếu xuất!')
   }
 
   const stepIdx = !m ? 0 : m.iF_InvOutStatus === 'APPROVE' ? 3 : (qrs.length > 0 ? 2 : 1)
@@ -375,42 +388,67 @@ function InventoryOutDetailModal({ id, onClose, onChanged }) {
           <div className="section-h"><span>Dòng hàng hóa xuất kho ({dtls.length})</span></div>
           <div className="table-wrap" style={{ marginBottom: 14 }}>
             <table>
-              <thead><tr><th>ProductCode</th><th>ĐVT</th><th className="right">SL</th><th className="right">Đơn giá</th><th className="right">Thành tiền</th><th>Trạng thái</th></tr></thead>
+              <thead><tr><th>Mã sản phẩm</th><th>ĐVT</th><th className="right">SL</th><th className="right">Đã gán QR</th><th className="right">Đơn giá</th><th className="right">Thành tiền</th><th>Trạng thái</th>{m.iF_InvOutStatus === 'PENDING' && <th>Gán QR</th>}</tr></thead>
               <tbody>
-                {dtls.map(d => (
-                  <tr key={d.id}>
-                    <td className="mono">{d.productCode}</td>
-                    <td>{d.unitCode}</td>
-                    <td className="right"><b>{fmtNum(d.qty)}</b></td>
-                    <td className="right">{fmtMoney(d.upOut)}</td>
-                    <td className="right">{fmtMoney(d.valOutAfterDesc ?? d.valOut)}</td>
-                    <td><StatusBadge value={d.iF_InvOutStatusDtl} /></td>
-                  </tr>
-                ))}
+                {dtls.map(d => {
+                  const assignedCnt = qrs.filter(q => q.productCode === d.productCode).length
+                  const isSel = targetProductCode === d.productCode
+                  return (
+                    <tr key={d.id} style={isSel ? { background: 'var(--brand-soft)' } : undefined}>
+                      <td className="mono"><b>{d.productCode}</b>{d.mp_ProductName ? <div className="muted" style={{ fontFamily: 'inherit', fontSize: 11.5 }}>{d.mp_ProductName}</div> : null}</td>
+                      <td>{d.unitCode}</td>
+                      <td className="right"><b>{fmtNum(d.qty)}</b></td>
+                      <td className="right"><span className={`badge ${assignedCnt > 0 ? 'info' : 'secondary'}`}>{assignedCnt}</span></td>
+                      <td className="right">{fmtMoney(d.upOut)}</td>
+                      <td className="right">{fmtMoney(d.valOutAfterDesc ?? d.valOut)}</td>
+                      <td><StatusBadge value={d.iF_InvOutStatusDtl} /></td>
+                      {m.iF_InvOutStatus === 'PENDING' && (
+                        <td>
+                          <button type="button" className={`btn xs ${isSel ? '' : 'ghost'}`} onClick={() => setTargetProductCode(d.productCode)}>
+                            {isSel ? 'Đang chọn' : 'Chọn gán QR'}
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
 
-          <div className="section-h">
+          <div className="section-h" style={{ flexWrap: 'wrap' }}>
             <span>Tem QR đã gán theo phiếu xuất ({qrs.length})</span>
-            {dtls.length > 0 && (
-              <div className="row">
-                <input style={{ width: 180 }} placeholder="Nhập mã QRCode..." value={newQr} onChange={e => setNewQr(e.target.value)} />
-                <button type="button" className="btn ghost sm" disabled={busy} onClick={addQr}>+ Gán QR</button>
+            {dtls.length > 0 && m.iF_InvOutStatus === 'PENDING' && (
+              <div className="row" style={{ flexWrap: 'wrap' }}>
+                <select aria-label="Chọn sản phẩm gán QR" style={{ width: 'auto', minWidth: 165 }} value={targetProductCode} onChange={e => setTargetProductCode(e.target.value)}>
+                  {dtls.map(d => (
+                    <option key={d.id} value={d.productCode}>{d.productCode}{d.mp_ProductName ? ` — ${d.mp_ProductName}` : ''}</option>
+                  ))}
+                </select>
+                <select aria-label="Loại mã QR" style={{ width: 98 }} value={qrType} onChange={e => setQrType(e.target.value)}>
+                  <option value="TEM">TEM</option>
+                  <option value="BOX">BOX</option>
+                  <option value="CARTON">CARTON</option>
+                </select>
+                <input style={{ width: 220 }} placeholder="Nhập 1 hoặc nhiều QR (phân cách ,)..." value={newQr} onChange={e => setNewQr(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addQr() } }} />
+                <button type="button" className="btn sm" disabled={busy} onClick={addQr}>+ Gán QR</button>
               </div>
             )}
           </div>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>QRCode</th><th>ProductCode</th><th>Loại QR</th><th>BoxNo</th></tr></thead>
+              <thead><tr><th>Mã QR</th><th>Mã sản phẩm</th><th>Loại QR</th><th>Mã thùng</th>{m.iF_InvOutStatus === 'PENDING' && <th>Thao tác</th>}</tr></thead>
               <tbody>
-                {qrs.length === 0 && <tr><td colSpan={4} className="center muted">Chưa gán tem QR cụ thể.</td></tr>}
+                {qrs.length === 0 && <tr><td colSpan={m.iF_InvOutStatus === 'PENDING' ? 5 : 4} className="center muted">Chưa gán tem QR cụ thể.</td></tr>}
                 {qrs.map(q => (
                   <tr key={q.id}>
-                    <td className="mono">{q.qRCode}</td>
+                    <td className="mono">{q.qrCode || q.qRCode}</td>
                     <td className="mono">{q.productCode}</td>
-                    <td>{q.qRType}</td>
-                    <td className="mono">{q.boxNo || '—'}</td>
+                    <td><span className="pill">{q.qrType || q.qRType}</span></td>
+                    <td className="mono">{q.boxNo || q.canNo || '—'}</td>
+                    {m.iF_InvOutStatus === 'PENDING' && (
+                      <td><button type="button" className="btn danger xs" disabled={busy} onClick={() => removeQr(q.id)}>Gỡ</button></td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -425,6 +463,9 @@ function InventoryOutDetailModal({ id, onClose, onChanged }) {
 function ExportCrossTab({ flash }) {
   const [rows, setRows] = useState([])
   const [q, setQ] = useState('')
+  const [detailRow, setDetailRow] = useState(null)
+  const [showCreate, setShowCreate] = useState(false)
+
   const load = async (kw = q) => {
     try {
       const r = await api.exportCrossCovers({ q: kw })
@@ -439,7 +480,8 @@ function ExportCrossTab({ flash }) {
         <input style={{ minWidth: 240 }} placeholder="Tìm theo mã hàng / tên hàng xuất chéo..." value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} />
         <button type="button" className="btn gray sm" onClick={() => load()}>Tìm kiếm</button>
         <div className="sp" />
-        <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('ExportCross.csv', rows)}>Xuất CSV</button>
+        <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('XuatCheoKho.csv', rows)}>Xuất CSV</button>
+        <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo dòng xuất chéo</button>
       </div>
       <div className="table-wrap">
         <table>
@@ -453,12 +495,13 @@ function ExportCrossTab({ flash }) {
               <th className="right">SL xuất</th>
               <th className="right">Thành tiền sau CK</th>
               <th>Trạng thái</th>
+              <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 18 }}>Chưa có dòng xuất chéo kho.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 18 }}>Chưa có dòng xuất chéo kho.</td></tr>}
             {rows.map(c => (
-              <tr key={c.id}>
+              <tr key={c.id} className="clickable" onClick={() => setDetailRow(c)}>
                 <td className="mono"><b>{c.iF_InvOutNo}</b></td>
                 <td className="mono">{c.productCodeRoot}</td>
                 <td>{c.mp_root_ProductName || '—'}</td>
@@ -467,11 +510,153 @@ function ExportCrossTab({ flash }) {
                 <td className="right"><b>{fmtNum(c.qtyOut)}</b></td>
                 <td className="right">{fmtMoney(c.valOutAfterDesc)}</td>
                 <td><StatusBadge value={c.iF_InvOutStatusDtl} /></td>
+                <td><button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setDetailRow(c) }}>Chi tiết</button></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {detailRow && (
+        <ExportCrossDetailModal item={detailRow} onClose={() => setDetailRow(null)} />
+      )}
+      {showCreate && (
+        <ExportCrossCreateModal
+          onClose={() => setShowCreate(false)}
+          onSaved={(no) => { setShowCreate(false); flash(true, `Đã lưu phân bổ xuất chéo cho phiếu ${no}!`); load() }}
+        />
+      )}
     </div>
+  )
+}
+
+function ExportCrossDetailModal({ item, onClose }) {
+  return (
+    <Modal title={`Chi tiết Xuất chéo — ${item.iF_InvOutNo}`} size="wide" onClose={onClose} footer={
+      <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
+    }>
+      <div className="dl">
+        <div className="dl-item"><span className="k">Số phiếu xuất</span><span className="v mono">{item.iF_InvOutNo}</span></div>
+        <div className="dl-item"><span className="k">Mã hàng gốc</span><span className="v mono">{item.productCodeRoot}</span></div>
+        <div className="dl-item"><span className="k">Tên hàng hóa</span><span className="v">{item.mp_root_ProductName || '—'}</span></div>
+        <div className="dl-item"><span className="k">Kho xuất thực tế</span><span className="v mono">{item.invCodeOutActual || item.listInvCodeOutActual || '—'}</span></div>
+        <div className="dl-item"><span className="k">Đơn vị tính</span><span className="v">{item.unitCode || '—'}</span></div>
+        <div className="dl-item"><span className="k">SL đặt / SL xuất / Còn lại</span><span className="v tnum">{fmtNum(item.qty)} / <b>{fmtNum(item.qtyOut)}</b> / {fmtNum(item.qtyRemain)}</span></div>
+        <div className="dl-item"><span className="k">Đơn giá / Giảm giá</span><span className="v tnum">{fmtMoney(item.upOut)} / {fmtMoney(item.upOutDesc)}</span></div>
+        <div className="dl-item"><span className="k">Thành tiền sau CK</span><span className="v tnum"><b>{fmtMoney(item.valOutAfterDesc)}</b></span></div>
+        <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={item.iF_InvOutStatusDtl} /></span></div>
+        <div className="dl-item"><span className="k">Cập nhật lần cuối</span><span className="v">{fmtDateTime(item.logLUDTimeUTC)} · {item.logLUBy || '—'}</span></div>
+        <div className="dl-item" style={{ gridColumn: '1 / -1' }}><span className="k">Ghi chú</span><span className="v">{item.remark || '—'}</span></div>
+      </div>
+    </Modal>
+  )
+}
+
+function ExportCrossCreateModal({ onClose, onSaved }) {
+  const [invOutNo, setInvOutNo] = useState('')
+  const [lines, setLines] = useState([{ productCodeRoot: '', invCodeOutActual: 'KHO.TONG', unitCode: 'BAO', qty: 10, qtyOut: 5, upOut: 265000, upOutDesc: 0, remark: '' }])
+  const [picker, setPicker] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState('')
+
+  const setLine = (idx, patch) => setLines(prev => prev.map((l, i) => i === idx ? { ...l, ...patch } : l))
+
+  const submit = async (e) => {
+    e.preventDefault(); setErr('')
+    if (!invOutNo.trim()) return setErr('Vui lòng chọn Phiếu xuất kho (trạng thái Chờ duyệt).')
+    const valid = lines.filter(l => l.productCodeRoot.trim() && Number(l.qty) > 0 && Number(l.qtyOut) > 0)
+    if (valid.length === 0) return setErr('Cần ít nhất 1 dòng hàng hóa xuất chéo hợp lệ.')
+    setSaving(true)
+    try {
+      await api.exportCrossSave({
+        IF_InvOutNo: invOutNo.trim(),
+        ReplaceAll: false,
+        Lines: valid.map(l => ({
+          ProductCodeRoot: l.productCodeRoot.trim(),
+          InvCodeOutActual: l.invCodeOutActual.trim() || 'KHO.TONG',
+          UnitCode: l.unitCode || 'CAI',
+          Qty: Number(l.qty),
+          QtyOut: Number(l.qtyOut),
+          UPOut: Number(l.upOut) || 0,
+          UPOutDesc: Number(l.upOutDesc) || 0,
+          Remark: l.remark || undefined,
+        }))
+      })
+      onSaved(invOutNo.trim())
+    } catch (ex) { setErr(ex.message) }
+    finally { setSaving(false) }
+  }
+
+  return (
+    <Modal title="Tạo / Cập nhật Phân bổ Xuất chéo Kho" size="xl" onClose={onClose} footer={
+      <>
+        <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
+        <button type="submit" form="exp-cross-form" className="btn" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu Xuất chéo'}</button>
+      </>
+    }>
+      <form id="exp-cross-form" onSubmit={submit}>
+        {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
+        <div className="form-grid">
+          <PickerField
+            label="Số phiếu xuất kho (Chờ duyệt)"
+            type="inventoryOut"
+            required
+            value={invOutNo}
+            onChange={setInvOutNo}
+            placeholder="Chọn phiếu xuất PENDING..."
+          />
+        </div>
+        <div className="section-h">
+          <span>Danh sách hàng xuất chéo ({lines.length} dòng)</span>
+          <button type="button" className="btn ghost sm" onClick={() => setLines([...lines, { productCodeRoot: '', invCodeOutActual: 'KHO.TONG', unitCode: 'BAO', qty: 10, qtyOut: 5, upOut: 265000, upOutDesc: 0, remark: '' }])}>+ Thêm dòng</button>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th style={{ minWidth: 170 }}>Mã hàng gốc *</th>
+                <th style={{ width: 130 }}>Kho xuất thực tế</th>
+                <th style={{ width: 80 }}>SL đặt</th>
+                <th style={{ width: 80 }}>SL xuất</th>
+                <th style={{ width: 115 }}>Đơn giá</th>
+                <th style={{ width: 100 }}>Giảm giá</th>
+                <th style={{ width: 42 }}></th>
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((l, idx) => (
+                <tr key={idx}>
+                  <td className="center">{idx + 1}</td>
+                  <td>
+                    <div className="picker-box">
+                      <input value={l.productCodeRoot} onChange={e => setLine(idx, { productCodeRoot: e.target.value })} placeholder="Mã SP..." />
+                      <button type="button" className="btn ghost xs" onClick={() => setPicker(idx)}>…</button>
+                    </div>
+                  </td>
+                  <td><input value={l.invCodeOutActual} onChange={e => setLine(idx, { invCodeOutActual: e.target.value })} /></td>
+                  <td><input type="number" min="1" value={l.qty} onChange={e => setLine(idx, { qty: e.target.value })} /></td>
+                  <td><input type="number" min="1" value={l.qtyOut} onChange={e => setLine(idx, { qtyOut: e.target.value })} /></td>
+                  <td><input type="number" min="0" value={l.upOut} onChange={e => setLine(idx, { upOut: e.target.value })} /></td>
+                  <td><input type="number" min="0" value={l.upOutDesc} onChange={e => setLine(idx, { upOutDesc: e.target.value })} /></td>
+                  <td><button type="button" className="btn danger xs" onClick={() => setLines(lines.filter((_, i) => i !== idx))}>×</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </form>
+      {picker !== null && (
+        <PopupPickerModal
+          type="stockProduct"
+          onClose={() => setPicker(null)}
+          onSelect={(sel) => setLine(picker, {
+            productCodeRoot: getPropCI(sel, 'productCode') || getPropCI(sel, 'code') || '',
+            unitCode: getPropCI(sel, 'unitCode') || 'CAI',
+            upOut: Number(getPropCI(sel, 'upSell') ?? 200000),
+          })}
+        />
+      )}
+    </Modal>
   )
 }

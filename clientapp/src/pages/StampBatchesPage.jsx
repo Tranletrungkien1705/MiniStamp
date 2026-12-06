@@ -23,9 +23,9 @@ export default function StampBatchesPage() {
         <Flash msg={msg} onClose={() => setMsg(null)} />
         <div className="tabs">
           <button type="button" className={`tab-btn ${tab === 'batches' ? 'active' : ''}`} onClick={() => setTab('batches')}>1. Lô tem QR</button>
-          <button type="button" className={`tab-btn ${tab === 'gentimes' ? 'active' : ''}`} onClick={() => setTab('gentimes')}>2. Đợt sinh tem InBrand</button>
+          <button type="button" className={`tab-btn ${tab === 'gentimes' ? 'active' : ''}`} onClick={() => setTab('gentimes')}>2. Đợt sinh tem</button>
           <button type="button" className={`tab-btn ${tab === 'secrets' ? 'active' : ''}`} onClick={() => setTab('secrets')}>3. Tem bí mật &amp; Thùng hộp</button>
-          <button type="button" className={`tab-btn ${tab === 'printbk' ? 'active' : ''}`} onClick={() => setTab('printbk')}>4. Mẫu tem in (PrintTemp BK)</button>
+          <button type="button" className={`tab-btn ${tab === 'printbk' ? 'active' : ''}`} onClick={() => setTab('printbk')}>4. Mẫu tem in</button>
         </div>
         {tab === 'batches' && <BatchesTab flash={flash} />}
         {tab === 'gentimes' && <GenTimesTab flash={flash} />}
@@ -64,20 +64,24 @@ function BatchesTab({ flash }) {
       <div className="section-h"><span>Danh sách Lô tem QR ({batches.length})</span></div>
       <div className="table-wrap" style={{ marginBottom: 16 }}>
         <table>
-          <thead><tr><th>Mã lô</th><th>Sản phẩm</th><th>Số lô SX</th><th>NSX</th><th className="right">SL tem</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
+          <thead><tr><th>Mã lô</th><th>Sản phẩm</th><th>Số lô SX</th><th>NSX</th><th className="right">SL tem</th><th>Trạng thái</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
           <tbody>
-            {batches.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Chưa có lô tem QR.</td></tr>}
-            {batches.map(b => (
-              <tr key={b.id} className="clickable" onClick={() => setOpenBatchId(b.id)}>
-                <td className="mono"><b>{b.code}</b></td>
-                <td>{b.product || '—'}</td>
-                <td className="mono">{b.lotNo || '—'}</td>
-                <td>{fmtDate(b.mfgDate)}</td>
-                <td className="right"><b>{fmtNum(b.quantity)}</b></td>
-                <td>{fmtDate(b.createdAt)}</td>
-                <td><button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setOpenBatchId(b.id) }}>Xem QR / PIN</button></td>
-              </tr>
-            ))}
+            {batches.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 18 }}>Chưa có lô tem QR.</td></tr>}
+            {batches.map(b => {
+              const allVoid = b.quantity > 0 && b.voided >= b.quantity
+              return (
+                <tr key={b.id} className="clickable" onClick={() => setOpenBatchId(b.id)}>
+                  <td className="mono"><b>{b.code}</b></td>
+                  <td>{b.product || '—'}</td>
+                  <td className="mono">{b.lotNo || '—'}</td>
+                  <td>{fmtDate(b.mfgDate)}</td>
+                  <td className="right"><b>{fmtNum(b.quantity)}</b></td>
+                  <td><span className={`badge ${allVoid ? 'danger' : 'success'}`}>{allVoid ? 'Đã thu hồi' : 'Hiệu lực'}</span></td>
+                  <td>{fmtDate(b.createdAt)}</td>
+                  <td><button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setOpenBatchId(b.id) }}>Xem QR / PIN</button></td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -103,49 +107,133 @@ function BatchesTab({ flash }) {
         </table>
       </div>
 
-      {openBatchId && <BatchDetailModal id={openBatchId} onClose={() => setOpenBatchId(null)} />}
+      {openBatchId && (
+        <BatchDetailModal
+          id={openBatchId}
+          onClose={() => setOpenBatchId(null)}
+          onRevoked={(msgText) => { flash(true, msgText); load() }}
+        />
+      )}
       {showGen && <BatchGenerateModal onClose={() => setShowGen(false)} onSaved={() => { setShowGen(false); flash(true, 'Đã sinh lô tem QR mới thành công!'); load() }} />}
     </div>
   )
 }
 
-function BatchDetailModal({ id, onClose }) {
+function BatchDetailModal({ id, onClose, onRevoked }) {
   const [b, setB] = useState(null)
-  useEffect(() => { api.batchGet(id).then(setB) }, [id])
+  const [viewMode, setViewMode] = useState('table')
+  const [confirmRevoke, setConfirmRevoke] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+
+  const loadBatch = async () => {
+    try { setB(await api.batchGet(id)) }
+    catch (e) { setErr(e.message) }
+  }
+  useEffect(() => { setConfirmRevoke(false); loadBatch() }, [id])
+
+  const exportQrPinCsv = () => {
+    if (!b || !b.stamps?.length) return
+    const origin = window.location.origin
+    const exportList = b.stamps.map(s => ({
+      BatchCode: b.code,
+      Product: b.product || '',
+      LotNo: b.lotNo || '',
+      QR_ID: s.qrId,
+      PIN: s.pin,
+      Verify_URL: `${origin}/Verify?code=${encodeURIComponent(s.qrId)}`,
+      ScanCount: s.scanCount,
+      Status: s.statusText,
+    }))
+    exportRowsCsv(`LoTem_${b.code}_QR_PIN.csv`, exportList)
+  }
+
+  const handleRevoke = async () => {
+    setBusy(true); setErr('')
+    try {
+      const r = await api.batchRevoke(id)
+      setConfirmRevoke(false)
+      await loadBatch()
+      onRevoked?.(`Đã thu hồi lô tem ${b?.code} (${r.revokedCount} tem chuyển sang Vô hiệu)!`)
+    } catch (e) { setErr(e.message) }
+    finally { setBusy(false) }
+  }
+
+  const allVoid = b && b.quantity > 0 && (b.voided >= b.quantity || (b.stamps?.length > 0 && b.stamps.every(s => s.status === 2)))
   const stepIdx = !b ? 0 : (b.activated > 0 ? 3 : 2)
+
   return (
     <Modal title={b ? `Chi tiết Lô tem ${b.code}` : 'Đang tải...'} size="wide" onClose={onClose} footer={
       b && (
         <>
-          <button type="button" className="btn ghost sm no-print" onClick={() => window.print()}><Icon name="printer" size={14} /> In danh sách tem QR</button>
+          <button type="button" className="btn ghost sm no-print" onClick={exportQrPinCsv}>Xuất CSV QR + PIN</button>
+          <button type="button" className="btn ghost sm no-print" onClick={() => window.print()}><Icon name="printer" size={14} /> In nhãn QR</button>
+          {!allVoid && !confirmRevoke && (
+            <button type="button" className="btn danger sm no-print" disabled={busy} onClick={() => setConfirmRevoke(true)}>Thu hồi lô tem</button>
+          )}
           <button type="button" className="btn gray sm no-print" onClick={onClose}>Đóng</button>
         </>
       )
     }>
+      {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
       {!b ? <p className="muted">Đang tải dữ liệu...</p> : (
         <>
           <WorkflowStepper steps={['Khởi tạo lô', 'Sinh mã QR/PIN', 'Phát hành kho', 'Kích hoạt BH']} currentIdx={stepIdx} />
+          {confirmRevoke && (
+            <div className="flash err no-print" style={{ marginBottom: 12 }}>
+              <span>Xác nhận thu hồi toàn bộ tem trong lô <b>{b.code}</b>? Người tiêu dùng quét mã thuộc lô này sẽ nhận cảnh báo tem đã vô hiệu.</span>
+              <div className="row">
+                <button type="button" className="btn danger xs" disabled={busy} onClick={handleRevoke}>{busy ? 'Đang thu hồi...' : 'Xác nhận thu hồi'}</button>
+                <button type="button" className="btn gray xs" disabled={busy} onClick={() => setConfirmRevoke(false)}>Hủy</button>
+              </div>
+            </div>
+          )}
           <div className="dl">
             <div className="dl-item"><span className="k">Sản phẩm</span><span className="v">{b.product}</span></div>
             <div className="dl-item"><span className="k">Số lô SX</span><span className="v mono">{b.lotNo || '—'}</span></div>
             <div className="dl-item"><span className="k">NSX</span><span className="v">{fmtDate(b.mfgDate)}</span></div>
-            <div className="dl-item"><span className="k">SL tem / Kích hoạt</span><span className="v">{b.quantity} / {b.activated}</span></div>
+            <div className="dl-item"><span className="k">SL tem / Kích hoạt / Thu hồi</span><span className="v tnum">{b.quantity} / {b.activated} / <b style={{ color: b.voided > 0 ? 'var(--danger)' : 'inherit' }}>{b.voided ?? 0}</b></span></div>
           </div>
-          <div className="table-wrap" style={{ maxHeight: 340, overflowY: 'auto' }}>
-            <table>
-              <thead><tr><th>QR ID</th><th>PIN</th><th className="right">Quét</th><th>Trạng thái</th></tr></thead>
-              <tbody>
-                {(b.stamps || []).map(s => (
-                  <tr key={s.id}>
-                    <td className="mono">{s.qrId}</td>
-                    <td className="mono">{s.pin}</td>
-                    <td className="right">{s.scanCount}</td>
-                    <td><span className={`badge ${s.status === 1 ? 'success' : s.status === 2 ? 'danger' : 'secondary'}`}>{s.statusText}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+
+          <div className="row no-print" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+            <div className="tabs" style={{ marginBottom: 0 }}>
+              <button type="button" className={`tab-btn ${viewMode === 'table' ? 'active' : ''}`} onClick={() => setViewMode('table')}>Bảng chi tiết ({b.stamps?.length || 0})</button>
+              <button type="button" className={`tab-btn ${viewMode === 'matrix' ? 'active' : ''}`} onClick={() => setViewMode('matrix')}>Lưới tem QR (In nhãn)</button>
+            </div>
+            <span className={`badge ${allVoid ? 'danger' : 'success'}`}>{allVoid ? 'Lô đã thu hồi' : 'Đang hiệu lực'}</span>
           </div>
+
+          {viewMode === 'matrix' ? (
+            <div className="qr-matrix" style={{ maxHeight: 380, overflowY: 'auto' }}>
+              {(b.stamps || []).map(s => (
+                <div key={s.id} className="qr-card">
+                  <div className="qr-svg-box">
+                    <img src={api.stampQrSvgUrl(s.qrId, 4)} alt={`QR ${s.qrId}`} loading="lazy" />
+                  </div>
+                  <div className="mono" style={{ fontWeight: 700, fontSize: 12 }}>{s.qrId}</div>
+                  <div className="muted mono" style={{ fontSize: 11 }}>PIN: {s.pin}</div>
+                  <span className={`badge ${s.status === 1 ? 'success' : s.status === 2 ? 'danger' : 'secondary'}`}>{s.statusText}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="table-wrap" style={{ maxHeight: 340, overflowY: 'auto' }}>
+              <table>
+                <thead><tr><th>QR SVG</th><th>QR ID</th><th>PIN</th><th className="right">Quét</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                  {(b.stamps || []).map(s => (
+                    <tr key={s.id}>
+                      <td><img className="qr-thumb" src={api.stampQrSvgUrl(s.qrId, 3)} alt={`QR ${s.qrId}`} loading="lazy" /></td>
+                      <td className="mono"><b>{s.qrId}</b></td>
+                      <td className="mono">{s.pin}</td>
+                      <td className="right">{s.scanCount}</td>
+                      <td><span className={`badge ${s.status === 1 ? 'success' : s.status === 2 ? 'danger' : 'secondary'}`}>{s.statusText}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </>
       )}
     </Modal>
@@ -169,7 +257,7 @@ function BatchGenerateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Sinh lô tem QR mới (StampBatch)" onClose={onClose} footer={
+    <Modal title="Sinh lô tem QR mới" onClose={onClose} footer={
       <>
         <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
         <button type="submit" form="gen-batch-form" className="btn" disabled={saving}>{saving ? 'Đang sinh...' : 'Sinh lô tem'}</button>
@@ -201,6 +289,7 @@ function GenTimesTab({ flash }) {
   const [summary, setSummary] = useState(null)
   const [q, setQ] = useState('')
   const [showCreate, setShowCreate] = useState(false)
+  const [detailId, setDetailId] = useState(null)
 
   const load = async () => {
     try {
@@ -228,7 +317,8 @@ function GenTimesTab({ flash }) {
         <input style={{ minWidth: 220 }} placeholder="Tìm số đợt / mã SP..." value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} />
         <button type="button" className="btn gray sm" onClick={load}>Tìm kiếm</button>
         <div className="sp" />
-        <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo đợt sinh tem InBrand</button>
+        <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('DotSinhTem.csv', rows)}>Xuất CSV</button>
+        <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo đợt sinh tem</button>
       </div>
       <div className="table-wrap">
         <table>
@@ -236,7 +326,7 @@ function GenTimesTab({ flash }) {
           <tbody>
             {rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 18 }}>Chưa có đợt sinh tem.</td></tr>}
             {rows.map(g => (
-              <tr key={g.id}>
+              <tr key={g.id} className="clickable" onClick={() => setDetailId(g.id)}>
                 <td className="mono"><b>{g.genTimesNo}</b></td>
                 <td className="mono">{g.productCode}</td>
                 <td>{g.productName}</td>
@@ -244,22 +334,153 @@ function GenTimesTab({ flash }) {
                 <td><span className="pill">{g.qrType}</span></td>
                 <td className="right">{fmtNum(g.qty)}</td>
                 <td className="mono">{g.productionLotNo || '—'}</td>
-                <td><button type="button" className="btn danger xs" onClick={() => del(g.id)}>Xóa</button></td>
+                <td>
+                  <div className="row" onClick={e => e.stopPropagation()}>
+                    <button type="button" className="btn ghost xs" onClick={() => setDetailId(g.id)}>Chi tiết</button>
+                    <button type="button" className="btn danger xs" onClick={() => del(g.id)}>Xóa</button>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {showCreate && <GenTimesModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã tạo đợt sinh tem InBrand!'); load() }} />}
+      {detailId && <GenTimesDetailModal id={detailId} onClose={() => setDetailId(null)} />}
+      {showCreate && <GenTimesModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã tạo đợt sinh tem thành công!'); load() }} />}
     </div>
+  )
+}
+
+function GenTimesDetailModal({ id, onClose }) {
+  const [data, setData] = useState(null)
+  const [err, setErr] = useState('')
+  const [subTab, setSubTab] = useState('ids')
+
+  useEffect(() => {
+    api.genTimesDetail(id).then(setData).catch(e => setErr(e.message))
+  }, [id])
+
+  const g = data?.item
+  const verifiedIds = data?.verifiedIds || []
+  const secrets = data?.secrets || []
+  const boxes = data?.boxes || []
+
+  const exportIds = () => {
+    if (!g) return
+    const origin = window.location.origin
+    const list = verifiedIds.map(v => ({
+      GenTimesNo: g.genTimesNo,
+      ProductCode: v.productCode || g.productCode || '',
+      ProductName: v.mp_ProductName || g.productName || '',
+      LotNo: v.productionLotNo || g.productionLotNo || '',
+      IDNo: v.iDNo || v.idNo,
+      PIN: v.pIN || v.pin || '',
+      Verify_URL: `${origin}/Verify?code=${encodeURIComponent(v.iDNo || v.idNo || '')}`,
+      StampType: v.stampType || g.qrType,
+    }))
+    exportRowsCsv(`DotSinhTem_${g.genTimesNo}_QR_PIN.csv`, list.length ? list : [g])
+  }
+
+  return (
+    <Modal title={g ? `Chi tiết Đợt sinh tem ${g.genTimesNo}` : 'Chi tiết Đợt sinh tem'} size="wide" onClose={onClose} footer={
+      g && (
+        <>
+          <button type="button" className="btn ghost sm no-print" onClick={exportIds}>Xuất CSV QR + PIN</button>
+          <button type="button" className="btn ghost sm no-print" onClick={() => window.print()}><Icon name="printer" size={14} /> In đợt tem</button>
+          <button type="button" className="btn gray sm no-print" onClick={onClose}>Đóng</button>
+        </>
+      )
+    }>
+      {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
+      {!g ? <p className="muted">Đang tải chi tiết đợt sinh tem...</p> : (
+        <>
+          <div className="dl">
+            <div className="dl-item"><span className="k">Số đợt sinh</span><span className="v mono">{g.genTimesNo}</span></div>
+            <div className="dl-item"><span className="k">Sản phẩm</span><span className="v">{g.productCode || '—'} · {g.productName || '—'}</span></div>
+            <div className="dl-item"><span className="k">Loại QR / Mẫu tem</span><span className="v">{g.qrType} · {g.printTempCode || '—'}</span></div>
+            <div className="dl-item"><span className="k">Số lượng / Dải số</span><span className="v tnum"><b>{fmtNum(g.qty)}</b> ({g.qtyPrintStart} → {g.qtyPrintEnd})</span></div>
+            <div className="dl-item"><span className="k">Số lô SX / Ngày SX</span><span className="v mono">{g.productionLotNo || '—'} · {fmtDate(g.productionDate)}</span></div>
+            <div className="dl-item"><span className="k">Ghi chú</span><span className="v">{g.remark || '—'}</span></div>
+          </div>
+
+          <div className="tabs no-print">
+            <button type="button" className={`tab-btn ${subTab === 'ids' ? 'active' : ''}`} onClick={() => setSubTab('ids')}>Tem ID đã sinh ({verifiedIds.length})</button>
+            <button type="button" className={`tab-btn ${subTab === 'secrets' ? 'active' : ''}`} onClick={() => setSubTab('secrets')}>Tem bí mật ({secrets.length})</button>
+            <button type="button" className={`tab-btn ${subTab === 'boxes' ? 'active' : ''}`} onClick={() => setSubTab('boxes')}>Thùng / Hộp ({boxes.length})</button>
+          </div>
+
+          {subTab === 'ids' && (
+            <div className="table-wrap" style={{ maxHeight: 320, overflowY: 'auto' }}>
+              <table>
+                <thead><tr><th>QR SVG</th><th>Mã tem (IDNo)</th><th>PIN</th><th>Loại</th><th>Lô SX</th></tr></thead>
+                <tbody>
+                  {verifiedIds.length === 0 && <tr><td colSpan={5} className="center muted">Chưa có mã tem ID gắn với đợt này.</td></tr>}
+                  {verifiedIds.map(v => {
+                    const code = v.iDNo || v.idNo
+                    const pin = v.pIN || v.pin
+                    return (
+                      <tr key={v.id}>
+                        <td><img className="qr-thumb" src={api.stampQrSvgUrl(code, 3)} alt={`QR ${code}`} loading="lazy" /></td>
+                        <td className="mono"><b>{code}</b></td>
+                        <td className="mono">{pin || '—'}</td>
+                        <td><span className="pill">{v.stampType || 'ID'}</span></td>
+                        <td className="mono">{v.productionLotNo || '—'}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {subTab === 'secrets' && (
+            <div className="table-wrap" style={{ maxHeight: 320, overflowY: 'auto' }}>
+              <table>
+                <thead><tr><th>SerialNo</th><th>SecretNo</th><th>Đã dùng</th></tr></thead>
+                <tbody>
+                  {secrets.length === 0 && <tr><td colSpan={3} className="center muted">Không có tem bí mật thuộc đợt này.</td></tr>}
+                  {secrets.map(s => (
+                    <tr key={s.id}>
+                      <td className="mono">{s.serialNo}</td>
+                      <td className="mono">{s.secretNo}</td>
+                      <td><StatusBadge value={s.flagUsed} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {subTab === 'boxes' && (
+            <div className="table-wrap" style={{ maxHeight: 320, overflowY: 'auto' }}>
+              <table>
+                <thead><tr><th>QR SVG</th><th>BoxNo</th><th>QR_BoxNo</th><th>Ghép</th><th>Đã dùng</th></tr></thead>
+                <tbody>
+                  {boxes.length === 0 && <tr><td colSpan={5} className="center muted">Không có thùng/hộp thuộc đợt này.</td></tr>}
+                  {boxes.map(bx => (
+                    <tr key={bx.id}>
+                      <td><img className="qr-thumb" src={api.stampQrSvgUrl(bx.qr_BoxNo || bx.qR_BoxNo || bx.boxNo, 3)} alt={`QR ${bx.boxNo}`} loading="lazy" /></td>
+                      <td className="mono">{bx.boxNo}</td>
+                      <td className="mono">{bx.qr_BoxNo || bx.qR_BoxNo}</td>
+                      <td><StatusBadge value={bx.flagMap} /></td>
+                      <td><StatusBadge value={bx.flagUsed} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </Modal>
   )
 }
 
 function GenTimesModal({ onClose, onSaved }) {
   const [f, setF] = useState({
     genTimesNo: `GT-${Date.now().toString().slice(-6)}`,
-    productCode: '', productName: '', printTempCode: '', qrType: 'QR', flagPIN: '1',
-    qty: 50, productionLotNo: `LSX-${todayIso().replace(/-/g, '')}`, productionDate: todayIso(), remark: ''
+    productCode: '', productName: '', printTempCode: '', qrType: 'PRODID', flagMap: '1', flagPIN: '1',
+    qty: 20, productionLotNo: `LSX-${todayIso().replace(/-/g, '')}`, productionDate: todayIso(), remark: ''
   })
   const [err, setErr] = useState('')
   const [saving, setSaving] = useState(false)
@@ -276,7 +497,7 @@ function GenTimesModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tạo Đợt sinh tem InBrand (Inv_GenTimes)" size="wide" onClose={onClose} footer={
+    <Modal title="Tạo Đợt sinh tem mới" size="wide" onClose={onClose} footer={
       <>
         <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
         <button type="submit" form="gt-form" className="btn" disabled={saving}>{saving ? 'Đang lưu...' : 'Tạo đợt sinh tem'}</button>
@@ -299,9 +520,9 @@ function GenTimesModal({ onClose, onSaved }) {
           <div>
             <label>Loại mã QR</label>
             <select value={f.qrType} onChange={e => setF(p => ({ ...p, qrType: e.target.value }))}>
-              <option value="QR">QR Code</option>
-              <option value="BOX">QR Thùng/Hộp</option>
-              <option value="SERIAL">Serial</option>
+              <option value="PRODID">Tem sản phẩm (PRODID)</option>
+              <option value="BOX">QR Thùng/Hộp (BOX)</option>
+              <option value="CARTON">Thùng Carton (CARTON)</option>
             </select>
           </div>
           <div><label>Số lượng tem *</label><input type="number" min="1" required value={f.qty} onChange={e => setF(p => ({ ...p, qty: e.target.value }))} /></div>
@@ -338,7 +559,7 @@ function SecretsBoxesTab({ flash }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
       <div>
-        <div className="section-h"><span>Tem bí mật (Inv_InventorySecret · {secrets.length})</span></div>
+        <div className="section-h"><span>Tem bí mật ({secrets.length})</span></div>
         <div className="table-wrap" style={{ maxHeight: 380, overflowY: 'auto' }}>
           <table>
             <thead><tr><th>SerialNo</th><th>SecretNo</th><th>Đợt sinh</th><th>Đã dùng</th></tr></thead>
@@ -357,7 +578,7 @@ function SecretsBoxesTab({ flash }) {
       </div>
       <div>
         <div className="section-h">
-          <span>Thùng / Hộp (Inv_InventoryBox · {boxes.length})</span>
+          <span>Thùng / Hộp ({boxes.length})</span>
           <div className="row">
             <input type="number" style={{ width: 68 }} min="1" max="100" value={boxQty} onChange={e => setBoxQty(e.target.value)} />
             <button type="button" className="btn sm" onClick={genBoxes}>+ Sinh hộp</button>

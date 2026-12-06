@@ -859,6 +859,39 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
             : Ok(ProjectGenTimes(g));
     }
 
+    [HttpGet("trademark-protection/gen-times/{id:int}/detail")]
+    public async Task<IActionResult> GetGenTimesDetail(int id)
+    {
+        var g = await db.GenTimes.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (g == null)
+            return NotFound(new { errorCode = "ErridInBrand.Inv_GenTimes_NotFound", error = "Không tìm thấy đợt sinh tem." });
+
+        var vQuery = db.InventoryVerifiedIDs.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(g.ProductCode))
+            vQuery = vQuery.Where(x => x.ProductCode == g.ProductCode);
+        if (!string.IsNullOrWhiteSpace(g.ProductionLotNo))
+            vQuery = vQuery.Where(x => x.ProductionLotNo == g.ProductionLotNo);
+        var verifiedIds = await vQuery.OrderByDescending(x => x.Id).Take(200).Select(x => new
+        {
+            x.Id, x.IDNo, x.PIN, x.ProductCode, x.mp_ProductName, x.ProductionLotNo,
+            x.StampType, x.FlagMap, x.FlagPIN, x.CreateDTimeUTC
+        }).ToListAsync();
+
+        var secrets = await db.InvInventorySecrets.AsNoTracking()
+            .Where(x => x.GenTimesNo == g.GenTimesNo)
+            .OrderByDescending(x => x.Id).Take(200)
+            .Select(x => new { x.Id, x.SerialNo, x.SecretNo, x.FlagUsed, x.GenTimesNo })
+            .ToListAsync();
+
+        var boxes = await db.InventoryBoxes.AsNoTracking()
+            .Where(x => x.GenTimesBoxNo == g.GenTimesNo)
+            .OrderByDescending(x => x.Id).Take(200)
+            .Select(x => new { x.Id, x.BoxNo, x.QR_BoxNo, x.FlagMap, x.FlagUsed, genTimesNo = x.GenTimesBoxNo })
+            .ToListAsync();
+
+        return Ok(new { item = ProjectGenTimes(g), verifiedIds, secrets, boxes });
+    }
+
     [HttpPost("trademark-protection/gen-times")]
     public async Task<IActionResult> CreateGenTimes([FromBody] InvGenTimes r)
     {
@@ -1701,7 +1734,25 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
     // ═════════════════════════════════════════════════════════════════════════
     [HttpGet("batches")]
     public async Task<IActionResult> Batches()
-        => Ok((await svc.BatchesAsync()).Select(b => new { b.Id, b.Code, b.ProductId, product = b.Product?.Name, b.LotNo, b.MfgDate, b.Quantity, b.CreatedAt }));
+    {
+        var list = await svc.BatchesAsync();
+        var voidCounts = await db.Stamps.AsNoTracking()
+            .Where(s => s.Status == StampStatus.Void)
+            .GroupBy(s => s.BatchId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count);
+        var actCounts = await db.Stamps.AsNoTracking()
+            .Where(s => s.Status == StampStatus.Activated)
+            .GroupBy(s => s.BatchId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count);
+        return Ok(list.Select(b => new
+        {
+            b.Id, b.Code, b.ProductId, product = b.Product?.Name, b.LotNo, b.MfgDate, b.Quantity, b.CreatedAt,
+            activated = actCounts.GetValueOrDefault(b.Id, 0),
+            voided = voidCounts.GetValueOrDefault(b.Id, 0)
+        }));
+    }
 
     [HttpGet("batches/{id:int}")]
     public async Task<IActionResult> Batch(int id)
@@ -1712,8 +1763,25 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         {
             b.Id, b.Code, product = b.Product?.Name, b.LotNo, b.MfgDate, b.Quantity,
             activated = b.Stamps.Count(s => s.Status == StampStatus.Activated),
+            voided = b.Stamps.Count(s => s.Status == StampStatus.Void),
             stamps = b.Stamps.Take(200).Select(s => new { s.Id, s.QrId, s.Pin, status = (int)s.Status, statusText = Ui.Status(s.Status).text, s.ScanCount })
         });
+    }
+
+    [HttpPost("batches/{id:int}/revoke")]
+    public async Task<IActionResult> RevokeBatch(int id)
+    {
+        var cnt = await svc.RevokeBatchAsync(id);
+        if (cnt < 0) return NotFound(new { error = "Không tìm thấy lô tem." });
+        return Ok(new { ok = true, id, revokedCount = cnt });
+    }
+
+    [HttpGet("stamps/qr-svg")]
+    public IActionResult StampQrSvg([FromQuery] string code, [FromQuery] int px = 4)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return BadRequest(new { error = "Thiếu mã QR." });
+        var url = $"{Request.Scheme}://{Request.Host}/Verify?code={Uri.EscapeDataString(code.Trim())}";
+        return Content(QrService.Svg(url, Math.Clamp(px, 2, 10)), "image/svg+xml; charset=utf-8");
     }
 
     [HttpPost("batches")]

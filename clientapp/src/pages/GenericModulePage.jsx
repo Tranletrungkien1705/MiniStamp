@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { api, exportRowsCsv } from '../api'
+import { api, exportRowsCsv, fmtNum } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
+
+const cleanTitle = (t = '') => String(t).replace(/\s*\([^)]*\)\s*$/, '').trim()
 
 function detectPickerType(fieldName = '') {
   const n = fieldName.toLowerCase()
@@ -47,12 +49,13 @@ export default function GenericModulePage() {
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
   const [editModal, setEditModal] = useState(null)
+  const [detailRow, setDetailRow] = useState(null)
   const pageSize = 15
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
 
   useEffect(() => {
-    setPage(1); setFilters({}); setMsg(null); setEditModal(null)
+    setPage(1); setFilters({}); setMsg(null); setEditModal(null); setDetailRow(null)
   }, [mod?.id])
 
   const load = async (p = page, f = filters) => {
@@ -115,17 +118,19 @@ export default function GenericModulePage() {
     } catch (e) { flash(false, e.message) }
   }
 
+  const displayTitle = cleanTitle(mod.title)
+
   return (
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">{mod.title} <span className="pill">{mod.code}</span></h2>
-          <div className="muted">API: <span className="mono">/api/v1{mod.path}</span> · Nhóm: {mod.group}</div>
+          <h2 className="card-title">{displayTitle}</h2>
+          <div className="muted">Phân hệ: {mod.group} · Tổng {fmtNum(total)} bản ghi · Nhấn vào dòng để xem chi tiết đầy đủ</div>
         </div>
         <div className="row">
           {mod.hasExport && (
             <button type="button" className="btn ghost sm" onClick={() => {
-              if (!exportRowsCsv(`${mod.code}.csv`, allRows)) flash(false, 'Không có dữ liệu để xuất CSV.')
+              if (!exportRowsCsv(`${mod.id}.csv`, allRows)) flash(false, 'Không có dữ liệu để xuất CSV.')
             }}>Xuất CSV</button>
           )}
           {mod.canCreate && (
@@ -182,14 +187,14 @@ export default function GenericModulePage() {
           <thead>
             <tr>
               {cols.map(c => <th key={c}>{c}</th>)}
-              {(mod.canEdit || mod.canDelete || mod.actions.length > 0) && <th>Thao tác</th>}
+              <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {loading && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
             {!loading && rows.length === 0 && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
             {!loading && rows.map((row, idx) => (
-              <tr key={getRowKey(row) + '_' + idx}>
+              <tr key={getRowKey(row) + '_' + idx} className="clickable" onClick={() => setDetailRow(row)}>
                 {cols.map(c => {
                   const val = row[c]
                   if (c.toLowerCase().includes('status') || c.toLowerCase() === 'flagactive') {
@@ -197,27 +202,48 @@ export default function GenericModulePage() {
                   }
                   return <td key={c} className={c.toLowerCase().endsWith('code') || c.toLowerCase().endsWith('no') ? 'mono' : ''}>{val === null || val === undefined || val === '' ? '—' : String(val)}</td>
                 })}
-                {(mod.canEdit || mod.canDelete || mod.actions.length > 0) && (
-                  <td>
-                    <div className="row">
-                      {mod.canEdit && (
-                        <button type="button" className="btn ghost xs" onClick={() => setEditModal({ mode: 'edit', row, key: getRowKey(row) })}>Sửa</button>
-                      )}
-                      {mod.actions.map(act => (
-                        <button key={act} type="button" className="btn success xs" onClick={() => doAction(row, act)}>{act}</button>
-                      ))}
-                      {mod.canDelete && (
-                        <button type="button" className="btn danger xs" onClick={() => doDelete(row)}>Xóa</button>
-                      )}
-                    </div>
-                  </td>
-                )}
+                <td>
+                  <div className="row" onClick={e => e.stopPropagation()}>
+                    <button type="button" className="btn ghost xs" onClick={() => setDetailRow(row)}>Chi tiết</button>
+                    {mod.canEdit && (
+                      <button type="button" className="btn ghost xs" onClick={() => setEditModal({ mode: 'edit', row, key: getRowKey(row) })}>Sửa</button>
+                    )}
+                    {mod.actions.map(act => (
+                      <button key={act} type="button" className="btn success xs" onClick={() => doAction(row, act)}>{act}</button>
+                    ))}
+                    {mod.canDelete && (
+                      <button type="button" className="btn danger xs" onClick={() => doDelete(row)}>Xóa</button>
+                    )}
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <Pager page={page} pageSize={pageSize} total={total} onPage={setPage} />
+
+      {detailRow && (
+        <GenericDetailDrawer
+          mod={mod}
+          row={detailRow}
+          rowKey={getRowKey(detailRow)}
+          onClose={() => setDetailRow(null)}
+          onEdit={() => {
+            const target = detailRow
+            setDetailRow(null)
+            setEditModal({ mode: 'edit', row: target, key: getRowKey(target) })
+          }}
+          onAction={async (act) => {
+            await doAction(detailRow, act)
+            setDetailRow(null)
+          }}
+          onDelete={async () => {
+            await doDelete(detailRow)
+            setDetailRow(null)
+          }}
+        />
+      )}
 
       {editModal && (
         <GenericEditModal
@@ -286,10 +312,10 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
       })
       if (mode === 'create') {
         await api.create(mod.path, payload)
-        onSaved(`Đã thêm mới ${mod.code} thành công!`)
+        onSaved(`Đã thêm mới ${cleanTitle(mod.title)} thành công!`)
       } else {
         await api.update(mod.path, editKey, payload)
-        onSaved(`Đã cập nhật ${mod.code} (${editKey}) thành công!`)
+        onSaved(`Đã cập nhật ${cleanTitle(mod.title)} (${editKey}) thành công!`)
       }
     } catch (ex) { setErr(ex.message) }
     finally { setSaving(false) }
@@ -297,7 +323,7 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
 
   return (
     <Modal
-      title={`${mode === 'create' ? 'Thêm mới' : 'Cập nhật'} — ${mod.title} (${mod.code})`}
+      title={`${mode === 'create' ? 'Thêm mới' : 'Cập nhật'} — ${cleanTitle(mod.title)}`}
       size="wide"
       onClose={onClose}
       footer={
@@ -366,5 +392,99 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
         </div>
       </form>
     </Modal>
+  )
+}
+
+function GenericDetailDrawer({ mod, row, rowKey, onClose, onEdit, onAction, onDelete }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const labelByKey = useMemo(() => {
+    const m = new Map()
+    ;(mod.fields || []).forEach(f => m.set(f.name.toLowerCase(), cleanTitle(f.label)))
+    return m
+  }, [mod])
+
+  const scalarEntries = []
+  const nestedEntries = []
+  Object.entries(row || {}).forEach(([k, v]) => {
+    if (v !== null && typeof v === 'object') nestedEntries.push([k, v])
+    else scalarEntries.push([k, v])
+  })
+
+  return (
+    <div className="drawer-bg" onClick={onClose} role="dialog" aria-modal="true" aria-label={`Chi tiết ${cleanTitle(mod.title)}`}>
+      <div className="drawer" onClick={e => e.stopPropagation()}>
+        <div className="drawer-head">
+          <div>
+            <h2>Chi tiết — {cleanTitle(mod.title)}</h2>
+            <div className="muted mono" style={{ fontSize: 12 }}>Mã bản ghi: {rowKey || '—'}</div>
+          </div>
+          <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
+        </div>
+
+        <div className="drawer-body">
+          <div className="dl">
+            {scalarEntries.map(([k, v]) => {
+              const lbl = labelByKey.get(k.toLowerCase()) || k
+              const isBadge = k.toLowerCase().includes('status') || k.toLowerCase() === 'flagactive'
+              const isMono = k.toLowerCase().endsWith('code') || k.toLowerCase().endsWith('no') || k.toLowerCase() === 'id'
+              return (
+                <div className="dl-item" key={k}>
+                  <span className="k">{lbl}</span>
+                  <span className={`v ${isMono ? 'mono' : ''}`}>
+                    {isBadge ? <StatusBadge value={v} /> : (v === null || v === undefined || v === '' ? '—' : String(v))}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+
+          {nestedEntries.map(([k, v]) => (
+            <div key={k} style={{ marginTop: 14 }}>
+              <div className="section-h"><span>{k} {Array.isArray(v) ? `(${v.length})` : ''}</span></div>
+              {Array.isArray(v) && v.length > 0 && typeof v[0] === 'object' ? (
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        {Object.keys(v[0]).filter(subK => v[0][subK] === null || typeof v[0][subK] !== 'object').slice(0, 6).map(subK => (
+                          <th key={subK}>{subK}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {v.slice(0, 30).map((it, i) => (
+                        <tr key={i}>
+                          {Object.keys(v[0]).filter(subK => v[0][subK] === null || typeof v[0][subK] !== 'object').slice(0, 6).map(subK => (
+                            <td key={subK}>{it[subK] === null || it[subK] === undefined || it[subK] === '' ? '—' : String(it[subK])}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <pre style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border)', borderRadius: 8, padding: 10, fontSize: 12, overflowX: 'auto' }}>
+                  {JSON.stringify(v, null, 2)}
+                </pre>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className="drawer-foot">
+          {mod.canEdit && <button type="button" className="btn sm" onClick={onEdit}>Chỉnh sửa</button>}
+          {mod.actions.map(act => (
+            <button key={act} type="button" className="btn success sm" onClick={() => onAction(act)}>{act}</button>
+          ))}
+          {mod.canDelete && <button type="button" className="btn danger sm" onClick={onDelete}>Xóa</button>}
+          <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
+        </div>
+      </div>
+    </div>
   )
 }
