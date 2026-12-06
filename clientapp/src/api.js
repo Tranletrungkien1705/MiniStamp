@@ -1,25 +1,247 @@
-const base = '/api/v1'
-async function req(path, opts = {}) {
-  const res = await fetch(base + path, {
-    headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
-    ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined
+const BASE = '/api/v1'
+const SESSION_KEY = 'ministamp_user_v1'
+
+export function getSavedUser() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch { return null }
+}
+
+export function saveUser(user) {
+  try {
+    if (user) localStorage.setItem(SESSION_KEY, JSON.stringify(user))
+    else localStorage.removeItem(SESSION_KEY)
+  } catch {}
+}
+
+export function qs(params = {}) {
+  const sp = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && String(v).trim() !== '') {
+      sp.set(k, String(v).trim())
+    }
+  }
+  const s = sp.toString()
+  return s ? `?${s}` : ''
+}
+
+export async function apiFetch(path, opts = {}) {
+  const url = path.startsWith('/api/') ? path : BASE + path
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    ...opts,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
   })
-  const text = await res.text(); const data = text ? JSON.parse(text) : null
-  if (!res.ok) throw new Error(data?.error || `Lỗi ${res.status}`)
-  return { data, cache: res.headers.get('X-Cache') }
+  const text = await res.text()
+  let data = null
+  try { data = text ? JSON.parse(text) : null } catch { data = text }
+  if (!res.ok) {
+    const code = data?.errorCode ? `[${data.errorCode}] ` : ''
+    const msg = data?.error || data?.title || (typeof data === 'string' && data) || `Lỗi HTTP ${res.status}`
+    throw new Error(code + msg)
+  }
+  return data
 }
+
+export function extractList(data) {
+  if (!data) return { items: [], total: 0, page: 1, pageSize: 20 }
+  if (Array.isArray(data)) return { items: data, total: data.length, page: 1, pageSize: data.length || 20 }
+  const items = data.items || data.Items || data.data || data.Data || data.rows || data.Rows || data.results || []
+  const total = data.total ?? data.Total ?? data.totalCount ?? data.TotalCount ?? items.length
+  const page = data.page ?? data.Page ?? 1
+  const pageSize = data.pageSize ?? data.PageSize ?? 20
+  return { items: Array.isArray(items) ? items : [], total, page, pageSize, raw: data }
+}
+
+export function exportRowsCsv(filename, rows) {
+  if (!rows || rows.length === 0) return false
+  const cols = Object.keys(rows[0]).filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object')
+  const esc = (v) => {
+    const s = v === null || v === undefined ? '' : String(v)
+    return `"${s.replace(/"/g, '""')}"`
+  }
+  const lines = [cols.map(esc).join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))]
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = filename.endsWith('.csv') ? filename : `${filename}.csv`
+  document.body.appendChild(a)
+  a.click()
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 300)
+  return true
+}
+
+export function fmtMoney(n) {
+  if (n === null || n === undefined || n === '') return '—'
+  const v = Number(n)
+  return Number.isNaN(v) ? String(n) : v.toLocaleString('vi-VN') + ' đ'
+}
+
+export function fmtNum(n) {
+  if (n === null || n === undefined || n === '') return '—'
+  const v = Number(n)
+  return Number.isNaN(v) ? String(n) : v.toLocaleString('vi-VN')
+}
+
+export function fmtDate(s) {
+  if (!s) return '—'
+  const d = new Date(s)
+  return Number.isNaN(d.getTime()) ? String(s) : d.toLocaleDateString('vi-VN')
+}
+
+export function fmtDateTime(s) {
+  if (!s) return '—'
+  const d = new Date(s)
+  return Number.isNaN(d.getTime()) ? String(s) : d.toLocaleString('vi-VN')
+}
+
+export function todayIso() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+export function addDaysIso(days) {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+// Lookups dùng chung cho toàn bộ Popup Picker của MiniStamp
+export const lookups = {
+  products: (q = '') => apiFetch('/products' + qs({ q })).then(extractList),
+  stockProducts: (q = '') => apiFetch('/products' + qs({ q, productType: 'PRODUCT', flagActive: '1' })).then(extractList),
+  customers: (q = '') => apiFetch('/customers' + qs({ q })).then(extractList),
+  inventories: (q = '') => apiFetch('/inventories' + qs({ q })).then(extractList),
+  invInTypes: (q = '') => apiFetch('/turbo-b/inv-in-types' + qs({ q })).then(extractList),
+  invOutTypes: (q = '') => apiFetch('/inv-out-types' + qs({ keyword: q })).then(extractList),
+  printTemps: (q = '') => apiFetch('/print-temps' + qs({ q })).then(extractList),
+  batches: () => apiFetch('/batches').then(extractList),
+  genTimes: (q = '') => apiFetch('/trademark-protection/gen-times' + qs({ q })).then(extractList),
+  stamps: (q = '') => apiFetch('/stamps' + qs({ q })).then(extractList),
+  verifiedIds: (q = '') => apiFetch('/inventory-verified-id' + qs({ idNo: q })).then(extractList),
+  boxes: (q = '') => apiFetch('/inventory-box' + qs({ qrBoxNo: q, qty: 100 })).then(extractList),
+  secrets: (q = '') => apiFetch('/inv-secrets' + qs({ q, recordcount: 100 })).then(extractList),
+  provinces: (q = '') => apiFetch('/provinces' + qs({ q })).then(extractList),
+  districts: (q = '') => apiFetch('/districts' + qs({ q })).then(extractList),
+  wards: (q = '') => apiFetch('/wards' + qs({ q })).then(extractList),
+  marketAreas: (q = '') => apiFetch('/market-areas' + qs({ q })).then(extractList),
+  areas: (q = '') => apiFetch('/areas' + qs({ q })).then(extractList),
+  customerTypes: (q = '') => apiFetch('/customer-types' + qs({ q })).then(extractList),
+  customerGroups: (q = '') => apiFetch('/customer-groups' + qs({ q })).then(extractList),
+  customerSources: (q = '') => apiFetch('/customer-sources' + qs({ q })).then(extractList),
+  productGroups: (q = '') => apiFetch('/turbo-b/w3/product-groups' + qs({ q })).then(extractList),
+  brands: (q = '') => apiFetch('/turbo-b/w9/brands' + qs({ keyword: q, page: 0, pageSize: 100 })).then(extractList),
+  models: (q = '') => apiFetch('/turbo-b/w9/models' + qs({ keyword: q, page: 0, pageSize: 100 })).then(extractList),
+  specs: (q = '') => apiFetch('/mst-spec' + qs({ specName: q })).then(extractList),
+  units: (q = '') => apiFetch('/turbo-b/w10/units' + qs({ keyword: q, page: 0, pageSize: 100 })).then(extractList),
+  vatRates: (q = '') => apiFetch('/turbo-b/w10/vat-rates' + qs({ keyword: q, page: 0, pageSize: 100 })).then(extractList),
+  promotions: (q = '') => apiFetch('/promotions' + qs({ q })).then(extractList),
+  loyaltyPrograms: (q = '') => apiFetch('/loyalty-programs' + qs({ q })).then(extractList),
+  ctes: (q = '') => apiFetch('/ctes' + qs({ q })).then(extractList),
+  kdes: (q = '') => apiFetch('/kdes' + qs({ q })).then(extractList),
+  glns: () => apiFetch('/glns').then(extractList),
+  nnts: (q = '') => apiFetch('/mst-nnt' + qs({ q })).then(extractList),
+  sysUsers: (q = '') => apiFetch('/turbo-b/w11/sys-users' + qs({ keyword: q, page: 0, pageSize: 100 })).then(extractList),
+  sysGroups: (q = '') => apiFetch('/turbo-b/w11/sys-groups' + qs({ keyword: q, page: 0, pageSize: 100 })).then(extractList),
+  inventoryIns: (q = '') => apiFetch('/inventory-in' + qs({ ifInvInNo: q })).then(extractList),
+  inventoryOuts: (q = '') => apiFetch('/inventory-out' + qs({ ifInvOutNo: q })).then(extractList),
+}
+
 export const api = {
-  dashboard: () => req('/dashboard'),
-  products: () => req('/products'),
-  createProduct: (b) => req('/products', { method: 'POST', body: b }),
-  importPim: () => req('/products/import-pim', { method: 'POST' }),
-  batches: () => req('/batches'),
-  batch: (id) => req(`/batches/${id}`),
-  generate: (b) => req('/batches', { method: 'POST', body: b }),
-  stamps: (q, batchId) => req(`/stamps?${q ? `q=${encodeURIComponent(q)}&` : ''}${batchId ? `batchId=${batchId}` : ''}`),
-  verify: (code) => req(`/verify/${encodeURIComponent(code)}`),
-  activate: (code, phone) => req(`/verify/${encodeURIComponent(code)}/activate`, { method: 'POST', body: { phone } }),
-  spin: (code) => req(`/verify/${encodeURIComponent(code)}/spin`, { method: 'POST' })
+  // Auth
+  login: (b) => apiFetch('/turbo-b/w8/account/login', { method: 'POST', body: b }),
+  loginLogs: (userCode) => apiFetch('/turbo-b/w8/account/login-logs' + qs({ userCode, take: 20 })),
+
+  // Dashboard
+  dashboard: () => apiFetch('/dashboard'),
+  trademarkSummary: () => apiFetch('/trademark-protection/summary'),
+
+  // Products & Customers
+  products: (f) => apiFetch('/products' + qs(f)).then(extractList),
+  productCreate: (b) => apiFetch('/products', { method: 'POST', body: b }),
+  productImportPim: () => apiFetch('/products/import-pim', { method: 'POST' }),
+  customers: (f) => apiFetch('/customers' + qs(f)).then(extractList),
+  customerCreate: (b) => apiFetch('/customers', { method: 'POST', body: b }),
+
+  // Batches / Stamps / GenTimes / Secret / Box
+  batches: () => apiFetch('/batches').then(extractList),
+  batchGet: (id) => apiFetch(`/batches/${id}`),
+  batchGenerate: (b) => apiFetch('/batches', { method: 'POST', body: b }),
+  stamps: (f) => apiFetch('/stamps' + qs(f)).then(extractList),
+  rewards: () => apiFetch('/rewards').then(extractList),
+
+  genTimes: (f) => apiFetch('/trademark-protection/gen-times' + qs(f)).then(extractList),
+  genTimesCreate: (b) => apiFetch('/trademark-protection/gen-times', { method: 'POST', body: b }),
+  genTimesDelete: (id) => apiFetch(`/trademark-protection/gen-times/${id}`, { method: 'DELETE' }),
+
+  invSecrets: (f) => apiFetch('/inv-secrets' + qs(f)).then(extractList),
+  invSecretCreate: (b) => apiFetch('/inv-secrets', { method: 'POST', body: b }),
+  invSecretFlagUsed: (b) => apiFetch('/inv-secrets/flag-used', { method: 'POST', body: b }),
+  invSecretDelete: (id) => apiFetch(`/inv-secrets/${id}`, { method: 'DELETE' }),
+
+  invBoxes: (f) => apiFetch('/inventory-box' + qs(f)).then(extractList),
+  invBoxGenerate: (b) => apiFetch('/inventory-box', { method: 'POST', body: b }),
+  invBoxDelete: (id) => apiFetch(`/inventory-box/${id}`, { method: 'DELETE' }),
+
+  // Inventory In (Master + Template Multi-line + Dtl + Approve/Cancel)
+  inventoryIns: (f) => apiFetch('/inventory-in' + qs(f)).then(extractList),
+  inventoryInGet: (id) => apiFetch(`/inventory-in/${id}`),
+  inventoryInCreate: (b) => apiFetch('/inventory-in', { method: 'POST', body: b }),
+  inventoryInUpdate: (id, b) => apiFetch(`/inventory-in/${id}`, { method: 'PUT', body: b }),
+  inventoryInApprove: (id, remark) => apiFetch(`/inventory-in/${id}/approve`, { method: 'POST', body: { remark } }),
+  inventoryInCancel: (id, remark) => apiFetch(`/inventory-in/${id}/cancel`, { method: 'POST', body: { remark } }),
+  inventoryInDelete: (id) => apiFetch(`/inventory-in/${id}`, { method: 'DELETE' }),
+  inventoryInDtls: (f) => apiFetch('/inventory-in-dtl' + qs(f)).then(extractList),
+  inventoryInTemplateBatch: (b) => apiFetch('/inv-in-template-batch', { method: 'POST', body: b }),
+  inventoryInLots: (f) => apiFetch('/inv-in-inst-lots' + qs(f)).then(extractList),
+
+  // Inventory Out (Full Multi-line + QR + Approve/Cancel)
+  inventoryOuts: (f) => apiFetch('/inventory-out' + qs(f)).then(extractList),
+  inventoryOutFullGet: (id) => apiFetch(`/inventory-out/${id}/full`),
+  inventoryOutFullCreate: (b) => apiFetch('/inventory-out/full', { method: 'POST', body: b }),
+  inventoryOutFullUpdate: (id, b) => apiFetch(`/inventory-out/${id}/full`, { method: 'PUT', body: b }),
+  inventoryOutApprove: (id, remark) => apiFetch(`/inventory-out/${id}/approve`, { method: 'POST', body: { remark } }),
+  inventoryOutCancel: (id, remark) => apiFetch(`/inventory-out/${id}/cancel`, { method: 'POST', body: { remark } }),
+  inventoryOutDelete: (id) => apiFetch(`/inventory-out/${id}`, { method: 'DELETE' }),
+  invOutQrs: (f) => apiFetch('/inv-out-qrs' + qs(f)).then(extractList),
+  invOutQrsSave: (b) => apiFetch('/inv-out-qrs/save', { method: 'POST', body: b }),
+
+  // Verify / Activation / Warranty / Area / GPS
+  verify: (code) => apiFetch(`/verify/${encodeURIComponent(code)}`),
+  activateStamp: (code, phone) => apiFetch(`/verify/${encodeURIComponent(code)}/activate`, { method: 'POST', body: { phone } }),
+  spinStamp: (code) => apiFetch(`/verify/${encodeURIComponent(code)}/spin`, { method: 'POST' }),
+  verifiedIds: (f) => apiFetch('/inventory-verified-id' + qs(f)).then(extractList),
+  verifiedIdCreate: (b) => apiFetch('/inventory-verified-id', { method: 'POST', body: b }),
+  verifiedIdUpdate: (id, b) => apiFetch(`/inventory-verified-id/${id}`, { method: 'PUT', body: b }),
+  verifiedIdActivate: (id, b) => apiFetch(`/inventory-verified-id/${id}/activate-warranty`, { method: 'POST', body: b }),
+  verifiedIdCheckArea: (f) => apiFetch('/inventory-verified-id/check-area' + qs(f)),
+  verifiedIdDelete: (id) => apiFetch(`/inventory-verified-id/${id}`, { method: 'DELETE' }),
+  gpsSearches: (f) => apiFetch('/gps-searches' + qs(f)).then(extractList),
+
+  // Dealer Orders & Promotions
+  orderSrs: (f) => apiFetch('/turbo-b/w10/order-srs' + qs(f)).then(extractList),
+  orderSrGet: (orderNo) => apiFetch(`/turbo-b/w10/order-srs/${encodeURIComponent(orderNo)}`),
+  orderSrCreate: (b) => apiFetch('/turbo-b/w10/order-srs', { method: 'POST', body: b }),
+  orderSrStatus: (orderNo, targetStatus) => apiFetch(`/turbo-b/w10/order-srs/${encodeURIComponent(orderNo)}/status` + qs({ targetStatus }), { method: 'POST' }),
+  orderSrDelete: (orderNo) => apiFetch(`/turbo-b/w10/order-srs/${encodeURIComponent(orderNo)}`, { method: 'DELETE' }),
+
+  orderTemps: (f) => apiFetch('/order-temps' + qs(f)).then(extractList),
+  orderTempCreate: (b) => apiFetch('/order-temps', { method: 'POST', body: b }),
+  orderTempApprove: (id, remark) => apiFetch(`/order-temps/${id}/approve`, { method: 'POST', body: { remark } }),
+  orderTempBatchDelete: (ids) => apiFetch('/order-temps/batch-delete', { method: 'POST', body: { ids } }),
+
+  promotions: (f) => apiFetch('/promotions' + qs(f)).then(extractList),
+  promotionCreate: (b) => apiFetch('/promotions', { method: 'POST', body: b }),
+  promotionDelete: (id) => apiFetch(`/promotions/${id}`, { method: 'DELETE' }),
+  promotionProducts: (f) => apiFetch('/promotion-products' + qs(f)).then(extractList),
+
+  // Generic & Reports
+  list: (path, f) => apiFetch(path + qs(f)).then(extractList),
+  get: (path, key) => apiFetch(`${path}/${encodeURIComponent(key)}`),
+  create: (path, b) => apiFetch(path, { method: 'POST', body: b }),
+  update: (path, key, b) => apiFetch(`${path}/${encodeURIComponent(key)}`, { method: 'PUT', body: b }),
+  remove: (path, key) => apiFetch(`${path}/${encodeURIComponent(key)}`, { method: 'DELETE' }),
+  action: (path, key, act, b) => apiFetch(`${path}/${encodeURIComponent(key)}/${act}`, { method: 'POST', body: b }),
+  report: (path, f) => apiFetch(path + qs(f)),
 }
-export const fmtDate = (s) => s ? new Date(s).toLocaleDateString('vi-VN') : '—'
-export const fmtDateTime = (s) => s ? new Date(s).toLocaleString('vi-VN') : '—'

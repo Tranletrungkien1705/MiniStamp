@@ -1,0 +1,338 @@
+import React, { useEffect, useState } from 'react'
+import { api, exportRowsCsv, fmtDate, fmtDateTime } from '../api'
+import { Flash, Modal, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
+
+export default function VerifyActivationPage() {
+  const [tab, setTab] = useState('qr')
+  const [msg, setMsg] = useState(null)
+  const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
+
+  return (
+    <div className="card">
+      <div className="card-header">
+        <div>
+          <h2 className="card-title">Kích hoạt Bảo hành · Tra cứu QR · Kiểm tra Lấn vùng</h2>
+          <div className="muted">Quét mã QR xác thực chính hãng, kích hoạt bảo hành điện tử, vòng quay may mắn &amp; kiểm tra địa bàn phân phối GPS</div>
+        </div>
+      </div>
+      <Flash msg={msg} onClose={() => setMsg(null)} />
+      <div className="tabs">
+        <button type="button" className={`tab-btn ${tab === 'qr' ? 'active' : ''}`} onClick={() => setTab('qr')}>1. Tra cứu QR &amp; Kích hoạt BH</button>
+        <button type="button" className={`tab-btn ${tab === 'verified' ? 'active' : ''}`} onClick={() => setTab('verified')}>2. Tem Xác thực Kho (Inv_InventoryVerifiedID)</button>
+        <button type="button" className={`tab-btn ${tab === 'gps' ? 'active' : ''}`} onClick={() => setTab('gps')}>3. Lịch sử Quét GPS &amp; Cảnh báo</button>
+      </div>
+      {tab === 'qr' && <QrVerifyTab flash={flash} />}
+      {tab === 'verified' && <VerifiedIdsTab flash={flash} />}
+      {tab === 'gps' && <GpsHistoryTab flash={flash} />}
+    </div>
+  )
+}
+
+function QrVerifyTab({ flash }) {
+  const [code, setCode] = useState('')
+  const [res, setRes] = useState(null)
+  const [phone, setPhone] = useState('0912345678')
+
+  const doVerify = async (qr = code) => {
+    const c = (qr || '').trim()
+    if (!c) return flash(false, 'Vui lòng nhập hoặc chọn mã QR.')
+    try {
+      const r = await api.verify(c)
+      setRes(r)
+    } catch (e) { flash(false, e.message) }
+  }
+
+  const doActivate = async () => {
+    try {
+      const r = await api.activateStamp(code.trim(), phone.trim())
+      flash(true, r.msg || 'Đã kích hoạt bảo hành thành công!')
+      doVerify(code)
+    } catch (e) { flash(false, e.message) }
+  }
+
+  const doSpin = async () => {
+    try {
+      const r = await api.spinStamp(code.trim())
+      flash(true, `Kết quả vòng quay: ${r.prize}`)
+      doVerify(code)
+    } catch (e) { flash(false, e.message) }
+  }
+
+  return (
+    <div>
+      <div className="filter-bar">
+        <div className="f-item" style={{ minWidth: 280, flex: 1 }}>
+          <PickerField
+            label="Mã QR trên tem (nhập hoặc bấm Chọn từ kho tem)"
+            type="stamp"
+            value={code}
+            onChange={setCode}
+            onPickRow={r => { const q = getPropCI(r, 'qrId') || ''; setCode(q); doVerify(q) }}
+            placeholder="VD: A1B2C3D4E5F6"
+          />
+        </div>
+        <button type="button" className="btn sm" onClick={() => doVerify(code)}>Kiểm tra QR</button>
+      </div>
+
+      {res && (
+        <div className="card" style={{ borderLeft: `5px solid ${res.genuine ? 'var(--success)' : 'var(--danger)'}` }}>
+          <h3 style={{ margin: '0 0 6px', color: res.genuine ? 'var(--success)' : 'var(--danger)' }}>{res.title}</h3>
+          <p style={{ margin: '0 0 10px' }}>{res.message}</p>
+          {res.warnings?.length > 0 && (
+            <ul style={{ margin: '0 0 10px', paddingLeft: 18 }}>
+              {res.warnings.map((w, i) => <li key={i} className="muted">{w}</li>)}
+            </ul>
+          )}
+          {res.product && (
+            <div className="dl">
+              <div className="dl-item"><span className="k">Sản phẩm</span><span className="v">{res.product.name}</span></div>
+              <div className="dl-item"><span className="k">Nhà sản xuất</span><span className="v">{res.product.manufacturer || '—'}</span></div>
+              {res.batch && <div className="dl-item"><span className="k">Lô SX / NSX</span><span className="v">{res.batch.lotNo} · {fmtDate(res.batch.mfgDate)}</span></div>}
+              <div className="dl-item"><span className="k">Số lần quét</span><span className="v">{res.stamp?.scanCount}</span></div>
+              {res.stamp?.warrantyEnd && <div className="dl-item"><span className="k">Bảo hành đến</span><span className="v">{fmtDate(res.stamp.warrantyEnd)}</span></div>}
+            </div>
+          )}
+          {res.found && res.genuine && (
+            <div className="row" style={{ flexWrap: 'wrap', marginTop: 10 }}>
+              {!res.stamp?.activated && (
+                <>
+                  <input style={{ width: 220 }} placeholder="SĐT kích hoạt bảo hành" value={phone} onChange={e => setPhone(e.target.value)} />
+                  <button type="button" className="btn success sm" onClick={doActivate}>Kích hoạt bảo hành</button>
+                </>
+              )}
+              {!res.stamp?.hasSpun && (
+                <button type="button" className="btn warning sm" onClick={doSpin}>Quay thưởng may mắn</button>
+              )}
+              {res.stamp?.prize && <span className="pill">Đã trúng: {res.stamp.prize}</span>}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function VerifiedIdsTab({ flash }) {
+  const [rows, setRows] = useState([])
+  const [filter, setFilter] = useState({ idNo: '', productCode: '' })
+  const [showCreate, setShowCreate] = useState(false)
+  const [actModal, setActModal] = useState(null)
+  const [areaAlerts, setAreaAlerts] = useState(null)
+
+  const load = async (f = filter) => {
+    try {
+      const r = await api.verifiedIds(f)
+      setRows(r.items)
+    } catch (e) { flash(false, e.message) }
+  }
+  useEffect(() => { load() }, [])
+
+  const checkArea = async () => {
+    try {
+      const list = await api.verifiedIdCheckArea(filter)
+      setAreaAlerts(list)
+    } catch (e) { flash(false, e.message) }
+  }
+
+  return (
+    <div>
+      <div className="filter-bar">
+        <div className="f-item"><label>Mã xác thực (IDNo)</label><input value={filter.idNo} onChange={e => setFilter({ ...filter, idNo: e.target.value })} placeholder="ID..." /></div>
+        <div className="f-item" style={{ minWidth: 190 }}>
+          <PickerField label="Sản phẩm" type="product" value={filter.productCode} onChange={v => setFilter({ ...filter, productCode: v })} />
+        </div>
+        <button type="button" className="btn sm" onClick={() => load(filter)}>Tìm kiếm</button>
+        <button type="button" className="btn ghost sm" onClick={checkArea}>Kiểm tra lấn vùng</button>
+        <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('Inv_InventoryVerifiedID.csv', rows)}>Xuất CSV</button>
+        <div className="sp" />
+        <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Thêm tem xác thực</button>
+      </div>
+
+      {areaAlerts && (
+        <div className="card" style={{ background: '#f8fafc', marginBottom: 12 }}>
+          <div className="card-header">
+            <h3 className="card-title">Kết quả Kiểm tra Lấn vùng ({areaAlerts.length} tem)</h3>
+            <button type="button" className="btn gray xs" onClick={() => setAreaAlerts(null)}>Đóng</button>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>IDNo</th><th>Sản phẩm</th><th>Đại lý</th><th>Vùng xuất</th><th>Vùng quét</th><th>Cảnh báo</th></tr></thead>
+              <tbody>
+                {areaAlerts.map((a, i) => (
+                  <tr key={i}>
+                    <td className="mono">{a.idNo}</td>
+                    <td>{a.productName || a.productCode}</td>
+                    <td>{a.customerName || a.customerCode || '—'}</td>
+                    <td>{a.mma_AreaName || '—'}</td>
+                    <td>{a.areaName || '—'}</td>
+                    <td><span className={`badge ${a.isOutOfArea ? 'danger' : 'success'}`}>{a.isOutOfArea ? 'LẤN VÙNG' : 'Đúng vùng'}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>IDNo</th><th>Sản phẩm</th><th>Đại lý / KH</th><th>Kho</th><th>Số BH</th><th>SĐT kích hoạt</th><th>Vùng quét</th><th>Thao tác</th></tr></thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 18 }}>Chưa có tem xác thực kho.</td></tr>}
+            {rows.map(v => (
+              <tr key={v.id}>
+                <td className="mono"><b>{v.idNo}</b></td>
+                <td>{v.mp_ProductName || v.productCode}</td>
+                <td>{v.mc_CustomerName || v.customerName || v.customerCode || '—'}</td>
+                <td className="mono">{v.invCode || '—'}</td>
+                <td className="mono">{v.warrantyNo || '—'}</td>
+                <td>{v.phoneNoUser || '—'}</td>
+                <td>{v.areaName || v.mma_AreaName || '—'}</td>
+                <td>
+                  <div className="row">
+                    {!v.warrantyDateStart && (
+                      <button type="button" className="btn success xs" onClick={() => setActModal(v)}>Kích hoạt BH</button>
+                    )}
+                    <button type="button" className="btn danger xs" onClick={async () => {
+                      try { await api.verifiedIdDelete(v.id); flash(true, 'Đã xóa tem xác thực.'); load(filter) }
+                      catch (e) { flash(false, e.message) }
+                    }}>Xóa</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {showCreate && <VerifiedIdCreateModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã thêm tem xác thực kho!'); load(filter) }} />}
+      {actModal && <ActivateWarrantyModal item={actModal} onClose={() => setActModal(null)} onSaved={() => { setActModal(null); flash(true, `Đã kích hoạt bảo hành cho ${actModal.idNo}!`); load(filter) }} />}
+    </div>
+  )
+}
+
+function VerifiedIdCreateModal({ onClose, onSaved }) {
+  const [f, setF] = useState({
+    idNo: `VID-${Date.now().toString().slice(-6)}`,
+    productCode: '', mp_ProductName: '', invCode: 'KHO.TONG',
+    customerCode: '', customerName: '', mma_AreaCode: 'MB', mma_AreaName: 'Miền Bắc',
+    productionLotNo: '', flagMap: '1'
+  })
+  const [err, setErr] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault(); setErr(''); setSaving(true)
+    try {
+      await api.verifiedIdCreate(f)
+      onSaved()
+    } catch (ex) { setErr(ex.message) }
+    finally { setSaving(false) }
+  }
+
+  return (
+    <Modal title="Thêm Tem Xác thực Kho (Inv_InventoryVerifiedID)" size="wide" onClose={onClose} footer={
+      <>
+        <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
+        <button type="submit" form="vid-create-form" className="btn" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu tem'}</button>
+      </>
+    }>
+      <form id="vid-create-form" onSubmit={submit}>
+        {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
+        <div className="form-grid">
+          <div><label>Mã tem (IDNo) *</label><input required value={f.idNo} onChange={e => setF(p => ({ ...p, idNo: e.target.value }))} /></div>
+          <PickerField
+            label="Sản phẩm" type="product" required value={f.productCode}
+            onChange={v => setF(p => ({ ...p, productCode: v }))}
+            onPickRow={r => setF(p => ({ ...p, productCode: getPropCI(r, 'productCode') || '', mp_ProductName: getPropCI(r, 'productName') || getPropCI(r, 'name') || '' }))}
+          />
+          <PickerField label="Kho hàng" type="inventory" value={f.invCode} onChange={v => setF(p => ({ ...p, invCode: v }))} />
+          <PickerField
+            label="Đại lý / Khách hàng" type="customer" value={f.customerCode}
+            onChange={v => setF(p => ({ ...p, customerCode: v }))}
+            onPickRow={r => setF(p => ({ ...p, customerCode: getPropCI(r, 'customerCode') || '', customerName: getPropCI(r, 'customerName') || '' }))}
+          />
+          <PickerField
+            label="Khu vực xuất" type="area" value={f.mma_AreaCode}
+            onChange={v => setF(p => ({ ...p, mma_AreaCode: v }))}
+            onPickRow={r => setF(p => ({ ...p, mma_AreaCode: getPropCI(r, 'areaCode') || '', mma_AreaName: getPropCI(r, 'areaName') || '' }))}
+          />
+          <div><label>Số lô SX</label><input value={f.productionLotNo} onChange={e => setF(p => ({ ...p, productionLotNo: e.target.value }))} /></div>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function ActivateWarrantyModal({ item, onClose, onSaved }) {
+  const [f, setF] = useState({ phoneNoUser: '0912345678', dealerNameUser: item.customerName || 'Đại lý Minh Phát', areaName: item.mma_AreaName || 'Miền Bắc' })
+  const [err, setErr] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault(); setErr(''); setSaving(true)
+    try {
+      await api.verifiedIdActivate(item.id, f)
+      onSaved()
+    } catch (ex) { setErr(ex.message) }
+    finally { setSaving(false) }
+  }
+
+  return (
+    <Modal title={`Kích hoạt bảo hành tem ${item.idNo}`} onClose={onClose} footer={
+      <>
+        <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
+        <button type="submit" form="act-w-form" className="btn success" disabled={saving}>{saving ? 'Đang kích hoạt...' : 'Xác nhận Kích hoạt'}</button>
+      </>
+    }>
+      <form id="act-w-form" onSubmit={submit}>
+        {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
+        <div className="form-grid">
+          <div><label>SĐT người mua *</label><input required value={f.phoneNoUser} onChange={e => setF(p => ({ ...p, phoneNoUser: e.target.value }))} /></div>
+          <div><label>Đại lý kích hoạt</label><input value={f.dealerNameUser} onChange={e => setF(p => ({ ...p, dealerNameUser: e.target.value }))} /></div>
+          <div><label>Khu vực quét</label><input value={f.areaName} onChange={e => setF(p => ({ ...p, areaName: e.target.value }))} /></div>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function GpsHistoryTab({ flash }) {
+  const [rows, setRows] = useState([])
+  const [productId, setProductId] = useState('')
+
+  const load = async () => {
+    try {
+      const r = await api.gpsSearches({ productId })
+      setRows(r.items)
+    } catch (e) { flash(false, e.message) }
+  }
+  useEffect(() => { load() }, [])
+
+  return (
+    <div>
+      <div className="toolbar">
+        <input style={{ minWidth: 240 }} placeholder="Lọc theo ProductId / Mã tem..." value={productId} onChange={e => setProductId(e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} />
+        <button type="button" className="btn sm" onClick={load}>Tìm kiếm</button>
+        <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('Search_GPSSearch.csv', rows)}>Xuất CSV</button>
+      </div>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>ProductId / QR</th><th>Địa điểm GPS</th><th>Tỉnh/TP</th><th>Lat / Long</th><th>Thời gian quét</th></tr></thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan={5} className="center muted" style={{ padding: 18 }}>Chưa có lịch sử quét GPS.</td></tr>}
+            {rows.map(g => (
+              <tr key={g.id}>
+                <td className="mono">{g.productId}</td>
+                <td>{g.address || g.location || '—'}</td>
+                <td>{g.provinceName || '—'}</td>
+                <td className="mono">{g.latitude ?? '—'}, {g.longitude ?? '—'}</td>
+                <td>{fmtDateTime(g.searchDTimeUTC || g.createDTimeUTC)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
