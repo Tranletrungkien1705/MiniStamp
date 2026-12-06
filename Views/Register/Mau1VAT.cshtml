@@ -1,0 +1,18 @@
+@model MiniStamp.Services.InvoiceTemplatePreviewDto?
+@{
+    ViewData["Title"] = "Mẫu đăng ký hóa đơn 1 VAT (Mau1VAT)";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-1">Mẫu đăng ký hóa đơn 1 VAT (Mau1VAT) <small class="text-muted fs-6">(port 1:1 Mau1VAT.cshtml — InvoiceTemplatePreset)</small></h1>
+    <div class="text-muted small">@(Model?.LayoutDescription ?? "Mẫu hóa đơn điện tử chuẩn")</div>
+  </div>
+  <span class="badge bg-primary">@(Model?.PresetCode ?? "")</span>
+</div>
+@if (Model != null)
+{
+  <div class="card">
+    <div class="card-header bg-white fw-bold">Xem trước bố cục — @Model.NNTFullName (MST: @Model.MST)</div>
+    <div class="card-body">@Html.Raw(Model.RenderedHtml)</div>
+  </div>
+}

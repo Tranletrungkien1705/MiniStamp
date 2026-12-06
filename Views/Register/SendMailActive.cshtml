@@ -1,0 +1,12 @@
+@model MiniStamp.Services.EmailRenderedPreview?
+@{
+    ViewData["Title"] = "Email Kích hoạt tài khoản";
+}
+<h1 class="h4 mb-3">Email Kích hoạt tài khoản <small class="text-muted fs-6">(port 1:1 SendMailActive.cshtml — SysEmailLog)</small></h1>
+@if (Model != null)
+{
+  <div class="card">
+    <div class="card-header bg-white fw-bold">@Model.Subject</div>
+    <div class="card-body">@Html.Raw(Model.BodyHtml)</div>
+  </div>
+}

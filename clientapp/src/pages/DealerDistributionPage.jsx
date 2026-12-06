@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDate, fmtMoney, fmtNum, addDaysIso } from '../api'
+import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 
 const emptyOrderLine = () => ({
@@ -287,28 +288,32 @@ function OrderSrDetailModal({ orderNo, onClose, onChanged }) {
     finally { setBusy(false) }
   }
 
+  const stepIdx = !o ? 0 : o.orderStatus === 'APPROVE' ? 3 : 1
+
   return (
     <Modal title={`Chi tiết Đơn hàng tem ${orderNo}`} size="wide" onClose={onClose} footer={
       o && (
         <>
+          <button type="button" className="btn ghost sm no-print" onClick={() => window.print()}><Icon name="printer" size={14} /> In đơn hàng</button>
           {o.orderStatus === 'PENDING' && (
             <>
               <button type="button" className="btn success sm" disabled={busy} onClick={() => changeStatus('APPROVE')}>Duyệt đơn (APPROVE)</button>
               <button type="button" className="btn warning sm" disabled={busy} onClick={() => changeStatus('CANCEL')}>Hủy đơn (CANCEL)</button>
             </>
           )}
-          <button type="button" className="btn danger sm" disabled={busy} onClick={async () => {
+          <button type="button" className="btn danger sm no-print" disabled={busy} onClick={async () => {
             setBusy(true)
             try { await api.orderSrDelete(orderNo); onChanged(`Đã xóa đơn ${orderNo}!`); onClose() }
             catch (e) { setErr(e.message); setBusy(false) }
           }}>Xóa đơn</button>
-          <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
+          <button type="button" className="btn gray sm no-print" onClick={onClose}>Đóng</button>
         </>
       )
     }>
       {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
       {!o ? <p className="muted">Đang tải...</p> : (
         <>
+          <WorkflowStepper steps={['Tiếp nhận đơn', 'Xác nhận mẫu tem', 'Duyệt & Xuất kho', 'Hoàn tất']} currentIdx={stepIdx} />
           <div className="dl">
             <div className="dl-item"><span className="k">Số đơn hàng</span><span className="v mono">{o.orderNo}</span></div>
             <div className="dl-item"><span className="k">Khách hàng / ĐL</span><span className="v">{o.customerName} ({o.customerCode})</span></div>

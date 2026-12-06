@@ -1,0 +1,17 @@
+@model List<MiniStamp.Models.OSInosPackage>
+@{
+    ViewData["Title"] = "Mua gói bản quyền License";
+}
+<h1 class="h4 mb-3">Mua gói bản quyền License <small class="text-muted fs-6">(port 1:1 ShowPopupLicense.cshtml — OS_Inos_Package)</small></h1>
+<div class="row g-3">
+  @foreach (var pkg in Model)
+  {
+    <div class="col-md-4">
+      <div class="card h-100 p-3">
+        <h5 class="fw-bold">@pkg.Name</h5>
+        <div class="text-danger fs-5 fw-bold mb-2">@pkg.Price.ToString("N0") đ / @pkg.Subscription</div>
+        <p class="text-muted small mb-0">@pkg.Description</p>
+      </div>
+    </div>
+  }
+</div>

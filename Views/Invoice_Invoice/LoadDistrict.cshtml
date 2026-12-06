@@ -1,0 +1,10 @@
+@model List<MiniStamp.Models.MstDistrict>
+@{
+    ViewData["Title"] = "Danh mục Quận/Huyện";
+}
+<!-- port 1:1 LoadDistrict.cshtml — Mst_District -->
+<h1 class="h5 mb-2">Danh mục Quận/Huyện (port 1:1 LoadDistrict.cshtml — Mst_District)</h1>
+<select class="form-select form-select-sm">
+  <option value="">-- Chọn Quận/Huyện --</option>
+  @foreach (var item in Model) { <option value="@item.DistrictCode">@item.DistrictCode - @item.DistrictName</option> }
+</select>

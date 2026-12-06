@@ -1,122 +1,189 @@
-import React, { useEffect, useState } from 'react'
+/**
+ * DashboardPage.jsx — Bảng điều hành tổng quan InBrand QR Shield.
+ * Hiển thị KPI điều hành, biểu đồ cột sản lượng tem theo sản phẩm, biểu đồ Donut tỷ trọng xác thực
+ * và bảng hoạt động quét QR định vị GPS gần nhất.
+ */
+import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, fmtNum } from '../api'
+import { api, fmtDateTime, fmtNum } from '../api'
+import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 
+/**
+ * Trang tổng quan điều hành hệ thống chống giả và bảo hành điện tử.
+ */
 export default function DashboardPage() {
   const nav = useNavigate()
   const [dash, setDash] = useState(null)
+  const [stamps, setStamps] = useState([])
+  const [gpsLogs, setGpsLogs] = useState([])
   const [stats, setStats] = useState(null)
   const [err, setErr] = useState('')
 
   useEffect(() => {
     Promise.allSettled([
       api.dashboard(),
+      api.stamps({}),
+      api.gpsSearches({}),
       api.customers({}),
       api.inventoryIns({}),
       api.inventoryOuts({}),
       api.verifiedIds({}),
-      api.genTimes({}),
       api.orderSrs({ page: 0, pageSize: 1 }),
-      api.promotions({}),
-    ]).then(([d, cust, invIn, invOut, ver, gt, ord, prm]) => {
+    ]).then(([d, st, gps, cust, invIn, invOut, ver, ord]) => {
       const len = r => r.status === 'fulfilled' ? (r.value?.total ?? r.value?.items?.length ?? 0) : 0
       if (d.status === 'fulfilled') setDash(d.value)
+      if (st.status === 'fulfilled') setStamps(st.value.items || [])
+      if (gps.status === 'fulfilled') setGpsLogs(gps.value.items || [])
       setStats({
         customers: len(cust),
         invIn: len(invIn),
         invOut: len(invOut),
         verifiedIds: len(ver),
-        genTimes: len(gt),
         orderSrs: len(ord),
-        promotions: len(prm),
       })
     }).catch(e => setErr(e.message))
   }, [])
 
   const cards = [
-    { label: 'Sản phẩm dán tem (Mst_Product)', val: dash?.products, to: '/catalog/mst-products', hint: '68 cột chuẩn · Đồng bộ PIM' },
-    { label: 'Lô tem QR (StampBatch)', val: dash?.batches, to: '/stamp-batches', hint: 'Sinh lô QR/PIN duy nhất' },
-    { label: 'Tem QR đã phát hành', val: dash?.stamps, to: '/stamp-batches', hint: 'Tra cứu QR / PIN' },
-    { label: 'Đã kích hoạt bảo hành', val: dash?.activated, to: '/verify', hint: 'Kích hoạt điện tử & Quay thưởng' },
-    { label: 'Lượt quét QR xác thực', val: dash?.scans, to: '/verify', hint: 'Chống giả · Cảnh báo quét nhiều lần' },
-    { label: 'Đợt sinh tem InBrand (Inv_GenTimes)', val: stats?.genTimes, to: '/stamp-batches', hint: 'Sinh tem theo mẫu · Kho bí mật · Hộp' },
-    { label: 'Phiếu nhập kho (InvF_InventoryIn)', val: stats?.invIn, to: '/inventory-in', hint: 'Đa dòng · Số lô · Duyệt / Hủy' },
-    { label: 'Phiếu xuất kho ĐL (InvF_InventoryOut)', val: stats?.invOut, to: '/inventory-out', hint: 'Đa dòng · Gán QR · Duyệt / Hủy' },
-    { label: 'Tem xác thực kho (Inv_InventoryVerifiedID)', val: stats?.verifiedIds, to: '/verify', hint: 'Kích hoạt BH · Kiểm tra lấn vùng GPS' },
-    { label: 'Đại lý & Khách hàng (Mst_Customer)', val: stats?.customers, to: '/catalog/mst-customers', hint: '76 cột · Tỉnh/Huyện/Xã/Khu vực' },
-    { label: 'Đơn đặt hàng tem (Ord_OrderSR)', val: stats?.orderSrs, to: '/dealer-distribution', hint: 'Đa dòng · Duyệt đơn & Khuyến mãi' },
-    { label: 'Trung tâm Báo cáo (Rpt*)', val: REPORTS_CATALOG.length, to: '/reports', hint: `${REPORTS_CATALOG.length} báo cáo · Xuất CSV` },
+    { label: 'Sản phẩm dán tem', val: dash?.products, to: '/catalog/mst-products', hint: 'Danh mục hàng hóa', icon: 'layers', delta: 'Hoạt động' },
+    { label: 'Lô tem QR phát hành', val: dash?.batches, to: '/stamp-batches', hint: 'Sinh lô QR & PIN phủ cào', icon: 'qr', delta: 'Sẵn sàng' },
+    { label: 'Tem QR đã sinh', val: dash?.stamps, to: '/stamp-batches', hint: 'Mã xác thực duy nhất', icon: 'shield', delta: '+100%' },
+    { label: 'Đã kích hoạt bảo hành', val: dash?.activated, to: '/verify', hint: 'Bảo hành điện tử', icon: 'chart', delta: 'Chính hãng' },
+    { label: 'Đại lý & Khách hàng', val: stats?.customers, to: '/catalog/mst-customers', hint: 'Mạng lưới phân phối', icon: 'users' },
+    { label: 'Phiếu nhập / xuất kho', val: stats ? stats.invIn + stats.invOut : null, to: '/inventory-out', hint: 'Quản trị kho tem & lô', icon: 'warehouse' },
+    { label: 'Đơn đặt hàng tem ĐL', val: stats?.orderSrs, to: '/dealer-distribution', hint: 'Đơn hàng & Khuyến mãi', icon: 'order' },
+    { label: 'Trung tâm Báo cáo', val: REPORTS_CATALOG.length, to: '/reports', hint: `${CATALOG_REGISTRY.length} phân hệ danh mục`, icon: 'finance' },
   ]
 
-  const byProduct = dash?.byProduct || []
-  const max = Math.max(1, ...byProduct.map(g => g.count || 0))
+  const barData = useMemo(() => {
+    const palette = ['#be123c', '#e11d48', '#f43f5e', '#fb7185', '#9f1239', '#881337']
+    return (dash?.byProduct || []).map((g, i) => ({
+      label: g.product || 'Sản phẩm',
+      value: g.count || 0,
+      color: palette[i % palette.length]
+    }))
+  }, [dash])
+
+  const donutSlices = useMemo(() => {
+    const totalStamps = dash?.stamps ?? stamps.length
+    const activated = dash?.activated ?? stamps.filter(s => s.status === 1).length
+    const warning = stamps.filter(s => s.status === 2 || (s.scanCount || 0) > 20).length
+    const waiting = Math.max(0, totalStamps - activated - warning)
+    return [
+      { label: 'Chính hãng chờ kích hoạt', value: waiting, color: '#0284c7' },
+      { label: 'Đã kích hoạt bảo hành', value: activated, color: '#059669' },
+      { label: 'Cảnh báo / Thu hồi', value: warning, color: '#dc2626' },
+    ]
+  }, [dash, stamps])
 
   return (
     <div>
       <div className="card">
-        <div className="card-header">
+        <div className="card-header" style={{ marginBottom: 0, paddingBottom: 0, borderBottom: 'none' }}>
           <div>
-            <h2 className="card-title">Tổng quan Hệ thống MiniStamp (InBrandCloud V21 — React SPA)</h2>
+            <h2 className="card-title">Trung tâm Điều hành Chống giả &amp; Truy xuất Nguồn gốc</h2>
             <div className="muted" style={{ marginTop: 4 }}>
-              Quản trị Tem QR Chống Giả · Sinh lô &amp; Đóng hộp · Nhập xuất kho đa dòng · Kích hoạt bảo hành &amp; Truy xuất nguồn gốc · {CATALOG_REGISTRY.length} phân hệ danh mục.
+              Giám sát phát hành tem QR phủ cào, luân chuyển kho đại lý, kích hoạt bảo hành điện tử và cảnh báo quét sai địa bàn theo thời gian thực.
             </div>
           </div>
           <div className="row">
-            <button type="button" className="btn sm" onClick={() => nav('/stamp-batches')}>+ Sinh lô tem QR</button>
-            <button type="button" className="btn ghost sm" onClick={() => nav('/inventory-out')}>+ Phiếu xuất kho ĐL</button>
-            <button type="button" className="btn ghost sm" onClick={() => nav('/verify')}>Tra cứu &amp; Kích hoạt</button>
+            <button type="button" className="btn sm" onClick={() => nav('/stamp-batches')}><Icon name="qr" size={14} /> + Sinh lô tem QR</button>
+            <button type="button" className="btn ghost sm" onClick={() => nav('/inventory-out')}><Icon name="warehouse" size={14} /> + Xuất kho ĐL</button>
+            <button type="button" className="btn ghost sm" onClick={() => nav('/verify')}><Icon name="shield" size={14} /> Tra cứu &amp; Kích hoạt</button>
           </div>
         </div>
-        {err && <div className="flash err">{err}</div>}
+        {err && <div className="flash err" style={{ marginTop: 12 }}>{err}</div>}
       </div>
 
       <div className="kpi-grid">
         {cards.map((c, i) => (
           <div className="kpi" key={i} onClick={() => nav(c.to)}>
-            <div className="l">{c.label}</div>
-            <div className="v">{c.val !== undefined && c.val !== null ? fmtNum(c.val) : '…'}</div>
-            <div className="s">{c.hint} →</div>
+            <div className="kpi-top">
+              <span className="kpi-label">{c.label}</span>
+              <span className="kpi-icon"><Icon name={c.icon} size={17} /></span>
+            </div>
+            <div className="kpi-val">{c.val !== undefined && c.val !== null ? fmtNum(c.val) : '…'}</div>
+            <div className="kpi-sub">
+              <span>{c.hint}</span>
+              {c.delta && <span className="delta-up">{c.delta}</span>}
+            </div>
           </div>
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 16 }}>
-        <div className="card">
+      <div className="charts-grid">
+        <div className="card" style={{ marginBottom: 0 }}>
           <div className="card-header">
-            <h3 className="card-title">Tem QR đã phát hành theo Sản phẩm</h3>
+            <div>
+              <h3 className="card-title">Tem QR đã phát hành theo Sản phẩm</h3>
+              <div className="muted">Phân bổ sản lượng tem chống giả đang lưu hành</div>
+            </div>
             <button type="button" className="btn ghost xs" onClick={() => nav('/stamp-batches')}>Quản lý lô →</button>
           </div>
-          {byProduct.length === 0 && <div className="muted">Chưa có dữ liệu tem phát hành.</div>}
-          {byProduct.map((g, i) => (
-            <div className="bar" key={i}>
-              <div className="lbl" title={g.product}>{g.product}</div>
-              <div className="track"><div className="fill" style={{ width: `${((g.count || 0) / max) * 100}%` }} /></div>
-              <div className="n">{fmtNum(g.count)}</div>
-            </div>
-          ))}
+          {barData.length === 0 ? (
+            <div className="muted center" style={{ padding: 30 }}>Chưa có dữ liệu tem phát hành.</div>
+          ) : (
+            <EnterpriseBarChart data={barData} height={220} />
+          )}
         </div>
 
-        <div className="card">
+        <div className="card" style={{ marginBottom: 0 }}>
           <div className="card-header">
-            <h3 className="card-title">Quy trình Nghiệp vụ Chuẩn Đầu-Cuối (End-to-End Stamp Flow)</h3>
+            <div>
+              <h3 className="card-title">Tỷ trọng Trạng thái Xác thực</h3>
+              <div className="muted">Chính hãng · Bảo hành · Cảnh báo</div>
+            </div>
+            <button type="button" className="btn ghost xs" onClick={() => nav('/verify')}>Chi tiết →</button>
           </div>
-          <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-            <button type="button" className="btn ghost sm" onClick={() => nav('/catalog/mst-products')}>1. Danh mục SP &amp; Mẫu tem</button>
-            <span className="muted">→</span>
-            <button type="button" className="btn ghost sm" onClick={() => nav('/stamp-batches')}>2. Sinh lô QR / Đợt InBrand</button>
-            <span className="muted">→</span>
-            <button type="button" className="btn ghost sm" onClick={() => nav('/inventory-in')}>3. Nhập kho tem &amp; Lô SX</button>
-            <span className="muted">→</span>
-            <button type="button" className="btn ghost sm" onClick={() => nav('/inventory-out')}>4. Xuất kho &amp; Phân phối ĐL</button>
-            <span className="muted">→</span>
-            <button type="button" className="btn ghost sm" onClick={() => nav('/dealer-distribution')}>5. Đơn hàng tem &amp; KM</button>
-            <span className="muted">→</span>
-            <button type="button" className="btn ghost sm" onClick={() => nav('/verify')}>6. Quét QR &amp; Kích hoạt BH</button>
-            <span className="muted">→</span>
-            <button type="button" className="btn ghost sm" onClick={() => nav('/reports')}>7. Trung tâm Báo cáo</button>
+          <EnterpriseDonutChart slices={donutSlices} centerLabel="Tem hệ thống" />
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <div>
+            <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Icon name="map" size={17} />
+              Hoạt động Quét QR Định vị GPS Gần nhất
+            </h3>
+            <div className="muted">Theo dõi vị trí quét thực tế của người tiêu dùng và cảnh báo lấn vùng phân phối</div>
           </div>
+          <button type="button" className="btn ghost xs" onClick={() => nav('/verify')}>Mở nhật ký GPS →</button>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã tem / QR</th>
+                <th>SĐT người quét</th>
+                <th>Vị trí GPS &amp; IP</th>
+                <th>Tọa độ (Lat, Long)</th>
+                <th>Thời gian quét</th>
+                <th>Đánh giá</th>
+              </tr>
+            </thead>
+            <tbody>
+              {gpsLogs.length === 0 && (
+                <tr><td colSpan={6} className="center muted" style={{ padding: 18 }}>Chưa có lượt quét GPS.</td></tr>
+              )}
+              {gpsLogs.slice(0, 8).map(g => {
+                const loc = g.ipLocation || g.location || '—'
+                const isWarn = loc.toLowerCase().includes('cảnh báo') || loc.toLowerCase().includes('lấn vùng')
+                return (
+                  <tr key={g.id}>
+                    <td className="mono"><b>{g.productID || g.productId}</b></td>
+                    <td className="mono">{g.phoneNumber || '—'}</td>
+                    <td>{loc}</td>
+                    <td className="mono">{g.locationX || g.latitude || '—'}, {g.locationY || g.longitude || '—'}</td>
+                    <td>{fmtDateTime(g.createDTimeUTC || g.searchDTimeUTC)}</td>
+                    <td><span className={`badge ${isWarn ? 'danger' : 'success'}`}>{isWarn ? 'Cảnh báo vùng' : 'Hợp lệ'}</span></td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

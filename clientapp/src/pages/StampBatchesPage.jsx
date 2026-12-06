@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDate, fmtNum, todayIso } from '../api'
+import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
 
+/**
+ * Trang quản lý Lô tem QR, Đợt sinh tem, Kho bí mật & Thùng hộp và Mẫu tem in.
+ */
 export default function StampBatchesPage() {
   const [tab, setTab] = useState('batches')
   const [msg, setMsg] = useState(null)
@@ -12,19 +16,21 @@ export default function StampBatchesPage() {
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Lô tem QR · Sinh tem InBrand · Kho tem bí mật &amp; Hộp</h2>
-            <div className="muted">Quản trị phát hành mã QR/PIN chống giả, đợt sinh tem (Inv_GenTimes), tem bí mật (Inv_InventorySecret) và thùng hộp (Inv_InventoryBox)</div>
+            <h2 className="card-title">Lô tem QR · Đợt sinh tem · Kho bí mật &amp; Mẫu tem</h2>
+            <div className="muted">Quản trị phát hành mã QR/PIN chống giả, đợt sinh tem, tem bí mật, thùng hộp và mẫu tem in</div>
           </div>
         </div>
         <Flash msg={msg} onClose={() => setMsg(null)} />
         <div className="tabs">
-          <button type="button" className={`tab-btn ${tab === 'batches' ? 'active' : ''}`} onClick={() => setTab('batches')}>1. Lô tem QR (StampBatch)</button>
-          <button type="button" className={`tab-btn ${tab === 'gentimes' ? 'active' : ''}`} onClick={() => setTab('gentimes')}>2. Đợt sinh tem InBrand (Inv_GenTimes)</button>
-          <button type="button" className={`tab-btn ${tab === 'secrets' ? 'active' : ''}`} onClick={() => setTab('secrets')}>3. Tem bí mật &amp; Thùng hộp (Secret / Box)</button>
+          <button type="button" className={`tab-btn ${tab === 'batches' ? 'active' : ''}`} onClick={() => setTab('batches')}>1. Lô tem QR</button>
+          <button type="button" className={`tab-btn ${tab === 'gentimes' ? 'active' : ''}`} onClick={() => setTab('gentimes')}>2. Đợt sinh tem InBrand</button>
+          <button type="button" className={`tab-btn ${tab === 'secrets' ? 'active' : ''}`} onClick={() => setTab('secrets')}>3. Tem bí mật &amp; Thùng hộp</button>
+          <button type="button" className={`tab-btn ${tab === 'printbk' ? 'active' : ''}`} onClick={() => setTab('printbk')}>4. Mẫu tem in (PrintTemp BK)</button>
         </div>
         {tab === 'batches' && <BatchesTab flash={flash} />}
         {tab === 'gentimes' && <GenTimesTab flash={flash} />}
         {tab === 'secrets' && <SecretsBoxesTab flash={flash} />}
+        {tab === 'printbk' && <PrintTempBkTab flash={flash} />}
       </div>
     </div>
   )
@@ -106,10 +112,19 @@ function BatchesTab({ flash }) {
 function BatchDetailModal({ id, onClose }) {
   const [b, setB] = useState(null)
   useEffect(() => { api.batchGet(id).then(setB) }, [id])
+  const stepIdx = !b ? 0 : (b.activated > 0 ? 3 : 2)
   return (
-    <Modal title={b ? `Chi tiết Lô tem ${b.code}` : 'Đang tải...'} size="wide" onClose={onClose}>
+    <Modal title={b ? `Chi tiết Lô tem ${b.code}` : 'Đang tải...'} size="wide" onClose={onClose} footer={
+      b && (
+        <>
+          <button type="button" className="btn ghost sm no-print" onClick={() => window.print()}><Icon name="printer" size={14} /> In danh sách tem QR</button>
+          <button type="button" className="btn gray sm no-print" onClick={onClose}>Đóng</button>
+        </>
+      )
+    }>
       {!b ? <p className="muted">Đang tải dữ liệu...</p> : (
         <>
+          <WorkflowStepper steps={['Khởi tạo lô', 'Sinh mã QR/PIN', 'Phát hành kho', 'Kích hoạt BH']} currentIdx={stepIdx} />
           <div className="dl">
             <div className="dl-item"><span className="k">Sản phẩm</span><span className="v">{b.product}</span></div>
             <div className="dl-item"><span className="k">Số lô SX</span><span className="v mono">{b.lotNo || '—'}</span></div>
@@ -365,5 +380,114 @@ function SecretsBoxesTab({ flash }) {
         </div>
       </div>
     </div>
+  )
+}
+
+function PrintTempBkTab({ flash }) {
+  const [rows, setRows] = useState([])
+  const [q, setQ] = useState('')
+  const [showCreate, setShowCreate] = useState(false)
+  const [editItem, setEditItem] = useState(null)
+
+  const load = async (kw = q) => {
+    try {
+      const r = await api.printTempsBkList({ q: kw, page: 0, pageSize: 50 })
+      setRows(r.items || [])
+    } catch (e) { flash(false, e.message) }
+  }
+  useEffect(() => { load() }, [])
+
+  return (
+    <div>
+      <div className="toolbar">
+        <input style={{ minWidth: 240 }} placeholder="Tìm mã mẫu / tên mẫu tem..." value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} />
+        <button type="button" className="btn gray sm" onClick={() => load()}>Tìm kiếm</button>
+        <div className="sp" />
+        <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo mẫu tem mới</button>
+      </div>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Mã mẫu tem</th><th>Tên mẫu tem</th><th>Loại tem</th><th>Chất liệu</th><th>PIN phủ cào</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Chưa có mẫu tem in.</td></tr>}
+            {rows.map(r => (
+              <tr key={r.id}>
+                <td className="mono"><b>{r.printTempCode}</b></td>
+                <td>{r.printTempName || r.printTempDesc}</td>
+                <td className="mono">{r.tempType || '—'}</td>
+                <td>{r.stampMaterial || '—'}</td>
+                <td><StatusBadge value={r.flagPIN} /></td>
+                <td><StatusBadge value={r.printTempStatus} /></td>
+                <td><button type="button" className="btn ghost xs" onClick={() => setEditItem(r)}>Chi tiết / Sửa</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {showCreate && (
+        <PrintTempBkModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã tạo mẫu tem in mới!'); load() }} />
+      )}
+      {editItem && (
+        <PrintTempBkModal item={editItem} onClose={() => setEditItem(null)} onSaved={() => { setEditItem(null); flash(true, 'Đã cập nhật mẫu tem in!'); load() }} />
+      )}
+    </div>
+  )
+}
+
+function PrintTempBkModal({ item, onClose, onSaved }) {
+  const isEdit = Boolean(item)
+  const [f, setF] = useState({
+    printTempCode: item?.printTempCode || `TMP-${Date.now().toString().slice(-6)}`,
+    printTempName: item?.printTempName || '',
+    tempType: item?.tempType || 'TEM40X30',
+    stampMaterial: item?.stampMaterial || 'Decal vỡ chống bóc',
+    flagPIN: item?.flagPIN || '1',
+    remark: item?.remark || '',
+  })
+  const [err, setErr] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault(); setErr(''); setSaving(true)
+    try {
+      if (isEdit) await api.printTempBkUpdate(item.id, f)
+      else await api.printTempBkCreate(f)
+      onSaved()
+    } catch (ex) { setErr(ex.message) }
+    finally { setSaving(false) }
+  }
+
+  return (
+    <Modal title={isEdit ? `Cập nhật mẫu tem ${f.printTempCode}` : 'Tạo mới mẫu tem in'} onClose={onClose} footer={
+      <>
+        <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
+        <button type="submit" form="pt-bk-form" className="btn" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu mẫu tem'}</button>
+      </>
+    }>
+      <form id="pt-bk-form" onSubmit={submit}>
+        {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
+        <div className="form-grid">
+          <div><label>Mã mẫu tem *</label><input required readOnly={isEdit} value={f.printTempCode} onChange={e => setF(p => ({ ...p, printTempCode: e.target.value }))} /></div>
+          <div><label>Tên mẫu tem *</label><input required value={f.printTempName} onChange={e => setF(p => ({ ...p, printTempName: e.target.value }))} /></div>
+          <div>
+            <label>Loại kích thước tem</label>
+            <select value={f.tempType} onChange={e => setF(p => ({ ...p, tempType: e.target.value }))}>
+              <option value="TEM40X30">TEM40X30 (40x30mm)</option>
+              <option value="TEM25X25">TEM25X25 (25x25mm)</option>
+              <option value="TEM50X30">TEM50X30 (50x30mm)</option>
+            </select>
+          </div>
+          <div><label>Chất liệu tem</label><input value={f.stampMaterial} onChange={e => setF(p => ({ ...p, stampMaterial: e.target.value }))} /></div>
+          <div>
+            <label>Có PIN phủ cào</label>
+            <select value={f.flagPIN} onChange={e => setF(p => ({ ...p, flagPIN: e.target.value }))}>
+              <option value="1">Có mã PIN (1)</option>
+              <option value="0">Không có PIN (0)</option>
+            </select>
+          </div>
+          <div><label>Ghi chú</label><input value={f.remark} onChange={e => setF(p => ({ ...p, remark: e.target.value }))} /></div>
+        </div>
+      </form>
+    </Modal>
   )
 }

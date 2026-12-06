@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDateTime, fmtMoney, fmtNum } from '../api'
+import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 
 const emptyLine = () => ({
   productCode: '', productName: '', unitCode: 'BAO', qty: 5, upOut: 265000, upOutDesc: 0, remark: ''
 })
 
+/**
+ * Trang quản lý Phiếu xuất kho đa dòng, gán tem QR và Xuất chéo kho đại lý.
+ */
 export default function InventoryOutPage() {
+  const [tab, setTab] = useState('out')
   const [rows, setRows] = useState([])
   const [filter, setFilter] = useState({ ifInvOutNo: '', invCodeOut: '', customerCode: '', status: '' })
   const [loading, setLoading] = useState(false)
@@ -31,16 +36,24 @@ export default function InventoryOutPage() {
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Phiếu xuất kho &amp; Phân phối Đại lý (InvF_InventoryOut)</h2>
-            <div className="muted">Chứng từ xuất kho đa dòng · Popup chọn Đại lý / Kho / Loại xuất / Sản phẩm · Gán tem QR xuất kho · Duyệt / Hủy phiếu</div>
+            <h2 className="card-title">Phiếu xuất kho · Xuất chéo &amp; Phân phối Đại lý</h2>
+            <div className="muted">Chứng từ xuất kho đa dòng, gán mã QR xuất kho, phê duyệt xuất kho và phân bổ xuất chéo đa kho</div>
           </div>
           <div className="row">
-            <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('InvF_InventoryOut.csv', rows)}>Xuất CSV</button>
+            <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('PhieuXuatKho.csv', rows)}>Xuất CSV</button>
             <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo phiếu xuất kho</button>
           </div>
         </div>
 
         <Flash msg={msg} onClose={() => setMsg(null)} />
+
+        <div className="tabs">
+          <button type="button" className={`tab-btn ${tab === 'out' ? 'active' : ''}`} onClick={() => setTab('out')}>1. Danh sách Phiếu xuất kho</button>
+          <button type="button" className={`tab-btn ${tab === 'cross' ? 'active' : ''}`} onClick={() => setTab('cross')}>2. Xuất chéo kho (ExportCross)</button>
+        </div>
+
+        {tab === 'cross' ? <ExportCrossTab flash={flash} /> : (
+          <>
 
         <div className="filter-bar">
           <div className="f-item">
@@ -98,6 +111,8 @@ export default function InventoryOutPage() {
             </tbody>
           </table>
         </div>
+        </>
+        )}
       </div>
 
       {showCreate && (
@@ -327,24 +342,28 @@ function InventoryOutDetailModal({ id, onClose, onChanged }) {
     setNewQr('')
   }
 
+  const stepIdx = !m ? 0 : m.iF_InvOutStatus === 'APPROVE' ? 3 : (qrs.length > 0 ? 2 : 1)
+
   return (
     <Modal title={m ? `Phiếu xuất kho ${m.iF_InvOutNo}` : 'Chi tiết Phiếu xuất'} size="wide" onClose={onClose} footer={
       m && (
         <>
+          <button type="button" className="btn ghost sm no-print" onClick={() => window.print()}><Icon name="printer" size={14} /> In phiếu xuất</button>
           {m.iF_InvOutStatus === 'PENDING' && (
             <>
-              <button type="button" className="btn success sm" disabled={busy} onClick={() => act(() => api.inventoryOutApprove(id, 'Duyệt qua SPA'), `Đã duyệt phiếu xuất ${m.iF_InvOutNo}!`)}>Duyệt phiếu</button>
-              <button type="button" className="btn warning sm" disabled={busy} onClick={() => act(() => api.inventoryOutCancel(id, 'Hủy qua SPA'), `Đã hủy phiếu xuất ${m.iF_InvOutNo}!`)}>Hủy phiếu</button>
+              <button type="button" className="btn success sm" disabled={busy} onClick={() => act(() => api.inventoryOutApprove(id, 'Duyệt phiếu'), `Đã duyệt phiếu xuất ${m.iF_InvOutNo}!`)}>Duyệt phiếu</button>
+              <button type="button" className="btn warning sm" disabled={busy} onClick={() => act(() => api.inventoryOutCancel(id, 'Hủy phiếu'), `Đã hủy phiếu xuất ${m.iF_InvOutNo}!`)}>Hủy phiếu</button>
               <button type="button" className="btn danger sm" disabled={busy} onClick={() => act(async () => { await api.inventoryOutDelete(id); onClose() }, `Đã xóa phiếu xuất ${m.iF_InvOutNo}!`)}>Xóa</button>
             </>
           )}
-          <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
+          <button type="button" className="btn gray sm no-print" onClick={onClose}>Đóng</button>
         </>
       )
     }>
       {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
       {!m ? <p className="muted">Đang tải...</p> : (
         <>
+          <WorkflowStepper steps={['Tạo phiếu xuất', 'Gán tem QR', 'Duyệt xuất kho', 'Hoàn tất']} currentIdx={stepIdx} />
           <div className="dl">
             <div className="dl-item"><span className="k">Số phiếu xuất</span><span className="v mono">{m.iF_InvOutNo}</span></div>
             <div className="dl-item"><span className="k">Kho xuất</span><span className="v">{m.invCodeOut} {m.mii_InvName ? `· ${m.mii_InvName}` : ''}</span></div>
@@ -400,5 +419,59 @@ function InventoryOutDetailModal({ id, onClose, onChanged }) {
         </>
       )}
     </Modal>
+  )
+}
+
+function ExportCrossTab({ flash }) {
+  const [rows, setRows] = useState([])
+  const [q, setQ] = useState('')
+  const load = async (kw = q) => {
+    try {
+      const r = await api.exportCrossCovers({ q: kw })
+      setRows(r.items || [])
+    } catch (e) { flash(false, e.message) }
+  }
+  useEffect(() => { load() }, [])
+
+  return (
+    <div>
+      <div className="toolbar">
+        <input style={{ minWidth: 240 }} placeholder="Tìm theo mã hàng / tên hàng xuất chéo..." value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} />
+        <button type="button" className="btn gray sm" onClick={() => load()}>Tìm kiếm</button>
+        <div className="sp" />
+        <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('ExportCross.csv', rows)}>Xuất CSV</button>
+      </div>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Số phiếu xuất</th>
+              <th>Mã hàng gốc</th>
+              <th>Tên hàng hóa</th>
+              <th>Kho xuất thực tế</th>
+              <th className="right">SL đặt</th>
+              <th className="right">SL xuất</th>
+              <th className="right">Thành tiền sau CK</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 18 }}>Chưa có dòng xuất chéo kho.</td></tr>}
+            {rows.map(c => (
+              <tr key={c.id}>
+                <td className="mono"><b>{c.iF_InvOutNo}</b></td>
+                <td className="mono">{c.productCodeRoot}</td>
+                <td>{c.mp_root_ProductName || '—'}</td>
+                <td className="mono">{c.invCodeOutActual || c.listInvCodeOutActual || '—'}</td>
+                <td className="right">{fmtNum(c.qty)}</td>
+                <td className="right"><b>{fmtNum(c.qtyOut)}</b></td>
+                <td className="right">{fmtMoney(c.valOutAfterDesc)}</td>
+                <td><StatusBadge value={c.iF_InvOutStatusDtl} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }

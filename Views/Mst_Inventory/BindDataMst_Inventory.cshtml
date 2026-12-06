@@ -1,0 +1,30 @@
+@model List<MiniStamp.Models.MstInventory>
+@{
+    ViewData["Title"] = "Danh mục Kho hàng & Kho tem";
+    int total = ViewBag.Total ?? Model.Count;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Danh mục Kho hàng &amp; Kho tem <small class="text-muted fs-6">(port 1:1 BindDataMst_Inventory.cshtml — Mst_Inventory)</small></h1>
+  <span class="badge bg-secondary">Tổng: @total</span>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead><tr><th>Mã kho</th><th>Tên kho</th><th>Loại kho</th><th>Cấp kho</th><th>Địa chỉ</th><th>Thủ kho</th><th>TT</th></tr></thead>
+      <tbody>
+        @foreach (var x in Model)
+        {
+          <tr>
+            <td><code>@x.InvCode</code></td>
+            <td>@x.InvName</td>
+            <td>@x.InvType</td>
+            <td>@x.InvLevelType</td>
+            <td>@x.InvAddress</td>
+            <td>@x.InvContactName</td>
+            <td>@(x.FlagActive == "1" ? "Hoạt động" : "Ngưng")</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

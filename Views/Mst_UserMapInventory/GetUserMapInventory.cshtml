@@ -1,0 +1,24 @@
+@model MiniStamp.Services.UserMapInventoryViewModel
+@{
+    ViewData["Title"] = "Phân quyền Người dùng - Kho";
+}
+<h1 class="h4 mb-3">Gán Người dùng vào Kho @Model.InvCode <small class="text-muted fs-6">(port 1:1 GetUserMapInventory.cshtml — Mst_UserMapInventory)</small></h1>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead><tr><th>Chọn</th><th>Mã người dùng</th><th>Họ tên</th><th>Chức vụ</th><th>SĐT</th></tr></thead>
+      <tbody>
+        @foreach (var u in Model.Users)
+        {
+          <tr>
+            <td><input type="checkbox" checked="@u.Assigned" disabled /></td>
+            <td><code>@u.UserCode</code></td>
+            <td>@u.UserName</td>
+            <td>@u.Position</td>
+            <td>@u.PhoneNo</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

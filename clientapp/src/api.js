@@ -244,4 +244,55 @@ export const api = {
   remove: (path, key) => apiFetch(`${path}/${encodeURIComponent(key)}`, { method: 'DELETE' }),
   action: (path, key, act, b) => apiFetch(`${path}/${encodeURIComponent(key)}/${act}`, { method: 'POST', body: b }),
   report: (path, f) => apiFetch(path + qs(f)),
+
+  // Wave 13 — Media CKFinder, License Store, User-Inventory, Cascading Lookups, PrintTemp BK, Invoice & Email Templates
+  /** Lấy danh sách tệp phương tiện trong thư viện */
+  mediaList: (f) => apiFetch('/w13/media' + qs(f)).then(extractList),
+  /** Thực thi lệnh connector CKFinder */
+  mediaConnector: (b) => apiFetch('/w13/media/connector', { method: 'POST', body: b }),
+  /** Tải lên tệp phương tiện mới */
+  mediaUpload: (b) => apiFetch('/w13/media', { method: 'POST', body: b }),
+  /** Xóa tệp phương tiện */
+  mediaDelete: (id) => apiFetch(`/w13/media/${id}`, { method: 'DELETE' }),
+
+  /** Lấy danh sách gói bản quyền OS_Inos_Package */
+  licensePackages: (orgId = 'ORG001') => apiFetch('/w13/license/packages' + qs({ orgId })).then(extractList),
+  /** Tính tạm tính và chiết khấu giỏ gói License */
+  licenseCalculate: (b) => apiFetch('/w13/license/calculate', { method: 'POST', body: b }),
+  /** Mua và kích hoạt gói bản quyền */
+  licensePurchase: (b) => apiFetch('/w13/license/purchase', { method: 'POST', body: b }),
+
+  /** Lấy danh sách kho có phân trang */
+  inventoriesBindData: (f) => apiFetch('/w13/inventories/bind-data' + qs(f)),
+  /** Lấy danh sách người dùng gán vào kho */
+  userMapInventoryGet: (invCode) => apiFetch('/w13/user-map-inventory' + qs({ invCode })),
+  /** Lưu phân quyền người dùng vào kho */
+  userMapInventorySave: (b) => apiFetch('/w13/user-map-inventory', { method: 'POST', body: b }),
+
+  /** Cascading lookup Tỉnh/TP */
+  lookupProvinces: (q = '') => apiFetch('/w13/lookups/provinces' + qs({ q })).then(extractList),
+  /** Cascading lookup Quận/Huyện theo Tỉnh/TP */
+  lookupDistricts: (provinceCode = '', q = '') => apiFetch('/w13/lookups/districts' + qs({ provinceCode, q })).then(extractList),
+  /** Lookup Doanh nghiệp / Người nộp thuế */
+  lookupNnts: (mst = '', q = '') => apiFetch('/w13/lookups/nnts' + qs({ mst, q })).then(extractList),
+
+  /** Mẫu tem in BK */
+  printTempsBkList: (f) => apiFetch('/w13/print-temps-bk' + qs(f)),
+  printTempBkCreate: (b) => apiFetch('/w13/print-temps-bk', { method: 'POST', body: b }),
+  printTempBkUpdate: (id, b) => apiFetch(`/w13/print-temps-bk/${id}`, { method: 'PUT', body: b }),
+
+  /** Mẫu hóa đơn chuẩn (1VAT, NVAT, Mau1VAT, MauBasic, MauKHX20, MauNVAT) */
+  invoiceTemplatePresets: () => apiFetch('/w13/invoice-templates').then(extractList),
+  invoiceTemplatePreview: (presetCode, mst = '') => apiFetch(`/w13/invoice-templates/${encodeURIComponent(presetCode)}/preview` + qs({ mst })),
+  invoiceTemplateApply: (presetCode, b) => apiFetch(`/w13/invoice-templates/${encodeURIComponent(presetCode)}/apply`, { method: 'POST', body: b }),
+
+  /** Mẫu email thông báo & nhật ký gửi */
+  emailTemplates: () => apiFetch('/w13/email-templates').then(extractList),
+  emailPreview: (b) => apiFetch('/w13/email-templates/preview', { method: 'POST', body: b }),
+  emailSend: (b) => apiFetch('/w13/email-templates/send', { method: 'POST', body: b }),
+  emailLogs: (f) => apiFetch('/w13/email-templates/logs' + qs(f)).then(extractList),
+
+  /** Xuất chéo kho ExportCross */
+  exportCrossCovers: (f) => apiFetch('/export-cross-covers' + qs(f)).then(extractList),
+  exportCrossSave: (b) => apiFetch('/w13/export-cross', { method: 'POST', body: b }),
 }
