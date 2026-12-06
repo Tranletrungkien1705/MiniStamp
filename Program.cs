@@ -58,8 +58,24 @@ builder.Services.AddFleetObs();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
-using (var scope = app.Services.CreateScope())
+if (DbUtil.IsPostgres(conn))
+{
+    // Trên cloud (Neon Postgres WAN): bind port 8080 ngay để qua Render port-scan, seed chạy nền 1 lần ngay khi khởi động
+    app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
+    {
+        try
+        {
+            using var scope = app.Services.CreateScope();
+            await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+        }
+        catch (Exception ex) { Log.Error(ex, "Background Neon seed error"); }
+    }));
+}
+else
+{
+    using var scope = app.Services.CreateScope();
     await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+}
 
 app.UseFleetObs();
 FleetObs.ReportLicense(ssoAuthority, "ministamp");
