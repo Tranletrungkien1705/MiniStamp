@@ -69,8 +69,8 @@ export default function ReportsHubPage() {
   }, [rows])
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: 16, alignItems: 'start' }}>
-      <div className="card" style={{ padding: 12, position: 'sticky', top: 68, maxHeight: 'calc(100vh - 90px)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '300px minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
+      <div className="card" style={{ padding: 12, position: 'sticky', top: 68, maxHeight: 'calc(100vh - 90px)', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <h3 className="card-title" style={{ marginBottom: 8 }}>Trung tâm Báo cáo ({filteredList.length}/{REPORTS_CATALOG.length})</h3>
         <input
           placeholder="Tìm tên hoặc mã Rpt..."
@@ -93,19 +93,19 @@ export default function ReportsHubPage() {
               onClick={() => setSelectedId(r.id)}
               style={{
                 textAlign: 'left', padding: '7px 9px', borderRadius: 6, border: '1px solid',
-                borderColor: active?.id === r.id ? 'var(--primary)' : 'transparent',
-                background: active?.id === r.id ? '#eff6ff' : 'transparent',
+                borderColor: active?.id === r.id ? 'var(--brand-border)' : 'transparent',
+                background: active?.id === r.id ? 'var(--brand-soft)' : 'transparent',
                 cursor: 'pointer'
               }}
             >
-              <div className="mono" style={{ fontWeight: 700, fontSize: 12, color: active?.id === r.id ? 'var(--primary)' : 'var(--ink)' }}>{r.code}</div>
+              <div className="mono" style={{ fontWeight: 700, fontSize: 12, color: active?.id === r.id ? 'var(--brand)' : 'var(--ink)' }}>{r.code}</div>
               <div className="muted" style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</div>
             </button>
           ))}
         </div>
       </div>
 
-      <div>
+      <div style={{ minWidth: 0 }}>
         {active && (
           <div className="card">
             <div className="card-header">

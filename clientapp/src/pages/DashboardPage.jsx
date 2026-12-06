@@ -1,5 +1,5 @@
 /**
- * DashboardPage.jsx — Bảng điều hành tổng quan InBrand QR Shield.
+ * DashboardPage.jsx — Bảng điều hành tổng quan MiniStamp (InBrand QR Shield).
  * Hiển thị KPI điều hành, biểu đồ cột sản lượng tem theo sản phẩm, biểu đồ Donut tỷ trọng xác thực
  * và bảng hoạt động quét QR định vị GPS gần nhất.
  */
@@ -49,7 +49,7 @@ export default function DashboardPage() {
   const cards = [
     { label: 'Sản phẩm dán tem', val: dash?.products, to: '/catalog/mst-products', hint: 'Danh mục hàng hóa', icon: 'layers', delta: 'Hoạt động' },
     { label: 'Lô tem QR phát hành', val: dash?.batches, to: '/stamp-batches', hint: 'Sinh lô QR & PIN phủ cào', icon: 'qr', delta: 'Sẵn sàng' },
-    { label: 'Tem QR đã sinh', val: dash?.stamps, to: '/stamp-batches', hint: 'Mã xác thực duy nhất', icon: 'shield', delta: '+100%' },
+    { label: 'Tem QR đã sinh', val: dash?.stamps, to: '/stamp-batches', hint: 'Mã xác thực duy nhất', icon: 'shield', delta: '100% Độc nhất' },
     { label: 'Đã kích hoạt bảo hành', val: dash?.activated, to: '/verify', hint: 'Bảo hành điện tử', icon: 'chart', delta: 'Chính hãng' },
     { label: 'Đại lý & Khách hàng', val: stats?.customers, to: '/catalog/mst-customers', hint: 'Mạng lưới phân phối', icon: 'users' },
     { label: 'Phiếu nhập / xuất kho', val: stats ? stats.invIn + stats.invOut : null, to: '/inventory-out', hint: 'Quản trị kho tem & lô', icon: 'warehouse' },
@@ -80,10 +80,14 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <div className="card">
+      <div className="card hero-banner">
         <div className="card-header" style={{ marginBottom: 0, paddingBottom: 0, borderBottom: 'none' }}>
           <div>
-            <h2 className="card-title">Trung tâm Điều hành Chống giả &amp; Truy xuất Nguồn gốc</h2>
+            <div className="hero-pill">
+              <Icon name="shield" size={12} />
+              <span>MiniStamp · InBrand QR Shield Enterprise</span>
+            </div>
+            <h2 className="card-title" style={{ fontSize: 18 }}>Trung tâm Điều hành Chống giả &amp; Truy xuất Nguồn gốc</h2>
             <div className="muted" style={{ marginTop: 4 }}>
               Giám sát phát hành tem QR phủ cào, luân chuyển kho đại lý, kích hoạt bảo hành điện tử và cảnh báo quét sai địa bàn theo thời gian thực.
             </div>
