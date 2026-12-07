@@ -8,8 +8,9 @@ namespace MiniStamp.Controllers;
 
 public partial class HomeController : Controller
 {
-    // SPA React (admin) mặc định ở "/". Trang tra cứu công khai /Verify (Razor) + QR giữ nguyên cho người tiêu dùng.
-    public IActionResult Index() => Redirect("/index.html");
+    // SPA React (admin) mặc định ở "/" (phục vụ trực tiếp, không redirect /index.html). Trang tra cứu công khai /Verify (Razor) + QR giữ nguyên cho người tiêu dùng.
+    public IActionResult Index([FromServices] IWebHostEnvironment env)
+        => PhysicalFile(Path.Combine(env.WebRootPath, "index.html"), "text/html; charset=utf-8");
 }
 
 public class LegacyController(IStampService svc) : Controller

@@ -107,6 +107,16 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Path.Equals("/index.html", StringComparison.OrdinalIgnoreCase))
+    {
+        ctx.Response.Redirect("/" + ctx.Request.QueryString.Value, permanent: true);
+        return;
+    }
+    await next();
+});
+app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapGet("/healthz", () => "ok");
 
@@ -198,6 +208,7 @@ app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
 
 app.MapControllerRoute(name: "invf_out", pattern: "InvF_InventoryOut/{action=BindDataInFInventoryOut}/{id?}", defaults: new { controller = "InventoryOut" });
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapFallbackToFile("index.html");
 app.Run();
 
 record RegisterOrgDto(string Name);
