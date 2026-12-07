@@ -1,8 +1,7 @@
 /**
  * App.jsx — Khung ứng dụng MiniStamp theo chuẩn 2-Level Enterprise Layout.
- * - Top Navbar (56px, #be123c): Brand MiniStamp + 6 Module Tabs + Ctrl+K + Portal link.
- * - Left Sub-Sidebar (trắng, thu gọn được): Chỉ hiển thị 5–10 màn hình con thuộc Module đang chọn.
- * - Bảo toàn 100% route cốt lõi & 38 phân hệ danh mục, hỗ trợ lọc nhanh & Command Palette (Ctrl+K).
+ * - Top Navbar (56px, #be123c): Brand MiniStamp + Module Tabs (bao gồm Danh mục Master) + Ctrl+K + Màn hình 1:1 + Portal.
+ * - Left Sub-Sidebar: Hiển thị chức năng phân hệ hiện tại + mục "Danh mục Master (25)" luôn hiển thị trực quan.
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -38,6 +37,45 @@ const CORE_ROUTES_META = {
 
 const CATALOG_BY_ID = new Map(CATALOG_REGISTRY.map(m => [m.id, m]))
 
+const MASTER_IDS = [
+  'mst-ctes',
+  'mst-kdes',
+  'mst-customers',
+  'mst-products',
+  'mst-units',
+  'mst-inventories',
+  'mst-inventory-types',
+  'mst-inventory-level-types',
+  'mst-inv-in-types',
+  'mst-inv-out-types',
+  'loyalty-programs',
+  'mst-nnt',
+  'mst-template-nw-types',
+  'mst-tpl-view-events',
+  'mst-user-map-inventory',
+  'mst-column-config-groups',
+  'mst-areas',
+  'mst-provinces',
+  'mst-districts',
+  'mst-wards',
+  'mst-gov-id-types',
+  'mst-gov-tax-ids',
+  'sys-groups',
+  'sys-users',
+  'sys-access',
+]
+
+const MASTER_ITEMS = MASTER_IDS.map(id => {
+  const cat = CATALOG_BY_ID.get(id)
+  if (!cat) return null
+  return {
+    to: `/catalog/${cat.id}`,
+    label: cat.title.replace(/\s*\([^)]*\)\s*$/, ''),
+    sub: cat.code,
+    icon: id.startsWith('sys-') ? 'settings' : id.includes('area') || id.includes('province') || id.includes('district') || id.includes('ward') ? 'map' : 'layers',
+  }
+}).filter(Boolean)
+
 const MODULE_TABS = [
   {
     key: 'overview',
@@ -48,8 +86,13 @@ const MODULE_TABS = [
       { type: 'core', to: '/media' },
       { type: 'core', to: '/license-templates' },
       { type: 'catalog', id: 'notifications', icon: 'mail' },
-      { type: 'catalog', id: 'loyalty-programs', icon: 'finance' },
     ],
+  },
+  {
+    key: 'master',
+    label: 'Danh mục Master',
+    icon: 'layers',
+    items: MASTER_IDS.map(id => ({ type: 'catalog', id, icon: id.startsWith('sys-') ? 'settings' : 'layers' })),
   },
   {
     key: 'issuance',
@@ -61,7 +104,6 @@ const MODULE_TABS = [
       { type: 'core', to: '/inventory-out' },
       { type: 'core', to: '/dealer-distribution' },
       { type: 'catalog', id: 'temp-print-temps', icon: 'printer' },
-      { type: 'catalog', id: 'mst-inventories', icon: 'warehouse' },
       { type: 'catalog', id: 'inv-balances', icon: 'layers' },
       { type: 'catalog', id: 'inv-balance-lots', icon: 'layers' },
       { type: 'catalog', id: 'inv-balance-serials', icon: 'layers' },
@@ -69,10 +111,9 @@ const MODULE_TABS = [
   },
   {
     key: 'products',
-    label: 'Sản phẩm & Kho',
-    icon: 'layers',
+    label: 'Product Center',
+    icon: 'wrench',
     items: [
-      { type: 'catalog', id: 'mst-products', icon: 'layers' },
       { type: 'catalog', id: 'prd-groups', icon: 'layers' },
       { type: 'catalog', id: 'os-brands', icon: 'shield' },
       { type: 'catalog', id: 'os-models', icon: 'wrench' },
@@ -80,51 +121,32 @@ const MODULE_TABS = [
       { type: 'catalog', id: 'os-units', icon: 'wrench' },
       { type: 'catalog', id: 'os-vat-rates', icon: 'finance' },
       { type: 'catalog', id: 'prd-boms', icon: 'layers' },
-      { type: 'catalog', id: 'mst-inv-in-types', icon: 'warehouse' },
-      { type: 'catalog', id: 'mst-inv-out-types', icon: 'car' },
-    ],
-  },
-  {
-    key: 'verify',
-    label: 'Kích hoạt & Quét QR',
-    icon: 'shield',
-    items: [
-      { type: 'core', to: '/verify' },
-      { type: 'catalog', id: 'mst-customers', icon: 'users' },
-      { type: 'catalog', id: 'mst-customer-types', icon: 'users' },
-      { type: 'catalog', id: 'mst-customer-groups', icon: 'users' },
-      { type: 'catalog', id: 'mst-customer-sources', icon: 'users' },
       { type: 'catalog', id: 'inv-in-fg', icon: 'warehouse' },
       { type: 'catalog', id: 'inv-out-fg', icon: 'car' },
     ],
   },
   {
-    key: 'trace',
-    label: 'Truy xuất & Địa bàn',
-    icon: 'map',
+    key: 'verify',
+    label: 'Xác thực & Địa bàn',
+    icon: 'shield',
     items: [
+      { type: 'core', to: '/verify' },
       { type: 'catalog', id: 'trace-events', icon: 'map' },
-      { type: 'catalog', id: 'mst-ctes', icon: 'layers' },
-      { type: 'catalog', id: 'mst-kdes', icon: 'layers' },
       { type: 'catalog', id: 'mst-glns', icon: 'map' },
-      { type: 'catalog', id: 'mst-areas', icon: 'map' },
       { type: 'catalog', id: 'mst-market-areas', icon: 'map' },
-      { type: 'catalog', id: 'mst-provinces', icon: 'map' },
-      { type: 'catalog', id: 'mst-districts', icon: 'map' },
-      { type: 'catalog', id: 'mst-wards', icon: 'map' },
+      { type: 'catalog', id: 'mst-customer-types', icon: 'users' },
+      { type: 'catalog', id: 'mst-customer-groups', icon: 'users' },
+      { type: 'catalog', id: 'mst-customer-sources', icon: 'users' },
     ],
   },
   {
     key: 'admin',
-    label: 'Báo cáo & Quản trị',
+    label: 'Báo cáo & Hóa đơn',
     icon: 'chart',
     items: [
       { type: 'core', to: '/reports' },
       { type: 'catalog', id: 'dms-invoices', icon: 'finance' },
       { type: 'catalog', id: 'invoice-invoices', icon: 'finance' },
-      { type: 'catalog', id: 'mst-nnt', icon: 'order' },
-      { type: 'catalog', id: 'sys-users', icon: 'users' },
-      { type: 'catalog', id: 'sys-groups', icon: 'settings' },
       { type: 'catalog', id: 'sys-modules', icon: 'settings' },
     ],
   },
@@ -206,12 +228,12 @@ function Shell({ user, onLogout }) {
   const modules = useMemo(() => buildModules(), [])
   const [navQuery, setNavQuery] = useState('')
   const [collapsed, setCollapsed] = useState(false)
+  const [masterOpen, setMasterOpen] = useState(true)
   const [cmdOpen, setCmdOpen] = useState(false)
   const [activeModKey, setActiveModKey] = useState('overview')
   const loc = useLocation()
   const nav = useNavigate()
 
-  // Đồng bộ tab module trên topbar theo route hiện tại
   const matched = useMemo(() => {
     for (const m of modules) {
       const hit = m.items.find(it => it.to === loc.pathname)
@@ -267,6 +289,15 @@ function Shell({ user, onLogout }) {
     )
   }, [activeModule, q])
 
+  const visibleMasterItems = useMemo(() => {
+    if (!q) return MASTER_ITEMS
+    return MASTER_ITEMS.filter(it =>
+      it.label.toLowerCase().includes(q) ||
+      (it.sub || '').toLowerCase().includes(q) ||
+      it.to.toLowerCase().includes(q)
+    )
+  }, [q])
+
   const handleSelectTopTab = (mod) => {
     setActiveModKey(mod.key)
     setNavQuery('')
@@ -281,22 +312,22 @@ function Shell({ user, onLogout }) {
     : { module: activeModule.label, page: 'Bảng điều hành' }
 
   return (
-    <div className="ecore-shell">
-      <header className="ecore-topbar">
-        <NavLink to="/" className="ecore-brand">
-          <div className="ecore-brand-mark"><Icon name="shield" size={18} /></div>
+    <div className="ms-shell">
+      <header className="ms-topbar">
+        <NavLink to="/" className="ms-brand">
+          <div className="ms-brand-mark"><Icon name="shield" size={18} /></div>
           <div>
-            <div className="ecore-brand-name">MiniStamp</div>
-            <div className="ecore-brand-sub">InBrand QR Shield</div>
+            <div className="ms-brand-name">MiniStamp</div>
+            <div className="ms-brand-sub">InBrand QR Shield</div>
           </div>
         </NavLink>
 
-        <nav className="ecore-top-tabs" aria-label="Phân hệ chính">
+        <nav className="ms-top-tabs" aria-label="Phân hệ chính">
           {modules.map(m => (
             <button
               key={m.key}
               type="button"
-              className={`ecore-top-tab ${activeModule.key === m.key ? 'active' : ''}`}
+              className={`ms-top-tab ${activeModule.key === m.key ? 'active' : ''}`}
               onClick={() => handleSelectTopTab(m)}
             >
               <Icon name={m.icon} size={15} />
@@ -305,26 +336,30 @@ function Shell({ user, onLogout }) {
           ))}
         </nav>
 
-        <div className="ecore-top-right">
-          <button type="button" className="ecore-top-btn" onClick={() => setCmdOpen(true)} title="Tìm nhanh toàn hệ thống (Ctrl+K)">
+        <div className="ms-top-right">
+          <button type="button" className="ms-top-btn" onClick={() => setCmdOpen(true)} title="Tìm nhanh toàn hệ thống (Ctrl+K)">
             <Icon name="search" size={14} />
             <span>Tìm nhanh</span>
-            <span className="ecore-kbd">Ctrl+K</span>
+            <span className="ms-kbd">Ctrl+K</span>
           </button>
-          <a href={PORTAL_URL} target="_blank" rel="noreferrer" className="ecore-top-btn">
+          <a href="/screens/index.html" target="_blank" rel="noreferrer" className="ms-top-btn" title="Thư mục 213 màn hình 1:1">
+            <span>213 Screens</span>
+            <Icon name="external" size={13} />
+          </a>
+          <a href={PORTAL_URL} target="_blank" rel="noreferrer" className="ms-top-btn">
             <span>Portal</span>
             <Icon name="external" size={13} />
           </a>
         </div>
       </header>
 
-      <div className="ecore-body">
-        <aside className={`ecore-sidebar ${collapsed ? 'collapsed' : ''}`} aria-label="Menu chức năng con">
-          <div className="ecore-sidebar-head">
-            <div className="ecore-sidebar-title" title={activeModule.label}>{activeModule.label}</div>
+      <div className="ms-body">
+        <aside className={`ms-sidebar ${collapsed ? 'collapsed' : ''}`} aria-label="Menu chức năng con">
+          <div className="ms-sidebar-head">
+            <div className="ms-sidebar-title" title={activeModule.label}>{activeModule.label}</div>
             <button
               type="button"
-              className="ecore-collapse-btn"
+              className="ms-collapse-btn"
               onClick={() => setCollapsed(v => !v)}
               title={collapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
               aria-label="Thu gọn hoặc mở rộng thanh bên"
@@ -333,16 +368,16 @@ function Shell({ user, onLogout }) {
             </button>
           </div>
 
-          <div className="ecore-sidebar-search">
+          <div className="ms-sidebar-search">
             <input
-              placeholder={`Lọc trong ${activeModule.label}...`}
+              placeholder="Lọc menu & Danh mục Master..."
               value={navQuery}
               onChange={e => setNavQuery(e.target.value)}
             />
           </div>
 
-          <nav className="ecore-subnav">
-            {visibleItems.length === 0 && (
+          <nav className="ms-subnav">
+            {visibleItems.length === 0 && activeModule.key === 'master' && (
               <div className="muted center" style={{ padding: '14px 8px', fontSize: 12 }}>
                 Không tìm thấy mục phù hợp.
               </div>
@@ -352,17 +387,42 @@ function Shell({ user, onLogout }) {
                 key={it.to}
                 to={it.to}
                 end={it.end}
-                title={it.label}
-                className={({ isActive }) => `ecore-sublink ${isActive ? 'active' : ''}`}
+                title={it.sub ? `${it.label} (${it.sub})` : it.label}
+                className={({ isActive }) => `ms-sublink ${isActive ? 'active' : ''}`}
               >
                 <Icon name={it.icon || activeModule.icon} size={15} />
-                <span className="ecore-sublink-label">{it.label}</span>
-                {it.count !== undefined && <span className="ecore-sublink-badge">{it.count}</span>}
+                <span className="ms-sublink-label">{it.label}</span>
+                {it.count !== undefined && <span className="ms-sublink-badge">{it.count}</span>}
               </NavLink>
             ))}
+
+            {activeModule.key !== 'master' && (
+              <>
+                <button
+                  type="button"
+                  className="ms-sidebar-group-head"
+                  onClick={() => setMasterOpen(v => !v)}
+                  aria-expanded={masterOpen}
+                >
+                  <span>Danh mục Master ({MASTER_ITEMS.length})</span>
+                  <span>{masterOpen ? '▾' : '▸'}</span>
+                </button>
+                {masterOpen && visibleMasterItems.map(it => (
+                  <NavLink
+                    key={`m_${it.to}`}
+                    to={it.to}
+                    title={`${it.label} (${it.sub})`}
+                    className={({ isActive }) => `ms-sublink ${isActive ? 'active' : ''}`}
+                  >
+                    <Icon name={it.icon} size={14} />
+                    <span className="ms-sublink-label">{it.label}</span>
+                  </NavLink>
+                ))}
+              </>
+            )}
           </nav>
 
-          <div className="ecore-sidebar-foot">
+          <div className="ms-sidebar-foot">
             <a href="/Verify" target="_blank" rel="noreferrer">Cổng QR</a>
             <button type="button" className="link-btn" onClick={onLogout}>
               Đăng xuất ({user?.userCode || 'admin'})
@@ -370,8 +430,8 @@ function Shell({ user, onLogout }) {
           </div>
         </aside>
 
-        <div className="ecore-main">
-          <div className="ecore-subbar">
+        <div className="ms-main">
+          <div className="ms-subbar">
             <div className="breadcrumb">
               <span>MiniStamp</span>
               <span>/</span>

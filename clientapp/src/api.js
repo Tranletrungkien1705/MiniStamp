@@ -282,7 +282,12 @@ export const api = {
   update: (path, key, b) => apiFetch(`${path}/${encodeURIComponent(key)}`, { method: 'PUT', body: b }),
   remove: (path, key) => apiFetch(`${path}/${encodeURIComponent(key)}`, { method: 'DELETE' }),
   action: (path, key, act, b) => apiFetch(`${path}/${encodeURIComponent(key)}/${act}`, { method: 'POST', body: b }),
-  report: (path, f) => apiFetch(path + qs(f)),
+  report: (path, f) => {
+    const q = qs(f)
+    if (!q) return apiFetch(path)
+    return apiFetch(path.includes('?') ? `${path}&${q.slice(1)}` : `${path}${q}`)
+  },
+  masterSummary: () => apiFetch('/master/catalog-summary'),
 
   // Wave 13 — Media CKFinder, License Store, User-Inventory, Cascading Lookups, PrintTemp BK, Invoice & Email Templates
   /** Lấy danh sách tệp phương tiện trong thư viện */

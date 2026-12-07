@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MiniStamp.Data;
+using MiniStamp.Endpoints;
 using MiniStamp.Models;
 using MiniStamp.Services;
 using Serilog;
@@ -208,6 +209,7 @@ app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
     return Results.Ok(new { orgId = org.Id, apiKey = org.ApiKey });
 });
 
+app.MapMasterCatalogEndpoints();
 app.MapControllerRoute(name: "invf_out", pattern: "InvF_InventoryOut/{action=BindDataInFInventoryOut}/{id?}", defaults: new { controller = "InventoryOut" });
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 app.MapFallbackToFile("index.html");

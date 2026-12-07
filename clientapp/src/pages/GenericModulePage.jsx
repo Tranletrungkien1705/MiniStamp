@@ -6,6 +6,15 @@ import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../com
 
 const cleanTitle = (t = '') => String(t).replace(/\s*\([^)]*\)\s*$/, '').trim()
 
+function flattenItemRows(items = []) {
+  return items.map(row => {
+    if (row && typeof row === 'object' && row.item && typeof row.item === 'object' && !Array.isArray(row.item)) {
+      return { ...row.item, hLevel: row.hLevel, hlevelTitle: row.hlevelTitle }
+    }
+    return row
+  })
+}
+
 function detectPickerType(fieldName = '') {
   const n = fieldName.toLowerCase()
   if (n === 'productcode' || n === 'productcodeparent') return 'product'
@@ -64,7 +73,8 @@ export default function GenericModulePage() {
     try {
       const params = mod.pageBase === 0 ? { ...f, page: Math.max(0, p - 1), pageSize } : f
       const r = await api.list(mod.path, params)
-      setAllRows(r.items)
+      const flat = flattenItemRows(r.items)
+      setAllRows(flat)
       setTotal(r.total)
     } catch (e) { flash(false, e.message); setAllRows([]); setTotal(0) }
     finally { setLoading(false) }
@@ -78,16 +88,19 @@ export default function GenericModulePage() {
     return allRows.slice(start, start + pageSize)
   }, [allRows, page, mod?.pageBase])
 
-  const cols = useMemo(() => {
+  const colDefs = useMemo(() => {
+    if (mod?.columns && mod.columns.length > 0) {
+      return mod.columns
+    }
     if (allRows.length > 0) {
       const keys = Object.keys(allRows[0]).filter(k => {
         const v = allRows[0][k]
         if (v !== null && typeof v === 'object') return false
         return !['orgID', 'orgId', 'networkID', 'logLUDTimeUTC', 'logLUDTime', 'logLUBy', 'id'].includes(k)
       })
-      return keys.slice(0, 8)
+      return keys.slice(0, 8).map(k => ({ key: k, label: k }))
     }
-    return (mod?.fields || []).slice(0, 7).map(f => f.name)
+    return (mod?.fields || []).slice(0, 7).map(f => ({ key: f.name, label: f.label || f.name }))
   }, [allRows, mod])
 
   if (!mod) return <div className="card">Không tìm thấy phân hệ.</div>
@@ -120,18 +133,54 @@ export default function GenericModulePage() {
 
   const displayTitle = cleanTitle(mod.title)
 
+  const handleExportExcel = async () => {
+    if (allRows.length === 0 || colDefs.length === 0) return flash(false, 'Không có dữ liệu để xuất Excel.')
+    try {
+      await api.exportTableExcel({
+        title: displayTitle,
+        subtitle: `${mod.code} · ${allRows.length} bản ghi`,
+        fileName: `${mod.id}.xlsx`,
+        headers: colDefs.map(c => c.label),
+        rows: allRows.map(r => colDefs.map(c => {
+          const v = getPropCI(r, c.key)
+          return v === null || v === undefined ? '' : String(v)
+        }))
+      })
+    } catch (e) { flash(false, e.message) }
+  }
+
+  const handleExportPdf = async () => {
+    if (allRows.length === 0 || colDefs.length === 0) return flash(false, 'Không có dữ liệu để xuất PDF.')
+    try {
+      await api.exportTablePdf({
+        title: displayTitle,
+        subtitle: `${mod.code} · ${allRows.length} bản ghi`,
+        fileName: `${mod.id}.pdf`,
+        headers: colDefs.map(c => c.label),
+        rows: allRows.slice(0, 200).map(r => colDefs.map(c => {
+          const v = getPropCI(r, c.key)
+          return v === null || v === undefined ? '' : String(v)
+        }))
+      })
+    } catch (e) { flash(false, e.message) }
+  }
+
   return (
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">{displayTitle}</h2>
+          <h2 className="card-title">{displayTitle} <span className="pill mono">{mod.code}</span></h2>
           <div className="muted">Phân hệ: {mod.group} · Tổng {fmtNum(total)} bản ghi · Nhấn vào dòng để xem chi tiết đầy đủ</div>
         </div>
         <div className="row">
           {mod.hasExport && (
-            <button type="button" className="btn ghost sm" onClick={() => {
-              if (!exportRowsCsv(`${mod.id}.csv`, allRows)) flash(false, 'Không có dữ liệu để xuất CSV.')
-            }}>Xuất CSV</button>
+            <>
+              <button type="button" className="btn ghost sm" onClick={handleExportExcel}>Xuất Excel (.xlsx)</button>
+              <button type="button" className="btn ghost sm" onClick={handleExportPdf}>In / Tải PDF</button>
+              <button type="button" className="btn ghost sm" onClick={() => {
+                if (!exportRowsCsv(`${mod.id}.csv`, allRows)) flash(false, 'Không có dữ liệu để xuất CSV.')
+              }}>Xuất CSV</button>
+            </>
           )}
           {mod.canCreate && (
             <button type="button" className="btn sm" onClick={() => {
@@ -186,21 +235,23 @@ export default function GenericModulePage() {
         <table>
           <thead>
             <tr>
-              {cols.map(c => <th key={c}>{c}</th>)}
+              {colDefs.map(c => <th key={c.key}>{c.label}</th>)}
               <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
-            {!loading && rows.length === 0 && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
+            {loading && <tr><td colSpan={colDefs.length + 1} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
+            {!loading && rows.length === 0 && <tr><td colSpan={colDefs.length + 1} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
             {!loading && rows.map((row, idx) => (
               <tr key={getRowKey(row) + '_' + idx} className="clickable" onClick={() => setDetailRow(row)}>
-                {cols.map(c => {
-                  const val = row[c]
-                  if (c.toLowerCase().includes('status') || c.toLowerCase() === 'flagactive') {
-                    return <td key={c}><StatusBadge value={val} /></td>
+                {colDefs.map(c => {
+                  const val = getPropCI(row, c.key)
+                  const kLow = c.key.toLowerCase()
+                  if (kLow.includes('status') || kLow === 'flagactive' || kLow === 'so_flagactive') {
+                    return <td key={c.key}><StatusBadge value={val} /></td>
                   }
-                  return <td key={c} className={c.toLowerCase().endsWith('code') || c.toLowerCase().endsWith('no') ? 'mono' : ''}>{val === null || val === undefined || val === '' ? '—' : String(val)}</td>
+                  const isMono = kLow.endsWith('code') || kLow.endsWith('no') || kLow === 'mst' || kLow.endsWith('id')
+                  return <td key={c.key} className={isMono ? 'mono' : ''}>{val === null || val === undefined || val === '' ? '—' : String(val)}</td>
                 })}
                 <td>
                   <div className="row" onClick={e => e.stopPropagation()}>
@@ -262,6 +313,15 @@ export default function GenericModulePage() {
 const SELF_CODE_BY_MODULE = {
   'mst-customers': 'customerCode',
   'mst-inventories': 'invCode',
+  'mst-inventory-types': 'invType',
+  'mst-inventory-level-types': 'invLevelType',
+  'mst-units': 'unitCode',
+  'mst-template-nw-types': 'tplNWType',
+  'mst-tpl-view-events': 'tplVECode',
+  'mst-column-config-groups': 'columnConfigGrpCode',
+  'mst-gov-id-types': 'govIDType',
+  'mst-gov-tax-ids': 'govTaxID',
+  'loyalty-programs': 'programNo',
   'temp-print-temps': 'printTempCode',
   'prd-groups': 'productGrpCode',
   'os-brands': 'brandCode',
@@ -404,7 +464,10 @@ function GenericDetailDrawer({ mod, row, rowKey, onClose, onEdit, onAction, onDe
 
   const labelByKey = useMemo(() => {
     const m = new Map()
-    ;(mod.fields || []).forEach(f => m.set(f.name.toLowerCase(), cleanTitle(f.label)))
+    ;(mod.columns || []).forEach(c => m.set(c.key.toLowerCase(), c.label))
+    ;(mod.fields || []).forEach(f => {
+      if (!m.has(f.name.toLowerCase())) m.set(f.name.toLowerCase(), cleanTitle(f.label))
+    })
     return m
   }, [mod])
 

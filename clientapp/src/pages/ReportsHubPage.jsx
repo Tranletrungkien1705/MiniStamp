@@ -111,7 +111,7 @@ export default function ReportsHubPage() {
             <div className="card-header">
               <div>
                 <h2 className="card-title">{active.title} <span className="pill">{active.wave}</span></h2>
-                <div className="muted">Thống kê quản trị thời gian thực · Xuất dữ liệu CSV</div>
+                <div className="muted">Thống kê quản trị thời gian thực · Xuất Excel (.xlsx), PDF &amp; CSV</div>
               </div>
               <div className="row">
                 <button type="button" className="btn sm" onClick={() => runReport(active, filters)}>Chạy báo cáo</button>

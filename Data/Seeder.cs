@@ -2190,6 +2190,7 @@ public static class Seeder
         await TurboBWave10Seeder.SeedAsync(db);
         await TurboBWave11Seeder.SeedAsync(db);
         await Wave13RichSeeder.SeedAsync(db);
+        await MiniStamp.Endpoints.MasterCatalogSeeder.SeedAsync(db);
     }
 
     /// <summary>
