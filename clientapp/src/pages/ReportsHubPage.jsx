@@ -116,6 +116,25 @@ export default function ReportsHubPage() {
               <div className="row">
                 <button type="button" className="btn sm" onClick={() => runReport(active, filters)}>Chạy báo cáo</button>
                 <button type="button" className="btn ghost sm" onClick={() => {
+                  if (rows.length === 0 || cols.length === 0) { setErr('Không có dữ liệu báo cáo để xuất Excel.'); return }
+                  api.exportTableExcel({
+                    title: active.title,
+                    fileName: `${active.id}.xlsx`,
+                    headers: cols,
+                    rows: rows.map(r => cols.map(c => r[c] ?? ''))
+                  }).catch(e => setErr(e.message))
+                }}>Xuất Excel (.xlsx)</button>
+                <button type="button" className="btn ghost sm" onClick={() => {
+                  if (rows.length === 0 || cols.length === 0) { setErr('Không có dữ liệu báo cáo để xuất PDF.'); return }
+                  api.exportTablePdf({
+                    title: active.title,
+                    subtitle: `${active.wave} · ${rows.length} dòng`,
+                    fileName: `${active.id}.pdf`,
+                    headers: cols,
+                    rows: rows.slice(0, 200).map(r => cols.map(c => r[c] ?? ''))
+                  }).catch(e => setErr(e.message))
+                }}>In / Tải PDF</button>
+                <button type="button" className="btn ghost sm" onClick={() => {
                   if (!exportRowsCsv(`${active.id}.csv`, rows)) setErr('Không có dữ liệu báo cáo để xuất CSV.')
                 }}>Xuất CSV</button>
               </div>

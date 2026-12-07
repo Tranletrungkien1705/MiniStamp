@@ -73,6 +73,37 @@ export function exportRowsCsv(filename, rows) {
   return true
 }
 
+export async function downloadFile(url, opts = {}, fallbackName = 'export.bin') {
+  const headers = {}
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    method: opts.method || 'GET',
+    headers,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+  })
+  if (!res.ok) {
+    let msg = `Lỗi xuất tệp HTTP ${res.status}`
+    try {
+      const data = await res.json()
+      msg = data?.error || data?.message || msg
+    } catch { /* ignore */ }
+    throw new Error(msg)
+  }
+  const blob = await res.blob()
+  const cd = res.headers.get('Content-Disposition') || ''
+  const match = cd.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i)
+  const fileName = decodeURIComponent(match?.[1] || match?.[2] || fallbackName)
+  const objUrl = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = objUrl
+  a.download = fileName
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(objUrl), 1500)
+}
+
 export function fmtMoney(n) {
   if (n === null || n === undefined || n === '') return '—'
   const v = Number(n)
@@ -303,4 +334,10 @@ export const api = {
   /** Xuất chéo kho ExportCross */
   exportCrossCovers: (f) => apiFetch('/export-cross-covers' + qs(f)).then(extractList),
   exportCrossSave: (b) => apiFetch('/w13/export-cross', { method: 'POST', body: b }),
+
+  /** Xuất Excel (.xlsx) & PDF chuẩn */
+  exportStampExcel: () => downloadFile(`${BASE}/export/stamp.xlsx`, {}, 'MiniStamp-Report.xlsx'),
+  exportStampPdf: () => downloadFile(`${BASE}/export/stamp.pdf`, {}, 'MiniStamp-Report.pdf'),
+  exportTableExcel: (payload) => downloadFile(`${BASE}/export/table.xlsx`, { method: 'POST', body: payload }, payload?.fileName || 'ministamp-table.xlsx'),
+  exportTablePdf: (payload) => downloadFile(`${BASE}/export/table.pdf`, { method: 'POST', body: payload }, payload?.fileName || 'ministamp-table.pdf'),
 }

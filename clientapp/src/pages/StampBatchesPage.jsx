@@ -55,6 +55,8 @@ function BatchesTab({ flash }) {
     <div>
       <div className="toolbar">
         <button type="button" className="btn sm" onClick={() => setShowGen(true)}>+ Sinh lô tem QR mới</button>
+        <button type="button" className="btn ghost sm" onClick={() => api.exportStampExcel().catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
+        <button type="button" className="btn ghost sm" onClick={() => api.exportStampPdf().catch(e => flash(false, e.message))}>In / Tải PDF</button>
         <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('StampBatches.csv', batches)}>Xuất CSV Lô tem</button>
         <div className="sp" />
         <input style={{ minWidth: 220 }} placeholder="Tìm QR ID / PIN..." value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} />
@@ -166,7 +168,20 @@ function BatchDetailModal({ id, onClose, onRevoked }) {
     <Modal title={b ? `Chi tiết Lô tem ${b.code}` : 'Đang tải...'} size="wide" onClose={onClose} footer={
       b && (
         <>
+          <button type="button" className="btn ghost sm no-print" onClick={() => api.exportTableExcel({
+            title: `Lo tem ${b.code}`,
+            fileName: `LoTem_${b.code}_QR_PIN.xlsx`,
+            headers: ['Mã lô', 'Sản phẩm', 'Số lô SX', 'QR ID', 'PIN', 'Lượt quét', 'Trạng thái'],
+            rows: (b.stamps || []).map(s => [b.code, b.product || '', b.lotNo || '', s.qrId, s.pin, s.scanCount ?? 0, s.statusText])
+          }).catch(e => setErr(e.message))}>Xuất Excel (.xlsx)</button>
           <button type="button" className="btn ghost sm no-print" onClick={exportQrPinCsv}>Xuất CSV QR + PIN</button>
+          <button type="button" className="btn ghost sm no-print" onClick={() => api.exportTablePdf({
+            title: `DANH SÁCH TEM QR & PIN — LÔ ${b.code}`,
+            subtitle: `Sản phẩm: ${b.product || '—'} | Số lô SX: ${b.lotNo || '—'} | SL: ${b.quantity}`,
+            fileName: `LoTem_${b.code}_QR_PIN.pdf`,
+            headers: ['QR ID', 'PIN', 'Lượt quét', 'SĐT kích hoạt', 'Trạng thái'],
+            rows: (b.stamps || []).map(s => [s.qrId, s.pin, s.scanCount ?? 0, s.activatedPhone || '—', s.statusText])
+          }).catch(e => setErr(e.message))}><Icon name="printer" size={14} /> In / Tải PDF</button>
           <button type="button" className="btn ghost sm no-print" onClick={() => window.print()}><Icon name="printer" size={14} /> In nhãn QR</button>
           {!allVoid && !confirmRevoke && (
             <button type="button" className="btn danger sm no-print" disabled={busy} onClick={() => setConfirmRevoke(true)}>Thu hồi lô tem</button>
