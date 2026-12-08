@@ -716,6 +716,7 @@ public static class Seeder
         var globalAdmins = new (string Email, string FullName, string Uuid, string AcId)[]
         {
             ("kientlt59@mmail.com", "Kien Admin", "USR-ADMIN-KIENTLT59", "AC-ADMIN-KIENTLT59"),
+            ("kientlt59@gmail.com", "Kien Admin", "USR-ADMIN-KIENTLT59-GMAIL", "AC-ADMIN-KIENTLT59-GMAIL"),
             ("tltkien1705@gmail.com", "Kien TLT Admin", "USR-ADMIN-TLTKIEN1705", "AC-ADMIN-TLTKIEN1705"),
             ("vun75584@gmail.com", "Vu Admin", "USR-ADMIN-VUN75584", "AC-ADMIN-VUN75584")
         };
