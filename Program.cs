@@ -9,6 +9,8 @@ using MiniStamp.Endpoints;
 using MiniStamp.Models;
 using MiniStamp.Services;
 using Serilog;
+using VinaCore.Core;
+using VinaCore.Core.Copilot;
 
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;   // giữ claim gốc từ MiniSSO
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
@@ -69,6 +71,30 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 builder.Services.AddAuthorization();
+builder.Services.AddDataProtection();
+builder.Services.AddSingleton<IStampCookieAuthService, StampCookieAuthService>();
+builder.Services.AddSingleton<IVinaCopilotTool, CheckStampSerialTool>();
+builder.Services.AddSingleton<IVinaCopilotTool, ListPrinterSpoolQueueTool>();
+builder.Services.AddSingleton<IVinaCopilotTool, CreatePrintOrderDraftTool>();
+builder.Services.AddSingleton<IVinaCopilotTool, CheckJobSyncStatusTool>();
+builder.Services.AddVinaCorePlatform(opts =>
+{
+    opts.ConnectionString = conn;
+    opts.SystemCode = "MiniStamp";
+    opts.Persona = new VinaCopilotPersona(
+        BotName: "StampCopilot",
+        SystemCode: "MiniStamp",
+        RoleTitle: "Vận hành Tem QR · Sản xuất · Máy in · Admin",
+        WelcomeMessage: "Xin chào! Tôi là StampCopilot — hỗ trợ tra cứu serial tem QR, hàng đợi máy in Honeywell, tiến độ đồng bộ Blockchain/ELTS và lập lệnh in tem nháp.",
+        SuggestedPrompts:
+        [
+            "Kiểm tra trạng thái serial tem QR gần nhất",
+            "Xem hàng đợi máy in Honeywell Spooler",
+            "Kiểm tra hàng đợi đồng bộ Blockchain & ELTS",
+            "Tạo lệnh in tem nháp SP001 số lượng 70 cái"
+        ]);
+    opts.ResolveActor = StampCookieAuthService.ResolveActor;
+});
 builder.Services.AddFleetObs();
 builder.Services.AddControllers();
 
@@ -97,6 +123,17 @@ app.UseFleetObs();
 FleetObs.ReportLicense(ssoAuthority, "ministamp");
 app.UseCors();
 app.UseAuthentication();
+app.Use((ctx, next) =>
+{
+    if (!(ctx.User?.Identity?.IsAuthenticated ?? false)
+        && ctx.Request.Cookies.TryGetValue(StampCookieAuthService.CookieName, out var rawCookie))
+    {
+        var authSvc = ctx.RequestServices.GetRequiredService<IStampCookieAuthService>();
+        var principal = authSvc.TryReadPrincipal(rawCookie);
+        if (principal is not null) ctx.User = principal;
+    }
+    return next();
+});
 app.UseAuthorization();
 
 // SSO chung: endpoint xác thực bằng token MiniSSO.
@@ -222,7 +259,14 @@ app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
     return Results.Ok(new { orgId = org.Id, apiKey = org.ApiKey });
 });
 
+app.MapPost("/api/v1/auth/logout", (HttpResponse resp) =>
+{
+    resp.Cookies.Delete(StampCookieAuthService.CookieName);
+    return Results.Ok(new { ok = true });
+});
+
 app.MapMasterCatalogEndpoints();
+app.UseVinaCorePlatform();
 app.MapControllers();
 app.MapFallbackToFile("index.html");
 app.Run();

@@ -195,7 +195,24 @@ public class ApiV1TurboBWave8Controller(ITurboBWave8Service w8) : ControllerBase
     public async Task<IActionResult> Login([FromBody] LoginRequestW8 req)
     {
         req.IpAddress ??= HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1";
-        return FromBiz(await w8.LoginAsync(req), r => new
+        var res = await w8.LoginAsync(req);
+        if (res.Ok && res.Data is not null)
+        {
+            var cookieSvc = HttpContext?.RequestServices.GetService<IStampCookieAuthService>();
+            if (cookieSvc is not null)
+            {
+                var cookieVal = await cookieSvc.IssueCookieValueAsync(
+                    res.Data.UserCode, res.Data.UserName, res.Data.NetworkID, HttpContext!.RequestAborted);
+                Response.Cookies.Append(StampCookieAuthService.CookieName, cookieVal, new CookieOptions
+                {
+                    HttpOnly = true,
+                    IsEssential = true,
+                    SameSite = SameSiteMode.Lax,
+                    Expires = DateTimeOffset.UtcNow.AddDays(7)
+                });
+            }
+        }
+        return FromBiz(res, r => new
         {
             r.UserCode, r.UserName, r.MST, r.NetworkID, r.RememberMe, r.RedirectUrl, r.LoginDTimeUTC
         });

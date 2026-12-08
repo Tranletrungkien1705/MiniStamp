@@ -8,6 +8,7 @@ import { NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-
 import { api, getSavedUser, saveUser } from './api'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
 import { Flash } from './components/UiKit'
+import { VinaConsentCheckbox, VinaCopilotDrawer, submitVinaConsent } from './vinacore-ui'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import DashboardPage from './pages/DashboardPage'
@@ -193,16 +194,149 @@ function buildModules() {
   })
 }
 
+function PrivacyConsentModal({ open, onClose, actorEmail, actorName, actorRole }) {
+  const [consent, setConsent] = useState({ consentProfileAndLogin: false, consentPreferencesAndAiHistory: false })
+  const [statusMsg, setStatusMsg] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const q = new URLSearchParams({ userId: actorEmail || '', email: actorEmail || '' }).toString()
+    fetch(`/api/v1/consent/me?${q}`, { credentials: 'include' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (data) {
+          setConsent({
+            consentProfileAndLogin: Boolean(data.hasAcceptedTier1),
+            consentPreferencesAndAiHistory: Boolean(data.hasAcceptedTier2)
+          })
+        }
+      })
+      .catch(() => {})
+  }, [open, actorEmail])
+
+  if (!open) return null
+
+  const save = async () => {
+    setBusy(true); setStatusMsg(null)
+    try {
+      await submitVinaConsent('', {
+        userId: actorEmail || 'stamp-user',
+        email: actorEmail || 'admin@lamthao.vn',
+        fullName: actorName || 'Quản trị MiniStamp',
+        role: actorRole || 'Admin',
+        systemCode: 'MiniStamp',
+        consentProfileAndLogin: consent.consentProfileAndLogin,
+        consentPreferencesAndAiHistory: consent.consentPreferencesAndAiHistory
+      })
+      setStatusMsg({ ok: true, text: 'Đã lưu xác nhận đồng thuận NĐ 13/2023/NĐ-CP.' })
+    } catch (ex) {
+      setStatusMsg({ ok: false, text: ex.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const revokeTier2 = async () => {
+    setBusy(true); setStatusMsg(null)
+    try {
+      const res = await fetch('/api/v1/consent/revoke', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ userId: actorEmail || 'stamp-user', email: actorEmail || 'admin@lamthao.vn', revokeTier2Only: true })
+      })
+      if (!res.ok) throw new Error('Chưa có bản ghi đồng thuận để cập nhật.')
+      setConsent(prev => ({ ...prev, consentPreferencesAndAiHistory: false }))
+      setStatusMsg({ ok: true, text: 'Đã tắt lưu tùy chọn giao diện & lịch sử Chatbot AI (Mức 2).' })
+    } catch (ex) {
+      setStatusMsg({ ok: false, text: ex.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="vc-modal-backdrop" onClick={onClose}>
+      <div className="vc-modal" role="dialog" aria-modal="true" aria-label="Quyền riêng tư NĐ 13/2023" onClick={e => e.stopPropagation()}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <h3 style={{ margin: 0, fontSize: 16 }}>Quyền riêng tư &amp; Đồng thuận (NĐ 13/2023/NĐ-CP)</h3>
+          <button type="button" className="btn ghost sm" onClick={onClose}>Đóng</button>
+        </div>
+        {statusMsg && <Flash msg={statusMsg} onClose={() => setStatusMsg(null)} />}
+        <VinaConsentCheckbox
+          consentProfileAndLogin={consent.consentProfileAndLogin}
+          consentPreferencesAndAiHistory={consent.consentPreferencesAndAiHistory}
+          onChange={setConsent}
+          showError={!consent.consentProfileAndLogin}
+        />
+        <div className="row" style={{ marginTop: 14, justifyContent: 'space-between' }}>
+          <div className="row">
+            <a className="btn ghost sm" href={`/api/v1/consent/export?email=${encodeURIComponent(actorEmail || '')}&download=1`}>
+              Tải dữ liệu cá nhân (JSON)
+            </a>
+            <button type="button" className="btn gray sm" disabled={busy} onClick={revokeTier2}>
+              Rút Mức 2
+            </button>
+          </div>
+          <button type="button" className="btn sm" disabled={busy || !consent.consentProfileAndLogin} onClick={save}>
+            {busy ? 'Đang lưu...' : 'Lưu đồng thuận'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function LoginScreen({ onLoggedIn }) {
+  const [mode, setMode] = useState('login')
   const [userCode, setUserCode] = useState('admin@lamthao.vn')
+  const [fullName, setFullName] = useState('')
+  const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('123456')
+  const [consent, setConsent] = useState({ consentProfileAndLogin: false, consentPreferencesAndAiHistory: false })
+  const [consentErr, setConsentErr] = useState(false)
   const [err, setErr] = useState('')
+  const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
 
   const submit = async (e) => {
-    e.preventDefault(); setErr(''); setBusy(true)
+    e.preventDefault(); setErr(''); setInfo(''); setBusy(true)
     try {
+      if (mode === 'register') {
+        if (!consent.consentProfileAndLogin) {
+          setConsentErr(true)
+          setBusy(false)
+          return
+        }
+        await submitVinaConsent('', {
+          userId: userCode.trim(),
+          email: userCode.trim(),
+          fullName: fullName.trim() || userCode.trim(),
+          phone: phone.trim() || null,
+          role: 'Production',
+          systemCode: 'MiniStamp',
+          consentProfileAndLogin: consent.consentProfileAndLogin,
+          consentPreferencesAndAiHistory: consent.consentPreferencesAndAiHistory
+        })
+        setInfo('Đã ghi nhận đồng thuận dữ liệu cá nhân theo NĐ 13/2023/NĐ-CP. Bạn có thể đăng nhập ngay.')
+        setMode('login')
+        setBusy(false)
+        return
+      }
+
       const r = await api.login({ UserCodeLogin: userCode.trim(), PasswordLogin: password, RememberMe: true, RedirectUrl: '/' })
+      if (consent.consentProfileAndLogin) {
+        await submitVinaConsent('', {
+          userId: r.userCode || userCode.trim(),
+          email: userCode.trim(),
+          fullName: r.userName || userCode.trim(),
+          role: 'Admin',
+          systemCode: 'MiniStamp',
+          consentProfileAndLogin: consent.consentProfileAndLogin,
+          consentPreferencesAndAiHistory: consent.consentPreferencesAndAiHistory
+        }).catch(() => {})
+      }
       saveUser(r)
       onLoggedIn(r)
     } catch (ex) { setErr(ex.message) }
@@ -220,18 +354,53 @@ function LoginScreen({ onLoggedIn }) {
           </div>
         </div>
         <p>Đăng nhập hệ thống quản trị phát hành tem xác thực, phân phối đại lý và truy xuất nguồn gốc.</p>
+        <div className="tabs" style={{ marginBottom: 12, width: '100%' }}>
+          <button type="button" className={`tab-btn ${mode === 'login' ? 'active' : ''}`} style={{ flex: 1 }} onClick={() => { setMode('login'); setErr(''); setConsentErr(false) }}>
+            Đăng nhập
+          </button>
+          <button type="button" className={`tab-btn ${mode === 'register' ? 'active' : ''}`} style={{ flex: 1 }} onClick={() => { setMode('register'); setErr(''); setInfo('') }}>
+            Đăng ký &amp; NĐ 13
+          </button>
+        </div>
         {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
+        {info && <Flash msg={{ ok: true, text: info }} onClose={() => setInfo('')} />}
         <form onSubmit={submit}>
-          <div style={{ marginBottom: 12 }}>
+          <div style={{ marginBottom: 10 }}>
             <label>Tài khoản (UserCode / Email)</label>
             <input required value={userCode} onChange={e => setUserCode(e.target.value)} placeholder="admin@lamthao.vn" />
           </div>
-          <div style={{ marginBottom: 16 }}>
-            <label>Mật khẩu</label>
-            <input type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••" />
+          {mode === 'register' ? (
+            <>
+              <div style={{ marginBottom: 10 }}>
+                <label>Họ và tên</label>
+                <input required value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Nguyễn Văn An" />
+              </div>
+              <div style={{ marginBottom: 10 }}>
+                <label>Số điện thoại</label>
+                <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="0903123456" />
+              </div>
+            </>
+          ) : (
+            <div style={{ marginBottom: 12 }}>
+              <label>Mật khẩu</label>
+              <input type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••" />
+            </div>
+          )}
+          <div style={{ marginBottom: 12 }}>
+            <VinaConsentCheckbox
+              consentProfileAndLogin={consent.consentProfileAndLogin}
+              consentPreferencesAndAiHistory={consent.consentPreferencesAndAiHistory}
+              onChange={(next) => { setConsent(next); if (next.consentProfileAndLogin) setConsentErr(false) }}
+              showError={consentErr}
+            />
           </div>
-          <button type="submit" className="btn" style={{ width: '100%' }} disabled={busy}>
-            {busy ? 'Đang xác thực...' : 'Đăng nhập hệ thống'}
+          <button
+            type="submit"
+            className="btn"
+            style={{ width: '100%' }}
+            disabled={busy || (mode === 'register' && !consent.consentProfileAndLogin)}
+          >
+            {busy ? 'Đang xử lý...' : (mode === 'register' ? 'Xác nhận Đồng thuận NĐ 13' : 'Đăng nhập hệ thống')}
           </button>
         </form>
         <div className="muted" style={{ marginTop: 14, fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -247,11 +416,17 @@ function Shell({ user, onLogout }) {
   const modules = useMemo(() => buildModules(), [])
   const [navQuery, setNavQuery] = useState('')
   const [collapsed, setCollapsed] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [privacyOpen, setPrivacyOpen] = useState(false)
   const [masterOpen, setMasterOpen] = useState(true)
   const [cmdOpen, setCmdOpen] = useState(false)
   const [activeModKey, setActiveModKey] = useState('overview')
   const loc = useLocation()
   const nav = useNavigate()
+
+  useEffect(() => {
+    setMobileNavOpen(false)
+  }, [loc.pathname])
 
   const matched = useMemo(() => {
     for (const m of modules) {
@@ -333,6 +508,15 @@ function Shell({ user, onLogout }) {
   return (
     <div className="ms-shell">
       <header className="ms-topbar">
+        <button
+          type="button"
+          className="vc-hamburger-btn"
+          onClick={() => setMobileNavOpen(v => !v)}
+          aria-label="Mở menu điều hướng"
+          aria-expanded={mobileNavOpen}
+        >
+          ☰
+        </button>
         <NavLink to="/" className="ms-brand">
           <div className="ms-brand-mark"><Icon name="shield" size={18} /></div>
           <div>
@@ -372,18 +556,36 @@ function Shell({ user, onLogout }) {
       </header>
 
       <div className="ms-body">
-        <aside className={`ms-sidebar ${collapsed ? 'collapsed' : ''}`} aria-label="Menu chức năng con">
+        {mobileNavOpen && (
+          <div
+            className="vc-mobile-backdrop mobile-nav-backdrop"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+        <aside className={`ms-sidebar ${collapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu chức năng con">
           <div className="ms-sidebar-head">
             <div className="ms-sidebar-title" title={activeModule.label}>{activeModule.label}</div>
-            <button
-              type="button"
-              className="ms-collapse-btn"
-              onClick={() => setCollapsed(v => !v)}
-              title={collapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-              aria-label="Thu gọn hoặc mở rộng thanh bên"
-            >
-              <Icon name="panel" size={15} />
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                className="ms-collapse-btn"
+                onClick={() => setCollapsed(v => !v)}
+                title={collapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+                aria-label="Thu gọn hoặc mở rộng thanh bên"
+              >
+                <Icon name="panel" size={15} />
+              </button>
+              <button
+                type="button"
+                className="vc-sidebar-close"
+                style={{ background: 'var(--brand-soft)', color: 'var(--brand)' }}
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Đóng menu"
+              >
+                ✕
+              </button>
+            </div>
           </div>
 
           <div className="ms-sidebar-search">
@@ -442,6 +644,9 @@ function Shell({ user, onLogout }) {
 
           <div className="ms-sidebar-foot">
             <NavLink to="/public-verify">Cổng QR</NavLink>
+            <button type="button" className="link-btn" onClick={() => { setPrivacyOpen(true); setMobileNavOpen(false) }}>
+              NĐ 13/2023
+            </button>
             <button type="button" className="link-btn" onClick={onLogout}>
               Đăng xuất ({user?.userCode || 'admin'})
             </button>
@@ -490,6 +695,13 @@ function Shell({ user, onLogout }) {
         items={allCommandItems}
         onNavigate={(path) => nav(path)}
       />
+      <PrivacyConsentModal
+        open={privacyOpen}
+        onClose={() => setPrivacyOpen(false)}
+        actorEmail={user?.userCode || 'admin@lamthao.vn'}
+        actorName={user?.userName || 'Quản trị MiniStamp'}
+        actorRole="Admin"
+      />
     </div>
   )
 }
@@ -511,32 +723,47 @@ export default function App() {
   }
 
   const handleLogout = () => {
+    fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {})
     saveUser(null)
     setUser(null)
   }
 
   return (
-    <Routes>
-      <Route element={<Shell user={user} onLogout={handleLogout} />}>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/stamp-batches" element={<StampBatchesPage />} />
-        <Route path="/inventory-in" element={<InventoryInPage />} />
-        <Route path="/inventory-out" element={<InventoryOutPage />} />
-        <Route path="/dealer-distribution" element={<DealerDistributionPage />} />
-        <Route path="/verify" element={<VerifyActivationPage />} />
-        <Route path="/public-verify" element={<PublicVerifyPortalPage />} />
-        <Route path="/fraud-bi" element={<FraudAndLifecyclePage />} />
-        <Route path="/printer-mng" element={<PrinterMngPage />} />
-        <Route path="/job-sync" element={<JobSyncAndIntegrationPage />} />
-        <Route path="/inbrand-app" element={<InBrandAppPage />} />
-        <Route path="/tool-support" element={<ToolSupportAndDvpPage />} />
-        <Route path="/screens-catalog" element={<ScreensCatalogPage />} />
-        <Route path="/media" element={<MediaLibraryPage />} />
-        <Route path="/license-templates" element={<LicenseTemplatesPage />} />
-        <Route path="/reports" element={<ReportsHubPage />} />
-        <Route path="/catalog/:moduleId" element={<GenericModulePage />} />
-        <Route path="*" element={<DashboardPage />} />
-      </Route>
-    </Routes>
+    <>
+      <Routes>
+        <Route element={<Shell user={user} onLogout={handleLogout} />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/stamp-batches" element={<StampBatchesPage />} />
+          <Route path="/inventory-in" element={<InventoryInPage />} />
+          <Route path="/inventory-out" element={<InventoryOutPage />} />
+          <Route path="/dealer-distribution" element={<DealerDistributionPage />} />
+          <Route path="/verify" element={<VerifyActivationPage />} />
+          <Route path="/public-verify" element={<PublicVerifyPortalPage />} />
+          <Route path="/fraud-bi" element={<FraudAndLifecyclePage />} />
+          <Route path="/printer-mng" element={<PrinterMngPage />} />
+          <Route path="/job-sync" element={<JobSyncAndIntegrationPage />} />
+          <Route path="/inbrand-app" element={<InBrandAppPage />} />
+          <Route path="/tool-support" element={<ToolSupportAndDvpPage />} />
+          <Route path="/screens-catalog" element={<ScreensCatalogPage />} />
+          <Route path="/media" element={<MediaLibraryPage />} />
+          <Route path="/license-templates" element={<LicenseTemplatesPage />} />
+          <Route path="/reports" element={<ReportsHubPage />} />
+          <Route path="/catalog/:moduleId" element={<GenericModulePage />} />
+          <Route path="*" element={<DashboardPage />} />
+        </Route>
+      </Routes>
+      <VinaCopilotDrawer
+        key={user?.userCode || 'stamp'}
+        botName="StampCopilot"
+        roleLabel={user?.userName || 'Vận hành Tem QR'}
+        welcomeMessage="Xin chào! Tôi là StampCopilot — hỗ trợ tra cứu serial tem QR, hàng đợi máy in Honeywell, tiến độ đồng bộ Blockchain/ELTS và lập lệnh in tem nháp."
+        suggestedPrompts={[
+          'Kiểm tra trạng thái serial tem QR gần nhất',
+          'Xem hàng đợi máy in Honeywell Spooler',
+          'Kiểm tra hàng đợi đồng bộ Blockchain & ELTS',
+          'Tạo lệnh in tem nháp SP001 số lượng 70 cái'
+        ]}
+      />
+    </>
   )
 }

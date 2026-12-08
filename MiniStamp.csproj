@@ -9,6 +9,13 @@
   <ItemGroup>
     <Compile Remove="MiniStamp.Tests/**/*.cs" />
     <Content Remove="MiniStamp.Tests/**/*" />
+    <Compile Remove="Platform/**/*.cs" />
+    <Content Remove="Platform/**/*" />
+    <None Remove="Platform/**/*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Platform\VinaCore.Core\VinaCore.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
