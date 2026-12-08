@@ -12,7 +12,6 @@ using Serilog;
 
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;   // giữ claim gốc từ MiniSSO
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
-QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 FleetObs.ConfigureLogger("ministamp");
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,6 +31,11 @@ builder.Services.AddScoped<IStampService, StampService>();
 builder.Services.AddScoped<IInBrandBizService, InBrandBizService>();
 builder.Services.AddScoped<IStampEnterpriseService, StampEnterpriseService>();
 builder.Services.AddScoped<IStampExportService, StampExportService>();
+builder.Services.AddScoped<ILegalDocService, LegalDocService>();
+builder.Services.AddScoped<IPrinterMngService, PrinterMngService>();
+builder.Services.AddScoped<IJobSyncService, JobSyncService>();
+builder.Services.AddScoped<IInBrandGapService, InBrandGapService>();
+builder.Services.AddHostedService<JobSyncBackgroundWorker>();
 builder.Services.Configure<ForwardedHeadersOptions>(opts =>
 {
     opts.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;

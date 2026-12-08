@@ -1,5 +1,5 @@
-// Danh sách 213 màn hình 1:1 MiniStamp (Pure React SPA)
-export const SCREENS_CATALOG_213 = [
+// Danh sách 209 màn hình 1:1 MiniStamp (Pure React SPA — chuẩn hóa cột nghiệp vụ)
+export const SCREENS_CATALOG_209 = [
   {
     "title": "Đăng ký Tài khoản Người dùng",
     "provenance": "port 1:1 Create.cshtml",
@@ -34,6 +34,40 @@ export const SCREENS_CATALOG_213 = [
         "label": "Điện thoại",
         "defaultVal": "0901234567"
       }
+    ],
+    "columns": [
+      {
+        "key": "userCode",
+        "label": "Mã người dùng"
+      },
+      {
+        "key": "userName",
+        "label": "Họ tên"
+      },
+      {
+        "key": "eMail",
+        "label": "Email"
+      },
+      {
+        "key": "phoneNo",
+        "label": "Điện thoại"
+      },
+      {
+        "key": "mst",
+        "label": "Mã đơn vị"
+      },
+      {
+        "key": "position",
+        "label": "Chức vụ"
+      },
+      {
+        "key": "flagSysAdmin",
+        "label": "QT HT"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
     ]
   },
   {
@@ -55,6 +89,40 @@ export const SCREENS_CATALOG_213 = [
         "label": "Email đăng ký",
         "defaultVal": "admin@lamthao.vn"
       }
+    ],
+    "columns": [
+      {
+        "key": "resetCode",
+        "label": "Mã đặt lại MK"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "userCode",
+        "label": "Tài khoản"
+      },
+      {
+        "key": "status",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "createdDTimeUTC",
+        "label": "Created DTime UTC"
+      },
+      {
+        "key": "expiresDTimeUTC",
+        "label": "Expires DTime UTC"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "email",
+        "label": "Email"
+      }
     ]
   },
   {
@@ -70,7 +138,13 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "total",
+        "label": "Tổng bản ghi"
+      }
+    ]
   },
   {
     "title": "Đặt lại Mật khẩu Tài khoản",
@@ -85,7 +159,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "resetCode",
+        "label": "Mã đặt lại MK"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "userCode",
+        "label": "Tài khoản"
+      },
+      {
+        "key": "status",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "createdDTimeUTC",
+        "label": "Created DTime UTC"
+      },
+      {
+        "key": "expiresDTimeUTC",
+        "label": "Expires DTime UTC"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "email",
+        "label": "Email"
+      }
+    ]
   },
   {
     "title": "Tra cứu Quận/Huyện theo Giải pháp",
@@ -104,7 +212,25 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "districtCode",
+        "label": "Mã Quận/Huyện"
+      },
+      {
+        "key": "districtName",
+        "label": "Tên Quận / Huyện"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Mã Tỉnh/TP"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Tra cứu Cơ quan Thuế theo Giải pháp",
@@ -119,87 +245,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
-  },
-  {
-    "title": "Media Connector & Kho Mẫu Tem",
-    "provenance": "port 1:1 connector.aspx",
-    "folder": "CKFinder_ASPX",
-    "fileSlug": "CKFinder_ASPX-connector",
-    "endpoint": "/api/v1/w13/media",
-    "filters": [
+    "createFields": [],
+    "columns": [
       {
-        "name": "folder",
-        "label": "Thư mục"
+        "key": "provinceCode",
+        "label": "Mã Tỉnh/TP"
       },
       {
-        "name": "q",
-        "label": "Tên tệp"
-      }
-    ],
-    "createEndpoint": "/api/v1/w13/media",
-    "createFields": [
-      {
-        "name": "fileName",
-        "label": "Tên tệp (PNG/JPG/SVG)",
-        "defaultVal": "mau-tem-moi.png"
+        "key": "districtCode",
+        "label": "Mã Quận/Huyện"
       },
       {
-        "name": "folder",
-        "label": "Thư mục",
-        "defaultVal": "/StampTemplates"
+        "key": "govTaxName",
+        "label": "Tên cơ quan thuế"
       },
       {
-        "name": "remark",
-        "label": "Ghi chú",
-        "defaultVal": "Mẫu tem QR"
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "govTaxID",
+        "label": "Mã cơ quan thuế"
+      },
+      {
+        "key": "level",
+        "label": "Level"
+      },
+      {
+        "key": "govTaxIDParent",
+        "label": "Gov Tax IDParent"
+      },
+      {
+        "key": "address",
+        "label": "Address"
       }
     ]
-  },
-  {
-    "title": "Thư viện Media CKFinder · popup",
-    "provenance": "port 1:1 popup.aspx",
-    "folder": "CKFinder_ASPX",
-    "fileSlug": "CKFinder_ASPX-popup",
-    "endpoint": "/api/v1/w13/media",
-    "filters": [
-      {
-        "name": "q",
-        "label": "Tên tệp"
-      }
-    ],
-    "createEndpoint": null,
-    "createFields": []
-  },
-  {
-    "title": "Thư viện Media CKFinder · popups",
-    "provenance": "port 1:1 popups.aspx",
-    "folder": "CKFinder_ASPX",
-    "fileSlug": "CKFinder_ASPX-popups",
-    "endpoint": "/api/v1/w13/media",
-    "filters": [
-      {
-        "name": "q",
-        "label": "Tên tệp"
-      }
-    ],
-    "createEndpoint": null,
-    "createFields": []
-  },
-  {
-    "title": "Thư viện Media CKFinder · standalone",
-    "provenance": "port 1:1 standalone.aspx",
-    "folder": "CKFinder_ASPX",
-    "fileSlug": "CKFinder_ASPX-standalone",
-    "endpoint": "/api/v1/w13/media",
-    "filters": [
-      {
-        "name": "q",
-        "label": "Tên tệp"
-      }
-    ],
-    "createEndpoint": null,
-    "createFields": []
   },
   {
     "title": "Mẫu Email Đặt hàng Thành công",
@@ -214,7 +294,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderSRNoSys",
+        "label": "Số ĐH hệ thống"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "customerName",
+        "label": "Tên đại lý / KH"
+      },
+      {
+        "key": "orgName",
+        "label": "Org Name"
+      },
+      {
+        "key": "contactName",
+        "label": "Người liên hệ"
+      },
+      {
+        "key": "totalValOrderApprAfterDiffer",
+        "label": "Total Val Order Appr After Differ"
+      },
+      {
+        "key": "address",
+        "label": "Address"
+      }
+    ]
   },
   {
     "title": "Cấu hình CTE - KDE Sự kiện Truy xuất",
@@ -233,7 +347,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "cteCode",
+        "label": "Mã CTE"
+      },
+      {
+        "key": "kdeCode",
+        "label": "Mã KDE"
+      },
+      {
+        "key": "kdeDesc",
+        "label": "Mô tả KDE"
+      },
+      {
+        "key": "tplNWType",
+        "label": "Loại mạng"
+      },
+      {
+        "key": "mkde_DataType",
+        "label": "Mkde Data Type"
+      },
+      {
+        "key": "flagOSOrgView",
+        "label": "Flag OSOrg View"
+      },
+      {
+        "key": "flagKey",
+        "label": "Khóa chính"
+      },
+      {
+        "key": "mkde_FlagList",
+        "label": "Mkde Flag List"
+      }
+    ]
   },
   {
     "title": "Sự kiện Truy xuất Nguồn gốc · BindDataEvent_Event",
@@ -248,7 +396,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "eventNo",
+        "label": "Mã sự kiện"
+      },
+      {
+        "key": "cteCode",
+        "label": "Mã CTE"
+      },
+      {
+        "key": "tplVECode",
+        "label": "Mẫu hiển thị"
+      },
+      {
+        "key": "uiStyleCode",
+        "label": "Ui Style Code"
+      },
+      {
+        "key": "glnOrgCode",
+        "label": "Gln Org Code"
+      },
+      {
+        "key": "glnOrgName",
+        "label": "Gln Org Name"
+      },
+      {
+        "key": "kdeDesc",
+        "label": "Mô tả KDE"
+      },
+      {
+        "key": "cteDesc",
+        "label": "Mô tả sự kiện"
+      }
+    ]
   },
   {
     "title": "Sự kiện Truy xuất Nguồn gốc · Event_Event_Info",
@@ -263,7 +445,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "eventNo",
+        "label": "Mã sự kiện"
+      },
+      {
+        "key": "cteCode",
+        "label": "Mã CTE"
+      },
+      {
+        "key": "tplVECode",
+        "label": "Mẫu hiển thị"
+      },
+      {
+        "key": "uiStyleCode",
+        "label": "Ui Style Code"
+      },
+      {
+        "key": "glnOrgCode",
+        "label": "Gln Org Code"
+      },
+      {
+        "key": "glnOrgName",
+        "label": "Gln Org Name"
+      },
+      {
+        "key": "kdeDesc",
+        "label": "Mô tả KDE"
+      },
+      {
+        "key": "cteDesc",
+        "label": "Mô tả sự kiện"
+      }
+    ]
   },
   {
     "title": "Sự kiện Truy xuất Nguồn gốc · Script",
@@ -278,7 +494,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "eventNo",
+        "label": "Mã sự kiện"
+      },
+      {
+        "key": "cteCode",
+        "label": "Mã CTE"
+      },
+      {
+        "key": "tplVECode",
+        "label": "Mẫu hiển thị"
+      },
+      {
+        "key": "uiStyleCode",
+        "label": "Ui Style Code"
+      },
+      {
+        "key": "glnOrgCode",
+        "label": "Gln Org Code"
+      },
+      {
+        "key": "glnOrgName",
+        "label": "Gln Org Name"
+      },
+      {
+        "key": "kdeDesc",
+        "label": "Mô tả KDE"
+      },
+      {
+        "key": "cteDesc",
+        "label": "Mô tả sự kiện"
+      }
+    ]
   },
   {
     "title": "Thông tin Hệ thống & Thống kê Tổng quan",
@@ -288,7 +538,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/turbo-b/w4/dashboard-about",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "totalAmontAfterVAT",
+        "label": "Total Amont After VAT"
+      },
+      {
+        "key": "totalQtyInvoice",
+        "label": "Total Qty Invoice"
+      },
+      {
+        "key": "totalQty",
+        "label": "Tổng SL"
+      },
+      {
+        "key": "totalQtyIssued",
+        "label": "Đã phát hành"
+      },
+      {
+        "key": "totalQtyUsed",
+        "label": "Đã sử dụng"
+      },
+      {
+        "key": "qtyRemain",
+        "label": "Còn lại"
+      },
+      {
+        "key": "reportType",
+        "label": "Report Type"
+      }
+    ]
   },
   {
     "title": "Liên hệ & Yêu cầu Hỗ trợ",
@@ -324,6 +608,40 @@ export const SCREENS_CATALOG_213 = [
         "label": "Nội dung",
         "defaultVal": ""
       }
+    ],
+    "columns": [
+      {
+        "key": "inquiryCode",
+        "label": "Mã yêu cầu"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "fullName",
+        "label": "Họ tên"
+      },
+      {
+        "key": "subject",
+        "label": "Tiêu đề"
+      },
+      {
+        "key": "status",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "createdDTimeUTC",
+        "label": "Created DTime UTC"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "email",
+        "label": "Email"
+      }
     ]
   },
   {
@@ -339,7 +657,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "totalQty",
+        "label": "Tổng SL"
+      },
+      {
+        "key": "totalQtyIssued",
+        "label": "Đã phát hành"
+      },
+      {
+        "key": "totalQtyUsed",
+        "label": "Đã sử dụng"
+      },
+      {
+        "key": "qty",
+        "label": "Số lượng"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      }
+    ]
   },
   {
     "title": "Nhập Dữ liệu Lỗi & Mapping · ImportErrorData",
@@ -354,7 +706,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_SUIENo",
+        "label": "Mã lô Import lỗi"
+      },
+      {
+        "key": "qty",
+        "label": "Số lượng"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "importDTime",
+        "label": "Import DTime"
+      },
+      {
+        "key": "logLUDTime",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú"
+      }
+    ]
   },
   {
     "title": "Ánh xạ Cột Dữ liệu Import",
@@ -369,7 +751,33 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_SUINo",
+        "label": "Mã lô Mapping"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "importDTime",
+        "label": "Import DTime"
+      },
+      {
+        "key": "logLUDTime",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú"
+      }
+    ]
   },
   {
     "title": "Nhập Dữ liệu Lỗi & Mapping · Scripts_ImportErrorData",
@@ -384,7 +792,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_SUIENo",
+        "label": "Mã lô Import lỗi"
+      },
+      {
+        "key": "qty",
+        "label": "Số lượng"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "importDTime",
+        "label": "Import DTime"
+      },
+      {
+        "key": "logLUDTime",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú"
+      }
+    ]
   },
   {
     "title": "Kiểm tra Quy tắc Ánh xạ Import",
@@ -394,7 +832,25 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/mapping-info-data/template-spec",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "table",
+        "label": "Table"
+      },
+      {
+        "key": "requiredHeader",
+        "label": "Required Header"
+      },
+      {
+        "key": "displayHeader",
+        "label": "Display Header"
+      },
+      {
+        "key": "prefixLength",
+        "label": "Prefix Length"
+      }
+    ]
   },
   {
     "title": "Đặc tả Mẫu Tệp Tải lên Import",
@@ -404,7 +860,25 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/import-error-data/template-spec",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "table",
+        "label": "Table"
+      },
+      {
+        "key": "requiredHeader",
+        "label": "Required Header"
+      },
+      {
+        "key": "displayHeader",
+        "label": "Display Header"
+      },
+      {
+        "key": "prefixLength",
+        "label": "Prefix Length"
+      }
+    ]
   },
   {
     "title": "Phiếu Xuất Bán Website · BindDataInvF_FrmOut_GetViewWebsite",
@@ -419,7 +893,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_FONo",
+        "label": "Số phiếu Web"
+      },
+      {
+        "key": "qrCodeVersion",
+        "label": "Qr Code Version"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "marketAreaCode",
+        "label": "Mã vùng TT"
+      },
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "qrCode",
+        "label": "Mã QR"
+      },
+      {
+        "key": "iffod_ProductCodeUser",
+        "label": "Iffod Product Code User"
+      },
+      {
+        "key": "iffod_UnitCode",
+        "label": "Iffod Unit Code"
+      }
+    ]
   },
   {
     "title": "Phiếu Xuất kho Thương mại · BindDataInvF_InvOut",
@@ -434,7 +942,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      },
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "plateNo",
+        "label": "Plate No"
+      },
+      {
+        "key": "customerCodeSys",
+        "label": "Mã hệ thống KH"
+      },
+      {
+        "key": "marketAreaCode",
+        "label": "Mã vùng TT"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "invOutTypeName",
+        "label": "Tên loại xuất"
+      }
+    ]
   },
   {
     "title": "Phiếu Xuất kho Thương mại · InvF_InvOut_Info",
@@ -449,7 +991,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      },
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "plateNo",
+        "label": "Plate No"
+      },
+      {
+        "key": "customerCodeSys",
+        "label": "Mã hệ thống KH"
+      },
+      {
+        "key": "marketAreaCode",
+        "label": "Mã vùng TT"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "invOutTypeName",
+        "label": "Tên loại xuất"
+      }
+    ]
   },
   {
     "title": "Danh mục Vùng Thị trường Xuất kho",
@@ -464,7 +1040,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "marketAreaCode",
+        "label": "Mã vùng TT"
+      },
+      {
+        "key": "marketAreaName",
+        "label": "Tên vùng thị trường"
+      },
+      {
+        "key": "marketAreaDesc",
+        "label": "Market Area Desc"
+      },
+      {
+        "key": "marketAreaType",
+        "label": "Loại địa bàn"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      }
+    ]
   },
   {
     "title": "Chi tiết Hàng hóa Phiếu Xuất (InvF_InvOut)",
@@ -479,7 +1085,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "productCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "unitCodeParent",
+        "label": "Unit Code Parent"
+      },
+      {
+        "key": "productName",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "qty",
+        "label": "Số lượng"
+      },
+      {
+        "key": "qtyConvert",
+        "label": "Qty Convert"
+      }
+    ]
   },
   {
     "title": "Phiếu Nhập kho Thành phẩm · ImportExcel",
@@ -494,7 +1134,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvInFGNo",
+        "label": "Phiếu nhập TP"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "formInType",
+        "label": "Form In Type"
+      },
+      {
+        "key": "invInType",
+        "label": "Loại nhập kho"
+      },
+      {
+        "key": "pmType",
+        "label": "Pm Type"
+      },
+      {
+        "key": "iF_InvInFGStatus",
+        "label": "I F Inv In FGStatus"
+      }
+    ]
   },
   {
     "title": "Quản lý Serial Nhập kho Thành phẩm",
@@ -509,7 +1183,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvInFGNo",
+        "label": "Phiếu nhập TP"
+      },
+      {
+        "key": "partCode",
+        "label": "Mã linh kiện / TP"
+      },
+      {
+        "key": "serialNo",
+        "label": "Số Serial"
+      },
+      {
+        "key": "barcodeUrl",
+        "label": "Barcode Url"
+      },
+      {
+        "key": "mp_PartName",
+        "label": "Mp Part Name"
+      },
+      {
+        "key": "iF_InvInFGISStatus",
+        "label": "I F Inv In FGISStatus"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      }
+    ]
   },
   {
     "title": "Phiếu Nhập kho · BindDataInvF_InventoryIn",
@@ -524,7 +1232,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvInNo",
+        "label": "Số phiếu nhập"
+      },
+      {
+        "key": "invCodeIn",
+        "label": "Kho nhập"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "areaCode",
+        "label": "Mã khu vực"
+      },
+      {
+        "key": "mct_CustomerCode",
+        "label": "Mct Customer Code"
+      },
+      {
+        "key": "mct_CustomerCodeSys",
+        "label": "Mct Customer Code Sys"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "invoiceNo",
+        "label": "Số hóa đơn"
+      }
+    ]
   },
   {
     "title": "Phiếu Nhập kho · Info_InvF_InventoryIn",
@@ -539,7 +1281,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvInNo",
+        "label": "Số phiếu nhập"
+      },
+      {
+        "key": "invCodeIn",
+        "label": "Kho nhập"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "areaCode",
+        "label": "Mã khu vực"
+      },
+      {
+        "key": "mct_CustomerCode",
+        "label": "Mct Customer Code"
+      },
+      {
+        "key": "mct_CustomerCodeSys",
+        "label": "Mct Customer Code Sys"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "invoiceNo",
+        "label": "Số hóa đơn"
+      }
+    ]
   },
   {
     "title": "Chi tiết Hàng hóa Phiếu Nhập kho",
@@ -554,7 +1330,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvInNo",
+        "label": "Số phiếu nhập"
+      },
+      {
+        "key": "invCodeIn",
+        "label": "Kho nhập"
+      },
+      {
+        "key": "invCodeInActual",
+        "label": "Inv Code In Actual"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeRoot",
+        "label": "Mã SP gốc"
+      },
+      {
+        "key": "productCodeBase",
+        "label": "Mã SP cơ sở"
+      },
+      {
+        "key": "userProductCode",
+        "label": "User Product Code"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      }
+    ]
   },
   {
     "title": "Danh sách Serial Nhập kho",
@@ -569,7 +1379,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvInNo",
+        "label": "Số phiếu nhập"
+      },
+      {
+        "key": "invCodeIn",
+        "label": "Kho nhập"
+      },
+      {
+        "key": "invCodeInActual",
+        "label": "Inv Code In Actual"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "serialNo",
+        "label": "Số Serial"
+      },
+      {
+        "key": "lotNo",
+        "label": "Số lô SX"
+      },
+      {
+        "key": "boxNo",
+        "label": "Số thùng (Box)"
+      },
+      {
+        "key": "mp_ProductCode",
+        "label": "Mã SP"
+      }
+    ]
   },
   {
     "title": "Phiếu Nhập kho · Scripts",
@@ -584,7 +1428,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvInNo",
+        "label": "Số phiếu nhập"
+      },
+      {
+        "key": "invCodeIn",
+        "label": "Kho nhập"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "areaCode",
+        "label": "Mã khu vực"
+      },
+      {
+        "key": "mct_CustomerCode",
+        "label": "Mct Customer Code"
+      },
+      {
+        "key": "mct_CustomerCodeSys",
+        "label": "Mct Customer Code Sys"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "invoiceNo",
+        "label": "Số hóa đơn"
+      }
+    ]
   },
   {
     "title": "Phiếu Nhập kho · Template",
@@ -599,7 +1477,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvInNo",
+        "label": "Số phiếu nhập"
+      },
+      {
+        "key": "invCodeIn",
+        "label": "Kho nhập"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "areaCode",
+        "label": "Mã khu vực"
+      },
+      {
+        "key": "mct_CustomerCode",
+        "label": "Mct Customer Code"
+      },
+      {
+        "key": "mct_CustomerCodeSys",
+        "label": "Mct Customer Code Sys"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "invoiceNo",
+        "label": "Số hóa đơn"
+      }
+    ]
   },
   {
     "title": "Phiếu Nhập kho · Template_Scripts",
@@ -614,7 +1526,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvInNo",
+        "label": "Số phiếu nhập"
+      },
+      {
+        "key": "invCodeIn",
+        "label": "Kho nhập"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "areaCode",
+        "label": "Mã khu vực"
+      },
+      {
+        "key": "mct_CustomerCode",
+        "label": "Mct Customer Code"
+      },
+      {
+        "key": "mct_CustomerCodeSys",
+        "label": "Mct Customer Code Sys"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "invoiceNo",
+        "label": "Số hóa đơn"
+      }
+    ]
   },
   {
     "title": "Duyệt Xuất kho Thành phẩm · Approve",
@@ -629,7 +1575,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutFGNo",
+        "label": "Phiếu xuất TP"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "plateNo",
+        "label": "Plate No"
+      },
+      {
+        "key": "moocNo",
+        "label": "Mooc No"
+      },
+      {
+        "key": "driverPhoneNo",
+        "label": "Driver Phone No"
+      },
+      {
+        "key": "agentCode",
+        "label": "Mã NPP/ĐL"
+      },
+      {
+        "key": "driverName",
+        "label": "Driver Name"
+      }
+    ]
   },
   {
     "title": "Phiếu Xuất kho & Xuất chéo ĐL · BindDataInFInventoryOut",
@@ -644,7 +1624,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "invCodeOut",
+        "label": "Kho xuất"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "orderNoSys",
+        "label": "Order No Sys"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "refNoSys",
+        "label": "Ref No Sys"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      }
+    ]
   },
   {
     "title": "Phiếu Xuất kho & Xuất chéo ĐL · ComboAppr",
@@ -659,7 +1673,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "invCodeOut",
+        "label": "Kho xuất"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "orderNoSys",
+        "label": "Order No Sys"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "refNoSys",
+        "label": "Ref No Sys"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      }
+    ]
   },
   {
     "title": "Xuất kho Chéo & Ghép Thùng (ExportCross)",
@@ -678,7 +1726,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "invCodeOutActual",
+        "label": "Kho xuất thực tế"
+      },
+      {
+        "key": "productCodeRoot",
+        "label": "Mã SP gốc"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "mp_root_ProductCodeBase",
+        "label": "Mp root Product Code Base"
+      },
+      {
+        "key": "mp_root_ProductCodeUser",
+        "label": "Mp root Product Code User"
+      },
+      {
+        "key": "listInvCodeOutActual",
+        "label": "List Inv Code Out Actual"
+      },
+      {
+        "key": "upOutDesc",
+        "label": "Up Out Desc"
+      }
+    ]
   },
   {
     "title": "Phiếu Xuất kho & Xuất chéo ĐL · Info_InvF_InventoryOut",
@@ -693,7 +1775,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "invCodeOut",
+        "label": "Kho xuất"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "orderNoSys",
+        "label": "Order No Sys"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "refNoSys",
+        "label": "Ref No Sys"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      }
+    ]
   },
   {
     "title": "Phân bổ Số lô Xuất kho",
@@ -708,7 +1824,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "invCodeOutActual",
+        "label": "Kho xuất thực tế"
+      },
+      {
+        "key": "productCodeRoot",
+        "label": "Mã SP gốc"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productLotNo",
+        "label": "Số lô hàng"
+      },
+      {
+        "key": "qty",
+        "label": "Số lượng"
+      },
+      {
+        "key": "qtyInv",
+        "label": "Qty Inv"
+      },
+      {
+        "key": "valConvert",
+        "label": "Val Convert"
+      }
+    ]
   },
   {
     "title": "Bảng Chi tiết Xuất kho",
@@ -723,7 +1873,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "invCodeOutActual",
+        "label": "Kho xuất thực tế"
+      },
+      {
+        "key": "productCodeRoot",
+        "label": "Mã SP gốc"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "mp_ProductCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "mp_ProductCodeBase",
+        "label": "Mã SP cơ sở"
+      },
+      {
+        "key": "mii_InvCode",
+        "label": "Mã kho"
+      }
+    ]
   },
   {
     "title": "Phiếu Xuất kho & Xuất chéo ĐL · Load_Table_InvF_InventoryOutDtlExportCross",
@@ -738,7 +1922,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "invCodeOut",
+        "label": "Kho xuất"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "orderNoSys",
+        "label": "Order No Sys"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "refNoSys",
+        "label": "Ref No Sys"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      }
+    ]
   },
   {
     "title": "Hồ sơ & Chứng từ Đính kèm Xuất kho",
@@ -753,7 +1971,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "attachFileName",
+        "label": "Attach File Name"
+      },
+      {
+        "key": "attachFileDesc",
+        "label": "Attach File Desc"
+      },
+      {
+        "key": "flagIsFilePath",
+        "label": "Flag Is File Path"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "idx",
+        "label": "Idx"
+      },
+      {
+        "key": "attachFilePath",
+        "label": "Attach File Path"
+      }
+    ]
   },
   {
     "title": "Tra cứu Tồn kho Thực tế khi Xuất",
@@ -772,7 +2024,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "mp_ProductCodeBase",
+        "label": "Mã SP cơ sở"
+      },
+      {
+        "key": "mp_ProductCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "mp_ProductCodeRoot",
+        "label": "Mp Product Code Root"
+      },
+      {
+        "key": "mp_UnitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "mp_ProductName",
+        "label": "Tên sản phẩm"
+      },
+      {
+        "key": "mp_ProductNameEN",
+        "label": "Mp Product Name EN"
+      }
+    ]
   },
   {
     "title": "Tab Tem Xác thực QR Xuất kho",
@@ -787,7 +2073,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "iF_InvInNo",
+        "label": "Số phiếu nhập"
+      },
+      {
+        "key": "qrCode",
+        "label": "Mã QR"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "boxNo",
+        "label": "Số thùng (Box)"
+      },
+      {
+        "key": "canNo",
+        "label": "Số kiện (Can)"
+      },
+      {
+        "key": "mp_ProductCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "mp_ProductName",
+        "label": "Tên sản phẩm"
+      }
+    ]
   },
   {
     "title": "Phiếu Xuất kho & Xuất chéo ĐL · TemplateExportCross",
@@ -802,7 +2122,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "invCodeOut",
+        "label": "Kho xuất"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "orderNoSys",
+        "label": "Order No Sys"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "refNoSys",
+        "label": "Ref No Sys"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      }
+    ]
   },
   {
     "title": "Phiếu Xuất kho & Xuất chéo ĐL · Template_ScriptsExportCross",
@@ -817,7 +2171,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "invCodeOut",
+        "label": "Kho xuất"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "orderNoSys",
+        "label": "Order No Sys"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "refNoSys",
+        "label": "Ref No Sys"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      }
+    ]
   },
   {
     "title": "Danh sách Hàng hóa Xác thực QR Xuất kho",
@@ -832,7 +2220,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "iF_InvInNo",
+        "label": "Số phiếu nhập"
+      },
+      {
+        "key": "qrCode",
+        "label": "Mã QR"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "boxNo",
+        "label": "Số thùng (Box)"
+      },
+      {
+        "key": "canNo",
+        "label": "Số kiện (Can)"
+      },
+      {
+        "key": "mp_ProductCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "mp_ProductName",
+        "label": "Tên sản phẩm"
+      }
+    ]
   },
   {
     "title": "Phiếu Xuất kho & Xuất chéo ĐL · lstInvF_InventoryOutDtlExportCross",
@@ -847,7 +2269,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "invCodeOut",
+        "label": "Kho xuất"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "orderNoSys",
+        "label": "Order No Sys"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "refNoSys",
+        "label": "Ref No Sys"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      }
+    ]
   },
   {
     "title": "Phiếu Xuất kho & Xuất chéo ĐL · showOptionProductInOrder",
@@ -862,7 +2318,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "invCodeOut",
+        "label": "Kho xuất"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "orderNoSys",
+        "label": "Order No Sys"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "refNoSys",
+        "label": "Ref No Sys"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      }
+    ]
   },
   {
     "title": "Kho Mã bí mật Phủ cào · RecordCount",
@@ -877,7 +2367,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "serialNo",
+        "label": "Số Serial"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "genTimesNo",
+        "label": "Đợt sinh tem"
+      },
+      {
+        "key": "secretNo",
+        "label": "Mã bí mật (PIN)"
+      },
+      {
+        "key": "qR_SerialNo",
+        "label": "Serial QR"
+      },
+      {
+        "key": "flagMap",
+        "label": "Flag Map"
+      },
+      {
+        "key": "flagUsed",
+        "label": "Flag Used"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Kiểm tra Vùng Quét Tem Xác thực · BindDataCheckAreaByProductID",
@@ -892,7 +2416,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "idNo",
+        "label": "Mã ID tem"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "allocatedAreaCode",
+        "label": "Allocated Area Code"
+      },
+      {
+        "key": "productName",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "customerName",
+        "label": "Tên đại lý / KH"
+      },
+      {
+        "key": "allocatedAreaName",
+        "label": "Allocated Area Name"
+      },
+      {
+        "key": "actualAreaName",
+        "label": "Actual Area Name"
+      }
+    ]
   },
   {
     "title": "Kiểm tra Vùng Quét Tem Xác thực · CheckAreaByProductID",
@@ -907,7 +2465,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "idNo",
+        "label": "Mã ID tem"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "allocatedAreaCode",
+        "label": "Allocated Area Code"
+      },
+      {
+        "key": "productName",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "customerName",
+        "label": "Tên đại lý / KH"
+      },
+      {
+        "key": "allocatedAreaName",
+        "label": "Allocated Area Name"
+      },
+      {
+        "key": "actualAreaName",
+        "label": "Actual Area Name"
+      }
+    ]
   },
   {
     "title": "Kích hoạt Bảo hành theo Khu vực · LoadAreaByCustomer",
@@ -922,7 +2514,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "hlevelTitle",
+        "label": "Tên hiển thị phân cấp"
+      },
+      {
+        "key": "item.areaCode",
+        "label": "Mã khu vực"
+      },
+      {
+        "key": "item.areaCodeUser",
+        "label": "Area Code User"
+      },
+      {
+        "key": "item.areaCodeParent",
+        "label": "Area Code Parent"
+      },
+      {
+        "key": "item.areaBUCode",
+        "label": "Area BUCode"
+      },
+      {
+        "key": "item.areaName",
+        "label": "Tên khu vực"
+      },
+      {
+        "key": "item.areaDesc",
+        "label": "Mô tả khu vực"
+      },
+      {
+        "key": "item.flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Nhóm Mẫu Hóa đơn · Import",
@@ -937,7 +2563,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceTGroupCode",
+        "label": "Mã nhóm mẫu HĐ"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "invoiceTGroupName",
+        "label": "Tên nhóm mẫu HĐ"
+      },
+      {
+        "key": "vatType",
+        "label": "Nhóm VAT"
+      },
+      {
+        "key": "spec_Prd_Type",
+        "label": "Spec Prd Type"
+      },
+      {
+        "key": "ttType",
+        "label": "Tt Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Nhóm Mẫu Hóa đơn · ShowAllInvoiceTempGroup",
@@ -952,7 +2612,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceTGroupCode",
+        "label": "Mã nhóm mẫu HĐ"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "invoiceTGroupName",
+        "label": "Tên nhóm mẫu HĐ"
+      },
+      {
+        "key": "vatType",
+        "label": "Nhóm VAT"
+      },
+      {
+        "key": "spec_Prd_Type",
+        "label": "Spec Prd Type"
+      },
+      {
+        "key": "ttType",
+        "label": "Tt Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Nhóm Mẫu Hóa đơn · Update",
@@ -967,7 +2661,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceTGroupCode",
+        "label": "Mã nhóm mẫu HĐ"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "invoiceTGroupName",
+        "label": "Tên nhóm mẫu HĐ"
+      },
+      {
+        "key": "vatType",
+        "label": "Nhóm VAT"
+      },
+      {
+        "key": "spec_Prd_Type",
+        "label": "Spec Prd Type"
+      },
+      {
+        "key": "ttType",
+        "label": "Tt Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Nhóm Mẫu Hóa đơn · ViewCreate",
@@ -982,7 +2710,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceTGroupCode",
+        "label": "Mã nhóm mẫu HĐ"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "invoiceTGroupName",
+        "label": "Tên nhóm mẫu HĐ"
+      },
+      {
+        "key": "vatType",
+        "label": "Nhóm VAT"
+      },
+      {
+        "key": "spec_Prd_Type",
+        "label": "Spec Prd Type"
+      },
+      {
+        "key": "ttType",
+        "label": "Tt Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Nhóm Mẫu Hóa đơn · ViewUpdate",
@@ -997,7 +2759,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceTGroupCode",
+        "label": "Mã nhóm mẫu HĐ"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "invoiceTGroupName",
+        "label": "Tên nhóm mẫu HĐ"
+      },
+      {
+        "key": "vatType",
+        "label": "Nhóm VAT"
+      },
+      {
+        "key": "spec_Prd_Type",
+        "label": "Spec Prd Type"
+      },
+      {
+        "key": "ttType",
+        "label": "Tt Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Import Hóa đơn Từ Excel · LoadTableInvoice_ImportExcel",
@@ -1012,7 +2808,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceCode",
+        "label": "Mã HĐ hệ thống"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "customerNNTCode",
+        "label": "Mã KH NNT"
+      },
+      {
+        "key": "specCode",
+        "label": "Spec Code"
+      },
+      {
+        "key": "customerNNTName",
+        "label": "Tên khách hàng"
+      },
+      {
+        "key": "specName",
+        "label": "Spec Name"
+      },
+      {
+        "key": "qty",
+        "label": "Số lượng"
+      },
+      {
+        "key": "unitPrice",
+        "label": "Unit Price"
+      }
+    ]
   },
   {
     "title": "Hóa đơn Giá trị Gia tăng (1VAT)",
@@ -1027,7 +2857,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceCode",
+        "label": "Mã HĐ hệ thống"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "sourceInvoiceCode",
+        "label": "Source Invoice Code"
+      },
+      {
+        "key": "paymentMethodCode",
+        "label": "Hình thức TT"
+      },
+      {
+        "key": "customerNNTCode",
+        "label": "Mã KH NNT"
+      },
+      {
+        "key": "tInvoiceCode",
+        "label": "Mã mẫu HĐ"
+      },
+      {
+        "key": "invoiceNo",
+        "label": "Số hóa đơn"
+      }
+    ]
   },
   {
     "title": "Thêm & Tra cứu Khách hàng Xuất hóa đơn",
@@ -1046,7 +2910,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "customerNNTCode",
+        "label": "Mã KH NNT"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "accNo",
+        "label": "Acc No"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Mã Tỉnh/TP"
+      },
+      {
+        "key": "districtCode",
+        "label": "Mã Quận/Huyện"
+      },
+      {
+        "key": "customerNNTName",
+        "label": "Tên khách hàng"
+      },
+      {
+        "key": "contactName",
+        "label": "Người liên hệ"
+      },
+      {
+        "key": "bankName",
+        "label": "Bank Name"
+      }
+    ]
   },
   {
     "title": "Quản lý Hóa đơn Điện tử · CopyAndCreate",
@@ -1061,7 +2959,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceCode",
+        "label": "Mã HĐ hệ thống"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "invoiceNo",
+        "label": "Số hóa đơn"
+      },
+      {
+        "key": "sourceInvoiceCode",
+        "label": "Source Invoice Code"
+      },
+      {
+        "key": "paymentMethodCode",
+        "label": "Hình thức TT"
+      },
+      {
+        "key": "customerNNTCode",
+        "label": "Mã KH NNT"
+      },
+      {
+        "key": "tInvoiceCode",
+        "label": "Mã mẫu HĐ"
+      }
+    ]
   },
   {
     "title": "Quản lý Hóa đơn Điện tử · Detail",
@@ -1076,7 +3008,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceCode",
+        "label": "Mã HĐ hệ thống"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "invoiceNo",
+        "label": "Số hóa đơn"
+      },
+      {
+        "key": "sourceInvoiceCode",
+        "label": "Source Invoice Code"
+      },
+      {
+        "key": "paymentMethodCode",
+        "label": "Hình thức TT"
+      },
+      {
+        "key": "customerNNTCode",
+        "label": "Mã KH NNT"
+      },
+      {
+        "key": "tInvoiceCode",
+        "label": "Mã mẫu HĐ"
+      }
+    ]
   },
   {
     "title": "Quản lý Hóa đơn Đầu vào / Đối chiếu",
@@ -1091,7 +3057,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceCode",
+        "label": "Mã HĐ hệ thống"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "invoiceNo",
+        "label": "Số hóa đơn"
+      },
+      {
+        "key": "customerNNTCode",
+        "label": "Mã KH NNT"
+      },
+      {
+        "key": "paymentMethodCode",
+        "label": "Hình thức TT"
+      },
+      {
+        "key": "currencyCode",
+        "label": "Tiền tệ"
+      },
+      {
+        "key": "customerNNTName",
+        "label": "Tên khách hàng"
+      }
+    ]
   },
   {
     "title": "Tra cứu Quận/Huyện Hóa đơn",
@@ -1110,7 +3110,33 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "districtCode",
+        "label": "Mã Quận/Huyện"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Mã Tỉnh/TP"
+      },
+      {
+        "key": "districtName",
+        "label": "Tên Quận/Huyện"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      }
+    ]
   },
   {
     "title": "Danh sách Mẫu Số & Ký hiệu Hóa đơn",
@@ -1125,7 +3151,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "tInvoiceCode",
+        "label": "Mã mẫu HĐ"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "invoiceTGroupCode",
+        "label": "Mã nhóm mẫu HĐ"
+      },
+      {
+        "key": "tInvoiceName",
+        "label": "Tên mẫu HĐ"
+      },
+      {
+        "key": "sign",
+        "label": "Ký hiệu"
+      },
+      {
+        "key": "invoiceType",
+        "label": "Loại hóa đơn"
+      },
+      {
+        "key": "itg_VATType",
+        "label": "Itg VATType"
+      }
+    ]
   },
   {
     "title": "Tra cứu Mã Định danh Sản phẩm (ProductID)",
@@ -1144,7 +3204,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "specCode",
+        "label": "Spec Code"
+      },
+      {
+        "key": "prdCustomFieldCode",
+        "label": "Prd Custom Field Code"
+      },
+      {
+        "key": "lotNo",
+        "label": "Số lô SX"
+      },
+      {
+        "key": "secretNo",
+        "label": "Mã bí mật (PIN)"
+      },
+      {
+        "key": "networkProductIDCode",
+        "label": "Network Product IDCode"
+      },
+      {
+        "key": "ms_SpecCode",
+        "label": "Ms Spec Code"
+      },
+      {
+        "key": "ppidc_PrdCustomFieldCode",
+        "label": "Ppidc Prd Custom Field Code"
+      },
+      {
+        "key": "mm_ModelCode",
+        "label": "Mm Model Code"
+      }
+    ]
   },
   {
     "title": "Tra cứu Tỉnh/TP Hóa đơn",
@@ -1159,7 +3253,29 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "provinceCode",
+        "label": "Mã Tỉnh/TP"
+      },
+      {
+        "key": "provinceName",
+        "label": "Tên Tỉnh/TP"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      }
+    ]
   },
   {
     "title": "Bảng Hàng hóa Dịch vụ Hóa đơn",
@@ -1174,7 +3290,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "vatRateCode",
+        "label": "Thuế suất VAT"
+      },
+      {
+        "key": "vatDesc",
+        "label": "Vat Desc"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "vatRate",
+        "label": "Vat Rate"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      }
+    ]
   },
   {
     "title": "Quản lý Hóa đơn Điện tử · NVAT",
@@ -1189,7 +3335,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceCode",
+        "label": "Mã HĐ hệ thống"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "invoiceNo",
+        "label": "Số hóa đơn"
+      },
+      {
+        "key": "sourceInvoiceCode",
+        "label": "Source Invoice Code"
+      },
+      {
+        "key": "paymentMethodCode",
+        "label": "Hình thức TT"
+      },
+      {
+        "key": "customerNNTCode",
+        "label": "Mã KH NNT"
+      },
+      {
+        "key": "tInvoiceCode",
+        "label": "Mã mẫu HĐ"
+      }
+    ]
   },
   {
     "title": "Quản lý Hóa đơn Điện tử · Search",
@@ -1204,7 +3384,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceCode",
+        "label": "Mã HĐ hệ thống"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "invoiceNo",
+        "label": "Số hóa đơn"
+      },
+      {
+        "key": "sourceInvoiceCode",
+        "label": "Source Invoice Code"
+      },
+      {
+        "key": "paymentMethodCode",
+        "label": "Hình thức TT"
+      },
+      {
+        "key": "customerNNTCode",
+        "label": "Mã KH NNT"
+      },
+      {
+        "key": "tInvoiceCode",
+        "label": "Mã mẫu HĐ"
+      }
+    ]
   },
   {
     "title": "Tìm kiếm Khách hàng NNT",
@@ -1223,7 +3437,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "customerNNTCode",
+        "label": "Mã KH NNT"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "accNo",
+        "label": "Acc No"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Mã Tỉnh/TP"
+      },
+      {
+        "key": "districtCode",
+        "label": "Mã Quận/Huyện"
+      },
+      {
+        "key": "customerNNTName",
+        "label": "Tên khách hàng"
+      },
+      {
+        "key": "contactName",
+        "label": "Người liên hệ"
+      },
+      {
+        "key": "bankName",
+        "label": "Bank Name"
+      }
+    ]
   },
   {
     "title": "Quản lý Hóa đơn Điện tử · ViewInvoice",
@@ -1238,7 +3486,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceCode",
+        "label": "Mã HĐ hệ thống"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "invoiceNo",
+        "label": "Số hóa đơn"
+      },
+      {
+        "key": "sourceInvoiceCode",
+        "label": "Source Invoice Code"
+      },
+      {
+        "key": "paymentMethodCode",
+        "label": "Hình thức TT"
+      },
+      {
+        "key": "customerNNTCode",
+        "label": "Mã KH NNT"
+      },
+      {
+        "key": "tInvoiceCode",
+        "label": "Mã mẫu HĐ"
+      }
+    ]
   },
   {
     "title": "Trình Thiết kế Mẫu Hóa đơn ReportBro",
@@ -1253,7 +3535,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "tInvoiceCode",
+        "label": "Mã mẫu HĐ"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "paymentMethodCode",
+        "label": "Hình thức TT"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "startInvoiceNo",
+        "label": "Start Invoice No"
+      },
+      {
+        "key": "endInvoiceNo",
+        "label": "End Invoice No"
+      },
+      {
+        "key": "lastInvoiceNo",
+        "label": "Last Invoice No"
+      },
+      {
+        "key": "tInvoiceName",
+        "label": "Tên mẫu HĐ"
+      }
+    ]
   },
   {
     "title": "Chọn Nhóm Mẫu Hóa đơn Phát hành",
@@ -1268,7 +3584,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceTGroupCode",
+        "label": "Mã nhóm mẫu HĐ"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "invoiceTGroupName",
+        "label": "Tên nhóm mẫu HĐ"
+      },
+      {
+        "key": "vatType",
+        "label": "Nhóm VAT"
+      },
+      {
+        "key": "spec_Prd_Type",
+        "label": "Spec Prd Type"
+      },
+      {
+        "key": "ttType",
+        "label": "Tt Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Danh mục Loại Hóa đơn",
@@ -1283,7 +3633,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceTypeName",
+        "label": "Tên loại HĐ"
+      },
+      {
+        "key": "invoiceType",
+        "label": "Loại hóa đơn"
+      },
+      {
+        "key": "ttType",
+        "label": "Tt Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      }
+    ]
   },
   {
     "title": "Loại Hóa đơn theo Thông tư (TT78 / TT32)",
@@ -1298,7 +3678,29 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invoiceNNTTypeCode",
+        "label": "Invoice NNTType Code"
+      },
+      {
+        "key": "desc",
+        "label": "Desc"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      }
+    ]
   },
   {
     "title": "Gói Bản quyền & Thanh toán · ShowPopupLicense",
@@ -1308,7 +3710,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/license/packages",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "name",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "description",
+        "label": "Mô tả"
+      },
+      {
+        "key": "price",
+        "label": "Đơn giá"
+      },
+      {
+        "key": "licenseType",
+        "label": "License Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "subscription",
+        "label": "Chu kỳ"
+      }
+    ]
   },
   {
     "title": "Gói Bản quyền & Thanh toán · VnPayReturnLiceseAdd",
@@ -1318,7 +3754,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/license/packages",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "name",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "description",
+        "label": "Mô tả"
+      },
+      {
+        "key": "price",
+        "label": "Đơn giá"
+      },
+      {
+        "key": "licenseType",
+        "label": "License Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "subscription",
+        "label": "Chu kỳ"
+      }
+    ]
   },
   {
     "title": "Lookup Khu vực (Mst_Area)",
@@ -1333,7 +3803,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "hlevelTitle",
+        "label": "Tên hiển thị phân cấp"
+      },
+      {
+        "key": "item.areaCode",
+        "label": "Mã khu vực"
+      },
+      {
+        "key": "item.areaCodeUser",
+        "label": "Area Code User"
+      },
+      {
+        "key": "item.areaCodeParent",
+        "label": "Area Code Parent"
+      },
+      {
+        "key": "item.areaBUCode",
+        "label": "Area BUCode"
+      },
+      {
+        "key": "item.areaName",
+        "label": "Tên khu vực"
+      },
+      {
+        "key": "item.areaDesc",
+        "label": "Mô tả khu vực"
+      },
+      {
+        "key": "item.flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Lookup Khách hàng (Mst_Customer)",
@@ -1348,7 +3852,45 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "customerName",
+        "label": "Tên đại lý / khách hàng"
+      },
+      {
+        "key": "customerType",
+        "label": "Loại KH"
+      },
+      {
+        "key": "customerMobilePhone",
+        "label": "Di động"
+      },
+      {
+        "key": "customerEmail",
+        "label": "Email"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Tỉnh/TP"
+      },
+      {
+        "key": "areaCode",
+        "label": "Khu vực"
+      },
+      {
+        "key": "mst",
+        "label": "MST"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Lookup Nhóm KH (Mst_CustomerGroup)",
@@ -1363,7 +3905,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "hlevelTitle",
+        "label": "Tên hiển thị phân cấp"
+      },
+      {
+        "key": "item.customerGrpCode",
+        "label": "Mã nhóm KH"
+      },
+      {
+        "key": "item.customerGrpCodeParent",
+        "label": "Customer Grp Code Parent"
+      },
+      {
+        "key": "item.customerGrpBUCode",
+        "label": "Customer Grp BUCode"
+      },
+      {
+        "key": "item.customerGrpName",
+        "label": "Tên nhóm KH"
+      },
+      {
+        "key": "item.customerGrpDesc",
+        "label": "Mô tả nhóm KH"
+      },
+      {
+        "key": "item.flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "item.logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Lookup Nguồn KH (Mst_CustomerSource)",
@@ -1378,7 +3954,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "hlevelTitle",
+        "label": "Tên hiển thị phân cấp"
+      },
+      {
+        "key": "item.customerSourceCode",
+        "label": "Mã nguồn KH"
+      },
+      {
+        "key": "item.customerSourceCodeParent",
+        "label": "Customer Source Code Parent"
+      },
+      {
+        "key": "item.customerSourceBUCode",
+        "label": "Customer Source BUCode"
+      },
+      {
+        "key": "item.customerSourceName",
+        "label": "Tên nguồn KH"
+      },
+      {
+        "key": "item.customerSourceDesc",
+        "label": "Customer Source Desc"
+      },
+      {
+        "key": "item.flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "item.logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Lookup Loại Giấy tờ (Mst_GovIDType)",
@@ -1393,7 +4003,25 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "govIDType",
+        "label": "Mã loại giấy tờ"
+      },
+      {
+        "key": "govIDTypeName",
+        "label": "Tên loại giấy tờ"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Lookup Tỉnh/TP (Mst_Province)",
@@ -1408,7 +4036,25 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "provinceCode",
+        "label": "Mã Tỉnh/TP"
+      },
+      {
+        "key": "provinceName",
+        "label": "Tên Tỉnh / Thành phố"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Lookup Quận/Huyện (Mst_District)",
@@ -1427,7 +4073,25 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "districtCode",
+        "label": "Mã Quận/Huyện"
+      },
+      {
+        "key": "districtName",
+        "label": "Tên Quận / Huyện"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Mã Tỉnh/TP"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Lookup Cơ quan Thuế (Mst_GovTaxID)",
@@ -1442,7 +4106,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "govTaxID",
+        "label": "Mã CQT"
+      },
+      {
+        "key": "govTaxName",
+        "label": "Tên Cơ quan Thuế"
+      },
+      {
+        "key": "govTaxIDParent",
+        "label": "CQT cấp trên"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Mã Tỉnh"
+      },
+      {
+        "key": "level",
+        "label": "Cấp"
+      },
+      {
+        "key": "contactPhone",
+        "label": "Điện thoại"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Lookup Doanh nghiệp (Mst_NNT)",
@@ -1461,7 +4155,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "mstbuCode",
+        "label": "Mstbu Code"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Mã Tỉnh/TP"
+      },
+      {
+        "key": "districtCode",
+        "label": "Mã Quận/Huyện"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "businessRegNo",
+        "label": "Business Reg No"
+      },
+      {
+        "key": "presentIDNo",
+        "label": "Present IDNo"
+      },
+      {
+        "key": "packageCode",
+        "label": "Package Code"
+      }
+    ]
   },
   {
     "title": "Lookup Phường/Xã (Mst_Ward)",
@@ -1480,7 +4208,29 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "wardCode",
+        "label": "Mã Phường/Xã"
+      },
+      {
+        "key": "wardName",
+        "label": "Tên Phường / Xã"
+      },
+      {
+        "key": "districtCode",
+        "label": "Mã Huyện"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Mã Tỉnh"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Phân quyền Thông báo Người dùng · BindDataMap_UserInNotifyType",
@@ -1490,7 +4240,29 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/user-notify-types",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "userCode",
+        "label": "Tài khoản"
+      },
+      {
+        "key": "notifyType",
+        "label": "Notify Type"
+      },
+      {
+        "key": "flagNotify",
+        "label": "Flag Notify"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      }
+    ]
   },
   {
     "title": "Popup Chọn Combo Sản phẩm",
@@ -1505,7 +4277,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "productCodeParent",
+        "label": "Product Code Parent"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "mp_ProductCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "mp_UnitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "invCodeMax",
+        "label": "Inv Code Max"
+      },
+      {
+        "key": "mp_ProductName",
+        "label": "Tên sản phẩm"
+      },
+      {
+        "key": "qty",
+        "label": "Số lượng"
+      },
+      {
+        "key": "qtyInCombo",
+        "label": "Qty In Combo"
+      }
+    ]
   },
   {
     "title": "Popup Tìm kiếm Khách hàng / Đại lý",
@@ -1520,7 +4326,33 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "customerCodeSys",
+        "label": "Mã hệ thống KH"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "customerName",
+        "label": "Tên đại lý / KH"
+      },
+      {
+        "key": "contactName",
+        "label": "Người liên hệ"
+      },
+      {
+        "key": "customerAddress",
+        "label": "Địa chỉ KH"
+      },
+      {
+        "key": "contactPhone",
+        "label": "ĐT liên hệ"
+      }
+    ]
   },
   {
     "title": "Popup Tìm kiếm Phiếu Xuất kho",
@@ -1535,7 +4367,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_InvOutNo",
+        "label": "Số phiếu xuất"
+      },
+      {
+        "key": "invCodeOut",
+        "label": "Kho xuất"
+      },
+      {
+        "key": "iF_InvAudNo",
+        "label": "I F Inv Aud No"
+      },
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "orderNoSys",
+        "label": "Order No Sys"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "refNoSys",
+        "label": "Ref No Sys"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      }
+    ]
   },
   {
     "title": "Popup Tìm kiếm Loại Xuất kho",
@@ -1550,7 +4416,33 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invOutTypeName",
+        "label": "Tên loại xuất"
+      },
+      {
+        "key": "invOutType",
+        "label": "Loại xuất kho"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "flagStatistic",
+        "label": "Flag Statistic"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      }
+    ]
   },
   {
     "title": "Popup Tìm kiếm Hàng hóa",
@@ -1565,7 +4457,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeBase",
+        "label": "Mã SP cơ sở"
+      },
+      {
+        "key": "productCodeRoot",
+        "label": "Mã SP gốc"
+      },
+      {
+        "key": "productCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "productName",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "valConvert",
+        "label": "Val Convert"
+      },
+      {
+        "key": "flagLot",
+        "label": "Flag Lot"
+      }
+    ]
   },
   {
     "title": "Popup Chọn Số Serial Tồn kho",
@@ -1580,7 +4506,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "serialNo",
+        "label": "Số Serial"
+      },
+      {
+        "key": "productLotNo",
+        "label": "Số lô hàng"
+      },
+      {
+        "key": "refNo_Type",
+        "label": "Ref No Type"
+      },
+      {
+        "key": "blockStatus",
+        "label": "Block Status"
+      },
+      {
+        "key": "flagNG",
+        "label": "Flag NG"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Popup Tồn kho Phân bổ",
@@ -1595,7 +4555,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "mp_ProductCodeBase",
+        "label": "Mã SP cơ sở"
+      },
+      {
+        "key": "mp_ProductCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "mp_ProductCodeRoot",
+        "label": "Mp Product Code Root"
+      },
+      {
+        "key": "mp_UnitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "mp_ProductName",
+        "label": "Tên sản phẩm"
+      },
+      {
+        "key": "mp_ProductNameEN",
+        "label": "Mp Product Name EN"
+      }
+    ]
   },
   {
     "title": "Danh mục Sự kiện CTE (Mst_CTE) · BindDataMst_CTE",
@@ -1610,7 +4604,33 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "cteCode",
+        "label": "Mã CTE"
+      },
+      {
+        "key": "cteDesc",
+        "label": "Mô tả sự kiện"
+      },
+      {
+        "key": "tplVECode",
+        "label": "Mẫu hiển thị"
+      },
+      {
+        "key": "tplNWType",
+        "label": "Loại mạng"
+      },
+      {
+        "key": "apIsLink",
+        "label": "API Link"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Danh mục Sự kiện CTE (Mst_CTE) · Mst_CTE_Info",
@@ -1625,7 +4645,33 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "cteCode",
+        "label": "Mã CTE"
+      },
+      {
+        "key": "cteDesc",
+        "label": "Mô tả sự kiện"
+      },
+      {
+        "key": "tplVECode",
+        "label": "Mẫu hiển thị"
+      },
+      {
+        "key": "tplNWType",
+        "label": "Loại mạng"
+      },
+      {
+        "key": "apIsLink",
+        "label": "API Link"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Ánh xạ CTE - KDE (Mst_CTE)",
@@ -1640,7 +4686,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "cteCode",
+        "label": "Mã CTE"
+      },
+      {
+        "key": "kdeCode",
+        "label": "Mã KDE"
+      },
+      {
+        "key": "kdeDesc",
+        "label": "Mô tả KDE"
+      },
+      {
+        "key": "tplNWType",
+        "label": "Loại mạng"
+      },
+      {
+        "key": "mkde_DataType",
+        "label": "Mkde Data Type"
+      },
+      {
+        "key": "flagOSOrgView",
+        "label": "Flag OSOrg View"
+      },
+      {
+        "key": "flagKey",
+        "label": "Khóa chính"
+      },
+      {
+        "key": "mkde_FlagList",
+        "label": "Mkde Flag List"
+      }
+    ]
   },
   {
     "title": "Nhóm Cấu hình Thập phân (Mst_ColumnConfigGroup) · BindDataMst_ColumnConfigGroup",
@@ -1655,7 +4735,29 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "columnConfigGrpCode",
+        "label": "Mã nhóm cấu hình"
+      },
+      {
+        "key": "columnGrpName",
+        "label": "Tên nhóm cấu hình"
+      },
+      {
+        "key": "columnGrpFormat",
+        "label": "Số thập phân"
+      },
+      {
+        "key": "columnGrpDesc",
+        "label": "Mô tả"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Thông tin Bổ sung & Trường động Khách hàng",
@@ -1665,7 +4767,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/turbo-b/customer-dynamic-fields",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "code",
+        "label": "Mã SP"
+      },
+      {
+        "key": "title",
+        "label": "Tiêu đề"
+      },
+      {
+        "key": "defaultValue",
+        "label": "Default Value"
+      },
+      {
+        "key": "dataType",
+        "label": "Kiểu dữ liệu"
+      },
+      {
+        "key": "controlType",
+        "label": "Control Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "detail",
+        "label": "Detail"
+      }
+    ]
   },
   {
     "title": "Danh mục Đại lý & Khách hàng (Mst_Customer) · BindDataMst_Customer",
@@ -1680,7 +4816,45 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "customerName",
+        "label": "Tên đại lý / khách hàng"
+      },
+      {
+        "key": "customerType",
+        "label": "Loại KH"
+      },
+      {
+        "key": "customerMobilePhone",
+        "label": "Di động"
+      },
+      {
+        "key": "customerEmail",
+        "label": "Email"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Tỉnh/TP"
+      },
+      {
+        "key": "areaCode",
+        "label": "Khu vực"
+      },
+      {
+        "key": "mst",
+        "label": "MST"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Danh mục Đại lý & Khách hàng (Mst_Customer) · MainInformation",
@@ -1695,7 +4869,45 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "customerName",
+        "label": "Tên đại lý / khách hàng"
+      },
+      {
+        "key": "customerType",
+        "label": "Loại KH"
+      },
+      {
+        "key": "customerMobilePhone",
+        "label": "Di động"
+      },
+      {
+        "key": "customerEmail",
+        "label": "Email"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Tỉnh/TP"
+      },
+      {
+        "key": "areaCode",
+        "label": "Khu vực"
+      },
+      {
+        "key": "mst",
+        "label": "MST"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Danh mục Đại lý & Khách hàng (Mst_Customer) · Modals",
@@ -1710,7 +4922,45 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "customerCode",
+        "label": "Mã KH / ĐL"
+      },
+      {
+        "key": "customerName",
+        "label": "Tên đại lý / khách hàng"
+      },
+      {
+        "key": "customerType",
+        "label": "Loại KH"
+      },
+      {
+        "key": "customerMobilePhone",
+        "label": "Di động"
+      },
+      {
+        "key": "customerEmail",
+        "label": "Email"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Tỉnh/TP"
+      },
+      {
+        "key": "areaCode",
+        "label": "Khu vực"
+      },
+      {
+        "key": "mst",
+        "label": "MST"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Loại Nhập kho (Mst_InvInType) · BindDataMst_InvInType",
@@ -1725,7 +4975,25 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invInType",
+        "label": "Mã loại nhập"
+      },
+      {
+        "key": "invInTypeName",
+        "label": "Tên loại nhập kho"
+      },
+      {
+        "key": "flagStatistic",
+        "label": "Thống kê"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Loại Xuất kho (Mst_InvOutType) · BindDataMst_InvOutType",
@@ -1740,7 +5008,25 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invOutType",
+        "label": "Mã loại xuất"
+      },
+      {
+        "key": "invOutTypeName",
+        "label": "Tên loại xuất kho"
+      },
+      {
+        "key": "flagStatistic",
+        "label": "Thống kê"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Cấp Kho hàng (Mst_InventoryLevelType) · BindDataMst_InventoryLevelType",
@@ -1755,7 +5041,25 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invLevelType",
+        "label": "Mã cấp kho"
+      },
+      {
+        "key": "invLevelTypeName",
+        "label": "Tên cấp kho"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Loại Kho hàng (Mst_InventoryType) · BindDataMst_InventoryType",
@@ -1770,7 +5074,25 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invType",
+        "label": "Mã loại kho"
+      },
+      {
+        "key": "invTypeName",
+        "label": "Tên loại kho"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Danh mục Kho hàng (Mst_Inventory) · BindDataMst_Inventory",
@@ -1785,7 +5107,45 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "invName",
+        "label": "Tên kho"
+      },
+      {
+        "key": "invType",
+        "label": "Loại kho"
+      },
+      {
+        "key": "invLevelType",
+        "label": "Cấp kho"
+      },
+      {
+        "key": "invAddress",
+        "label": "Địa chỉ"
+      },
+      {
+        "key": "invContactName",
+        "label": "Thủ kho"
+      },
+      {
+        "key": "invContactPhone",
+        "label": "Điện thoại"
+      },
+      {
+        "key": "flagIn_Out",
+        "label": "N/X"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Trường Dữ liệu KDE (Mst_KDE) · BindDataMst_KDE",
@@ -1800,7 +5160,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "kdeCode",
+        "label": "Mã KDE"
+      },
+      {
+        "key": "kdeDesc",
+        "label": "Mô tả KDE"
+      },
+      {
+        "key": "dataType",
+        "label": "Kiểu dữ liệu"
+      },
+      {
+        "key": "refNoList",
+        "label": "Nguồn tham chiếu"
+      },
+      {
+        "key": "flagList",
+        "label": "Danh sách"
+      },
+      {
+        "key": "flagQuery",
+        "label": "Truy vấn"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Trường Dữ liệu KDE (Mst_KDE) · Mst_KDE_Info",
@@ -1815,7 +5205,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "kdeCode",
+        "label": "Mã KDE"
+      },
+      {
+        "key": "kdeDesc",
+        "label": "Mô tả KDE"
+      },
+      {
+        "key": "dataType",
+        "label": "Kiểu dữ liệu"
+      },
+      {
+        "key": "refNoList",
+        "label": "Nguồn tham chiếu"
+      },
+      {
+        "key": "flagList",
+        "label": "Danh sách"
+      },
+      {
+        "key": "flagQuery",
+        "label": "Truy vấn"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Chọn Sản phẩm Tích điểm",
@@ -1830,7 +5250,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "code",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "brandCode",
+        "label": "Thương hiệu"
+      },
+      {
+        "key": "productGrpCode",
+        "label": "Nhóm SP"
+      },
+      {
+        "key": "productBarCode",
+        "label": "Product Bar Code"
+      },
+      {
+        "key": "productCodeNetwork",
+        "label": "Product Code Network"
+      },
+      {
+        "key": "productCodeBase",
+        "label": "Mã SP cơ sở"
+      }
+    ]
   },
   {
     "title": "Chi tiết Sản phẩm & Điểm Thưởng",
@@ -1845,7 +5299,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "programNoSys",
+        "label": "Mã HT tích điểm"
+      },
+      {
+        "key": "productGrpCode",
+        "label": "Nhóm SP"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "md_ProductCodeUser",
+        "label": "Md Product Code User"
+      },
+      {
+        "key": "productCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "md_ProductName",
+        "label": "Md Product Name"
+      },
+      {
+        "key": "productName",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "valPoint",
+        "label": "Val Point"
+      }
+    ]
   },
   {
     "title": "Chương trình Tích điểm (Mst_LoyaltyProgram) · Mst_LoyaltyProgramInfo",
@@ -1860,7 +5348,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "programNo",
+        "label": "Mã chương trình"
+      },
+      {
+        "key": "programName",
+        "label": "Tên chương trình"
+      },
+      {
+        "key": "effDateProgramStart",
+        "label": "CT từ ngày"
+      },
+      {
+        "key": "effDateProgramEnd",
+        "label": "CT đến ngày"
+      },
+      {
+        "key": "effDatePointStart",
+        "label": "Đổi điểm từ"
+      },
+      {
+        "key": "effDatePointEnd",
+        "label": "Đổi điểm đến"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Tìm kiếm Sản phẩm cho CT Tích điểm",
@@ -1875,7 +5393,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "code",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "brandCode",
+        "label": "Thương hiệu"
+      },
+      {
+        "key": "productGrpCode",
+        "label": "Nhóm SP"
+      },
+      {
+        "key": "productBarCode",
+        "label": "Product Bar Code"
+      },
+      {
+        "key": "productCodeNetwork",
+        "label": "Product Code Network"
+      },
+      {
+        "key": "productCodeBase",
+        "label": "Mã SP cơ sở"
+      }
+    ]
   },
   {
     "title": "Người nộp thuế / Doanh nghiệp (Mst_NNT) · CKS",
@@ -1890,7 +5442,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "nntFullName",
+        "label": "Tên doanh nghiệp"
+      },
+      {
+        "key": "nntAddress",
+        "label": "Địa chỉ"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Tỉnh/TP"
+      },
+      {
+        "key": "nntMobile",
+        "label": "ĐT di động"
+      },
+      {
+        "key": "contactEmail",
+        "label": "Email liên hệ"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Người nộp thuế / Doanh nghiệp (Mst_NNT) · ListNNT",
@@ -1905,7 +5487,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "nntFullName",
+        "label": "Tên doanh nghiệp"
+      },
+      {
+        "key": "nntAddress",
+        "label": "Địa chỉ"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Tỉnh/TP"
+      },
+      {
+        "key": "nntMobile",
+        "label": "ĐT di động"
+      },
+      {
+        "key": "contactEmail",
+        "label": "Email liên hệ"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Người nộp thuế / Doanh nghiệp (Mst_NNT) · StopService",
@@ -1920,7 +5532,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "nntFullName",
+        "label": "Tên doanh nghiệp"
+      },
+      {
+        "key": "nntAddress",
+        "label": "Địa chỉ"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Tỉnh/TP"
+      },
+      {
+        "key": "nntMobile",
+        "label": "ĐT di động"
+      },
+      {
+        "key": "contactEmail",
+        "label": "Email liên hệ"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Người nộp thuế / Doanh nghiệp (Mst_NNT) · UpdateidnAdmin",
@@ -1935,7 +5577,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "nntFullName",
+        "label": "Tên doanh nghiệp"
+      },
+      {
+        "key": "nntAddress",
+        "label": "Địa chỉ"
+      },
+      {
+        "key": "provinceCode",
+        "label": "Tỉnh/TP"
+      },
+      {
+        "key": "nntMobile",
+        "label": "ĐT di động"
+      },
+      {
+        "key": "contactEmail",
+        "label": "Email liên hệ"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Danh mục Hàng hóa & Sản phẩm (Mst_Product) · BindDataMst_Product",
@@ -1950,7 +5622,45 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "code",
+        "label": "Mã SP"
+      },
+      {
+        "key": "name",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "productType",
+        "label": "Loại SP"
+      },
+      {
+        "key": "productGrpCode",
+        "label": "Nhóm SP"
+      },
+      {
+        "key": "brandCode",
+        "label": "Thương hiệu"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "upBuy",
+        "label": "Giá mua"
+      },
+      {
+        "key": "upSell",
+        "label": "Giá bán"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Đơn đặt hàng PO (Ord_Ord_OrderPO)",
@@ -1965,7 +5675,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderPONo",
+        "label": "Số ĐH PO"
+      },
+      {
+        "key": "areaCode",
+        "label": "Mã khu vực"
+      },
+      {
+        "key": "dealerCode",
+        "label": "Dealer Code"
+      },
+      {
+        "key": "areaName",
+        "label": "Khu vực"
+      },
+      {
+        "key": "mdls_DealerSubName",
+        "label": "Mdls Dealer Sub Name"
+      },
+      {
+        "key": "totalValOrdActual",
+        "label": "Total Val Ord Actual"
+      },
+      {
+        "key": "totalValDiscountActual",
+        "label": "Total Val Discount Actual"
+      },
+      {
+        "key": "totalPriceAfterDiscount",
+        "label": "Total Price After Discount"
+      }
+    ]
   },
   {
     "title": "Định mức Thành phần BOM",
@@ -1980,7 +5724,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeParent",
+        "label": "Product Code Parent"
+      },
+      {
+        "key": "mp_ProductCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "mp_ProductCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "mp_UnitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "mp_ProductName",
+        "label": "Tên sản phẩm"
+      },
+      {
+        "key": "qty",
+        "label": "Số lượng"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Danh mục Hàng hóa & Sản phẩm (Mst_Product) · LoadData",
@@ -1995,7 +5773,45 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "code",
+        "label": "Mã SP"
+      },
+      {
+        "key": "name",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "productType",
+        "label": "Loại SP"
+      },
+      {
+        "key": "productGrpCode",
+        "label": "Nhóm SP"
+      },
+      {
+        "key": "brandCode",
+        "label": "Thương hiệu"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "upBuy",
+        "label": "Giá mua"
+      },
+      {
+        "key": "upSell",
+        "label": "Giá bán"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Danh mục Hàng hóa & Sản phẩm (Mst_Product) · ProductInformation",
@@ -2010,7 +5826,45 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "code",
+        "label": "Mã SP"
+      },
+      {
+        "key": "name",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "productType",
+        "label": "Loại SP"
+      },
+      {
+        "key": "productGrpCode",
+        "label": "Nhóm SP"
+      },
+      {
+        "key": "brandCode",
+        "label": "Thương hiệu"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "upBuy",
+        "label": "Giá mua"
+      },
+      {
+        "key": "upSell",
+        "label": "Giá bán"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Danh mục Hàng hóa & Sản phẩm (Mst_Product) · ProductInformation_Update",
@@ -2025,7 +5879,45 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "code",
+        "label": "Mã SP"
+      },
+      {
+        "key": "name",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "productType",
+        "label": "Loại SP"
+      },
+      {
+        "key": "productGrpCode",
+        "label": "Nhóm SP"
+      },
+      {
+        "key": "brandCode",
+        "label": "Thương hiệu"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "upBuy",
+        "label": "Giá mua"
+      },
+      {
+        "key": "upSell",
+        "label": "Giá bán"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Thành phần & Nguyên liệu Sản phẩm",
@@ -2040,7 +5932,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeParent",
+        "label": "Product Code Parent"
+      },
+      {
+        "key": "mp_ProductCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "mp_ProductCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "mp_UnitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "mp_ProductName",
+        "label": "Tên sản phẩm"
+      },
+      {
+        "key": "qty",
+        "label": "Số lượng"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Danh mục Hàng hóa & Sản phẩm (Mst_Product) · ProductOtherInformation",
@@ -2055,7 +5981,45 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "code",
+        "label": "Mã SP"
+      },
+      {
+        "key": "name",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "productType",
+        "label": "Loại SP"
+      },
+      {
+        "key": "productGrpCode",
+        "label": "Nhóm SP"
+      },
+      {
+        "key": "brandCode",
+        "label": "Thương hiệu"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "upBuy",
+        "label": "Giá mua"
+      },
+      {
+        "key": "upSell",
+        "label": "Giá bán"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Tìm kiếm Sản phẩm Nâng cao",
@@ -2070,7 +6034,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "code",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "productGrpCode",
+        "label": "Nhóm SP"
+      },
+      {
+        "key": "brandCode",
+        "label": "Thương hiệu"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "name",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "productType",
+        "label": "Loại SP"
+      }
+    ]
   },
   {
     "title": "Loại Tổ chức Mẫu (Mst_TemplateNWType) · BindDataMst_TemplateNWType",
@@ -2085,7 +6083,25 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "tplNWType",
+        "label": "Mã TplNWType"
+      },
+      {
+        "key": "tplNWTDesc",
+        "label": "Mô tả loại tổ chức"
+      },
+      {
+        "key": "tplNWTStatus",
+        "label": "Trạng thái mẫu"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú"
+      }
+    ]
   },
   {
     "title": "Mẫu Hiển thị Sự kiện (Mst_TplViewEvent) · BindData_Mst_TplViewEvent",
@@ -2100,7 +6116,33 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "tplVECode",
+        "label": "Mã template"
+      },
+      {
+        "key": "tplVEDesc",
+        "label": "Mô tả template"
+      },
+      {
+        "key": "cteCode",
+        "label": "Mã CTE"
+      },
+      {
+        "key": "flagBG",
+        "label": "Chế độ nền"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú"
+      }
+    ]
   },
   {
     "title": "Mẫu Hiển thị Sự kiện (Mst_TplViewEvent) · Mst_TplViewEvent_Info",
@@ -2115,7 +6157,33 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "tplVECode",
+        "label": "Mã template"
+      },
+      {
+        "key": "tplVEDesc",
+        "label": "Mô tả template"
+      },
+      {
+        "key": "cteCode",
+        "label": "Mã CTE"
+      },
+      {
+        "key": "flagBG",
+        "label": "Chế độ nền"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú"
+      }
+    ]
   },
   {
     "title": "Đơn vị tính Chuẩn (Mst_Unit) · Mst_Unit_Info",
@@ -2130,7 +6198,29 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "unitCode",
+        "label": "Mã ĐVT hệ thống"
+      },
+      {
+        "key": "unitCodeUser",
+        "label": "Mã hiển thị"
+      },
+      {
+        "key": "unitName",
+        "label": "Tên đơn vị tính"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Phân quyền Người dùng - Kho (Mst_UserMapInventory) · BindData_Mst_UserMapInventory",
@@ -2145,7 +6235,29 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "userCode",
+        "label": "Mã người dùng"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú phân quyền"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      }
+    ]
   },
   {
     "title": "Phân quyền Người dùng - Kho (Mst_UserMapInventory) · GetUserMapInventory",
@@ -2160,7 +6272,29 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "userCode",
+        "label": "Mã người dùng"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú phân quyền"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "logLUBy",
+        "label": "Người cập nhật"
+      }
+    ]
   },
   {
     "title": "Cài đặt Thông báo Hệ thống · Setting",
@@ -2170,7 +6304,37 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/turbo-b/w7/notification/setting",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "userCode",
+        "label": "Tài khoản"
+      },
+      {
+        "key": "solutionCode",
+        "label": "Solution Code"
+      },
+      {
+        "key": "typeCode",
+        "label": "Type Code"
+      },
+      {
+        "key": "solutionName",
+        "label": "Solution Name"
+      },
+      {
+        "key": "description",
+        "label": "Mô tả"
+      },
+      {
+        "key": "networkId",
+        "label": "Network Id"
+      },
+      {
+        "key": "enable",
+        "label": "Enable"
+      }
+    ]
   },
   {
     "title": "Đơn đặt hàng Tem Đại lý · BindData_Ord_OrderTemp",
@@ -2185,7 +6349,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderSRNoSys",
+        "label": "Số ĐH hệ thống"
+      },
+      {
+        "key": "userCodeSM",
+        "label": "User Code SM"
+      },
+      {
+        "key": "customerCodeSysUserSM",
+        "label": "Customer Code Sys User SM"
+      },
+      {
+        "key": "customerCodeUserSM",
+        "label": "Customer Code User SM"
+      },
+      {
+        "key": "userCodeCreate",
+        "label": "User Code Create"
+      },
+      {
+        "key": "customerCodeSysUserCreate",
+        "label": "Customer Code Sys User Create"
+      },
+      {
+        "key": "customerCodeUserCreate",
+        "label": "Customer Code User Create"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      }
+    ]
   },
   {
     "title": "Đơn đặt hàng Tem Đại lý · BindData_SearchTemp",
@@ -2200,7 +6398,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderSRNoSys",
+        "label": "Số ĐH hệ thống"
+      },
+      {
+        "key": "userCodeSM",
+        "label": "User Code SM"
+      },
+      {
+        "key": "customerCodeSysUserSM",
+        "label": "Customer Code Sys User SM"
+      },
+      {
+        "key": "customerCodeUserSM",
+        "label": "Customer Code User SM"
+      },
+      {
+        "key": "userCodeCreate",
+        "label": "User Code Create"
+      },
+      {
+        "key": "customerCodeSysUserCreate",
+        "label": "Customer Code Sys User Create"
+      },
+      {
+        "key": "customerCodeUserCreate",
+        "label": "Customer Code User Create"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      }
+    ]
   },
   {
     "title": "Sản phẩm Thuộc Khuyến mãi",
@@ -2215,7 +6447,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "prmCodeSys",
+        "label": "Prm Code Sys"
+      },
+      {
+        "key": "prmCode",
+        "label": "Prm Code"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "vatRateCode",
+        "label": "Thuế suất VAT"
+      },
+      {
+        "key": "refCode",
+        "label": "Ref Code"
+      },
+      {
+        "key": "currencyCode",
+        "label": "Tiền tệ"
+      }
+    ]
   },
   {
     "title": "Chương trình Khuyến mãi Áp dụng",
@@ -2230,7 +6496,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "promotion.prmCodeSys",
+        "label": "Prm Code Sys"
+      },
+      {
+        "key": "promotion.customerCodeSys",
+        "label": "Mã hệ thống KH"
+      },
+      {
+        "key": "promotion.prmCode",
+        "label": "Mã KM"
+      },
+      {
+        "key": "promotion.flagAllUserCode",
+        "label": "Flag All User Code"
+      },
+      {
+        "key": "promotion.prmName",
+        "label": "Tên chương trình KM"
+      },
+      {
+        "key": "promotion.mprmmt_PRMMainTypeName",
+        "label": "Mprmmt PRMMain Type Name"
+      },
+      {
+        "key": "promotion.mprmpt_PRMPrmTypeName",
+        "label": "Mprmpt PRMPrm Type Name"
+      },
+      {
+        "key": "promotion.budgetVal",
+        "label": "Budget Val"
+      }
+    ]
   },
   {
     "title": "Chi tiết Đơn hàng Đặt tem",
@@ -2245,7 +6545,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderSRNoSys",
+        "label": "Số ĐH hệ thống"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "vatRateCode",
+        "label": "Thuế suất VAT"
+      },
+      {
+        "key": "currencyCode",
+        "label": "Tiền tệ"
+      },
+      {
+        "key": "printTempCode",
+        "label": "Mã mẫu tem"
+      },
+      {
+        "key": "productCodeEtem",
+        "label": "Product Code Etem"
+      },
+      {
+        "key": "productionLotNo",
+        "label": "Production Lot No"
+      }
+    ]
   },
   {
     "title": "Chọn Sản phẩm Khuyến mãi",
@@ -2260,7 +6594,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "prmCodeSys",
+        "label": "Prm Code Sys"
+      },
+      {
+        "key": "prmCode",
+        "label": "Prm Code"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "vatRateCode",
+        "label": "Thuế suất VAT"
+      },
+      {
+        "key": "refCode",
+        "label": "Ref Code"
+      },
+      {
+        "key": "currencyCode",
+        "label": "Tiền tệ"
+      }
+    ]
   },
   {
     "title": "Đơn đặt hàng Tem Đại lý · Tab_InfoOrderTemp",
@@ -2275,7 +6643,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderSRNoSys",
+        "label": "Số ĐH hệ thống"
+      },
+      {
+        "key": "userCodeSM",
+        "label": "User Code SM"
+      },
+      {
+        "key": "customerCodeSysUserSM",
+        "label": "Customer Code Sys User SM"
+      },
+      {
+        "key": "customerCodeUserSM",
+        "label": "Customer Code User SM"
+      },
+      {
+        "key": "userCodeCreate",
+        "label": "User Code Create"
+      },
+      {
+        "key": "customerCodeSysUserCreate",
+        "label": "Customer Code Sys User Create"
+      },
+      {
+        "key": "customerCodeUserCreate",
+        "label": "Customer Code User Create"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      }
+    ]
   },
   {
     "title": "Lệnh Thanh toán Đơn hàng Tem",
@@ -2290,7 +6692,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "pmtOrdNoSys",
+        "label": "Số phiếu thu/chi"
+      },
+      {
+        "key": "customerCodeSysUser",
+        "label": "Customer Code Sys User"
+      },
+      {
+        "key": "customerCodeUser",
+        "label": "Customer Code User"
+      },
+      {
+        "key": "pmtPayGateOSCode",
+        "label": "Pmt Pay Gate OSCode"
+      },
+      {
+        "key": "orderNoSys",
+        "label": "Order No Sys"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "userCodeOwner",
+        "label": "User Code Owner"
+      },
+      {
+        "key": "currencyCode",
+        "label": "Tiền tệ"
+      }
+    ]
   },
   {
     "title": "Đơn đặt hàng Tem Đại lý · Template_Ord_OrderTemp",
@@ -2305,7 +6741,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderSRNoSys",
+        "label": "Số ĐH hệ thống"
+      },
+      {
+        "key": "userCodeSM",
+        "label": "User Code SM"
+      },
+      {
+        "key": "customerCodeSysUserSM",
+        "label": "Customer Code Sys User SM"
+      },
+      {
+        "key": "customerCodeUserSM",
+        "label": "Customer Code User SM"
+      },
+      {
+        "key": "userCodeCreate",
+        "label": "User Code Create"
+      },
+      {
+        "key": "customerCodeSysUserCreate",
+        "label": "Customer Code Sys User Create"
+      },
+      {
+        "key": "customerCodeUserCreate",
+        "label": "Customer Code User Create"
+      },
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      }
+    ]
   },
   {
     "title": "Đăng ký Tổ chức & Gói Dịch vụ · Active",
@@ -2320,7 +6790,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "paymentCode",
+        "label": "Payment Code"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "discountCode",
+        "label": "Discount Code"
+      },
+      {
+        "key": "packageName",
+        "label": "Tên gói bản quyền"
+      },
+      {
+        "key": "paymentStatusDesc",
+        "label": "Payment Status Desc"
+      }
+    ]
   },
   {
     "title": "Đăng ký Tổ chức & Gói Dịch vụ · ActiveAccount",
@@ -2335,7 +6839,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "paymentCode",
+        "label": "Payment Code"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "discountCode",
+        "label": "Discount Code"
+      },
+      {
+        "key": "packageName",
+        "label": "Tên gói bản quyền"
+      },
+      {
+        "key": "paymentStatusDesc",
+        "label": "Payment Status Desc"
+      }
+    ]
   },
   {
     "title": "Chọn Mua Gói Dịch vụ",
@@ -2345,7 +6883,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/turbo-b/w3/packages",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "name",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "description",
+        "label": "Mô tả"
+      },
+      {
+        "key": "price",
+        "label": "Đơn giá"
+      },
+      {
+        "key": "licenseType",
+        "label": "License Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      },
+      {
+        "key": "subscription",
+        "label": "Chu kỳ"
+      }
+    ]
   },
   {
     "title": "Đăng ký Tổ chức & Gói Dịch vụ · CreateNetwork",
@@ -2360,7 +6932,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "paymentCode",
+        "label": "Payment Code"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "discountCode",
+        "label": "Discount Code"
+      },
+      {
+        "key": "packageName",
+        "label": "Tên gói bản quyền"
+      },
+      {
+        "key": "paymentStatusDesc",
+        "label": "Payment Status Desc"
+      }
+    ]
   },
   {
     "title": "Đăng ký Tổ chức & Gói Dịch vụ · CreateNetworkNoCreateOrg",
@@ -2375,7 +6981,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "paymentCode",
+        "label": "Payment Code"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "discountCode",
+        "label": "Discount Code"
+      },
+      {
+        "key": "packageName",
+        "label": "Tên gói bản quyền"
+      },
+      {
+        "key": "paymentStatusDesc",
+        "label": "Payment Status Desc"
+      }
+    ]
   },
   {
     "title": "Đăng ký Tổ chức & Gói Dịch vụ · CreateOld",
@@ -2390,7 +7030,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "paymentCode",
+        "label": "Payment Code"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "discountCode",
+        "label": "Discount Code"
+      },
+      {
+        "key": "packageName",
+        "label": "Tên gói bản quyền"
+      },
+      {
+        "key": "paymentStatusDesc",
+        "label": "Payment Status Desc"
+      }
+    ]
   },
   {
     "title": "Đăng ký Tổ chức & Gói Dịch vụ · CustomerX201VAT",
@@ -2405,7 +7079,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "paymentCode",
+        "label": "Payment Code"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "discountCode",
+        "label": "Discount Code"
+      },
+      {
+        "key": "packageName",
+        "label": "Tên gói bản quyền"
+      },
+      {
+        "key": "paymentStatusDesc",
+        "label": "Payment Status Desc"
+      }
+    ]
   },
   {
     "title": "Đăng ký Tổ chức & Gói Dịch vụ · ForgetPassword",
@@ -2420,7 +7128,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "paymentCode",
+        "label": "Payment Code"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "discountCode",
+        "label": "Discount Code"
+      },
+      {
+        "key": "packageName",
+        "label": "Tên gói bản quyền"
+      },
+      {
+        "key": "paymentStatusDesc",
+        "label": "Payment Status Desc"
+      }
+    ]
   },
   {
     "title": "Sinh Mã QRCode Trực tuyến",
@@ -2435,7 +7177,29 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "refCode",
+        "label": "Ref Code"
+      },
+      {
+        "key": "refType",
+        "label": "Ref Type"
+      },
+      {
+        "key": "createdDTimeUTC",
+        "label": "Created DTime UTC"
+      },
+      {
+        "key": "qrContent",
+        "label": "Nội dung QR"
+      },
+      {
+        "key": "createdBy",
+        "label": "Created By"
+      }
+    ]
   },
   {
     "title": "Mẫu Hóa đơn 1VAT",
@@ -2445,7 +7209,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/invoice-templates",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "presetCode",
+        "label": "Mã mẫu chuẩn"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "presetName",
+        "label": "Tên mẫu hóa đơn"
+      },
+      {
+        "key": "layoutDescription",
+        "label": "Layout Description"
+      },
+      {
+        "key": "vatType",
+        "label": "Nhóm VAT"
+      },
+      {
+        "key": "signPattern",
+        "label": "Ký hiệu mẫu"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Mẫu Hóa đơn Cơ bản",
@@ -2455,7 +7253,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/invoice-templates",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "presetCode",
+        "label": "Mã mẫu chuẩn"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "presetName",
+        "label": "Tên mẫu hóa đơn"
+      },
+      {
+        "key": "layoutDescription",
+        "label": "Layout Description"
+      },
+      {
+        "key": "vatType",
+        "label": "Nhóm VAT"
+      },
+      {
+        "key": "signPattern",
+        "label": "Ký hiệu mẫu"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Mẫu Hóa đơn Khách hàng X20",
@@ -2465,7 +7297,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/invoice-templates",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "presetCode",
+        "label": "Mã mẫu chuẩn"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "presetName",
+        "label": "Tên mẫu hóa đơn"
+      },
+      {
+        "key": "layoutDescription",
+        "label": "Layout Description"
+      },
+      {
+        "key": "vatType",
+        "label": "Nhóm VAT"
+      },
+      {
+        "key": "signPattern",
+        "label": "Ký hiệu mẫu"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Mẫu Hóa đơn Nhiều Thuế suất (NVAT)",
@@ -2475,7 +7341,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/invoice-templates",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "presetCode",
+        "label": "Mã mẫu chuẩn"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "presetName",
+        "label": "Tên mẫu hóa đơn"
+      },
+      {
+        "key": "layoutDescription",
+        "label": "Layout Description"
+      },
+      {
+        "key": "vatType",
+        "label": "Nhóm VAT"
+      },
+      {
+        "key": "signPattern",
+        "label": "Ký hiệu mẫu"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "logLUDTimeUTC",
+        "label": "Cập nhật cuối"
+      }
+    ]
   },
   {
     "title": "Đăng ký Tổ chức & Gói Dịch vụ · ResetPassword",
@@ -2490,7 +7390,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "paymentCode",
+        "label": "Payment Code"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "discountCode",
+        "label": "Discount Code"
+      },
+      {
+        "key": "packageName",
+        "label": "Tên gói bản quyền"
+      },
+      {
+        "key": "paymentStatusDesc",
+        "label": "Payment Status Desc"
+      }
+    ]
   },
   {
     "title": "Gửi Email Thông báo Hóa đơn",
@@ -2500,7 +7434,25 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/email-templates",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "templateCode",
+        "label": "Mã mẫu"
+      },
+      {
+        "key": "title",
+        "label": "Tiêu đề"
+      },
+      {
+        "key": "description",
+        "label": "Mô tả"
+      },
+      {
+        "key": "sourceView",
+        "label": "Source View"
+      }
+    ]
   },
   {
     "title": "Mẫu Email Kích hoạt Tài khoản",
@@ -2510,7 +7462,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/email-templates/logs",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "templateCode",
+        "label": "Mã mẫu"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      },
+      {
+        "key": "recipientName",
+        "label": "Recipient Name"
+      },
+      {
+        "key": "subject",
+        "label": "Tiêu đề"
+      },
+      {
+        "key": "status",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "sentDTimeUTC",
+        "label": "Sent DTime UTC"
+      },
+      {
+        "key": "recipientEmail",
+        "label": "Email nhận"
+      }
+    ]
   },
   {
     "title": "Mẫu Email Thông báo Xóa Hóa đơn",
@@ -2520,7 +7506,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/email-templates/logs",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "templateCode",
+        "label": "Mã mẫu"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      },
+      {
+        "key": "recipientName",
+        "label": "Recipient Name"
+      },
+      {
+        "key": "subject",
+        "label": "Tiêu đề"
+      },
+      {
+        "key": "status",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "sentDTimeUTC",
+        "label": "Sent DTime UTC"
+      },
+      {
+        "key": "recipientEmail",
+        "label": "Email nhận"
+      }
+    ]
   },
   {
     "title": "Mẫu Email Xác nhận Đăng ký",
@@ -2530,7 +7550,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/email-templates/logs",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "templateCode",
+        "label": "Mã mẫu"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "refNo",
+        "label": "Ref No"
+      },
+      {
+        "key": "recipientName",
+        "label": "Recipient Name"
+      },
+      {
+        "key": "subject",
+        "label": "Tiêu đề"
+      },
+      {
+        "key": "status",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "sentDTimeUTC",
+        "label": "Sent DTime UTC"
+      },
+      {
+        "key": "recipientEmail",
+        "label": "Email nhận"
+      }
+    ]
   },
   {
     "title": "Đăng ký Tổ chức & Gói Dịch vụ · ShowPopupGenNetwork",
@@ -2545,7 +7599,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "paymentCode",
+        "label": "Payment Code"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "discountCode",
+        "label": "Discount Code"
+      },
+      {
+        "key": "packageName",
+        "label": "Tên gói bản quyền"
+      },
+      {
+        "key": "paymentStatusDesc",
+        "label": "Payment Status Desc"
+      }
+    ]
   },
   {
     "title": "Đăng ký Tổ chức & Gói Dịch vụ · ViewInvoice1VAT",
@@ -2560,7 +7648,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "paymentCode",
+        "label": "Payment Code"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "discountCode",
+        "label": "Discount Code"
+      },
+      {
+        "key": "packageName",
+        "label": "Tên gói bản quyền"
+      },
+      {
+        "key": "paymentStatusDesc",
+        "label": "Payment Status Desc"
+      }
+    ]
   },
   {
     "title": "Đăng ký Tổ chức & Gói Dịch vụ · ViewInvoiceMultiPage",
@@ -2575,7 +7697,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "paymentCode",
+        "label": "Payment Code"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "discountCode",
+        "label": "Discount Code"
+      },
+      {
+        "key": "packageName",
+        "label": "Tên gói bản quyền"
+      },
+      {
+        "key": "paymentStatusDesc",
+        "label": "Payment Status Desc"
+      }
+    ]
   },
   {
     "title": "Đăng ký Tổ chức & Gói Dịch vụ · VnPayReturn",
@@ -2590,7 +7746,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "orderNo",
+        "label": "Số đơn hàng"
+      },
+      {
+        "key": "paymentCode",
+        "label": "Payment Code"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "packageId",
+        "label": "Mã gói"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "discountCode",
+        "label": "Discount Code"
+      },
+      {
+        "key": "packageName",
+        "label": "Tên gói bản quyền"
+      },
+      {
+        "key": "paymentStatusDesc",
+        "label": "Payment Status Desc"
+      }
+    ]
   },
   {
     "title": "Báo cáo Bảng kê Hóa đơn Đầu ra (01)",
@@ -2605,7 +7795,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "startInvoiceNo",
+        "label": "Start Invoice No"
+      },
+      {
+        "key": "endInvoiceNo",
+        "label": "End Invoice No"
+      },
+      {
+        "key": "nntFullName",
+        "label": "Tên doanh nghiệp (NNT)"
+      },
+      {
+        "key": "totalIssued",
+        "label": "Total Issued"
+      },
+      {
+        "key": "invoiceTotal",
+        "label": "Invoice Total"
+      },
+      {
+        "key": "totalUsed",
+        "label": "Total Used"
+      }
+    ]
   },
   {
     "title": "Báo cáo Tình hình Sử dụng Hóa đơn (BC26)",
@@ -2620,7 +7844,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "tInvoiceCode",
+        "label": "Mã mẫu HĐ"
+      },
+      {
+        "key": "formNo",
+        "label": "Mẫu số HĐ"
+      },
+      {
+        "key": "invoiceTypeName",
+        "label": "Tên loại HĐ"
+      },
+      {
+        "key": "k2_Total",
+        "label": "K2 Total"
+      },
+      {
+        "key": "k2_TotalUsed",
+        "label": "K2 Total Used"
+      },
+      {
+        "key": "k2_TotalDel",
+        "label": "K2 Total Del"
+      },
+      {
+        "key": "invoiceType",
+        "label": "Loại hóa đơn"
+      }
+    ]
   },
   {
     "title": "Báo cáo Tồn kho Tổng hợp",
@@ -2635,7 +7893,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "productCodeBase",
+        "label": "Mã SP cơ sở"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "listInvCode",
+        "label": "List Inv Code"
+      },
+      {
+        "key": "productName",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "valConvert",
+        "label": "Val Convert"
+      },
+      {
+        "key": "qtyTotalOK",
+        "label": "Tổng tồn OK"
+      }
+    ]
   },
   {
     "title": "Bảng kê Tồn kho Chi tiết",
@@ -2650,7 +7942,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "mp_ProductCodeBase",
+        "label": "Mã SP cơ sở"
+      },
+      {
+        "key": "mp_ProductCodeRoot",
+        "label": "Mp Product Code Root"
+      },
+      {
+        "key": "mp_ProductCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "mp_UnitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "listInvCode",
+        "label": "List Inv Code"
+      },
+      {
+        "key": "mp_ProductName",
+        "label": "Tên sản phẩm"
+      },
+      {
+        "key": "mp_ProductNameEN",
+        "label": "Mp Product Name EN"
+      }
+    ]
   },
   {
     "title": "Báo cáo Sản xuất & Tem hỏng theo Ngày",
@@ -2665,7 +7991,13 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "reportDate",
+        "label": "Ngày báo cáo"
+      }
+    ]
   },
   {
     "title": "Báo cáo Sản xuất & Tem hỏng theo Tháng",
@@ -2680,7 +8012,29 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "toTalQtyProduction",
+        "label": "Tổng SL SX"
+      },
+      {
+        "key": "toTalQtyBrokenPrd",
+        "label": "Hỏng khi SX"
+      },
+      {
+        "key": "toTalQtyBrokenNK",
+        "label": "Hỏng nhập kho"
+      },
+      {
+        "key": "toTalQtyBrokenInv",
+        "label": "To Tal Qty Broken Inv"
+      },
+      {
+        "key": "reportDate",
+        "label": "Ngày báo cáo"
+      }
+    ]
   },
   {
     "title": "Báo cáo Sản xuất & Tem hỏng theo Năm",
@@ -2695,7 +8049,29 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "toTalQtyProduction",
+        "label": "Tổng SL SX"
+      },
+      {
+        "key": "toTalQtyBrokenPrd",
+        "label": "Hỏng khi SX"
+      },
+      {
+        "key": "toTalQtyBrokenNK",
+        "label": "Hỏng nhập kho"
+      },
+      {
+        "key": "toTalQtyBrokenInv",
+        "label": "To Tal Qty Broken Inv"
+      },
+      {
+        "key": "reportDate",
+        "label": "Ngày báo cáo"
+      }
+    ]
   },
   {
     "title": "Báo cáo Tổng hợp Nhập Thành phẩm",
@@ -2710,7 +8086,33 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "partCode",
+        "label": "Mã linh kiện / TP"
+      },
+      {
+        "key": "partName",
+        "label": "Tên thành phẩm"
+      },
+      {
+        "key": "totalQtyIn",
+        "label": "Tổng SL nhập"
+      },
+      {
+        "key": "apprDTimeUTC",
+        "label": "Ngày duyệt"
+      }
+    ]
   },
   {
     "title": "Báo cáo Tổng hợp Xuất Thành phẩm",
@@ -2725,7 +8127,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "dlCode",
+        "label": "Mã đại lý"
+      },
+      {
+        "key": "agentCode",
+        "label": "Mã NPP/ĐL"
+      },
+      {
+        "key": "partCode",
+        "label": "Mã linh kiện / TP"
+      },
+      {
+        "key": "agentName",
+        "label": "Tên đại lý"
+      },
+      {
+        "key": "partName",
+        "label": "Tên thành phẩm"
+      },
+      {
+        "key": "totalQtyOut",
+        "label": "Tổng SL xuất"
+      },
+      {
+        "key": "apprDTimeUTC",
+        "label": "Ngày duyệt"
+      }
+    ]
   },
   {
     "title": "Báo cáo Tồn kho theo Serial",
@@ -2740,7 +8176,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "partCode",
+        "label": "Mã linh kiện / TP"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "partName",
+        "label": "Tên thành phẩm"
+      },
+      {
+        "key": "qtyTotalOK",
+        "label": "Tổng tồn OK"
+      },
+      {
+        "key": "qtyBlockOK",
+        "label": "SL đang giữ"
+      },
+      {
+        "key": "qtyAvailOK",
+        "label": "Tồn khả dụng"
+      },
+      {
+        "key": "qtyTotalNG",
+        "label": "Qty Total NG"
+      }
+    ]
   },
   {
     "title": "Báo cáo Tồn kho Tổng hợp (RptInv)",
@@ -2759,7 +8229,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "productCodeBase",
+        "label": "Mã SP cơ sở"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "listInvCode",
+        "label": "List Inv Code"
+      },
+      {
+        "key": "productName",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "valConvert",
+        "label": "Val Convert"
+      },
+      {
+        "key": "qtyTotalOK",
+        "label": "Tổng tồn OK"
+      }
+    ]
   },
   {
     "title": "Báo cáo Nhập - Xuất - Tồn theo Tháng",
@@ -2774,7 +8278,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "partCode",
+        "label": "Mã linh kiện / TP"
+      },
+      {
+        "key": "partName",
+        "label": "Tên thành phẩm"
+      },
+      {
+        "key": "partTypeName",
+        "label": "Part Type Name"
+      },
+      {
+        "key": "totalQtyInvBegin",
+        "label": "Total Qty Inv Begin"
+      },
+      {
+        "key": "totalQtyIn",
+        "label": "Tổng SL nhập"
+      },
+      {
+        "key": "totalQtyOut",
+        "label": "Tổng SL xuất"
+      },
+      {
+        "key": "totalQtyInvEnd",
+        "label": "Total Qty Inv End"
+      }
+    ]
   },
   {
     "title": "Báo cáo Nhập xuất Tem Xác thực (Đơn vị)",
@@ -2789,7 +8327,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "refNoSys",
+        "label": "Ref No Sys"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "customerName",
+        "label": "Tên đại lý / KH"
+      },
+      {
+        "key": "areaName",
+        "label": "Khu vực"
+      },
+      {
+        "key": "productName",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "qtyInit",
+        "label": "SL phát hành"
+      },
+      {
+        "key": "qtyVerified",
+        "label": "Qty Verified"
+      },
+      {
+        "key": "qtyRemain",
+        "label": "Còn lại"
+      }
+    ]
   },
   {
     "title": "Báo cáo Tổng hợp Tem lỗi Import",
@@ -2804,7 +8376,29 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "iF_SUIENo",
+        "label": "Mã lô Import lỗi"
+      },
+      {
+        "key": "qty",
+        "label": "Số lượng"
+      },
+      {
+        "key": "totalIDNo_User",
+        "label": "Total IDNo User"
+      },
+      {
+        "key": "importDTimeUTC",
+        "label": "Import DTime UTC"
+      },
+      {
+        "key": "remark",
+        "label": "Ghi chú"
+      }
+    ]
   },
   {
     "title": "Báo cáo Vòng đời Tem xác thực",
@@ -2819,7 +8413,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "invName",
+        "label": "Tên kho hàng"
+      },
+      {
+        "key": "qtyVerifiedID",
+        "label": "SL ID xác thực"
+      },
+      {
+        "key": "qtySales",
+        "label": "SL bán"
+      },
+      {
+        "key": "qtySearch",
+        "label": "Qty Search"
+      },
+      {
+        "key": "qtyWarranty",
+        "label": "Qty Warranty"
+      },
+      {
+        "key": "periodMonth",
+        "label": "Tháng kỳ BC"
+      },
+      {
+        "key": "deltaVerifiedID",
+        "label": "Delta Verified ID"
+      }
+    ]
   },
   {
     "title": "Báo cáo Tồn kho (Rpt_Inv_InventoryBalance)",
@@ -2834,7 +8462,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "productCodeBase",
+        "label": "Mã SP cơ sở"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "listInvCode",
+        "label": "List Inv Code"
+      },
+      {
+        "key": "productName",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "valConvert",
+        "label": "Val Convert"
+      },
+      {
+        "key": "qtyTotalOK",
+        "label": "Tổng tồn OK"
+      }
+    ]
   },
   {
     "title": "Báo cáo Nhập xuất Tem Xác thực theo Kỳ",
@@ -2849,7 +8511,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "refNoSys",
+        "label": "Ref No Sys"
+      },
+      {
+        "key": "customerName",
+        "label": "Tên đại lý / KH"
+      },
+      {
+        "key": "areaName",
+        "label": "Khu vực"
+      },
+      {
+        "key": "productName",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "qtyInit",
+        "label": "SL phát hành"
+      },
+      {
+        "key": "qtyVerified",
+        "label": "Qty Verified"
+      },
+      {
+        "key": "qtyRemain",
+        "label": "Còn lại"
+      },
+      {
+        "key": "createDTime",
+        "label": "Ngày tạo"
+      }
+    ]
   },
   {
     "title": "Báo cáo Tem Nghi ngờ Quét Lấn Vùng",
@@ -2864,7 +8560,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "refNoSys",
+        "label": "Ref No Sys"
+      },
+      {
+        "key": "productName",
+        "label": "Tên hàng hóa"
+      },
+      {
+        "key": "customerName",
+        "label": "Tên đại lý / KH"
+      },
+      {
+        "key": "areaName",
+        "label": "Khu vực"
+      },
+      {
+        "key": "qtySaves",
+        "label": "SL lưu"
+      },
+      {
+        "key": "qtyPlan",
+        "label": "SL kế hoạch"
+      },
+      {
+        "key": "qtyVerified",
+        "label": "Qty Verified"
+      },
+      {
+        "key": "qtyRemain",
+        "label": "Còn lại"
+      }
+    ]
   },
   {
     "title": "Báo cáo Ghép Tem vào Thùng / Hộp",
@@ -2879,7 +8609,37 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "boxNo",
+        "label": "Số thùng (Box)"
+      },
+      {
+        "key": "qtyPlan",
+        "label": "SL kế hoạch"
+      },
+      {
+        "key": "qtyBlock",
+        "label": "SL đóng block"
+      },
+      {
+        "key": "qtyRemain",
+        "label": "Còn lại"
+      },
+      {
+        "key": "createDTime",
+        "label": "Ngày tạo"
+      },
+      {
+        "key": "factory",
+        "label": "Nhà máy / Xưởng"
+      }
+    ]
   },
   {
     "title": "Báo cáo Sản lượng Sản xuất & Tem hỏng",
@@ -2894,7 +8654,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "workShopCode",
+        "label": "Phân xưởng"
+      },
+      {
+        "key": "shiftCode",
+        "label": "Ca SX"
+      },
+      {
+        "key": "toTalQtyProduction",
+        "label": "Tổng SL SX"
+      },
+      {
+        "key": "toTalQtyBrokenPrd",
+        "label": "Hỏng khi SX"
+      },
+      {
+        "key": "toTalQtyBrokenNK",
+        "label": "Hỏng nhập kho"
+      },
+      {
+        "key": "toTalQtyBrokenInv",
+        "label": "To Tal Qty Broken Inv"
+      },
+      {
+        "key": "rptType",
+        "label": "Loại BC"
+      },
+      {
+        "key": "reportDate",
+        "label": "Ngày báo cáo"
+      }
+    ]
   },
   {
     "title": "Báo cáo Đối chiếu Tem Kích hoạt & Doanh số",
@@ -2909,7 +8703,25 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "qtyProduced",
+        "label": "SL sản xuất"
+      },
+      {
+        "key": "qtySales",
+        "label": "SL bán"
+      },
+      {
+        "key": "reportDate",
+        "label": "Ngày báo cáo"
+      },
+      {
+        "key": "factory",
+        "label": "Nhà máy / Xưởng"
+      }
+    ]
   },
   {
     "title": "Tồn kho Theo Lô Sản xuất",
@@ -2924,7 +8736,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "productLotNo",
+        "label": "Số lô hàng"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "productCodeBase",
+        "label": "Mã SP cơ sở"
+      },
+      {
+        "key": "productCodeRoot",
+        "label": "Mã SP gốc"
+      },
+      {
+        "key": "productCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "unitCode",
+        "label": "ĐVT"
+      },
+      {
+        "key": "productName",
+        "label": "Tên hàng hóa"
+      }
+    ]
   },
   {
     "title": "Popup Tồn kho Tem theo Lô",
@@ -2943,7 +8789,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "invCode",
+        "label": "Mã kho"
+      },
+      {
+        "key": "invLocalCode",
+        "label": "Inv Local Code"
+      },
+      {
+        "key": "lotNo",
+        "label": "Số lô SX"
+      },
+      {
+        "key": "mp_ProductCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "mp_ProductCodeBase",
+        "label": "Mã SP cơ sở"
+      },
+      {
+        "key": "mp_ProductCodeUser",
+        "label": "Mã SP hiển thị"
+      },
+      {
+        "key": "mp_UnitCode",
+        "label": "ĐVT"
+      }
+    ]
   },
   {
     "title": "Báo cáo Đổi điểm Đại lý · BindDataRptSvND_ExchangePoint",
@@ -2958,7 +8838,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "exchangeNo",
+        "label": "Mã đổi quà"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "customerName",
+        "label": "Tên đại lý / KH"
+      },
+      {
+        "key": "nntFullName",
+        "label": "Tên doanh nghiệp (NNT)"
+      },
+      {
+        "key": "valUsedPoint",
+        "label": "Val Used Point"
+      },
+      {
+        "key": "contentType",
+        "label": "Content Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "createDTimeUTC",
+        "label": "Ngày tạo (UTC)"
+      }
+    ]
   },
   {
     "title": "Báo cáo Tích điểm Tiêu dùng · BindDataStorePoint",
@@ -2973,7 +8887,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "programNoSys",
+        "label": "Mã HT tích điểm"
+      },
+      {
+        "key": "programNo",
+        "label": "Mã CT tích điểm"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "warrantyNo",
+        "label": "Warranty No"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "nntFullName",
+        "label": "Tên doanh nghiệp (NNT)"
+      },
+      {
+        "key": "totalValPoint",
+        "label": "Tổng điểm"
+      },
+      {
+        "key": "totalValPointUsed",
+        "label": "Total Val Point Used"
+      }
+    ]
   },
   {
     "title": "Báo cáo Tích điểm Tiêu dùng · ShowpopupStorePoint",
@@ -2988,7 +8936,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "programNoSys",
+        "label": "Mã HT tích điểm"
+      },
+      {
+        "key": "programNo",
+        "label": "Mã CT tích điểm"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "warrantyNo",
+        "label": "Warranty No"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "nntFullName",
+        "label": "Tên doanh nghiệp (NNT)"
+      },
+      {
+        "key": "totalValPoint",
+        "label": "Tổng điểm"
+      },
+      {
+        "key": "totalValPointUsed",
+        "label": "Total Val Point Used"
+      }
+    ]
   },
   {
     "title": "Gán Function vào Menu (Sys_Access)",
@@ -3003,7 +8985,33 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "objectCode",
+        "label": "Mã chức năng"
+      },
+      {
+        "key": "serviceCode",
+        "label": "Service Code"
+      },
+      {
+        "key": "objectName",
+        "label": "Tên chức năng"
+      },
+      {
+        "key": "objectType",
+        "label": "Object Type"
+      },
+      {
+        "key": "flagExecModal",
+        "label": "Flag Exec Modal"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Chi tiết Quyền truy cập Chức năng",
@@ -3018,7 +9026,33 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "groupCode",
+        "label": "Mã nhóm"
+      },
+      {
+        "key": "objectCode",
+        "label": "Object Code"
+      },
+      {
+        "key": "so_ObjectName",
+        "label": "Tên chức năng"
+      },
+      {
+        "key": "so_ObjectType",
+        "label": "Loại"
+      },
+      {
+        "key": "so_ServiceCode",
+        "label": "Dịch vụ"
+      },
+      {
+        "key": "so_FlagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Danh sách Đối tượng Phân quyền Nhóm",
@@ -3033,7 +9067,25 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "objectCode",
+        "label": "Mã chức năng"
+      },
+      {
+        "key": "objectName",
+        "label": "Tên chức năng"
+      },
+      {
+        "key": "objectType",
+        "label": "Object Type"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Danh sách Người dùng Thuộc Nhóm",
@@ -3048,7 +9100,29 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "userCode",
+        "label": "Tài khoản"
+      },
+      {
+        "key": "mst",
+        "label": "Mã số thuế"
+      },
+      {
+        "key": "userName",
+        "label": "Họ tên"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      },
+      {
+        "key": "eMail",
+        "label": "Email"
+      }
+    ]
   },
   {
     "title": "Người dùng Hệ thống (Sys_User) · ChangePassword",
@@ -3063,7 +9137,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "userCode",
+        "label": "Mã người dùng"
+      },
+      {
+        "key": "userName",
+        "label": "Họ tên"
+      },
+      {
+        "key": "eMail",
+        "label": "Email"
+      },
+      {
+        "key": "phoneNo",
+        "label": "Điện thoại"
+      },
+      {
+        "key": "mst",
+        "label": "Mã đơn vị"
+      },
+      {
+        "key": "position",
+        "label": "Chức vụ"
+      },
+      {
+        "key": "flagSysAdmin",
+        "label": "QT HT"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Người dùng Hệ thống (Sys_User) · ShowPopupChangePassword",
@@ -3078,7 +9186,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "userCode",
+        "label": "Mã người dùng"
+      },
+      {
+        "key": "userName",
+        "label": "Họ tên"
+      },
+      {
+        "key": "eMail",
+        "label": "Email"
+      },
+      {
+        "key": "phoneNo",
+        "label": "Điện thoại"
+      },
+      {
+        "key": "mst",
+        "label": "Mã đơn vị"
+      },
+      {
+        "key": "position",
+        "label": "Chức vụ"
+      },
+      {
+        "key": "flagSysAdmin",
+        "label": "QT HT"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Người dùng Hệ thống (Sys_User) · ShowPopupChangePasswordCheckOld",
@@ -3093,7 +9235,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "userCode",
+        "label": "Mã người dùng"
+      },
+      {
+        "key": "userName",
+        "label": "Họ tên"
+      },
+      {
+        "key": "eMail",
+        "label": "Email"
+      },
+      {
+        "key": "phoneNo",
+        "label": "Điện thoại"
+      },
+      {
+        "key": "mst",
+        "label": "Mã đơn vị"
+      },
+      {
+        "key": "position",
+        "label": "Chức vụ"
+      },
+      {
+        "key": "flagSysAdmin",
+        "label": "QT HT"
+      },
+      {
+        "key": "flagActive",
+        "label": "Trạng thái"
+      }
+    ]
   },
   {
     "title": "Mẫu Tem In QR / Chống giả · BindData_Temp_PrintTemp",
@@ -3108,7 +9284,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "printTempCode",
+        "label": "Mã mẫu tem"
+      },
+      {
+        "key": "printTempCodeUser",
+        "label": "Print Temp Code User"
+      },
+      {
+        "key": "lqRefNo",
+        "label": "Lq Ref No"
+      },
+      {
+        "key": "lqRefNoSys",
+        "label": "Lq Ref No Sys"
+      },
+      {
+        "key": "printTempBUCode",
+        "label": "Print Temp BUCode"
+      },
+      {
+        "key": "printTempDesc",
+        "label": "Mô tả mẫu tem"
+      },
+      {
+        "key": "nntName",
+        "label": "Tên đơn vị"
+      },
+      {
+        "key": "mptt_PrintTempTypeName",
+        "label": "Mptt Print Temp Type Name"
+      }
+    ]
   },
   {
     "title": "Tạo Mẫu Tem In (Temp_PrintTemp BK)",
@@ -3118,7 +9328,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/print-temps-bk",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "printTempCode",
+        "label": "Mã mẫu tem"
+      },
+      {
+        "key": "printTempCodeUser",
+        "label": "Print Temp Code User"
+      },
+      {
+        "key": "lqRefNo",
+        "label": "Lq Ref No"
+      },
+      {
+        "key": "lqRefNoSys",
+        "label": "Lq Ref No Sys"
+      },
+      {
+        "key": "printTempBUCode",
+        "label": "Print Temp BUCode"
+      },
+      {
+        "key": "printTempDesc",
+        "label": "Mô tả mẫu tem"
+      },
+      {
+        "key": "nntName",
+        "label": "Tên đơn vị"
+      },
+      {
+        "key": "mptt_PrintTempTypeName",
+        "label": "Mptt Print Temp Type Name"
+      }
+    ]
   },
   {
     "title": "Chi tiết Mẫu Tem In (Temp_PrintTemp BK)",
@@ -3128,7 +9372,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/print-temps-bk",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "printTempCode",
+        "label": "Mã mẫu tem"
+      },
+      {
+        "key": "printTempCodeUser",
+        "label": "Print Temp Code User"
+      },
+      {
+        "key": "lqRefNo",
+        "label": "Lq Ref No"
+      },
+      {
+        "key": "lqRefNoSys",
+        "label": "Lq Ref No Sys"
+      },
+      {
+        "key": "printTempBUCode",
+        "label": "Print Temp BUCode"
+      },
+      {
+        "key": "printTempDesc",
+        "label": "Mô tả mẫu tem"
+      },
+      {
+        "key": "nntName",
+        "label": "Tên đơn vị"
+      },
+      {
+        "key": "mptt_PrintTempTypeName",
+        "label": "Mptt Print Temp Type Name"
+      }
+    ]
   },
   {
     "title": "Quản lý Mẫu Tem In (Temp_PrintTemp BK)",
@@ -3143,7 +9421,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "printTempCode",
+        "label": "Mã mẫu tem"
+      },
+      {
+        "key": "printTempCodeUser",
+        "label": "Print Temp Code User"
+      },
+      {
+        "key": "lqRefNo",
+        "label": "Lq Ref No"
+      },
+      {
+        "key": "lqRefNoSys",
+        "label": "Lq Ref No Sys"
+      },
+      {
+        "key": "printTempBUCode",
+        "label": "Print Temp BUCode"
+      },
+      {
+        "key": "printTempDesc",
+        "label": "Mô tả mẫu tem"
+      },
+      {
+        "key": "nntName",
+        "label": "Tên đơn vị"
+      },
+      {
+        "key": "mptt_PrintTempTypeName",
+        "label": "Mptt Print Temp Type Name"
+      }
+    ]
   },
   {
     "title": "Mẫu Tem In QR / Chống giả · Tab_InfoTemp",
@@ -3158,7 +9470,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "printTempCode",
+        "label": "Mã mẫu tem"
+      },
+      {
+        "key": "printTempCodeUser",
+        "label": "Print Temp Code User"
+      },
+      {
+        "key": "lqRefNo",
+        "label": "Lq Ref No"
+      },
+      {
+        "key": "lqRefNoSys",
+        "label": "Lq Ref No Sys"
+      },
+      {
+        "key": "printTempBUCode",
+        "label": "Print Temp BUCode"
+      },
+      {
+        "key": "printTempDesc",
+        "label": "Mô tả mẫu tem"
+      },
+      {
+        "key": "nntName",
+        "label": "Tên đơn vị"
+      },
+      {
+        "key": "mptt_PrintTempTypeName",
+        "label": "Mptt Print Temp Type Name"
+      }
+    ]
   },
   {
     "title": "Mẫu Tem In QR / Chống giả · Tab_SelectTemp",
@@ -3173,7 +9519,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "printTempCode",
+        "label": "Mã mẫu tem"
+      },
+      {
+        "key": "printTempCodeUser",
+        "label": "Print Temp Code User"
+      },
+      {
+        "key": "lqRefNo",
+        "label": "Lq Ref No"
+      },
+      {
+        "key": "lqRefNoSys",
+        "label": "Lq Ref No Sys"
+      },
+      {
+        "key": "printTempBUCode",
+        "label": "Print Temp BUCode"
+      },
+      {
+        "key": "printTempDesc",
+        "label": "Mô tả mẫu tem"
+      },
+      {
+        "key": "nntName",
+        "label": "Tên đơn vị"
+      },
+      {
+        "key": "mptt_PrintTempTypeName",
+        "label": "Mptt Print Temp Type Name"
+      }
+    ]
   },
   {
     "title": "Cập nhật Mẫu Tem In (Temp_PrintTemp BK)",
@@ -3183,7 +9563,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/w13/print-temps-bk",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "printTempCode",
+        "label": "Mã mẫu tem"
+      },
+      {
+        "key": "printTempCodeUser",
+        "label": "Print Temp Code User"
+      },
+      {
+        "key": "lqRefNo",
+        "label": "Lq Ref No"
+      },
+      {
+        "key": "lqRefNoSys",
+        "label": "Lq Ref No Sys"
+      },
+      {
+        "key": "printTempBUCode",
+        "label": "Print Temp BUCode"
+      },
+      {
+        "key": "printTempDesc",
+        "label": "Mô tả mẫu tem"
+      },
+      {
+        "key": "nntName",
+        "label": "Tên đơn vị"
+      },
+      {
+        "key": "mptt_PrintTempTypeName",
+        "label": "Mptt Print Temp Type Name"
+      }
+    ]
   },
   {
     "title": "Bảo vệ Thương hiệu & Đợt Sinh tem · BindDataTem",
@@ -3198,7 +9612,41 @@ export const SCREENS_CATALOG_213 = [
       }
     ],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "genTimesNo",
+        "label": "Đợt sinh tem"
+      },
+      {
+        "key": "printTempCode",
+        "label": "Mã mẫu tem"
+      },
+      {
+        "key": "productCode",
+        "label": "Mã SP"
+      },
+      {
+        "key": "printOrdNo",
+        "label": "Print Ord No"
+      },
+      {
+        "key": "productionLotNo",
+        "label": "Production Lot No"
+      },
+      {
+        "key": "shiftInCode",
+        "label": "Shift In Code"
+      },
+      {
+        "key": "orderSRNoSys",
+        "label": "Số ĐH hệ thống"
+      },
+      {
+        "key": "nntName",
+        "label": "Tên đơn vị"
+      }
+    ]
   },
   {
     "title": "Tra cứu Loại Tem Bảo vệ Thương hiệu",
@@ -3208,6 +9656,41 @@ export const SCREENS_CATALOG_213 = [
     "endpoint": "/api/v1/trademark-protection/find-temp-type",
     "filters": [],
     "createEndpoint": null,
-    "createFields": []
+    "createFields": [],
+    "columns": [
+      {
+        "key": "printTempCode",
+        "label": "Mã mẫu tem"
+      },
+      {
+        "key": "printTempCodeUser",
+        "label": "Print Temp Code User"
+      },
+      {
+        "key": "lqRefNo",
+        "label": "Lq Ref No"
+      },
+      {
+        "key": "lqRefNoSys",
+        "label": "Lq Ref No Sys"
+      },
+      {
+        "key": "printTempBUCode",
+        "label": "Print Temp BUCode"
+      },
+      {
+        "key": "printTempDesc",
+        "label": "Mô tả mẫu tem"
+      },
+      {
+        "key": "nntName",
+        "label": "Tên đơn vị"
+      },
+      {
+        "key": "mptt_PrintTempTypeName",
+        "label": "Mptt Print Temp Type Name"
+      }
+    ]
   }
 ];
+export const SCREENS_CATALOG_213 = SCREENS_CATALOG_209;

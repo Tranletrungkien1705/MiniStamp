@@ -4,9 +4,6 @@ using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using MiniStamp.Data;
 using MiniStamp.Models;
-using QuestPDF.Fluent;
-using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
 
 namespace MiniStamp.Services;
 
@@ -18,6 +15,8 @@ public sealed record TableExportRequest(
     List<List<object?>>? Rows,
     List<double>? ColumnWidths);
 
+public sealed record ThermalLabelPdfItem(string QrId, string Pin, string ProductName, string OrderNo, byte[] QrPng);
+
 public interface IStampExportService
 {
     Task<byte[]> ExportStampExcelAsync();
@@ -26,17 +25,11 @@ public interface IStampExportService
     Task<byte[]> ExportFraudBiPdfAsync(string? areaCode = null);
     byte[] ExportTableExcel(TableExportRequest req);
     byte[] ExportTablePdf(TableExportRequest req);
+    byte[] ExportThermalLabelPdf(string orderNo, string productName, IReadOnlyList<ThermalLabelPdfItem> labels);
 }
 
 public sealed class StampExportService(AppDbContext db, ITenantContext tenant) : IStampExportService
 {
-    private static readonly string PdfFont = OperatingSystem.IsLinux() ? "DejaVu Sans" : "Arial";
-
-    static StampExportService()
-    {
-        QuestPDF.Settings.License = LicenseType.Community;
-    }
-
     public async Task<byte[]> ExportStampExcelAsync()
     {
         var batches = await db.Batches
@@ -145,146 +138,73 @@ public sealed class StampExportService(AppDbContext db, ITenantContext tenant) :
         var scanLogs = await db.ScanLogs.OrderByDescending(l => l.ScannedAt).Take(50).ToListAsync();
         var stampLookup = stamps.ToDictionary(s => s.Id, s => s);
 
-        var doc = Document.Create(container =>
+        using var pdf = new LowMemPdfWriter(
+            "MINISTAMP QR SHIELD · BÁO CÁO TỔNG HỢP",
+            "BÁO CÁO PHÁT HÀNH TEM QR CHỐNG GIẢ & KÍCH HOẠT BẢO HÀNH ĐIỆN TỬ",
+            $"Đơn vị: {orgName}  |  Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}",
+            $"SP: {prodCount} | Lô: {batches.Count} | Tem: {totalStamps} | KH: {activatedCount} | Thu hồi: {voidCount}",
+            "Hệ thống Tem QR Chống giả & Bảo hành điện tử — MiniStamp",
+            landscape: true);
+
+        pdf.AddKpiRow(new (string, string)[]
         {
-            container.Page(page =>
-            {
-                page.Size(PageSizes.A4.Landscape());
-                page.Margin(22);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(8.5f).FontColor("#1E293B"));
-
-                page.Header().Column(col =>
-                {
-                    col.Item().Row(row =>
-                    {
-                        row.RelativeItem().Column(c =>
-                        {
-                            c.Item().Text("BÁO CÁO PHÁT HÀNH TEM QR CHỐNG GIẢ & KÍCH HOẠT BẢO HÀNH ĐIỆN TỬ").FontSize(13.5f).Bold().FontColor("#0F766E");
-                            c.Item().Text($"Đơn vị: {orgName}  |  Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}").FontSize(8.5f).FontColor("#475569");
-                        });
-                        row.ConstantItem(280).AlignRight().Column(c =>
-                        {
-                            c.Item().AlignRight().Text("MiniStamp QR Shield & Warranty").FontSize(9).Bold().FontColor("#0F766E");
-                            c.Item().AlignRight().Text($"SP: {prodCount}  |  Lô: {batches.Count}  |  Tem: {totalStamps}  |  Kích hoạt: {activatedCount}  |  Thu hồi: {voidCount}").FontSize(8).FontColor("#64748B");
-                        });
-                    });
-                    col.Item().PaddingTop(6).LineHorizontal(1.2f).LineColor("#0F766E");
-                });
-
-                page.Content().PaddingTop(8).Column(col =>
-                {
-                    col.Spacing(10);
-
-                    col.Item().Text($"1. Danh sách Lô phát hành Tem QR ({batches.Count})").FontSize(10).Bold().FontColor("#0F766E");
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(cols =>
-                        {
-                            cols.ConstantColumn(110);
-                            cols.RelativeColumn(2.2f);
-                            cols.ConstantColumn(105);
-                            cols.ConstantColumn(72);
-                            cols.ConstantColumn(60);
-                            cols.ConstantColumn(90);
-                        });
-                        table.Header(h =>
-                        {
-                            foreach (var t in new[] { "Mã lô tem", "Sản phẩm", "Số lô SX", "Ngày SX", "SL tem", "Ngày phát hành" })
-                                h.Cell().Background("#0F766E").Padding(5).Text(t).FontColor("#FFFFFF").Bold().FontSize(8);
-                        });
-                        for (int i = 0; i < batches.Count; i++)
-                        {
-                            var b = batches[i];
-                            var bg = i % 2 == 1 ? "#F8FAFC" : "#FFFFFF";
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(b.Code).Bold();
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(b.Product?.Name ?? "—");
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(b.LotNo);
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(b.MfgDate.ToString("dd/MM/yyyy"));
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).AlignRight().Text(b.Quantity.ToString("N0"));
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(b.CreatedAt.ToString("dd/MM/yyyy HH:mm"));
-                        }
-                    });
-
-                    col.Item().Text($"2. Danh sách Tem QR & Kích hoạt Bảo hành điện tử ({stamps.Count} gần nhất)").FontSize(10).Bold().FontColor("#0F766E");
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(cols =>
-                        {
-                            cols.ConstantColumn(110);
-                            cols.ConstantColumn(65);
-                            cols.RelativeColumn(1.8f);
-                            cols.ConstantColumn(80);
-                            cols.ConstantColumn(45);
-                            cols.ConstantColumn(82);
-                            cols.ConstantColumn(75);
-                        });
-                        table.Header(h =>
-                        {
-                            foreach (var t in new[] { "QR ID", "PIN", "Sản phẩm", "Trạng thái", "Quét", "SĐT kích hoạt", "Hạn BH" })
-                                h.Cell().Background("#0F766E").Padding(5).Text(t).FontColor("#FFFFFF").Bold().FontSize(8);
-                        });
-                        for (int i = 0; i < stamps.Count; i++)
-                        {
-                            var s = stamps[i];
-                            var bg = i % 2 == 1 ? "#F8FAFC" : "#FFFFFF";
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(s.QrId).Bold();
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(s.Pin);
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(s.Product?.Name ?? "—");
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(Ui.Status(s.Status).text);
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).AlignRight().Text(s.ScanCount.ToString());
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(s.ActivatedPhone ?? "—");
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(s.WarrantyEnd?.ToString("dd/MM/yyyy") ?? "—");
-                        }
-                    });
-
-                    if (scanLogs.Count > 0)
-                    {
-                        col.Item().Text($"3. Nhật ký quét & Cảnh báo chống giả ({scanLogs.Count})").FontSize(10).Bold().FontColor("#0F766E");
-                        col.Item().Table(table =>
-                        {
-                            table.ColumnsDefinition(cols =>
-                            {
-                                cols.ConstantColumn(120);
-                                cols.RelativeColumn(1.8f);
-                                cols.ConstantColumn(95);
-                                cols.ConstantColumn(95);
-                                cols.RelativeColumn(1.4f);
-                            });
-                            table.Header(h =>
-                            {
-                                foreach (var t in new[] { "QR ID", "Sản phẩm", "Thời gian quét", "Địa chỉ IP", "Kết quả xác thực" })
-                                    h.Cell().Background("#0F766E").Padding(5).Text(t).FontColor("#FFFFFF").Bold().FontSize(8);
-                            });
-                            for (int i = 0; i < scanLogs.Count; i++)
-                            {
-                                var l = scanLogs[i];
-                                var bg = i % 2 == 1 ? "#F8FAFC" : "#FFFFFF";
-                                stampLookup.TryGetValue(l.StampId, out var st);
-                                table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(st?.QrId ?? $"#{l.StampId}");
-                                table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(st?.Product?.Name ?? "—");
-                                table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(l.ScannedAt.ToString("dd/MM/yyyy HH:mm"));
-                                table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(l.Ip ?? "—");
-                                table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(l.Result).Bold();
-                            }
-                        });
-                    }
-                });
-
-                page.Footer().Row(r =>
-                {
-                    r.RelativeItem().Text("Hệ thống Tem QR Chống giả & Bảo hành điện tử — MiniStamp").FontSize(7.5f).FontColor("#64748B");
-                    r.ConstantItem(120).AlignRight().Text(x =>
-                    {
-                        x.Span("Trang ").FontSize(7.5f).FontColor("#64748B");
-                        x.CurrentPageNumber().FontSize(7.5f).FontColor("#64748B");
-                        x.Span(" / ").FontSize(7.5f).FontColor("#64748B");
-                        x.TotalPages().FontSize(7.5f).FontColor("#64748B");
-                    });
-                });
-            });
+            ("Sản phẩm dán tem", prodCount.ToString("N0")),
+            ("Lô tem phát hành", batches.Count.ToString("N0")),
+            ("Tổng số tem QR", totalStamps.ToString("N0")),
+            ("Đã kích hoạt BH ĐT", activatedCount.ToString("N0")),
+            ("Tem thu hồi / vô hiệu", voidCount.ToString("N0"))
         });
 
-        return doc.GeneratePdf();
+        pdf.AddSectionHeading($"1. Danh sách Lô phát hành Tem QR ({batches.Count})");
+        pdf.AddTable(
+            ["Mã lô tem", "Sản phẩm", "Số lô SX", "Ngày SX", "SL tem", "Ngày phát hành"],
+            [1.4, 2.5, 1.3, 1.0, 0.8, 1.2],
+            batches.Select(b => (IReadOnlyList<string>)new[]
+            {
+                b.Code,
+                b.Product?.Name ?? "—",
+                b.LotNo,
+                b.MfgDate.ToString("dd/MM/yyyy"),
+                b.Quantity.ToString("N0"),
+                b.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+            }).ToList());
+
+        pdf.AddSectionHeading($"2. Danh sách Tem QR & Kích hoạt Bảo hành điện tử ({stamps.Count} gần nhất)");
+        pdf.AddTable(
+            ["QR ID", "PIN", "Sản phẩm", "Trạng thái", "Quét", "SĐT kích hoạt", "Hạn BH"],
+            [1.4, 0.9, 2.2, 1.1, 0.6, 1.2, 1.0],
+            stamps.Select(s => (IReadOnlyList<string>)new[]
+            {
+                s.QrId,
+                s.Pin,
+                s.Product?.Name ?? "—",
+                Ui.Status(s.Status).text,
+                s.ScanCount.ToString(),
+                s.ActivatedPhone ?? "—",
+                s.WarrantyEnd?.ToString("dd/MM/yyyy") ?? "—"
+            }).ToList());
+
+        if (scanLogs.Count > 0)
+        {
+            pdf.AddSectionHeading($"3. Nhật ký quét & Cảnh báo chống giả ({scanLogs.Count})");
+            pdf.AddTable(
+                ["QR ID", "Sản phẩm", "Thời gian quét", "Địa chỉ IP", "Kết quả xác thực"],
+                [1.4, 2.2, 1.3, 1.2, 1.9],
+                scanLogs.Select(l =>
+                {
+                    stampLookup.TryGetValue(l.StampId, out var st);
+                    return (IReadOnlyList<string>)new[]
+                    {
+                        st?.QrId ?? $"#{l.StampId}",
+                        st?.Product?.Name ?? "—",
+                        l.ScannedAt.ToString("dd/MM/yyyy HH:mm"),
+                        l.Ip ?? "—",
+                        l.Result
+                    };
+                }).ToList());
+        }
+
+        return pdf.Finish();
     }
 
     public async Task<byte[]> ExportFraudBiExcelAsync(string? areaCode = null)
@@ -371,80 +291,41 @@ public sealed class StampExportService(AppDbContext db, ITenantContext tenant) :
         var bi = await ent.GetFraudAnalyticsBiAsync(areaCode, 30);
         var alerts = await ent.ListFraudAlertsAsync(null, null, null, areaCode);
 
-        var doc = Document.Create(container =>
+        using var pdf = new LowMemPdfWriter(
+            "MINISTAMP QR SHIELD · FRAUD ANALYTICS BI",
+            "BÁO CÁO PHÂN TÍCH CHỐNG GIẢ GPS, RỦI RO LẤN VÙNG & VÒNG ĐỜI TEM QR",
+            $"Đơn vị: {orgName}  |  Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}",
+            $"Mở: {bi.OpenAlertsCount} | Nghiêm trọng: {bi.CriticalAlertsCount} | Giả: {bi.ConfirmedFakeCount}",
+            "MiniStamp QR Shield · Fraud Analytics BI",
+            landscape: true);
+
+        pdf.AddKpiRow(new (string, string)[]
         {
-            container.Page(page =>
-            {
-                page.Size(PageSizes.A4.Landscape());
-                page.Margin(22);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(8.5f).FontColor("#1E293B"));
-
-                page.Header().Column(col =>
-                {
-                    col.Item().Row(row =>
-                    {
-                        row.RelativeItem().Column(c =>
-                        {
-                            c.Item().Text("BÁO CÁO PHÂN TÍCH CHỐNG GIẢ GPS, RỦI RO LẤN VÙNG & VÒNG ĐỜI TEM QR").FontSize(13).Bold().FontColor("#0F766E");
-                            c.Item().Text($"Đơn vị: {orgName}  |  Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}").FontSize(8.5f).FontColor("#475569");
-                        });
-                        row.ConstantItem(310).AlignRight().Text(
-                            $"Cảnh báo mở: {bi.OpenAlertsCount} | Nghiêm trọng: {bi.CriticalAlertsCount} | Giả mạo: {bi.ConfirmedFakeCount} | Lấn vùng: {bi.GeoAnomalyCount} | Impossible Travel: {bi.ImpossibleTravelCount}")
-                            .FontSize(8).FontColor("#B91C1C").Bold();
-                    });
-                    col.Item().PaddingTop(6).LineHorizontal(1.2f).LineColor("#0F766E");
-                });
-
-                page.Content().PaddingTop(8).Table(table =>
-                {
-                    table.ColumnsDefinition(cols =>
-                    {
-                        cols.ConstantColumn(95);
-                        cols.ConstantColumn(80);
-                        cols.RelativeColumn(1.6f);
-                        cols.ConstantColumn(90);
-                        cols.ConstantColumn(60);
-                        cols.ConstantColumn(45);
-                        cols.ConstantColumn(75);
-                        cols.ConstantColumn(70);
-                        cols.ConstantColumn(75);
-                    });
-                    table.Header(h =>
-                    {
-                        foreach (var t in new[] { "Mã cảnh báo", "QR ID", "Sản phẩm", "Loại gian lận", "Mức độ", "Điểm RR", "Vùng gán/quét", "Vận tốc", "Trạng thái" })
-                            h.Cell().Background("#0F766E").Padding(5).Text(t).FontColor("#FFFFFF").Bold().FontSize(8);
-                    });
-
-                    for (int i = 0; i < Math.Min(alerts.Count, 120); i++)
-                    {
-                        var a = alerts[i];
-                        var bg = (a.Severity is "CRITICAL" or "HIGH") ? "#FEF2F2" : (i % 2 == 1 ? "#F8FAFC" : "#FFFFFF");
-                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(a.AlertNo).Bold();
-                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(a.QrId);
-                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(a.ProductName ?? "—");
-                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(a.AlertType);
-                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(a.Severity).Bold();
-                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).AlignRight().Text(a.RiskScore.ToString());
-                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text($"{a.AssignedAreaCode ?? "-"} -> {a.DetectedArea ?? "-"}");
-                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).AlignRight().Text(a.TravelSpeedKmh != null ? $"{a.TravelSpeedKmh:0} km/h" : "—");
-                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(a.Status);
-                    }
-                });
-
-                page.Footer().Row(r =>
-                {
-                    r.RelativeItem().Text("MiniStamp QR Shield · Fraud Analytics BI").FontSize(7.5f).FontColor("#64748B");
-                    r.ConstantItem(120).AlignRight().Text(x =>
-                    {
-                        x.Span("Trang ").FontSize(7.5f).FontColor("#64748B");
-                        x.CurrentPageNumber().FontSize(7.5f).FontColor("#64748B");
-                        x.Span(" / ").FontSize(7.5f).FontColor("#64748B");
-                        x.TotalPages().FontSize(7.5f).FontColor("#64748B");
-                    });
-                });
-            });
+            ("Cảnh báo đang mở", bi.OpenAlertsCount.ToString("N0")),
+            ("HIGH / CRITICAL", bi.CriticalAlertsCount.ToString("N0")),
+            ("Xác nhận tem giả", bi.ConfirmedFakeCount.ToString("N0")),
+            ("Lấn vùng (GEO)", bi.GeoAnomalyCount.ToString("N0")),
+            ("Impossible Travel", bi.ImpossibleTravelCount.ToString("N0"))
         });
-        return doc.GeneratePdf();
+
+        pdf.AddTable(
+            ["Mã cảnh báo", "QR ID", "Sản phẩm", "Loại gian lận", "Mức độ", "Điểm RR", "Vùng gán/quét", "Vận tốc", "Trạng thái"],
+            [1.2, 1.0, 1.8, 1.3, 0.9, 0.7, 1.1, 0.9, 1.0],
+            alerts.Take(120).Select(a => (IReadOnlyList<string>)new[]
+            {
+                a.AlertNo,
+                a.QrId,
+                a.ProductName ?? "—",
+                a.AlertType,
+                a.Severity,
+                a.RiskScore.ToString(),
+                $"{a.AssignedAreaCode ?? "-"} -> {a.DetectedArea ?? "-"}",
+                a.TravelSpeedKmh != null ? $"{a.TravelSpeedKmh:0} km/h" : "—",
+                a.Status
+            }).ToList(),
+            headerHex: "brand");
+
+        return pdf.Finish();
     }
 
     public byte[] ExportTableExcel(TableExportRequest req)
@@ -487,62 +368,38 @@ public sealed class StampExportService(AppDbContext db, ITenantContext tenant) :
             ? $"Tổng số dòng: {rows.Count}  |  Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}"
             : req.Subtitle.Trim();
 
-        var doc = Document.Create(container =>
-        {
-            container.Page(page =>
-            {
-                page.Size(headers.Count > 6 ? PageSizes.A4.Landscape() : PageSizes.A4);
-                page.Margin(22);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(8.5f).FontColor("#1E293B"));
+        using var pdf = new LowMemPdfWriter(
+            "MINISTAMP QR SHIELD · XUẤT DỮ LIỆU",
+            title,
+            subtitle,
+            $"{rows.Count:N0} bản ghi",
+            "Hệ thống Tem QR Chống giả & Bảo hành điện tử — MiniStamp",
+            landscape: headers.Count > 6);
 
-                page.Header().Column(col =>
-                {
-                    col.Item().Text(title).FontSize(13).Bold().FontColor("#0F766E");
-                    col.Item().Text(subtitle).FontSize(8).FontColor("#64748B");
-                    col.Item().PaddingTop(5).LineHorizontal(1.2f).LineColor("#0F766E");
-                });
+        var weights = new double[headers.Count];
+        for (int i = 0; i < headers.Count; i++)
+            weights[i] = req.ColumnWidths != null && i < req.ColumnWidths.Count && req.ColumnWidths[i] > 0 ? req.ColumnWidths[i] : 1.0;
 
-                page.Content().PaddingTop(8).Table(table =>
-                {
-                    table.ColumnsDefinition(cols =>
-                    {
-                        for (int i = 0; i < headers.Count; i++)
-                        {
-                            if (req.ColumnWidths != null && i < req.ColumnWidths.Count && req.ColumnWidths[i] > 0)
-                                cols.RelativeColumn((float)req.ColumnWidths[i]);
-                            else
-                                cols.RelativeColumn();
-                        }
-                    });
-                    table.Header(h =>
-                    {
-                        foreach (var hdr in headers)
-                            h.Cell().Background("#0F766E").Padding(5).Text(hdr).FontColor("#FFFFFF").Bold().FontSize(8);
-                    });
-                    for (int r = 0; r < rows.Count; r++)
-                    {
-                        var row = rows[r];
-                        var bg = r % 2 == 1 ? "#F8FAFC" : "#FFFFFF";
-                        for (int c = 0; c < headers.Count; c++)
-                            table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(Stringify(c < row.Count ? row[c] : null));
-                    }
-                });
+        var strRows = rows.Select(row => (IReadOnlyList<string>)Enumerable.Range(0, headers.Count)
+            .Select(c => Stringify(c < row.Count ? row[c] : null))
+            .ToList()).ToList();
 
-                page.Footer().Row(r =>
-                {
-                    r.RelativeItem().Text("Hệ thống Tem QR Chống giả & Bảo hành điện tử — MiniStamp").FontSize(7.5f).FontColor("#64748B");
-                    r.ConstantItem(120).AlignRight().Text(x =>
-                    {
-                        x.Span("Trang ").FontSize(7.5f).FontColor("#64748B");
-                        x.CurrentPageNumber().FontSize(7.5f).FontColor("#64748B");
-                        x.Span(" / ").FontSize(7.5f).FontColor("#64748B");
-                        x.TotalPages().FontSize(7.5f).FontColor("#64748B");
-                    });
-                });
-            });
-        });
+        pdf.AddTable(headers, weights, strRows);
+        return pdf.Finish();
+    }
 
-        return doc.GeneratePdf();
+    public byte[] ExportThermalLabelPdf(string orderNo, string productName, IReadOnlyList<ThermalLabelPdfItem> labels)
+    {
+        using var pdf = new LowMemPdfWriter(
+            "MINISTAMP PRINTERMNG · IN TEM NHIỆT HONEYWELL",
+            $"PHIẾU IN TEM QR CHỐNG GIẢ — LỆNH {orderNo}",
+            $"Sản phẩm: {productName}  |  Số tem trên bảng in: {labels.Count}",
+            $"Ngày in: {DateTime.Now:dd/MM/yyyy HH:mm}",
+            "MiniStamp PrinterMng & Honeywell QA Spooler",
+            landscape: false);
+
+        pdf.AddThermalQrLabelGrid(labels.Select(l => (l.QrId, l.Pin, l.ProductName, l.OrderNo, l.QrPng)).ToList());
+        return pdf.Finish();
     }
 
     private async Task<string> ResolveOrgNameAsync()

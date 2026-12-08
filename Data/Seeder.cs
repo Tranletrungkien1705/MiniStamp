@@ -18,6 +18,7 @@ public static class Seeder
         await TurboBWave10Migration.EnsureSchemaAsync(db);
         await TurboBWave11Migration.EnsureSchemaAsync(db);
         await Wave13Migration.EnsureSchemaAsync(db);
+        await InBrandGapMigration.EnsureSchemaAsync(db);
         await MigrateSqliteAutoAsync(db);
         await MigratePostgresAsync(db);
 
@@ -2191,6 +2192,7 @@ public static class Seeder
         await TurboBWave11Seeder.SeedAsync(db);
         await Wave13RichSeeder.SeedAsync(db);
         await MiniStamp.Endpoints.MasterCatalogSeeder.SeedAsync(db);
+        await InBrandGapSeeder.SeedAsync(db);
 
         // ── Enterprise Lifecycle & Fraud Alert Seeding ──
         var seedBatches = await db.Batches.OrderBy(b => b.Id).ToListAsync();
@@ -2371,7 +2373,17 @@ public static class Seeder
             }
         }
 
+        var conn = db.Database.GetDbConnection();
+        if (conn.State != ConnectionState.Open) await conn.OpenAsync();
         foreach (var s in sql)
-            try { await db.Database.ExecuteSqlRawAsync(s); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Postgres DDL warning: {0}", ex.Message); }
+        {
+            try
+            {
+                await using var cmd = conn.CreateCommand();
+                cmd.CommandText = s;
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Postgres DDL warning: {0}", ex.Message); }
+        }
     }
 }

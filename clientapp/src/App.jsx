@@ -14,14 +14,18 @@ import DashboardPage from './pages/DashboardPage'
 import DealerDistributionPage from './pages/DealerDistributionPage'
 import FraudAndLifecyclePage from './pages/FraudAndLifecyclePage'
 import GenericModulePage from './pages/GenericModulePage'
+import InBrandAppPage from './pages/InBrandAppPage'
 import InventoryInPage from './pages/InventoryInPage'
 import InventoryOutPage from './pages/InventoryOutPage'
+import JobSyncAndIntegrationPage from './pages/JobSyncAndIntegrationPage'
 import LicenseTemplatesPage from './pages/LicenseTemplatesPage'
 import MediaLibraryPage from './pages/MediaLibraryPage'
+import PrinterMngPage from './pages/PrinterMngPage'
 import PublicVerifyPortalPage from './pages/PublicVerifyPortalPage'
 import ReportsHubPage from './pages/ReportsHubPage'
 import ScreensCatalogPage from './pages/ScreensCatalogPage'
 import StampBatchesPage from './pages/StampBatchesPage'
+import ToolSupportAndDvpPage from './pages/ToolSupportAndDvpPage'
 import VerifyActivationPage from './pages/VerifyActivationPage'
 
 const PORTAL_URL = 'https://minisso.onrender.com/portal'
@@ -36,7 +40,11 @@ const CORE_ROUTES_META = {
   '/dealer-distribution': { label: 'Đơn đặt hàng & Khuyến mãi', icon: 'order' },
   '/verify': { label: 'Xác thực QR & Bảo hành GPS', icon: 'shield' },
   '/fraud-bi': { label: 'Chống giả GPS & Vòng đời QR', icon: 'shield' },
-  '/screens-catalog': { label: 'Danh mục 213 Màn hình 1:1', icon: 'layers', count: 213 },
+  '/printer-mng': { label: 'Máy in Honeywell & Spooler', icon: 'printer' },
+  '/job-sync': { label: 'Đồng bộ Blockchain & ELTS', icon: 'layers' },
+  '/inbrand-app': { label: 'InBrandApp · Voucher · DL/SO', icon: 'order' },
+  '/tool-support': { label: 'ToolSupport 13 · DVP · Block', icon: 'wrench' },
+  '/screens-catalog': { label: 'Danh mục 209 Màn hình 1:1', icon: 'layers', count: 209 },
   '/reports': { label: 'Trung tâm Báo cáo', icon: 'chart', count: REPORTS_CATALOG.length },
 }
 
@@ -106,9 +114,11 @@ const MODULE_TABS = [
     icon: 'qr',
     items: [
       { type: 'core', to: '/stamp-batches' },
+      { type: 'core', to: '/printer-mng' },
       { type: 'core', to: '/inventory-in' },
       { type: 'core', to: '/inventory-out' },
       { type: 'core', to: '/dealer-distribution' },
+      { type: 'core', to: '/inbrand-app' },
       { type: 'catalog', id: 'temp-print-temps', icon: 'printer' },
       { type: 'catalog', id: 'inv-balances', icon: 'layers' },
       { type: 'catalog', id: 'inv-balance-lots', icon: 'layers' },
@@ -120,6 +130,7 @@ const MODULE_TABS = [
     label: 'Product Center',
     icon: 'wrench',
     items: [
+      { type: 'core', to: '/tool-support' },
       { type: 'catalog', id: 'prd-groups', icon: 'layers' },
       { type: 'catalog', id: 'os-brands', icon: 'shield' },
       { type: 'catalog', id: 'os-models', icon: 'wrench' },
@@ -138,6 +149,7 @@ const MODULE_TABS = [
     items: [
       { type: 'core', to: '/verify' },
       { type: 'core', to: '/fraud-bi' },
+      { type: 'core', to: '/job-sync' },
       { type: 'catalog', id: 'trace-events', icon: 'map' },
       { type: 'catalog', id: 'mst-glns', icon: 'map' },
       { type: 'catalog', id: 'mst-market-areas', icon: 'map' },
@@ -349,8 +361,8 @@ function Shell({ user, onLogout }) {
             <span>Tìm nhanh</span>
             <span className="ms-kbd">Ctrl+K</span>
           </button>
-          <NavLink to="/screens-catalog" className="ms-top-btn" title="Thư mục 213 màn hình 1:1 Pure React">
-            <span>213 Màn hình</span>
+          <NavLink to="/screens-catalog" className="ms-top-btn" title="Thư mục 209 màn hình 1:1 Pure React">
+            <span>209 Màn hình</span>
           </NavLink>
           <a href={PORTAL_URL} target="_blank" rel="noreferrer" className="ms-top-btn">
             <span>Portal</span>
@@ -514,6 +526,10 @@ export default function App() {
         <Route path="/verify" element={<VerifyActivationPage />} />
         <Route path="/public-verify" element={<PublicVerifyPortalPage />} />
         <Route path="/fraud-bi" element={<FraudAndLifecyclePage />} />
+        <Route path="/printer-mng" element={<PrinterMngPage />} />
+        <Route path="/job-sync" element={<JobSyncAndIntegrationPage />} />
+        <Route path="/inbrand-app" element={<InBrandAppPage />} />
+        <Route path="/tool-support" element={<ToolSupportAndDvpPage />} />
         <Route path="/screens-catalog" element={<ScreensCatalogPage />} />
         <Route path="/media" element={<MediaLibraryPage />} />
         <Route path="/license-templates" element={<LicenseTemplatesPage />} />

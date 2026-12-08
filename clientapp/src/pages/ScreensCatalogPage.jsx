@@ -38,9 +38,9 @@ export default function ScreensCatalogPage() {
 
   const exportCatalogExcel = () => {
     api.exportTableExcel({
-      title: 'Danh mục 213 Màn hình Nghiệp vụ MiniStamp SPA',
+      title: 'Danh mục 209 Màn hình Nghiệp vụ MiniStamp SPA',
       subtitle: `Tổng ${filtered.length} màn hình`,
-      fileName: 'MiniStamp-213-Screens-Catalog.xlsx',
+      fileName: 'MiniStamp-209-Screens-Catalog.xlsx',
       headers: ['STT', 'Phân hệ', 'Mã màn hình', 'Tên màn hình', 'API Endpoint'],
       rows: filtered.map((s, idx) => [idx + 1, s.folder, s.fileSlug, s.title, s.endpoint]),
     }).catch(e => setMsg({ ok: false, text: e.message }))
@@ -48,11 +48,11 @@ export default function ScreensCatalogPage() {
 
   const exportCatalogPdf = () => {
     api.exportTablePdf({
-      title: 'DANH MỤC 213 MÀN HÌNH NGHIỆP VỤ MINISTAMP SPA',
-      subtitle: `Hiển thị ${Math.min(filtered.length, 213)} màn hình Pure React SPA`,
-      fileName: 'MiniStamp-213-Screens-Catalog.pdf',
+      title: 'DANH MỤC 209 MÀN HÌNH NGHIỆP VỤ MINISTAMP SPA',
+      subtitle: `Hiển thị ${Math.min(filtered.length, 209)} màn hình Pure React SPA`,
+      fileName: 'MiniStamp-209-Screens-Catalog.pdf',
       headers: ['Phân hệ', 'Mã màn hình', 'Tên màn hình', 'Endpoint'],
-      rows: filtered.slice(0, 213).map(s => [s.folder, s.fileSlug, s.title, s.endpoint]),
+      rows: filtered.slice(0, 209).map(s => [s.folder, s.fileSlug, s.title, s.endpoint]),
     }).catch(e => setMsg({ ok: false, text: e.message }))
   }
 
@@ -60,7 +60,7 @@ export default function ScreensCatalogPage() {
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Danh mục 213 Màn hình Nghiệp vụ (100% Pure React SPA)</h2>
+          <h2 className="card-title">Danh mục 209 Màn hình Nghiệp vụ (100% Pure React SPA)</h2>
           <div className="muted">
             Trình điều hướng &amp; chạy thử trực tiếp dữ liệu thật của toàn bộ {SCREENS_CATALOG_213.length} màn hình đối chiếu chuẩn gốc bằng React
           </div>
@@ -145,6 +145,12 @@ export default function ScreensCatalogPage() {
   )
 }
 
+function resolveCell(row, key) {
+  if (!row || !key) return undefined
+  if (!key.includes('.')) return row[key]
+  return key.split('.').reduce((acc, part) => (acc != null ? acc[part] : undefined), row)
+}
+
 function ScreenLiveRunnerModal({ screen, onClose }) {
   const [filters, setFilters] = useState({})
   const [rows, setRows] = useState([])
@@ -166,10 +172,15 @@ function ScreenLiveRunnerModal({ screen, onClose }) {
       const url = screen.endpoint + (sp.toString() ? (screen.endpoint.includes('?') ? '&' : '?') + sp.toString() : '')
       const raw = await apiFetch(url)
       const ext = extractList(raw)
-      if (ext.items.length > 0) setRows(ext.items)
-      else if (Array.isArray(raw)) setRows(raw)
-      else if (raw && typeof raw === 'object') setRows([raw])
-      else setRows([])
+      let items = ext.items
+      if (items.length === 0 && Array.isArray(raw)) items = raw
+      else if (items.length === 0 && raw && typeof raw === 'object') {
+        const nestedArr = ['logs', 'objects', 'users', 'files', 'lines', 'list']
+          .map(k => raw[k])
+          .find(v => Array.isArray(v) && v.length > 0 && typeof v[0] === 'object')
+        items = nestedArr || [raw]
+      }
+      setRows(items)
       setPage(1)
     } catch (e) {
       setMsg({ ok: false, text: e.message })
@@ -180,9 +191,14 @@ function ScreenLiveRunnerModal({ screen, onClose }) {
   React.useEffect(() => { runFetch({}) }, [screen.fileSlug])
 
   const cols = useMemo(() => {
+    if (Array.isArray(screen.columns) && screen.columns.length > 0) {
+      return screen.columns
+    }
     if (rows.length === 0) return []
-    return Object.keys(rows[0]).filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object')
-  }, [rows])
+    return Object.keys(rows[0])
+      .filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object')
+      .map(k => ({ key: k, label: k }))
+  }, [screen.columns, rows])
 
   const paged = rows.slice((page - 1) * pageSize, page * pageSize)
 
@@ -209,8 +225,8 @@ function ScreenLiveRunnerModal({ screen, onClose }) {
             onClick={() => api.exportTableExcel({
               title: screen.title,
               fileName: `${screen.fileSlug}.xlsx`,
-              headers: cols,
-              rows: rows.map(r => cols.map(c => r[c] ?? '')),
+              headers: cols.map(c => c.label),
+              rows: rows.map(r => cols.map(c => resolveCell(r, c.key) ?? '')),
             }).catch(e => setMsg({ ok: false, text: e.message }))}
           >Xuất Excel (.xlsx)</button>
           <button
@@ -220,8 +236,8 @@ function ScreenLiveRunnerModal({ screen, onClose }) {
               title: screen.title,
               subtitle: `${screen.provenance} · ${rows.length} dòng`,
               fileName: `${screen.fileSlug}.pdf`,
-              headers: cols.slice(0, 10),
-              rows: rows.slice(0, 150).map(r => cols.slice(0, 10).map(c => r[c] ?? '')),
+              headers: cols.slice(0, 10).map(c => c.label),
+              rows: rows.slice(0, 150).map(r => cols.slice(0, 10).map(c => resolveCell(r, c.key) ?? '')),
             }).catch(e => setMsg({ ok: false, text: e.message }))}
           >In / Tải PDF</button>
           <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
@@ -260,20 +276,24 @@ function ScreenLiveRunnerModal({ screen, onClose }) {
       <div className="table-wrap" style={{ maxHeight: 340, overflowY: 'auto' }}>
         <table>
           <thead>
-            <tr>{cols.length > 0 ? cols.map(c => <th key={c}>{c}</th>) : <th>Kết quả</th>}</tr>
+            <tr>{cols.length > 0 ? cols.map(c => <th key={c.key}>{c.label}</th>) : <th>Kết quả</th>}</tr>
           </thead>
           <tbody>
             {loading && <tr><td colSpan={Math.max(1, cols.length)} className="center muted" style={{ padding: 18 }}>Đang tải dữ liệu...</td></tr>}
             {!loading && paged.length === 0 && <tr><td colSpan={Math.max(1, cols.length)} className="center muted" style={{ padding: 18 }}>Không có dữ liệu.</td></tr>}
             {!loading && paged.map((r, i) => (
               <tr key={i}>
-                {cols.map(c => (
-                  <td key={c}>
-                    {c.toLowerCase().includes('status') || c.toLowerCase() === 'flagactive'
-                      ? <StatusBadge value={r[c]} />
-                      : (r[c] === null || r[c] === undefined || r[c] === '' ? '—' : String(r[c]))}
-                  </td>
-                ))}
+                {cols.map(c => {
+                  const val = resolveCell(r, c.key)
+                  const kl = c.key.toLowerCase()
+                  return (
+                    <td key={c.key}>
+                      {kl.includes('status') || kl === 'flagactive' || kl.endsWith('.flagactive')
+                        ? <StatusBadge value={val} />
+                        : (val === null || val === undefined || val === '' ? '—' : String(val))}
+                    </td>
+                  )
+                })}
               </tr>
             ))}
           </tbody>

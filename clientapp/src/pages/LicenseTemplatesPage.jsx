@@ -38,12 +38,14 @@ export default function LicenseTemplatesPage() {
         <button type="button" className={`tab-btn ${tab === 'invoices' ? 'active' : ''}`} onClick={() => setTab('invoices')}>2. Thư viện Mẫu Hóa đơn (6 mẫu)</button>
         <button type="button" className={`tab-btn ${tab === 'emails' ? 'active' : ''}`} onClick={() => setTab('emails')}>3. Mẫu Email &amp; Nhật ký gửi</button>
         <button type="button" className={`tab-btn ${tab === 'usermap' ? 'active' : ''}`} onClick={() => setTab('usermap')}>4. Phân quyền Kho &amp; Địa bàn</button>
+        <button type="button" className={`tab-btn ${tab === 'legaldoc' ? 'active' : ''}`} onClick={() => setTab('legaldoc')}>5. QĐ Sử dụng HĐĐT (.pdf/.docx)</button>
       </div>
 
       {tab === 'license' && <LicenseStoreTab flash={flash} />}
       {tab === 'invoices' && <InvoicePresetsTab flash={flash} />}
       {tab === 'emails' && <EmailCenterTab flash={flash} />}
       {tab === 'usermap' && <UserMapInventoryTab flash={flash} />}
+      {tab === 'legaldoc' && <LegalDocQdHddtTab flash={flash} />}
     </div>
   )
 }
@@ -386,6 +388,80 @@ function UserMapInventoryTab({ flash }) {
           </table>
         </div>
       </div>
+    </div>
+  )
+}
+
+function LegalDocQdHddtTab({ flash }) {
+  const [mst, setMst] = useState('0106881234')
+  const [doc, setDoc] = useState(null)
+  const [loading, setLoading] = useState(false)
+
+  const loadDoc = async (m = mst) => {
+    setLoading(true)
+    try { setDoc(await api.legalDocQdHddtJson(m)) }
+    catch (e) { flash(false, e.message) }
+    finally { setLoading(false) }
+  }
+
+  useEffect(() => { loadDoc('0106881234') }, [])
+
+  return (
+    <div>
+      <div className="filter-bar">
+        <div className="f-item" style={{ maxWidth: 320 }}>
+          <PickerField label="Doanh nghiệp ban hành QĐ (MST)" type="nnt" value={mst}
+            onChange={v => setMst(v)}
+            onPickRow={r => { const m = r.mst || mst; setMst(m); loadDoc(m) }} />
+        </div>
+        <button type="button" className="btn ghost sm" onClick={() => loadDoc(mst)}>Xem dữ liệu QĐ</button>
+        <button type="button" className="btn sm" onClick={() => api.legalDocQdHddtPdf(mst).catch(e => flash(false, e.message))}>
+          <Icon name="printer" size={14} /> Tải QĐ Sử dụng HĐĐT (.pdf)
+        </button>
+        <button type="button" className="btn ghost sm" onClick={() => api.legalDocQdHddtDocx(mst).catch(e => flash(false, e.message))}>
+          <Icon name="order" size={14} /> Tải file Word (.docx)
+        </button>
+      </div>
+
+      {loading && <div className="muted center" style={{ padding: 20 }}>Đang dựng văn bản Quyết định...</div>}
+      {!loading && doc && (
+        <div className="card" style={{ background: '#fafafa', marginBottom: 0 }}>
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
+            <div>
+              <div className="muted" style={{ fontSize: 12 }}>Số quyết định: <b className="mono">{doc.decisionNo}</b> · Hiệu lực: <b>{doc.effectiveDate}</b></div>
+              <h3 style={{ margin: '4px 0', fontSize: 17 }}>{doc.title} — {doc.subtitle}</h3>
+              <div className="muted">{doc.companyName} · MST: <span className="mono">{doc.mst}</span> · {doc.address}</div>
+            </div>
+            <span className="badge primary">TT78 · PdfSharpCore + OOXML</span>
+          </div>
+
+          <div style={{ display: 'grid', gap: 8, marginBottom: 14 }}>
+            {(doc.articles || []).map(a => (
+              <div key={a.articleNo} style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 8, padding: '10px 12px' }}>
+                <b>Điều {a.articleNo}: {a.heading}</b>
+                <div className="muted" style={{ marginTop: 4, lineHeight: 1.5 }}>{a.body}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>STT</th><th>Tên loại hóa đơn</th><th>Mẫu số</th><th>Ký hiệu</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                {(doc.invoiceTypes || []).map(it => (
+                  <tr key={it.stt}>
+                    <td className="mono">{it.stt}</td>
+                    <td><b>{it.invoiceTypeName}</b></td>
+                    <td className="mono">{it.formNo}</td>
+                    <td className="mono">{it.serialNo}</td>
+                    <td><StatusBadge value="ACTIVE" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 /**
- * MediaLibraryPage.jsx — Trung tâm Quản lý Tệp phương tiện & Thiết kế Mẫu tem (CKFinder Enterprise).
+ * MediaLibraryPage.jsx — Trung tâm Quản lý Tệp phương tiện & Thiết kế Mẫu tem Enterprise.
  * Hỗ trợ duyệt thư mục, tải tệp nhanh (QuickUpload), xem thông số MIME và chọn tệp cho sản phẩm/mẫu tem.
  */
 import React, { useEffect, useState } from 'react'

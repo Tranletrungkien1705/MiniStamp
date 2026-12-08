@@ -73,7 +73,7 @@ public static class MasterCatalogEndpoints
         });
 
         // ── 4. Mst_LoyaltyProgram CRUD phẳng (/api/v1/master/loyalty-programs) ──
-        g.MapGet("/master/loyalty-programs", async (string? q, string? flagActive, int page, int pageSize, AppDbContext db) =>
+        g.MapGet("/master/loyalty-programs", async (string? q, string? flagActive, int page = 0, int pageSize = 50, AppDbContext db = null!) =>
         {
             var query = db.MstLoyaltyPrograms.AsNoTracking().AsQueryable();
             if (!string.IsNullOrWhiteSpace(q))
@@ -172,7 +172,7 @@ public static class MasterCatalogEndpoints
         });
 
         // ── 5. Mst_UserMapInventory CRUD (/api/v1/master/user-map-inventory) ──
-        g.MapGet("/master/user-map-inventory", async (string? q, string? invCode, string? userCode, int page, int pageSize, AppDbContext db) =>
+        g.MapGet("/master/user-map-inventory", async (string? q, string? invCode, string? userCode, int page = 0, int pageSize = 50, AppDbContext db = null!) =>
         {
             var query = db.MstUserMapInventories.AsNoTracking().AsQueryable();
             if (!string.IsNullOrWhiteSpace(invCode)) query = query.Where(x => x.InvCode == invCode.Trim());
@@ -243,7 +243,7 @@ public static class MasterCatalogEndpoints
         });
 
         // ── 6. Sys_Access CRUD phẳng (/api/v1/master/sys-access) ──
-        g.MapGet("/master/sys-access", async (string? q, string? groupCode, string? objectCode, int page, int pageSize, AppDbContext db) =>
+        g.MapGet("/master/sys-access", async (string? q, string? groupCode, string? objectCode, int page = 0, int pageSize = 50, AppDbContext db = null!) =>
         {
             var query = db.SysAccesses.AsNoTracking().AsQueryable();
             if (!string.IsNullOrWhiteSpace(groupCode)) query = query.Where(x => x.GroupCode == groupCode.Trim());

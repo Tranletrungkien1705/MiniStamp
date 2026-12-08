@@ -210,7 +210,7 @@ public class MasterCatalogTests(MasterCatalogFixture fx) : IClassFixture<MasterC
     }
 
     [Fact]
-    public void PureReactSpa_And_All_213_Screens_Catalog_Are_Clean()
+    public void PureReactSpa_And_All_209_Screens_Catalog_Are_Clean()
     {
         var appRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
         Assert.False(Directory.Exists(Path.Combine(appRoot, "wwwroot", "screens")), "Legacy wwwroot/screens must not exist");
@@ -225,8 +225,14 @@ public class MasterCatalogTests(MasterCatalogFixture fx) : IClassFixture<MasterC
             Assert.Empty(nonShellHtml);
         }
 
+        var csproj = File.ReadAllText(Path.Combine(appRoot, "MiniStamp.csproj"));
+        Assert.Contains("PdfSharpCore", csproj);
+        Assert.DoesNotContain("QuestPDF", csproj, StringComparison.OrdinalIgnoreCase);
+
         var catalogJs = File.ReadAllText(Path.Combine(appRoot, "clientapp", "src", "data", "screensCatalog213.js"));
-        Assert.Equal(213, System.Text.RegularExpressions.Regex.Matches(catalogJs, "\"title\":").Count);
+        Assert.Equal(209, System.Text.RegularExpressions.Regex.Matches(catalogJs, "\"title\":").Count);
+        Assert.DoesNotContain("CKFinder", catalogJs, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("\"columns\":", catalogJs);
         Assert.Contains("port 1:1 ", catalogJs);
         Assert.Contains("/api/v1/", catalogJs);
         Assert.DoesNotContain("idocNet", catalogJs, StringComparison.OrdinalIgnoreCase);
