@@ -653,8 +653,10 @@ public class TurboBWave8Service(AppDbContext db) : ITurboBWave8Service
             return Fail<LoginResultW8>("ErridInBrand.Sys_User_Login_InvalidPassword", "Mật khẩu đăng nhập không được trống.", 400);
 
         var uc = req.UserCodeLogin.Trim();
+        var ucLower = uc.ToLowerInvariant();
         var now = NowUtc();
-        var user = await db.SysUsers.AsNoTracking().FirstOrDefaultAsync(u => u.UserCode == uc || u.EMail == uc);
+        var user = await db.SysUsers.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.UserCode.ToLower() == ucLower || (u.EMail != null && u.EMail.ToLower() == ucLower));
         if (user == null)
         {
             db.SysUserLoginLogs.Add(new SysUserLoginLog

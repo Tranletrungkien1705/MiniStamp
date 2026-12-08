@@ -34,8 +34,9 @@ public sealed class StampCookieAuthService(
 
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var ucLower = userCode.Trim().ToLowerInvariant();
         var user = await db.SysUsers.AsNoTracking()
-            .FirstOrDefaultAsync(u => u.UserCode == userCode || u.EMail == userCode, ct);
+            .FirstOrDefaultAsync(u => u.UserCode.ToLower() == ucLower || (u.EMail != null && u.EMail.ToLower() == ucLower), ct);
 
         if (user is not null)
         {
