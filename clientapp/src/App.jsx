@@ -440,6 +440,20 @@ function Shell({ user, onLogout }) {
               <strong>{activeBread.page}</strong>
             </div>
             <div className="subbar-actions">
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() => api.exportStampExcel().catch(e => alert(e.message))}
+              >
+                <Icon name="order" size={14} /> Xuất Excel (.xlsx)
+              </button>
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() => api.exportStampPdf().catch(e => alert(e.message))}
+              >
+                <Icon name="printer" size={14} /> In / Tải PDF
+              </button>
               <NavLink to="/stamp-batches" className="btn ghost sm">+ Sinh lô tem</NavLink>
               <NavLink to="/inventory-out" className="btn ghost sm">+ Xuất kho ĐL</NavLink>
               <NavLink to="/verify" className="btn sm">Xác thực &amp; QR</NavLink>
