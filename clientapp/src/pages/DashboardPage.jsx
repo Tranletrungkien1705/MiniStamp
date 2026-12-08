@@ -9,6 +9,7 @@ import { api, fmtDateTime, fmtNum } from '../api'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
+import { VinaWorkflowMap } from '../vinacore-ui'
 
 /**
  * Trang tổng quan điều hành hệ thống chống giả và bảo hành điện tử.
@@ -18,6 +19,8 @@ export default function DashboardPage() {
   const [dash, setDash] = useState(null)
   const [stamps, setStamps] = useState([])
   const [gpsLogs, setGpsLogs] = useState([])
+  const [printerOrders, setPrinterOrders] = useState([])
+  const [fraudAlerts, setFraudAlerts] = useState([])
   const [stats, setStats] = useState(null)
   const [err, setErr] = useState('')
 
@@ -31,11 +34,15 @@ export default function DashboardPage() {
       api.inventoryOuts({}),
       api.verifiedIds({}),
       api.orderSrs({ page: 0, pageSize: 1 }),
-    ]).then(([d, st, gps, cust, invIn, invOut, ver, ord]) => {
+      api.printerOrders({}),
+      api.fraudAlerts({}),
+    ]).then(([d, st, gps, cust, invIn, invOut, ver, ord, prn, frd]) => {
       const len = r => r.status === 'fulfilled' ? (r.value?.total ?? r.value?.items?.length ?? 0) : 0
       if (d.status === 'fulfilled') setDash(d.value)
       if (st.status === 'fulfilled') setStamps(st.value.items || [])
       if (gps.status === 'fulfilled') setGpsLogs(gps.value.items || [])
+      if (prn.status === 'fulfilled') setPrinterOrders(prn.value.items || [])
+      if (frd.status === 'fulfilled') setFraudAlerts(frd.value.items || [])
       setStats({
         customers: len(cust),
         invIn: len(invIn),
@@ -78,8 +85,113 @@ export default function DashboardPage() {
     ]
   }, [dash, stamps])
 
+  const workflowSteps = useMemo(() => {
+    const printerPending = printerOrders.filter(p => String(p.status || '').toUpperCase() !== 'COMPLETED' && String(p.status || '').toUpperCase() !== 'DONE').length
+    const openFraud = fraudAlerts.filter(a => !['RESOLVED', 'IGNORED', 'CLOSED'].includes(String(a.status || '').toUpperCase())).length
+    const gpsWarnings = gpsLogs.filter(g => {
+      const loc = (g.ipLocation || g.location || '').toLowerCase()
+      return loc.includes('cảnh báo') || loc.includes('lấn vùng')
+    }).length
+    const alertCount = openFraud || gpsWarnings
+
+    return [
+      {
+        id: 'mst-b1',
+        stepNo: 1,
+        phase: 'input',
+        title: 'Sản phẩm & Xưởng in Tem',
+        subtitle: 'Chuẩn hóa danh mục hàng hóa dán tem, mẫu tem QR & thiết bị xưởng in.',
+        role: 'Sản xuất',
+        count: dash?.products ?? 0,
+        countLabel: 'sản phẩm',
+        status: 'ok',
+        route: '/catalog/mst-products',
+      },
+      {
+        id: 'mst-b2',
+        stepNo: 2,
+        phase: 'input',
+        title: 'Sinh Lô Serial / Mã PIN Phủ cào',
+        subtitle: 'Tạo đợt sinh tem, cấp phát Serial định danh & cặp mã PIN phủ cào bảo mật.',
+        role: 'Vận hành',
+        count: dash?.batches ?? 0,
+        countLabel: 'lô tem QR',
+        status: 'ok',
+        route: '/stamp-batches?tab=gentimes',
+      },
+      {
+        id: 'mst-b3',
+        stepNo: 3,
+        phase: 'process',
+        title: 'In Tem & Đóng gói 3 cấp',
+        subtitle: 'Đẩy hàng đợi máy in Honeywell Spooler, kiểm định QC & ghép hộp/thùng 3 cấp.',
+        role: 'Xưởng in',
+        count: printerOrders.length || (dash?.stamps ?? 0),
+        countLabel: printerOrders.length ? 'lệnh in tem' : 'tem QR',
+        status: printerPending > 0 ? 'warn' : 'ok',
+        route: '/printer-mng',
+      },
+      {
+        id: 'mst-b4',
+        stepNo: 4,
+        phase: 'process',
+        title: 'Nhập kho & Xuất phân phối Đại lý',
+        subtitle: 'Nhập kho tem thành phẩm, xuất phân phối theo vùng đại lý & đơn hàng SO/DL.',
+        role: 'Kho vận',
+        count: stats ? stats.invIn + stats.invOut : 0,
+        countLabel: 'phiếu kho ĐL',
+        status: 'ok',
+        route: '/inventory-out',
+      },
+      {
+        id: 'mst-b5',
+        stepNo: 5,
+        phase: 'approve',
+        title: 'Tra cứu QR & Kích hoạt Bảo hành',
+        subtitle: 'Người tiêu dùng quét QR xác thực chính hãng & kích hoạt bảo hành điện tử.',
+        role: 'Khách hàng',
+        count: dash?.activated ?? 0,
+        countLabel: 'đã kích hoạt',
+        status: 'ok',
+        route: '/verify',
+      },
+      {
+        id: 'mst-b6',
+        stepNo: 6,
+        phase: 'finance',
+        title: 'Cảnh báo Lấn vùng GPS & Gian lận',
+        subtitle: 'Phát hiện quét lấn vùng đại lý, di chuyển bất thường & thu hồi mã nghi giả.',
+        role: 'Kiểm soát',
+        count: alertCount || gpsLogs.length,
+        countLabel: alertCount > 0 ? 'cảnh báo GPS' : 'lượt quét GPS',
+        status: alertCount > 0 ? 'danger' : 'ok',
+        route: '/fraud-bi?tab=alerts',
+      },
+      {
+        id: 'mst-b7',
+        stepNo: 7,
+        phase: 'done',
+        title: 'Báo cáo Sell-In/Through & Doanh thu Tem',
+        subtitle: 'Báo cáo sản lượng Sell-In/Sell-Through, doanh thu phát hành tem & Fraud BI.',
+        role: 'Quản lý',
+        count: REPORTS_CATALOG.length,
+        countLabel: 'báo cáo BI',
+        status: 'ok',
+        route: '/reports',
+      },
+    ]
+  }, [dash, stats, printerOrders, fraudAlerts, gpsLogs])
+
   return (
     <div>
+      <VinaWorkflowMap
+        title="Bản đồ Luồng Tem Chống giả InBrand QR — 7 Bước Chuẩn"
+        subtitle="Lọc theo vai trò (Sản xuất, Vận hành, Xưởng in, Kho vận, Khách hàng, Kiểm soát, Quản lý) hoặc bấm từng bước để thao tác."
+        steps={workflowSteps}
+        activeStepId="mst-b3"
+        onSelectStep={(step) => step?.route && nav(step.route)}
+      />
+
       <div className="card hero-banner">
         <div className="card-header" style={{ marginBottom: 0, paddingBottom: 0, borderBottom: 'none' }}>
           <div>

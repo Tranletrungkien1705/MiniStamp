@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, exportRowsCsv, fmtDate, fmtNum, todayIso } from '../api'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
@@ -7,8 +8,16 @@ import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../com
  * Trang quản lý Lô tem QR, Đợt sinh tem, Kho bí mật & Thùng hộp và Mẫu tem in.
  */
 export default function StampBatchesPage() {
-  const [tab, setTab] = useState('batches')
+  const [searchParams] = useSearchParams()
+  const qTab = searchParams.get('tab')
+  const [tab, setTab] = useState(() => (['batches', 'gentimes', 'secrets', 'printbk'].includes(qTab) ? qTab : 'batches'))
   const [msg, setMsg] = useState(null)
+
+  useEffect(() => {
+    if (qTab && ['batches', 'gentimes', 'secrets', 'printbk'].includes(qTab)) {
+      setTab(qTab)
+    }
+  }, [qTab])
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
 
   return (

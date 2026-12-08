@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, fmtDate, fmtDateTime, fmtNum } from '../api'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, StatusBadge } from '../components/UiKit'
@@ -6,8 +7,16 @@ import { Flash, Modal, Pager, StatusBadge } from '../components/UiKit'
 const LIFECYCLE_STEPS = ['Generated', 'Printed', 'AssignedToOutbound', 'ActivatedByCustomer']
 
 export default function FraudAndLifecyclePage() {
-  const [tab, setTab] = useState('alerts')
+  const [searchParams] = useSearchParams()
+  const qTab = searchParams.get('tab')
+  const [tab, setTab] = useState(() => (['alerts', 'lifecycle', 'warranties', 'bi'].includes(qTab) ? qTab : 'alerts'))
   const [msg, setMsg] = useState(null)
+
+  useEffect(() => {
+    if (qTab && ['alerts', 'lifecycle', 'warranties', 'bi'].includes(qTab)) {
+      setTab(qTab)
+    }
+  }, [qTab])
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
 
   return (

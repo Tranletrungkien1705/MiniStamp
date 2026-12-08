@@ -93,14 +93,29 @@ const MASTER_ITEMS = MASTER_IDS.map(id => {
 const MODULE_TABS = [
   {
     key: 'overview',
-    label: 'Tổng quan',
+    label: 'Luồng Tem (4 Tầng)',
     icon: 'dashboard',
     items: [
-      { type: 'core', to: '/' },
-      { type: 'core', to: '/media' },
-      { type: 'core', to: '/license-templates' },
-      { type: 'core', to: '/screens-catalog' },
-      { type: 'catalog', id: 'notifications', icon: 'mail' },
+      { type: 'link', to: '/', label: 'Tổng quan Chống giả', icon: 'dashboard', end: true, section: 'Tầng 1 · Sản phẩm & Sinh Lô Tem (B1–B2)' },
+      { type: 'link', to: '/catalog/mst-products', label: 'B1. Sản phẩm Dán tem', icon: 'layers', section: 'Tầng 1 · Sản phẩm & Sinh Lô Tem (B1–B2)' },
+      { type: 'link', to: '/stamp-batches?tab=gentimes', label: 'B2. Sinh Lô Serial & PIN', icon: 'qr', section: 'Tầng 1 · Sản phẩm & Sinh Lô Tem (B1–B2)' },
+      { type: 'link', to: '/media', label: 'Thư viện Media & Mẫu tem', icon: 'image', section: 'Tầng 1 · Sản phẩm & Sinh Lô Tem (B1–B2)' },
+
+      { type: 'link', to: '/printer-mng', label: 'B3. Máy in Honeywell & Spooler', icon: 'printer', section: 'Tầng 2 · In Tem & Kho Đại lý (B3–B4)' },
+      { type: 'link', to: '/stamp-batches?tab=secrets', label: 'B3. Tem Bí mật & Đóng hộp 3 cấp', icon: 'qr', section: 'Tầng 2 · In Tem & Kho Đại lý (B3–B4)' },
+      { type: 'link', to: '/inventory-in', label: 'B4. Phiếu Nhập kho Tem', icon: 'warehouse', section: 'Tầng 2 · In Tem & Kho Đại lý (B3–B4)' },
+      { type: 'link', to: '/inventory-out', label: 'B4. Xuất kho & Phân phối ĐL', icon: 'car', section: 'Tầng 2 · In Tem & Kho Đại lý (B3–B4)' },
+      { type: 'link', to: '/dealer-distribution', label: 'B4. Đơn đặt hàng & Khuyến mãi', icon: 'order', section: 'Tầng 2 · In Tem & Kho Đại lý (B3–B4)' },
+
+      { type: 'link', to: '/verify', label: 'B5. Tra cứu QR & Bảo hành ĐT', icon: 'shield', section: 'Tầng 3 · Xác thực QR & Chống giả (B5–B6)' },
+      { type: 'link', to: '/fraud-bi?tab=alerts', label: 'B6. Cảnh báo Lấn vùng GPS', icon: 'shield', section: 'Tầng 3 · Xác thực QR & Chống giả (B5–B6)' },
+      { type: 'link', to: '/job-sync', label: 'Đồng bộ Blockchain & ELTS', icon: 'layers', section: 'Tầng 3 · Xác thực QR & Chống giả (B5–B6)' },
+      { type: 'link', to: '/tool-support', label: 'ToolSupport 13 · Sửa lỗi KH', icon: 'wrench', section: 'Tầng 3 · Xác thực QR & Chống giả (B5–B6)' },
+
+      { type: 'link', to: '/reports', label: `B7. Báo cáo Sell-In/Through (${REPORTS_CATALOG.length})`, icon: 'chart', count: REPORTS_CATALOG.length, section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
+      { type: 'link', to: '/fraud-bi?tab=bi', label: 'B7. Fraud Analytics BI', icon: 'chart', section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
+      { type: 'link', to: '/license-templates', label: 'Bản quyền, Mẫu HĐ & Email', icon: 'key', section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
+      { type: 'link', to: '/screens-catalog', label: 'Danh mục 209 Màn hình 1:1', icon: 'layers', count: 209, section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
     ],
   },
   {
@@ -176,9 +191,19 @@ function buildModules() {
   return MODULE_TABS.map(mod => {
     const resolved = mod.items
       .map(entry => {
+        if (entry.type === 'link') {
+          return {
+            to: entry.to,
+            label: entry.label,
+            icon: entry.icon || mod.icon,
+            end: entry.end,
+            count: entry.count,
+            section: entry.section,
+          }
+        }
         if (entry.type === 'core') {
           const meta = CORE_ROUTES_META[entry.to]
-          return meta ? { to: entry.to, ...meta } : null
+          return meta ? { to: entry.to, ...meta, section: entry.section } : null
         }
         const cat = CATALOG_BY_ID.get(entry.id)
         if (!cat) return null
@@ -187,6 +212,7 @@ function buildModules() {
           label: cat.title.replace(/\s*\([^)]*\)\s*$/, ''),
           sub: cat.code,
           icon: entry.icon || mod.icon,
+          section: entry.section,
         }
       })
       .filter(Boolean)
@@ -428,19 +454,35 @@ function Shell({ user, onLogout }) {
     setMobileNavOpen(false)
   }, [loc.pathname])
 
+  const matchesItem = (it, itemsList = []) => {
+    const [p, qStr] = it.to.split('?')
+    if (qStr) return loc.pathname === p && loc.search === `?${qStr}`
+    if (p === '/') return loc.pathname === '/'
+    return loc.pathname === p && !itemsList.some(x => x.to === `${loc.pathname}${loc.search}`)
+  }
+
   const matched = useMemo(() => {
+    const full = `${loc.pathname}${loc.search || ''}`
     for (const m of modules) {
-      const hit = m.items.find(it => it.to === loc.pathname)
+      const hitExact = m.items.find(it => it.to === full)
+      if (hitExact) return { mod: m, item: hitExact }
+    }
+    for (const m of modules) {
+      const hit = m.items.find(it => it.to.split('?')[0] === loc.pathname)
       if (hit) return { mod: m, item: hit }
     }
     return null
-  }, [modules, loc.pathname])
+  }, [modules, loc.pathname, loc.search])
 
   useEffect(() => {
-    if (matched) {
+    if (!matched) return
+    const current = modules.find(m => m.key === activeModKey)
+    const full = `${loc.pathname}${loc.search || ''}`
+    const staysInCurrent = current?.items.some(it => it.to === full || it.to.split('?')[0] === loc.pathname)
+    if (!staysInCurrent) {
       setActiveModKey(matched.mod.key)
     }
-  }, [matched])
+  }, [matched, modules, loc.pathname, loc.search])
 
   const activeModule = useMemo(
     () => modules.find(m => m.key === activeModKey) || modules[0],
@@ -602,19 +644,25 @@ function Shell({ user, onLogout }) {
                 Không tìm thấy mục phù hợp.
               </div>
             )}
-            {visibleItems.map(it => (
-              <NavLink
-                key={it.to}
-                to={it.to}
-                end={it.end}
-                title={it.sub ? `${it.label} (${it.sub})` : it.label}
-                className={({ isActive }) => `ms-sublink ${isActive ? 'active' : ''}`}
-              >
-                <Icon name={it.icon || activeModule.icon} size={15} />
-                <span className="ms-sublink-label">{it.label}</span>
-                {it.count !== undefined && <span className="ms-sublink-badge">{it.count}</span>}
-              </NavLink>
-            ))}
+            {visibleItems.map((it, idx) => {
+              const prevSec = idx > 0 ? visibleItems[idx - 1].section : null
+              const showSection = Boolean(it.section && it.section !== prevSec)
+              return (
+                <React.Fragment key={it.to}>
+                  {showSection && <div className="ms-subnav-group">{it.section}</div>}
+                  <NavLink
+                    to={it.to}
+                    end={it.end}
+                    title={it.sub ? `${it.label} (${it.sub})` : it.label}
+                    className={() => `ms-sublink ${matchesItem(it, visibleItems) ? 'active' : ''}`}
+                  >
+                    <Icon name={it.icon || activeModule.icon} size={15} />
+                    <span className="ms-sublink-label">{it.label}</span>
+                    {it.count !== undefined && <span className="ms-sublink-badge">{it.count}</span>}
+                  </NavLink>
+                </React.Fragment>
+              )
+            })}
 
             {activeModule.key !== 'master' && (
               <>
@@ -755,8 +803,9 @@ export default function App() {
       <VinaCopilotDrawer
         key={user?.userCode || 'stamp'}
         botName="StampCopilot"
+        providerLabel="Gemini 3.5 Flash"
         roleLabel={user?.userName || 'Vận hành Tem QR'}
-        welcomeMessage="Xin chào! Tôi là StampCopilot — hỗ trợ tra cứu serial tem QR, hàng đợi máy in Honeywell, tiến độ đồng bộ Blockchain/ELTS và lập lệnh in tem nháp."
+        welcomeMessage="Xin chào! Tôi là StampCopilot (Gemini 3.5 Flash AI v1.2.0) — hỗ trợ tra cứu serial tem QR, hàng đợi máy in Honeywell, tiến độ đồng bộ Blockchain/ELTS và lập lệnh in tem nháp."
         suggestedPrompts={[
           'Kiểm tra trạng thái serial tem QR gần nhất',
           'Xem hàng đợi máy in Honeywell Spooler',

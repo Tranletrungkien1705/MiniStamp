@@ -92,7 +92,8 @@ builder.Services.AddVinaCorePlatform(opts =>
             "Xem hàng đợi máy in Honeywell Spooler",
             "Kiểm tra hàng đợi đồng bộ Blockchain & ELTS",
             "Tạo lệnh in tem nháp SP001 số lượng 70 cái"
-        ]);
+        ],
+        SystemInstruction: "Luôn gọi tool khi người dùng tra cứu serial tem QR, xem hàng đợi máy in Honeywell, kiểm tra đồng bộ Blockchain/ELTS hoặc tạo lệnh in tem nháp.");
     opts.ResolveActor = StampCookieAuthService.ResolveActor;
 });
 builder.Services.AddFleetObs();
