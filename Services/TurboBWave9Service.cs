@@ -1283,9 +1283,9 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
             return Fail<SysModule>("ErridNTVAN.Sys_Modules_CheckDB_ModulesExist", $"Module '{item.ModuleCode}' đã tồn tại.", 409);
 
         item.NetworkID ??= "NET001";
-        item.SolutionCode = string.IsNullOrWhiteSpace(item.SolutionCode) ? "idocNet.TVAN.HDDT" : item.SolutionCode.Trim();
+        item.SolutionCode = string.IsNullOrWhiteSpace(item.SolutionCode) ? "VNP.TVAN.HDDT" : item.SolutionCode.Trim();
         item.ss_SolutionCode ??= item.SolutionCode;
-        item.ss_SolutionName ??= item.SolutionCode == "idocNet.InBrand" ? "Giải pháp Chống giả InBrand" : "Giải pháp Hóa đơn điện tử";
+        item.ss_SolutionName ??= item.SolutionCode == "VNP.InBrand" ? "Giải pháp Chống giả InBrand" : "Giải pháp Hóa đơn điện tử";
         item.FlagActive = string.IsNullOrWhiteSpace(item.FlagActive) ? "1" : item.FlagActive.Trim();
         item.LogLUDTimeUTC = NowUtc();
         item.LogLUBy = actor;

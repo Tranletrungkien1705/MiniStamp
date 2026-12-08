@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDate, fmtDateTime } from '../api'
-import { Flash, Modal, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
+import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
+import PublicVerifyPortalPage from './PublicVerifyPortalPage'
 
 export default function VerifyActivationPage() {
   const [tab, setTab] = useState('qr')
@@ -20,10 +21,12 @@ export default function VerifyActivationPage() {
         <button type="button" className={`tab-btn ${tab === 'qr' ? 'active' : ''}`} onClick={() => setTab('qr')}>1. Tra cứu QR &amp; Kích hoạt BH</button>
         <button type="button" className={`tab-btn ${tab === 'verified' ? 'active' : ''}`} onClick={() => setTab('verified')}>2. Tem Xác thực Kho</button>
         <button type="button" className={`tab-btn ${tab === 'gps' ? 'active' : ''}`} onClick={() => setTab('gps')}>3. Lịch sử Quét GPS &amp; Cảnh báo</button>
+        <button type="button" className={`tab-btn ${tab === 'portal' ? 'active' : ''}`} onClick={() => setTab('portal')}>4. Cổng Quét GPS &amp; Impossible Travel</button>
       </div>
       {tab === 'qr' && <QrVerifyTab flash={flash} />}
       {tab === 'verified' && <VerifiedIdsTab flash={flash} />}
       {tab === 'gps' && <GpsHistoryTab flash={flash} />}
+      {tab === 'portal' && <PublicVerifyPortalPage />}
     </div>
   )
 }
@@ -115,6 +118,8 @@ function QrVerifyTab({ flash }) {
 function VerifiedIdsTab({ flash }) {
   const [rows, setRows] = useState([])
   const [filter, setFilter] = useState({ idNo: '', productCode: '' })
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [showCreate, setShowCreate] = useState(false)
   const [actModal, setActModal] = useState(null)
   const [areaAlerts, setAreaAlerts] = useState(null)
@@ -123,6 +128,7 @@ function VerifiedIdsTab({ flash }) {
     try {
       const r = await api.verifiedIds(f)
       setRows(r.items)
+      setPage(1)
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
@@ -179,7 +185,7 @@ function VerifiedIdsTab({ flash }) {
           <thead><tr><th>IDNo</th><th>Sản phẩm</th><th>Đại lý / KH</th><th>Kho</th><th>Số BH</th><th>SĐT kích hoạt</th><th>Vùng quét</th><th>Thao tác</th></tr></thead>
           <tbody>
             {rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 18 }}>Chưa có tem xác thực kho.</td></tr>}
-            {rows.map(v => (
+            {rows.slice((page - 1) * pageSize, page * pageSize).map(v => (
               <tr key={v.id}>
                 <td className="mono"><b>{v.idNo}</b></td>
                 <td>{v.mp_ProductName || v.productCode}</td>
@@ -204,6 +210,7 @@ function VerifiedIdsTab({ flash }) {
           </tbody>
         </table>
       </div>
+      <Pager page={page} pageSize={pageSize} total={rows.length} onPage={setPage} onPageSize={sz => { setPageSize(sz); setPage(1) }} />
 
       {showCreate && <VerifiedIdCreateModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã thêm tem xác thực kho!'); load(filter) }} />}
       {actModal && <ActivateWarrantyModal item={actModal} onClose={() => setActModal(null)} onSaved={() => { setActModal(null); flash(true, `Đã kích hoạt bảo hành cho ${actModal.idNo}!`); load(filter) }} />}
@@ -300,11 +307,14 @@ function ActivateWarrantyModal({ item, onClose, onSaved }) {
 function GpsHistoryTab({ flash }) {
   const [rows, setRows] = useState([])
   const [productId, setProductId] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
 
   const load = async () => {
     try {
       const r = await api.gpsSearches({ productId })
       setRows(r.items)
+      setPage(1)
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
@@ -321,7 +331,7 @@ function GpsHistoryTab({ flash }) {
           <thead><tr><th>ProductId / QR</th><th>Địa điểm GPS</th><th>Tỉnh/TP</th><th>Lat / Long</th><th>Thời gian quét</th></tr></thead>
           <tbody>
             {rows.length === 0 && <tr><td colSpan={5} className="center muted" style={{ padding: 18 }}>Chưa có lịch sử quét GPS.</td></tr>}
-            {rows.map(g => (
+            {rows.slice((page - 1) * pageSize, page * pageSize).map(g => (
               <tr key={g.id}>
                 <td className="mono">{g.productId}</td>
                 <td>{g.address || g.location || '—'}</td>
@@ -333,6 +343,7 @@ function GpsHistoryTab({ flash }) {
           </tbody>
         </table>
       </div>
+      <Pager page={page} pageSize={pageSize} total={rows.length} onPage={setPage} onPageSize={sz => { setPageSize(sz); setPage(1) }} />
     </div>
   )
 }

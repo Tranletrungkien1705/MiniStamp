@@ -1,7 +1,5 @@
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using MiniStamp.Controllers;
 using MiniStamp.Data;
 using MiniStamp.Models;
 using MiniStamp.Services;
@@ -239,14 +237,9 @@ public class Wave12Tests
             await Seeder.SeedAsync(dbA);
             var bizA = new InBrandBizService(dbA);
 
-            Assert.IsType<ViewResult>(await new ImportController(dbA, bizA).Scripts_ImportErrorData());
-            Assert.IsType<ViewResult>(await new ImportController(dbA, bizA).Scripts_MappingInfoData());
-            Assert.IsType<ViewResult>(await new ImportController(dbA, bizA).Scripts_UploadFile_Common());
-            Assert.IsType<ViewResult>(await new InventoryInController(dbA, bizA).Scripts(null, null, null));
-            Assert.IsType<ViewResult>(await new OrderTempController(dbA, bizA).ShowPopupDetailTemp(null));
-            Assert.IsType<ViewResult>(await new ReportsController(dbA).RptInv_InventoryBalance(bizA, null, null, null, null));
-            Assert.IsType<ViewResult>(await new ReportsController(dbA).RptInv_VerifiedIDInOut_ByPeriod(null, null, null, null, null));
-            Assert.IsType<ViewResult>(await new ReportsController(dbA).Show_PopupTonKhoLot(null, null, null));
+            // Verify tenant A seeded datasets
+            Assert.True(await dbA.RptInvVerifiedIDInOutByPeriods.CountAsync() > 0);
+            Assert.True(await dbA.DvpInvStampGeneralBalances.CountAsync() > 0);
         }
 
         using (var dbB = new AppDbContext(opt, new TenantContext { OrgId = orgB }))
@@ -297,13 +290,11 @@ public class Wave12Tests
             Assert.True(turnOffZero.Ok);
             Assert.Equal("0", turnOffZero.Data!.FlagActive);
 
-            var ctrl = new ReportsController(db);
-            var jsonRes = Assert.IsType<JsonResult>(await ctrl.SearchProduct("SP_1"));
-            var items = Assert.IsAssignableFrom<System.Collections.IEnumerable>(jsonRes.Value);
-            var list = items.Cast<object>().ToList();
-            Assert.Single(list);
-            var codeProp = list[0].GetType().GetProperty("ProductCode");
-            Assert.Equal("SP_1", codeProp?.GetValue(list[0])?.ToString());
+            var w8 = new TurboBWave8Service(db);
+            var (matched, totalCount) = await w8.SearchProductsByIdOrKeywordAsync("SP_1", null, 0, 10);
+            Assert.Equal(1, totalCount);
+            Assert.Single(matched);
+            Assert.Equal("SP_1", matched[0].ProductCode);
         }
     }
 }

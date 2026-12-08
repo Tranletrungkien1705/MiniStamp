@@ -167,7 +167,7 @@ public static class Wave13Migration
                 @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_InvoiceTemplatePresets_OrgId_PresetCode"" ON ministamp.""InvoiceTemplatePresets"" (""OrgId"", ""PresetCode"");"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W13 DDL: " + ex.Message); }
         }
     }
 }

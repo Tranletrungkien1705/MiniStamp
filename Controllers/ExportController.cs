@@ -24,6 +24,20 @@ public class ExportController(IStampExportService svc) : ControllerBase
         return File(bytes, PdfMime, $"MiniStamp-Report-{DateTime.Now:yyyyMMdd}.pdf");
     }
 
+    [HttpGet("fraud-bi.xlsx")]
+    public async Task<IActionResult> ExportFraudBiExcel([FromQuery] string? areaCode)
+    {
+        var bytes = await svc.ExportFraudBiExcelAsync(areaCode);
+        return File(bytes, XlsxMime, $"MiniStamp-FraudBI-{DateTime.Now:yyyyMMdd}.xlsx");
+    }
+
+    [HttpGet("fraud-bi.pdf")]
+    public async Task<IActionResult> ExportFraudBiPdf([FromQuery] string? areaCode)
+    {
+        var bytes = await svc.ExportFraudBiPdfAsync(areaCode);
+        return File(bytes, PdfMime, $"MiniStamp-FraudBI-{DateTime.Now:yyyyMMdd}.pdf");
+    }
+
     [HttpPost("table.xlsx")]
     public IActionResult ExportTableExcel([FromBody] TableExportRequest req)
     {

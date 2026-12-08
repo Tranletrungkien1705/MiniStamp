@@ -22,6 +22,8 @@ public interface IStampExportService
 {
     Task<byte[]> ExportStampExcelAsync();
     Task<byte[]> ExportStampPdfAsync();
+    Task<byte[]> ExportFraudBiExcelAsync(string? areaCode = null);
+    Task<byte[]> ExportFraudBiPdfAsync(string? areaCode = null);
     byte[] ExportTableExcel(TableExportRequest req);
     byte[] ExportTablePdf(TableExportRequest req);
 }
@@ -282,6 +284,166 @@ public sealed class StampExportService(AppDbContext db, ITenantContext tenant) :
             });
         });
 
+        return doc.GeneratePdf();
+    }
+
+    public async Task<byte[]> ExportFraudBiExcelAsync(string? areaCode = null)
+    {
+        var ent = new StampEnterpriseService(db);
+        var bi = await ent.GetFraudAnalyticsBiAsync(areaCode, 30);
+        var alerts = await ent.ListFraudAlertsAsync(null, null, null, areaCode);
+        var batches = await ent.ListBatchLifecyclesAsync(null, null);
+
+        using var wb = new XLWorkbook();
+        var wsSum = wb.Worksheets.Add("TongQuan_FraudBI");
+        WriteHeader(wsSum, ["Chỉ tiêu An ninh Tem QR & Bảo hành", "Giá trị"], [42, 22]);
+        var kpis = new (string Label, object Val)[]
+        {
+            ("Tổng Lô tem phát hành", bi.TotalBatches),
+            ("Tổng số Tem QR", bi.TotalStamps),
+            ("Đã kích hoạt bảo hành ĐT", bi.ActivatedCount),
+            ("Tem vô hiệu / Thu hồi", bi.VoidOrRecalledCount),
+            ("Lượt quét 24h gần nhất", bi.TotalScans24h),
+            ("Cảnh báo gian lận đang mở", bi.OpenAlertsCount),
+            ("Cảnh báo Mức HIGH / CRITICAL", bi.CriticalAlertsCount),
+            ("Xác nhận Tem giả", bi.ConfirmedFakeCount),
+            ("Bất thường Lấn vùng (GEO_ANOMALY)", bi.GeoAnomalyCount),
+            ("Di chuyển bất khả thi (IMPOSSIBLE_TRAVEL)", bi.ImpossibleTravelCount),
+        };
+        for (int i = 0; i < kpis.Length; i++)
+        {
+            wsSum.Cell(i + 2, 1).Value = kpis[i].Label;
+            SetCellValue(wsSum.Cell(i + 2, 2), kpis[i].Val);
+            StyleDataRow(wsSum, i + 2, 2, i % 2 == 1);
+        }
+
+        var wsAlerts = wb.Worksheets.Add("CanhBao_ChongGia");
+        string[] aHdrs = ["Mã CB", "QR ID", "Sản phẩm", "Mã lô", "Loại cảnh báo", "Mức độ", "Điểm RR", "Khoảng cách (km)", "Vận tốc (km/h)", "Vùng gán", "Vùng quét", "Trạng thái"];
+        WriteHeader(wsAlerts, aHdrs, [18, 16, 26, 18, 20, 12, 10, 14, 14, 12, 14, 16]);
+        for (int i = 0; i < alerts.Count; i++)
+        {
+            var a = alerts[i];
+            int r = i + 2;
+            wsAlerts.Cell(r, 1).Value = a.AlertNo;
+            wsAlerts.Cell(r, 2).Value = a.QrId;
+            wsAlerts.Cell(r, 3).Value = a.ProductName ?? "—";
+            wsAlerts.Cell(r, 4).Value = a.BatchCode ?? "—";
+            wsAlerts.Cell(r, 5).Value = a.AlertType;
+            wsAlerts.Cell(r, 6).Value = a.Severity;
+            wsAlerts.Cell(r, 7).Value = a.RiskScore;
+            wsAlerts.Cell(r, 8).Value = a.DistanceKm != null ? $"{a.DistanceKm:0.##}" : "—";
+            wsAlerts.Cell(r, 9).Value = a.TravelSpeedKmh != null ? $"{a.TravelSpeedKmh:0.#}" : "—";
+            wsAlerts.Cell(r, 10).Value = a.AssignedAreaCode ?? "—";
+            wsAlerts.Cell(r, 11).Value = a.DetectedArea ?? "—";
+            wsAlerts.Cell(r, 12).Value = a.Status;
+            StyleDataRow(wsAlerts, r, aHdrs.Length, i % 2 == 1);
+        }
+
+        var wsBat = wb.Worksheets.Add("VongDoi_LoTem");
+        string[] bHdrs = ["Mã lô", "Sản phẩm", "Số lô SX", "Vòng đời", "SL Tem", "Đã KH", "Vô hiệu", "Phiếu xuất", "Đại lý", "Khu vực"];
+        WriteHeader(wsBat, bHdrs, [18, 26, 16, 20, 10, 10, 10, 16, 16, 14]);
+        for (int i = 0; i < batches.Count; i++)
+        {
+            var b = batches[i];
+            int r = i + 2;
+            wsBat.Cell(r, 1).Value = b.Code;
+            wsBat.Cell(r, 2).Value = b.ProductName;
+            wsBat.Cell(r, 3).Value = b.LotNo;
+            wsBat.Cell(r, 4).Value = b.LifecycleStatus;
+            wsBat.Cell(r, 5).Value = b.Quantity;
+            wsBat.Cell(r, 6).Value = b.ActivatedCount;
+            wsBat.Cell(r, 7).Value = b.VoidCount;
+            wsBat.Cell(r, 8).Value = b.AssignedOutNo ?? "—";
+            wsBat.Cell(r, 9).Value = b.AssignedDealerCode ?? "—";
+            wsBat.Cell(r, 10).Value = b.AssignedAreaCode ?? "—";
+            StyleDataRow(wsBat, r, bHdrs.Length, i % 2 == 1);
+        }
+
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        return ms.ToArray();
+    }
+
+    public async Task<byte[]> ExportFraudBiPdfAsync(string? areaCode = null)
+    {
+        var orgName = await ResolveOrgNameAsync();
+        var ent = new StampEnterpriseService(db);
+        var bi = await ent.GetFraudAnalyticsBiAsync(areaCode, 30);
+        var alerts = await ent.ListFraudAlertsAsync(null, null, null, areaCode);
+
+        var doc = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4.Landscape());
+                page.Margin(22);
+                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(8.5f).FontColor("#1E293B"));
+
+                page.Header().Column(col =>
+                {
+                    col.Item().Row(row =>
+                    {
+                        row.RelativeItem().Column(c =>
+                        {
+                            c.Item().Text("BÁO CÁO PHÂN TÍCH CHỐNG GIẢ GPS, RỦI RO LẤN VÙNG & VÒNG ĐỜI TEM QR").FontSize(13).Bold().FontColor("#0F766E");
+                            c.Item().Text($"Đơn vị: {orgName}  |  Ngày xuất: {DateTime.Now:dd/MM/yyyy HH:mm}").FontSize(8.5f).FontColor("#475569");
+                        });
+                        row.ConstantItem(310).AlignRight().Text(
+                            $"Cảnh báo mở: {bi.OpenAlertsCount} | Nghiêm trọng: {bi.CriticalAlertsCount} | Giả mạo: {bi.ConfirmedFakeCount} | Lấn vùng: {bi.GeoAnomalyCount} | Impossible Travel: {bi.ImpossibleTravelCount}")
+                            .FontSize(8).FontColor("#B91C1C").Bold();
+                    });
+                    col.Item().PaddingTop(6).LineHorizontal(1.2f).LineColor("#0F766E");
+                });
+
+                page.Content().PaddingTop(8).Table(table =>
+                {
+                    table.ColumnsDefinition(cols =>
+                    {
+                        cols.ConstantColumn(95);
+                        cols.ConstantColumn(80);
+                        cols.RelativeColumn(1.6f);
+                        cols.ConstantColumn(90);
+                        cols.ConstantColumn(60);
+                        cols.ConstantColumn(45);
+                        cols.ConstantColumn(75);
+                        cols.ConstantColumn(70);
+                        cols.ConstantColumn(75);
+                    });
+                    table.Header(h =>
+                    {
+                        foreach (var t in new[] { "Mã cảnh báo", "QR ID", "Sản phẩm", "Loại gian lận", "Mức độ", "Điểm RR", "Vùng gán/quét", "Vận tốc", "Trạng thái" })
+                            h.Cell().Background("#0F766E").Padding(5).Text(t).FontColor("#FFFFFF").Bold().FontSize(8);
+                    });
+
+                    for (int i = 0; i < Math.Min(alerts.Count, 120); i++)
+                    {
+                        var a = alerts[i];
+                        var bg = (a.Severity is "CRITICAL" or "HIGH") ? "#FEF2F2" : (i % 2 == 1 ? "#F8FAFC" : "#FFFFFF");
+                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(a.AlertNo).Bold();
+                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(a.QrId);
+                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(a.ProductName ?? "—");
+                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(a.AlertType);
+                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(a.Severity).Bold();
+                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).AlignRight().Text(a.RiskScore.ToString());
+                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text($"{a.AssignedAreaCode ?? "-"} -> {a.DetectedArea ?? "-"}");
+                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).AlignRight().Text(a.TravelSpeedKmh != null ? $"{a.TravelSpeedKmh:0} km/h" : "—");
+                        table.Cell().Background(bg).BorderBottom(0.5f).BorderColor("#E2E8F0").Padding(4).Text(a.Status);
+                    }
+                });
+
+                page.Footer().Row(r =>
+                {
+                    r.RelativeItem().Text("MiniStamp QR Shield · Fraud Analytics BI").FontSize(7.5f).FontColor("#64748B");
+                    r.ConstantItem(120).AlignRight().Text(x =>
+                    {
+                        x.Span("Trang ").FontSize(7.5f).FontColor("#64748B");
+                        x.CurrentPageNumber().FontSize(7.5f).FontColor("#64748B");
+                        x.Span(" / ").FontSize(7.5f).FontColor("#64748B");
+                        x.TotalPages().FontSize(7.5f).FontColor("#64748B");
+                    });
+                });
+            });
+        });
         return doc.GeneratePdf();
     }
 

@@ -242,6 +242,18 @@ public class StampBatch : IOrgOwned
     public string CreatedBy { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
+    // ── Enterprise Lifecycle: Generated -> Printed -> AssignedToOutbound -> ActivatedByCustomer -> Revoked/Recalled ──
+    public string LifecycleStatus { get; set; } = "Generated";
+    public string? AssignedOutNo { get; set; }
+    public string? AssignedDealerCode { get; set; }
+    public string? AssignedAreaCode { get; set; }
+    public DateTime? PrintedAt { get; set; }
+    public string? PrintedBy { get; set; }
+    public DateTime? AssignedAt { get; set; }
+    public string? AssignedBy { get; set; }
+    public DateTime? RecalledAt { get; set; }
+    public string? RecallReason { get; set; }
+
     public Product Product { get; set; } = null!;
     public List<Stamp> Stamps { get; set; } = [];
 }
@@ -261,11 +273,15 @@ public class Stamp : IOrgOwned
     public DateTime? ActivatedAt { get; set; }
     public string? ActivatedPhone { get; set; }
     public DateTime? WarrantyEnd { get; set; }
+    public string? WarrantyCustomerName { get; set; }
+    public string? WarrantyVinOrSerial { get; set; }
 
-    // chống giả: đếm số lần quét + mốc
+    // chống giả: đếm số lần quét + mốc + khóa PIN
     public int ScanCount { get; set; }
     public DateTime? FirstScanAt { get; set; }
     public DateTime? LastScanAt { get; set; }
+    public int FailedPinCount { get; set; }
+    public DateTime? PinLockedUntilUtc { get; set; }
 
     // quay thưởng
     public bool HasSpun { get; set; }
@@ -275,7 +291,7 @@ public class Stamp : IOrgOwned
     public Product Product { get; set; } = null!;
 }
 
-// ── Nhật ký quét (truy vết) ──────────────────────────────────────────
+// ── Nhật ký quét (truy vết + GPS) ────────────────────────────────────
 public class ScanLog : IOrgOwned
 {
     public int Id { get; set; }
@@ -284,6 +300,11 @@ public class ScanLog : IOrgOwned
     public DateTime ScannedAt { get; set; } = DateTime.Now;
     public string? Ip { get; set; }
     public string Result { get; set; } = "";   // Genuine / Suspicious / ...
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public string? DetectedArea { get; set; }
+    public string? DeviceFingerprint { get; set; }
+    public int RiskScore { get; set; }
 }
 
 // ── Quà quay thưởng ──────────────────────────────────────────────────
@@ -1016,7 +1037,7 @@ public class InosLicOrder : IOrgOwned
     public string? PackageName { get; set; }            // Tên gói giải pháp
     public decimal PackagePrice { get; set; }           // Đơn giá gói
     public int Qty { get; set; } = 1;                   // Số lượng gói
-    public string? DLCode { get; set; } = "idocNet";    // Mã đại lý giới thiệu
+    public string? DLCode { get; set; } = "DL-VN-01";   // Mã đại lý giới thiệu
     public string? DiscountCode { get; set; }           // Mã giảm giá (:13)
     public decimal TotalAmount { get; set; }            // Tổng tiền tạm tính
     public decimal DiscountAmount { get; set; }         // Số tiền giảm giá

@@ -12,12 +12,15 @@ import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import DashboardPage from './pages/DashboardPage'
 import DealerDistributionPage from './pages/DealerDistributionPage'
+import FraudAndLifecyclePage from './pages/FraudAndLifecyclePage'
 import GenericModulePage from './pages/GenericModulePage'
 import InventoryInPage from './pages/InventoryInPage'
 import InventoryOutPage from './pages/InventoryOutPage'
 import LicenseTemplatesPage from './pages/LicenseTemplatesPage'
 import MediaLibraryPage from './pages/MediaLibraryPage'
+import PublicVerifyPortalPage from './pages/PublicVerifyPortalPage'
 import ReportsHubPage from './pages/ReportsHubPage'
+import ScreensCatalogPage from './pages/ScreensCatalogPage'
 import StampBatchesPage from './pages/StampBatchesPage'
 import VerifyActivationPage from './pages/VerifyActivationPage'
 
@@ -32,6 +35,8 @@ const CORE_ROUTES_META = {
   '/inventory-out': { label: 'Xuất kho & Xuất chéo ĐL', icon: 'car' },
   '/dealer-distribution': { label: 'Đơn đặt hàng & Khuyến mãi', icon: 'order' },
   '/verify': { label: 'Xác thực QR & Bảo hành GPS', icon: 'shield' },
+  '/fraud-bi': { label: 'Chống giả GPS & Vòng đời QR', icon: 'shield' },
+  '/screens-catalog': { label: 'Danh mục 213 Màn hình 1:1', icon: 'layers', count: 213 },
   '/reports': { label: 'Trung tâm Báo cáo', icon: 'chart', count: REPORTS_CATALOG.length },
 }
 
@@ -85,6 +90,7 @@ const MODULE_TABS = [
       { type: 'core', to: '/' },
       { type: 'core', to: '/media' },
       { type: 'core', to: '/license-templates' },
+      { type: 'core', to: '/screens-catalog' },
       { type: 'catalog', id: 'notifications', icon: 'mail' },
     ],
   },
@@ -131,6 +137,7 @@ const MODULE_TABS = [
     icon: 'shield',
     items: [
       { type: 'core', to: '/verify' },
+      { type: 'core', to: '/fraud-bi' },
       { type: 'catalog', id: 'trace-events', icon: 'map' },
       { type: 'catalog', id: 'mst-glns', icon: 'map' },
       { type: 'catalog', id: 'mst-market-areas', icon: 'map' },
@@ -217,7 +224,7 @@ function LoginScreen({ onLoggedIn }) {
         </form>
         <div className="muted" style={{ marginTop: 14, fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>TK mẫu: <span className="mono">admin@lamthao.vn / 123456</span></span>
-          <a href="/Verify" style={{ color: 'var(--brand)', fontWeight: 600 }}>Tra cứu QR công khai</a>
+          <NavLink to="/verify" style={{ color: 'var(--brand)', fontWeight: 600 }}>Tra cứu QR công khai</NavLink>
         </div>
       </div>
     </div>
@@ -342,10 +349,9 @@ function Shell({ user, onLogout }) {
             <span>Tìm nhanh</span>
             <span className="ms-kbd">Ctrl+K</span>
           </button>
-          <a href="/screens/index.html" target="_blank" rel="noreferrer" className="ms-top-btn" title="Thư mục 213 màn hình 1:1">
-            <span>213 Screens</span>
-            <Icon name="external" size={13} />
-          </a>
+          <NavLink to="/screens-catalog" className="ms-top-btn" title="Thư mục 213 màn hình 1:1 Pure React">
+            <span>213 Màn hình</span>
+          </NavLink>
           <a href={PORTAL_URL} target="_blank" rel="noreferrer" className="ms-top-btn">
             <span>Portal</span>
             <Icon name="external" size={13} />
@@ -423,7 +429,7 @@ function Shell({ user, onLogout }) {
           </nav>
 
           <div className="ms-sidebar-foot">
-            <a href="/Verify" target="_blank" rel="noreferrer">Cổng QR</a>
+            <NavLink to="/public-verify">Cổng QR</NavLink>
             <button type="button" className="link-btn" onClick={onLogout}>
               Đăng xuất ({user?.userCode || 'admin'})
             </button>
@@ -481,6 +487,12 @@ function Shell({ user, onLogout }) {
  */
 export default function App() {
   const [user, setUser] = useState(() => getSavedUser())
+  const loc = useLocation()
+  const nav = useNavigate()
+
+  if (!user && loc.pathname.toLowerCase() === '/verify') {
+    return <PublicVerifyPortalPage onGoAdmin={() => nav('/')} />
+  }
 
   if (!user) {
     return <LoginScreen onLoggedIn={u => setUser(u)} />
@@ -500,6 +512,9 @@ export default function App() {
         <Route path="/inventory-out" element={<InventoryOutPage />} />
         <Route path="/dealer-distribution" element={<DealerDistributionPage />} />
         <Route path="/verify" element={<VerifyActivationPage />} />
+        <Route path="/public-verify" element={<PublicVerifyPortalPage />} />
+        <Route path="/fraud-bi" element={<FraudAndLifecyclePage />} />
+        <Route path="/screens-catalog" element={<ScreensCatalogPage />} />
         <Route path="/media" element={<MediaLibraryPage />} />
         <Route path="/license-templates" element={<LicenseTemplatesPage />} />
         <Route path="/reports" element={<ReportsHubPage />} />

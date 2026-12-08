@@ -33,6 +33,20 @@ export function StatusBadge({ value }) {
     '0': ['danger', 'Ngưng'],
     ACTIVE: ['success', 'Hiệu lực'],
     INACTIVE: ['danger', 'Ngưng'],
+    GENERATED: ['secondary', 'Mới sinh mã'],
+    PRINTED: ['info', 'Đã in tem'],
+    ASSIGNEDTOOUTBOUND: ['primary', 'Đã xuất kho ĐL'],
+    ACTIVATEDBYCUSTOMER: ['success', 'Khách đã KH'],
+    RECALLED: ['danger', 'Đã thu hồi'],
+    REVOKED: ['dark', 'Đã vô hiệu'],
+    OPEN: ['danger', 'Cảnh báo mới'],
+    INVESTIGATING: ['warning', 'Đang điều tra'],
+    CONFIRMED_FAKE: ['danger', 'Xác nhận giả'],
+    DISMISSED: ['dark', 'Đã bỏ qua'],
+    CRITICAL: ['danger', 'Khẩn cấp'],
+    HIGH: ['danger', 'Cao'],
+    MEDIUM: ['warning', 'Trung bình'],
+    LOW: ['success', 'Thấp'],
   }
   const [css, text] = map[v] || ['secondary', value ?? '—']
   return <span className={`badge ${css}`}>{text}</span>
@@ -53,12 +67,24 @@ export function Modal({ title, onClose, size = '', top = false, footer, children
   )
 }
 
-export function Pager({ page, pageSize, total, onPage }) {
-  const pages = Math.max(1, Math.ceil((total || 0) / (pageSize || 20)))
+export function Pager({ page, pageSize, total, onPage, onPageSize }) {
+  const pages = Math.max(1, Math.ceil((total || 0) / (pageSize || 15)))
   return (
     <div className="pager">
       <span>Tổng <b>{total}</b> bản ghi · Trang <b>{page}/{pages}</b></span>
       <div className="row">
+        {onPageSize && (
+          <select
+            aria-label="Số dòng mỗi trang"
+            style={{ width: 'auto', padding: '4px 8px', fontSize: 12 }}
+            value={pageSize}
+            onChange={e => onPageSize(Number(e.target.value))}
+          >
+            <option value={15}>15 / trang</option>
+            <option value={25}>25 / trang</option>
+            <option value={50}>50 / trang</option>
+          </select>
+        )}
         <button type="button" className="btn sm gray" disabled={page <= 1} onClick={() => onPage(page - 1)}>← Trước</button>
         <button type="button" className="btn sm gray" disabled={page >= pages} onClick={() => onPage(page + 1)}>Sau →</button>
       </div>

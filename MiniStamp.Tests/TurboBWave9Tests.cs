@@ -367,7 +367,7 @@ public class TurboBWave9Tests
                 dbA.Database.EnsureCreated();
                 var w9A = new TurboBWave9Service(dbA);
                 await w9A.CreateBrandAsync(new OSPrdCenterMstBrand { BrandCode = "BR-TENANT-A", BrandName = "Tenant A Brand" }, "test");
-                await w9A.CreateModuleAsync(new SysModule { ModuleCode = "MOD-TENANT-A", ModuleName = "Tenant A Mod", SolutionCode = "idocNet.InBrand" }, "test");
+                await w9A.CreateModuleAsync(new SysModule { ModuleCode = "MOD-TENANT-A", ModuleName = "Tenant A Mod", SolutionCode = "VNP.INBRAND" }, "test");
                 await w9A.CreateNotifyAsync(new RptSvNDNotify { NotifyID = "NTF-TENANT-A", NotifyTitle = "Tenant A Notify", NotifyContent = "Body", NotifyDTimeTo = "2099-12-31 23:59" }, "test");
             }
 

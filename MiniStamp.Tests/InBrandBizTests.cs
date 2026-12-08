@@ -829,7 +829,7 @@ public class InBrandBizTests
                 MST = "0109991112", NNTFullName = "Cty CP Wave 4", ContactName = "Nguyễn An",
                 ContactEmail = "an@wave4.vn", NNTMobile = "0912345678",
                 PackageId = "PKG-PRO", PackagePrice = 6000000, Qty = 1,
-                DLCode = "idocNet", DiscountCode = "IDOCNET10",
+                DLCode = "DL-VN-01", DiscountCode = "PROMO10",
                 Password = "password123", Repassword = "password123", AgreeTerms = true
             });
             Assert.True(ok.Ok);
@@ -1020,40 +1020,22 @@ public class InBrandBizTests
             Assert.False(rePrint.Ok);
             Assert.Equal("Inv_InventoryBox_UpdateFlagUsed_InvalidFlagUsed", rePrint.ErrorCode);
 
-            // MVC Form POST Mst_NNT/Update bỏ tick FlagActive (hidden "0" gửi lên) -> lưu FlagActive = "0"
+            // API UpdateMstNNTAsync với FlagActive = "0" -> lưu FlagActive = "0"
             var nnt = await biz.CreateMstNNTAsync(new MstNNT { MST = "0105556667", NNTFullName = "Cty Checkbox", FlagActive = "1" });
             Assert.True(nnt.Ok);
-            var nntCtrl = new MiniStamp.Controllers.Mst_NNTController(db, biz)
-            {
-                TempData = new Microsoft.AspNetCore.Mvc.ViewFeatures.TempDataDictionary(
-                    new Microsoft.AspNetCore.Http.DefaultHttpContext(),
-                    new FakeTempDataProvider()),
-                ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext
-                {
-                    HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
-                    {
-                        Request = { Form = new Microsoft.AspNetCore.Http.FormCollection(new Dictionary<string, Microsoft.Extensions.Primitives.StringValues> { ["FlagActive"] = "0" }) }
-                    }
-                }
-            };
-            await nntCtrl.Update(nnt.Data!.Id, new MstNNTPatch { NNTFullName = "Cty Checkbox Updated" });
+            await biz.UpdateMstNNTAsync(nnt.Data!.Id, new MstNNTPatch { NNTFullName = "Cty Checkbox Updated", FlagActive = "0" });
             var nntDb = await db.MstNNTs.AsNoTracking().FirstAsync(x => x.Id == nnt.Data.Id);
             Assert.Equal("0", nntDb.FlagActive);
             Assert.Equal("Cty Checkbox Updated", nntDb.NNTFullName);
 
-            // MVC POST RegisterController.Create với AgreeTerms = true
-            var regCtrl = new MiniStamp.Controllers.RegisterController(db, biz)
+            // Service RegisterCreateAsync với AgreeTerms = true
+            var regRes = await biz.RegisterCreateAsync(new RegisterCreateRequest
             {
-                TempData = new Microsoft.AspNetCore.Mvc.ViewFeatures.TempDataDictionary(
-                    new Microsoft.AspNetCore.Http.DefaultHttpContext(),
-                    new FakeTempDataProvider())
-            };
-            await regCtrl.Create(new RegisterCreateRequest
-            {
-                MST = "0105556668", NNTFullName = "Cty Reg MVC", ContactName = "Hải",
-                ContactEmail = "hai@regmvc.vn", Password = "password123", Repassword = "password123",
-                DLCode = "idocNet", AgreeTerms = true
+                MST = "0105556668", NNTFullName = "Cty Reg SPA", ContactName = "Hải",
+                ContactEmail = "hai@regspa.vn", Password = "password123", Repassword = "password123",
+                DLCode = "DL-VN-01", AgreeTerms = true
             });
+            Assert.True(regRes.Ok);
             Assert.True(await db.MstNNTs.AnyAsync(x => x.MST == "0105556668"));
             var ord = await db.InosLicOrders.FirstAsync(o => o.MST == "0105556668");
             Assert.Equal("Chờ thanh toán", ord.PaymentStatusDesc);
@@ -1314,10 +1296,4 @@ public class InBrandBizTests
             Assert.Equal(1, await db.MstCustomerTypes.CountAsync());
         }
     }
-}
-
-internal sealed class FakeTempDataProvider : Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataProvider
-{
-    public IDictionary<string, object> LoadTempData(Microsoft.AspNetCore.Http.HttpContext context) => new Dictionary<string, object>();
-    public void SaveTempData(Microsoft.AspNetCore.Http.HttpContext context, IDictionary<string, object> values) { }
 }

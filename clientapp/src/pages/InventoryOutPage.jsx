@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
-import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 
 const emptyLine = () => ({
   productCode: '', productName: '', unitCode: 'BAO', qty: 5, upOut: 265000, upOutDesc: 0, remark: ''
@@ -14,6 +14,8 @@ export default function InventoryOutPage() {
   const [tab, setTab] = useState('out')
   const [rows, setRows] = useState([])
   const [filter, setFilter] = useState({ ifInvOutNo: '', invCodeOut: '', customerCode: '', status: '' })
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
   const [showCreate, setShowCreate] = useState(false)
@@ -26,6 +28,7 @@ export default function InventoryOutPage() {
     try {
       const r = await api.inventoryOuts(f)
       setRows(r.items)
+      setPage(1)
     } catch (e) { flash(false, e.message) }
     finally { setLoading(false) }
   }
@@ -96,7 +99,7 @@ export default function InventoryOutPage() {
             <tbody>
               {loading && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
               {!loading && rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Chưa có phiếu xuất kho.</td></tr>}
-              {!loading && rows.map(r => (
+              {!loading && rows.slice((page - 1) * pageSize, page * pageSize).map(r => (
                 <tr key={r.id} className="clickable" onClick={() => setDetailId(r.id)}>
                   <td className="mono"><b>{r.iF_InvOutNo}</b></td>
                   <td className="mono">{r.invCodeOut} {r.mii_InvName ? `· ${r.mii_InvName}` : ''}</td>
@@ -111,6 +114,7 @@ export default function InventoryOutPage() {
             </tbody>
           </table>
         </div>
+        <Pager page={page} pageSize={pageSize} total={rows.length} onPage={setPage} onPageSize={sz => { setPageSize(sz); setPage(1) }} />
         </>
         )}
       </div>

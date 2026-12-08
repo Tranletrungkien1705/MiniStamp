@@ -199,7 +199,7 @@ public static class TurboBWave6Migration
                 );"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W6 DDL: " + ex.Message); }
         }
         else if (db.Database.IsNpgsql())
         {
@@ -342,7 +342,7 @@ public static class TurboBWave6Migration
                 );"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W6 DDL: " + ex.Message); }
         }
     }
 }

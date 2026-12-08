@@ -123,7 +123,7 @@ public static class TurboBWave5Migration
             };
             foreach (var sql in statements)
             {
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W5 DDL: " + ex.Message); }
             }
         }
         else if (db.Database.IsNpgsql())
@@ -134,7 +134,7 @@ public static class TurboBWave5Migration
             };
             foreach (var sql in statements)
             {
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W5 DDL: " + ex.Message); }
             }
         }
     }
@@ -162,18 +162,18 @@ public static class TurboBWave5Seeder
             db.MstDealers.AddRange(
                 new MstDealer
                 {
-                    DLCode = "idocNet", NetworkID = "NET001", DLName = "Công ty CP Đầu tư & Công nghệ idocNet",
+                    DLCode = "DL-VN-01", NetworkID = "NET001", DLName = "Công ty CP Giải pháp Doanh nghiệp VN",
                     DLType = "DIRECT", DLAddress = "Tầng 19, 27 Huỳnh Thúc Kháng, Đống Đa, Hà Nội",
-                    DLPresentBy = "Nguyễn Văn Tùng", DLEmail = "sales@idocnet.com", DLPhoneNo = "02437761188",
+                    DLPresentBy = "Nguyễn Văn Tùng", DLEmail = "sales@inbrand.vn", DLPhoneNo = "02437761188",
                     ProvinceCode = "01", mp_ProvinceCode = "01", mp_ProvinceName = "Hà Nội",
                     FlagActive = "1", count_MST = 2, LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
                 },
                 new MstDealer
                 {
-                    DLCode = "DL_HCM_01", DLCodeParent = "idocNet", NetworkID = "NET001",
+                    DLCode = "DL_HCM_01", DLCodeParent = "DL-VN-01", NetworkID = "NET001",
                     DLName = "Đại lý Phân phối Giải pháp Miền Nam", DLType = "AGENT",
                     DLAddress = "Số 120 Nguyễn Đình Chiểu, Quận 1, TP HCM",
-                    DLPresentBy = "Trần Minh Quân", DLEmail = "hcm@idocnet.com", DLPhoneNo = "02838221199",
+                    DLPresentBy = "Trần Minh Quân", DLEmail = "hcm@inbrand.vn", DLPhoneNo = "02838221199",
                     ProvinceCode = "79", mp_ProvinceCode = "79", mp_ProvinceName = "TP Hồ Chí Minh",
                     FlagActive = "1", count_MST = 1, LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
                 });
@@ -299,10 +299,10 @@ public static class TurboBWave5Seeder
                 CustomerMST = "0106881234",
                 TInvoiceCode = "TPL.INPUT.01",
                 InvoiceNo = "0000158",
-                NNTFullName = "Công ty Cổ phần Đầu tư và Công nghệ idocNet",
+                NNTFullName = "Công ty Cổ phần Giải pháp Số Doanh nghiệp",
                 NNTFullAdress = "Phòng 1904, 27 Huỳnh Thúc Kháng, Hà Nội",
                 NNTPhone = "02437761188",
-                NNTEmail = "ketoan@idocnet.com",
+                NNTEmail = "ketoan@inbrand.vn",
                 ValGoodsVAT10 = 12000000,
                 ValVAT10 = 1200000,
                 TotalValInvoice = 12000000,

@@ -59,7 +59,7 @@ export default function GenericModulePage() {
   const [msg, setMsg] = useState(null)
   const [editModal, setEditModal] = useState(null)
   const [detailRow, setDetailRow] = useState(null)
-  const pageSize = 15
+  const [pageSize, setPageSize] = useState(15)
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
 
@@ -67,11 +67,11 @@ export default function GenericModulePage() {
     setPage(1); setFilters({}); setMsg(null); setEditModal(null); setDetailRow(null)
   }, [mod?.id])
 
-  const load = async (p = page, f = filters) => {
+  const load = async (p = page, f = filters, ps = pageSize) => {
     if (!mod) return
     setLoading(true)
     try {
-      const params = mod.pageBase === 0 ? { ...f, page: Math.max(0, p - 1), pageSize } : f
+      const params = mod.pageBase === 0 ? { ...f, page: Math.max(0, p - 1), pageSize: ps } : f
       const r = await api.list(mod.path, params)
       const flat = flattenItemRows(r.items)
       setAllRows(flat)
@@ -80,13 +80,13 @@ export default function GenericModulePage() {
     finally { setLoading(false) }
   }
 
-  useEffect(() => { load(page, filters) }, [mod?.id, page])
+  useEffect(() => { load(page, filters, pageSize) }, [mod?.id, page, pageSize])
 
   const rows = useMemo(() => {
     if (mod?.pageBase === 0) return allRows
     const start = (page - 1) * pageSize
     return allRows.slice(start, start + pageSize)
-  }, [allRows, page, mod?.pageBase])
+  }, [allRows, page, pageSize, mod?.pageBase])
 
   const colDefs = useMemo(() => {
     if (mod?.columns && mod.columns.length > 0) {
@@ -98,9 +98,9 @@ export default function GenericModulePage() {
         if (v !== null && typeof v === 'object') return false
         return !['orgID', 'orgId', 'networkID', 'logLUDTimeUTC', 'logLUDTime', 'logLUBy', 'id'].includes(k)
       })
-      return keys.slice(0, 8).map(k => ({ key: k, label: k }))
+      return keys.map(k => ({ key: k, label: k }))
     }
-    return (mod?.fields || []).slice(0, 7).map(f => ({ key: f.name, label: f.label || f.name }))
+    return (mod?.fields || []).map(f => ({ key: f.name, label: f.label || f.name }))
   }, [allRows, mod])
 
   if (!mod) return <div className="card">Không tìm thấy phân hệ.</div>
@@ -272,7 +272,7 @@ export default function GenericModulePage() {
           </tbody>
         </table>
       </div>
-      <Pager page={page} pageSize={pageSize} total={total} onPage={setPage} />
+      <Pager page={page} pageSize={pageSize} total={total} onPage={setPage} onPageSize={s => { setPageSize(s); setPage(1) }} />
 
       {detailRow && (
         <GenericDetailDrawer

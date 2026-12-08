@@ -15,6 +15,7 @@ public partial class AppDbContext : DbContext
     public DbSet<StampBatch> Batches => Set<StampBatch>();
     public DbSet<Stamp> Stamps => Set<Stamp>();
     public DbSet<ScanLog> ScanLogs => Set<ScanLog>();
+    public DbSet<StampFraudAlert> StampFraudAlerts => Set<StampFraudAlert>();
     public DbSet<LotteryReward> Rewards => Set<LotteryReward>();
     public DbSet<MstCustomer> Customers => Set<MstCustomer>();
     public DbSet<InvFInventoryOutDtl> InventoryOutDtls => Set<InvFInventoryOutDtl>();
@@ -131,6 +132,14 @@ public partial class AppDbContext : DbContext
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         b.Entity<ScanLog>().HasQueryFilter(x => x.OrgId == _orgId);
+        b.Entity<StampFraudAlert>(e =>
+        {
+            e.ToTable("StampFraudAlerts");
+            e.HasIndex(x => new { x.OrgId, x.AlertNo }).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.Status, x.Severity });
+            e.HasOne(x => x.Stamp).WithMany().HasForeignKey(x => x.StampId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
         b.Entity<LotteryReward>().HasQueryFilter(x => x.OrgId == _orgId);
 
         b.Entity<MstCustomer>(e =>

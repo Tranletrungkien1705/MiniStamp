@@ -210,7 +210,7 @@ public static class TurboBWave10Migration
                 @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_RptSvNDExchangePointInstPrograms_TenantOrgId_ExchangeNo_ProgramNoSys"" ON ""RptSvNDExchangePointInstPrograms"" (""TenantOrgId"", ""ExchangeNo"", ""ProgramNoSys"");"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W10 DDL: " + ex.Message); }
         }
         else if (db.Database.IsNpgsql())
         {
@@ -253,7 +253,7 @@ public static class TurboBWave10Migration
                 "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_RptSvNDExchangePointInstPrograms_TenantOrgId_ExchangeNo_ProgramNoSys\" ON ministamp.\"RptSvNDExchangePointInstPrograms\" (\"TenantOrgId\", \"ExchangeNo\", \"ProgramNoSys\")"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W10 DDL: " + ex.Message); }
         }
     }
 }

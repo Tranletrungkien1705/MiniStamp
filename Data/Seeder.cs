@@ -719,7 +719,7 @@ public static class Seeder
                     OrderNo = "REG20260001", PaymentCode = "PAY20260001", OrgIdRef = "ORG001",
                     NetworkID = "NET001", MST = "0106881234",
                     PackageId = "PKG-ENTERPRISE", PackageName = "Gói Doanh nghiệp InBrand Enterprise",
-                    PackagePrice = 12000000, Qty = 1, DLCode = "idocNet", DiscountCode = "IDOCNET10",
+                    PackagePrice = 12000000, Qty = 1, DLCode = "DL-VN-01", DiscountCode = "PROMO10",
                     TotalAmount = 12000000, DiscountAmount = 1200000, TotalCost = 10800000,
                     PaymentMethod = "VNPAY", PaymentStatus = "PAID", AgreeTerms = true,
                     Remark = "Đơn đăng ký gói Enterprise cho Supe Lâm Thao",
@@ -886,7 +886,7 @@ public static class Seeder
         if (!await db.MstManageNotifies.AnyAsync())
         {
             db.MstManageNotifies.AddRange(
-                new MstManageNotify { UserCode = "kien@idocnet.com", UserName = "Phạm Văn Kiên", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstManageNotify { UserCode = "kien@minhphat.vn", UserName = "Phạm Văn Kiên", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
                 new MstManageNotify { UserCode = "lan.tt@minhphat.vn", UserName = "Trần Thị Lan", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
                 new MstManageNotify { UserCode = "kcs@lamthao.vn", UserName = "Nguyễn Hoàng KCS", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
             await db.SaveChangesAsync();
@@ -895,9 +895,9 @@ public static class Seeder
         if (!await db.MapUserInNotifyTypes.AnyAsync())
         {
             db.MapUserInNotifyTypes.AddRange(
-                new MapUserInNotifyType { UserCode = "kien@idocnet.com", NotifyType = "WARRANTY_ALERT", FlagNotify = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
-                new MapUserInNotifyType { UserCode = "kien@idocnet.com", NotifyType = "AREA_OVERFLOW", FlagNotify = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
-                new MapUserInNotifyType { UserCode = "kien@idocnet.com", NotifyType = "INV_OUT_APPROVE", FlagNotify = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MapUserInNotifyType { UserCode = "kien@minhphat.vn", NotifyType = "WARRANTY_ALERT", FlagNotify = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MapUserInNotifyType { UserCode = "kien@minhphat.vn", NotifyType = "AREA_OVERFLOW", FlagNotify = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MapUserInNotifyType { UserCode = "kien@minhphat.vn", NotifyType = "INV_OUT_APPROVE", FlagNotify = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
                 new MapUserInNotifyType { UserCode = "lan.tt@minhphat.vn", NotifyType = "AREA_OVERFLOW", FlagNotify = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
                 new MapUserInNotifyType { UserCode = "kcs@lamthao.vn", NotifyType = "WARRANTY_ALERT", FlagNotify = "0", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
             await db.SaveChangesAsync();
@@ -2191,6 +2191,79 @@ public static class Seeder
         await TurboBWave11Seeder.SeedAsync(db);
         await Wave13RichSeeder.SeedAsync(db);
         await MiniStamp.Endpoints.MasterCatalogSeeder.SeedAsync(db);
+
+        // ── Enterprise Lifecycle & Fraud Alert Seeding ──
+        var seedBatches = await db.Batches.OrderBy(b => b.Id).ToListAsync();
+        var dirtyBatch = false;
+        foreach (var b in seedBatches)
+        {
+            if (string.IsNullOrWhiteSpace(b.LifecycleStatus))
+            {
+                b.LifecycleStatus = "AssignedToOutbound";
+                b.AssignedAreaCode ??= "MB";
+                dirtyBatch = true;
+            }
+            if (b.LifecycleStatus == "Generated" && await db.Stamps.AnyAsync(s => s.BatchId == b.Id && s.Status == StampStatus.Activated))
+            {
+                b.LifecycleStatus = "ActivatedByCustomer";
+                b.AssignedAreaCode ??= "MB";
+                dirtyBatch = true;
+            }
+        }
+        if (dirtyBatch) await db.SaveChangesAsync();
+
+        if (!await db.StampFraudAlerts.AnyAsync())
+        {
+            var firstStamp = await db.Stamps.Include(s => s.Product).Include(s => s.Batch).OrderBy(s => s.Id).FirstOrDefaultAsync();
+            if (firstStamp != null)
+            {
+                db.StampFraudAlerts.AddRange(
+                    new StampFraudAlert
+                    {
+                        AlertNo = "FRD-260801-0001",
+                        StampId = firstStamp.Id,
+                        QrId = firstStamp.QrId,
+                        ProductId = firstStamp.ProductId,
+                        ProductName = firstStamp.Product?.Name,
+                        BatchId = firstStamp.BatchId,
+                        BatchCode = firstStamp.Batch?.Code,
+                        AlertType = "IMPOSSIBLE_TRAVEL",
+                        Severity = "CRITICAL",
+                        RiskScore = 92,
+                        PreviousLat = 21.0285,
+                        PreviousLng = 105.8542,
+                        CurrentLat = 10.8231,
+                        CurrentLng = 106.6297,
+                        DistanceKm = 1138.5,
+                        TravelSpeedKmh = 2277.0,
+                        AssignedAreaCode = "MB",
+                        DetectedArea = "MN",
+                        IpAddress = "118.70.12.45",
+                        Status = "OPEN",
+                        DetectedAtUtc = DateTime.UtcNow.AddHours(-6)
+                    },
+                    new StampFraudAlert
+                    {
+                        AlertNo = "FRD-260801-0002",
+                        StampId = firstStamp.Id,
+                        QrId = firstStamp.QrId,
+                        ProductId = firstStamp.ProductId,
+                        ProductName = firstStamp.Product?.Name,
+                        BatchId = firstStamp.BatchId,
+                        BatchCode = firstStamp.Batch?.Code,
+                        AlertType = "GEO_ANOMALY",
+                        Severity = "HIGH",
+                        RiskScore = 60,
+                        AssignedAreaCode = "MB",
+                        DetectedArea = "MT",
+                        IpAddress = "14.161.22.91",
+                        Status = "INVESTIGATING",
+                        ResolutionNote = "Đang xác minh với đại lý khu vực miền Trung",
+                        DetectedAtUtc = DateTime.UtcNow.AddDays(-1)
+                    });
+                await db.SaveChangesAsync();
+            }
+        }
     }
 
     /// <summary>
@@ -2209,7 +2282,7 @@ public static class Seeder
             var stmt = raw.Replace("CREATE TABLE \"", "CREATE TABLE IF NOT EXISTS \"", StringComparison.OrdinalIgnoreCase)
                           .Replace("CREATE UNIQUE INDEX \"", "CREATE UNIQUE INDEX IF NOT EXISTS \"", StringComparison.OrdinalIgnoreCase)
                           .Replace("CREATE INDEX \"", "CREATE INDEX IF NOT EXISTS \"", StringComparison.OrdinalIgnoreCase);
-            try { await db.Database.ExecuteSqlRawAsync(stmt); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(stmt); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("SQLite DDL warning: {0}", ex.Message); }
         }
 
         // 2) Đồng bộ từng cột còn thiếu trên mọi bảng đang tồn tại (PRAGMA table_info)
@@ -2246,7 +2319,7 @@ public static class Seeder
                     : clr == typeof(decimal) || clr == typeof(double) || clr == typeof(float) ? " NOT NULL DEFAULT '0'"
                     : " NOT NULL DEFAULT ''";
                 var alterSql = $"ALTER TABLE \"{tableName}\" ADD COLUMN \"{colName}\" {sqlType}{defaultClause};";
-                try { await db.Database.ExecuteSqlRawAsync(alterSql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(alterSql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("SQLite column warning: {0}", ex.Message); }
             }
         }
     }
@@ -2299,6 +2372,6 @@ public static class Seeder
         }
 
         foreach (var s in sql)
-            try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync(s); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Postgres DDL warning: {0}", ex.Message); }
     }
 }

@@ -161,33 +161,17 @@ public class Wave13Tests
             Assert.True(mail.Ok);
             Assert.Equal("SENT", mail.Data!.Status);
 
-            var mvc = new Wave13MvcController(w13, db);
-            Assert.IsType<ViewResult>(await mvc.Connector(null, null));
-            Assert.IsType<ViewResult>(await mvc.Popup(null));
-            Assert.IsType<ViewResult>(await mvc.Popups(null));
-            Assert.IsType<ViewResult>(await mvc.Standalone(null, null));
-            Assert.IsType<ViewResult>(await mvc.Template1Vat(null));
-            Assert.IsType<ViewResult>(await mvc.TemplateNVat(null));
-            Assert.IsType<ViewResult>(await mvc.Mau1VAT(null));
-            Assert.IsType<ViewResult>(await mvc.MauBasic(null));
-            Assert.IsType<ViewResult>(await mvc.MauKHX20(null));
-            Assert.IsType<ViewResult>(await mvc.MauNVAT(null));
-            Assert.IsType<ViewResult>(await mvc.LoadProvince(null));
-            Assert.IsType<ViewResult>(await mvc.LoadDistrict("01", null));
-            Assert.IsType<ViewResult>(await mvc.LoadMst_DistrictInSolution("01", null));
-            Assert.IsType<ViewResult>(await mvc.LoadMst_NNT(null, null));
-            Assert.IsType<ViewResult>(await mvc.BindDataMst_Inventory(null, null));
-            Assert.IsType<ViewResult>(await mvc.GetUserMapInventory("KHO.TONG"));
-            Assert.IsType<ViewResult>(await mvc.Index_BK(null, null));
-            Assert.IsType<ViewResult>(mvc.Create_BK());
-            Assert.IsType<ViewResult>(await mvc.Detail_BK(null));
-            Assert.IsType<ViewResult>(await mvc.Update_BK(null));
-            Assert.IsType<ViewResult>(await mvc.ExportCross(null));
-            Assert.IsType<ViewResult>(await mvc.ShowPopupLicense(null));
-            Assert.IsType<ViewResult>(await mvc.SendMail(null));
-            Assert.IsType<ViewResult>(await mvc.SendMailActive(null));
-            Assert.IsType<ViewResult>(await mvc.SendMailIsDelete(null));
-            Assert.IsType<ViewResult>(await mvc.SendMailRegister(null));
+            var api = new ApiV1Wave13Controller(w13, new InBrandBizService(db));
+            Assert.IsType<OkObjectResult>(await api.ListMedia(null, null));
+            Assert.IsType<OkObjectResult>(await api.GetLicensePackages(null));
+            Assert.IsType<OkObjectResult>(await api.ListInvoiceTemplates());
+            Assert.IsType<OkObjectResult>(api.ListEmailTemplates());
+            Assert.IsType<OkObjectResult>(await api.LoadProvinces(null));
+            Assert.IsType<OkObjectResult>(await api.LoadDistricts("01", null));
+            Assert.IsType<OkObjectResult>(await api.LoadNnts(null, null));
+            Assert.IsType<OkObjectResult>(await api.BindDataInventories(null, null, null, 0, 20));
+            Assert.IsType<OkObjectResult>(await api.GetUserMapInventory("KHO.TONG"));
+            Assert.IsType<OkObjectResult>(await api.ListPrintTempsBk(null, null, null, 0, 20));
         }
     }
 }

@@ -343,6 +343,23 @@ export const api = {
   /** Xuất Excel (.xlsx) & PDF chuẩn */
   exportStampExcel: () => downloadFile(`${BASE}/export/stamp.xlsx`, {}, 'MiniStamp-Report.xlsx'),
   exportStampPdf: () => downloadFile(`${BASE}/export/stamp.pdf`, {}, 'MiniStamp-Report.pdf'),
+  exportFraudBiExcel: (areaCode = '') => downloadFile(`${BASE}/export/fraud-bi.xlsx` + qs({ areaCode }), {}, 'MiniStamp-FraudBI.xlsx'),
+  exportFraudBiPdf: (areaCode = '') => downloadFile(`${BASE}/export/fraud-bi.pdf` + qs({ areaCode }), {}, 'MiniStamp-FraudBI.pdf'),
   exportTableExcel: (payload) => downloadFile(`${BASE}/export/table.xlsx`, { method: 'POST', body: payload }, payload?.fileName || 'ministamp-table.xlsx'),
   exportTablePdf: (payload) => downloadFile(`${BASE}/export/table.pdf`, { method: 'POST', body: payload }, payload?.fileName || 'ministamp-table.pdf'),
+
+  /** Public QR Verify Portal (AllowAnonymous) & Enterprise Anti-Fraud / Batch Lifecycle */
+  publicSampleStamps: (count = 4) => apiFetch('/public/sample-stamps' + qs({ count })).then(extractList),
+  publicVerify: (b) => apiFetch('/public/verify', { method: 'POST', body: b }),
+  publicActivateWarranty: (b) => apiFetch('/public/activate-warranty', { method: 'POST', body: b }),
+  publicSpin: (code) => apiFetch(`/public/spin/${encodeURIComponent(code)}`, { method: 'POST' }),
+
+  fraudAlerts: (f) => apiFetch('/stamp-pro/fraud-alerts' + qs(f)).then(extractList),
+  resolveFraudAlert: (id, b) => apiFetch(`/stamp-pro/fraud-alerts/${id}/resolve`, { method: 'POST', body: b }),
+  proBatches: (f) => apiFetch('/stamp-pro/batches' + qs(f)).then(extractList),
+  markBatchPrinted: (id) => apiFetch(`/stamp-pro/batches/${id}/mark-printed`, { method: 'POST' }),
+  assignBatchOutbound: (id, b) => apiFetch(`/stamp-pro/batches/${id}/assign-outbound`, { method: 'POST', body: b }),
+  recallBatch: (id, b) => apiFetch(`/stamp-pro/batches/${id}/recall`, { method: 'POST', body: b }),
+  proWarranties: (f) => apiFetch('/stamp-pro/warranties' + qs(f)).then(extractList),
+  fraudAnalyticsBi: (f) => apiFetch('/stamp-pro/bi/fraud-analytics' + qs(f)),
 }

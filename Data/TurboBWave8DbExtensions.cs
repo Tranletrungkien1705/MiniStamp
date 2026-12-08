@@ -177,7 +177,7 @@ public static class TurboBWave8Migration
                 @"CREATE INDEX IF NOT EXISTS ""IX_MstDistricts_OrgId_ProvinceCode"" ON ""MstDistricts"" (""OrgId"", ""ProvinceCode"");"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W8 DDL: " + ex.Message); }
         }
         else if (db.Database.IsNpgsql())
         {
@@ -213,7 +213,7 @@ public static class TurboBWave8Migration
                 "CREATE INDEX IF NOT EXISTS \"IX_MstDistricts_OrgId_ProvinceCode\" ON ministamp.\"MstDistricts\" (\"OrgId\", \"ProvinceCode\")"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W8 DDL: " + ex.Message); }
         }
     }
 }

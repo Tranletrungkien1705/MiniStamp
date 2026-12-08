@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MiniStamp.Data;
@@ -29,7 +30,14 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 builder.Services.AddScoped<ITenantContext, TenantContext>();
 builder.Services.AddScoped<IStampService, StampService>();
 builder.Services.AddScoped<IInBrandBizService, InBrandBizService>();
+builder.Services.AddScoped<IStampEnterpriseService, StampEnterpriseService>();
 builder.Services.AddScoped<IStampExportService, StampExportService>();
+builder.Services.Configure<ForwardedHeadersOptions>(opts =>
+{
+    opts.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    opts.KnownNetworks.Clear();
+    opts.KnownProxies.Clear();
+});
 builder.Services.AddScoped<ITurboBService, TurboBService>();
 builder.Services.AddScoped<ITurboBWave2Service, TurboBWave2Service>();
 builder.Services.AddScoped<ITurboBWave3Service, TurboBWave3Service>();
@@ -58,7 +66,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthorization();
 builder.Services.AddFleetObs();
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllers();
 
 var app = builder.Build();
 if (DbUtil.IsPostgres(conn))
@@ -80,6 +88,7 @@ else
     await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
 }
 
+app.UseForwardedHeaders();
 app.UseFleetObs();
 FleetObs.ReportLicense(ssoAuthority, "ministamp");
 app.UseCors();
@@ -210,8 +219,7 @@ app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
 });
 
 app.MapMasterCatalogEndpoints();
-app.MapControllerRoute(name: "invf_out", pattern: "InvF_InventoryOut/{action=BindDataInFInventoryOut}/{id?}", defaults: new { controller = "InventoryOut" });
-app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapControllers();
 app.MapFallbackToFile("index.html");
 app.Run();
 

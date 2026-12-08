@@ -194,7 +194,7 @@ public class SysModule : IOrgOwned
 
     public string ModuleCode { get; set; } = "";           // Mã module (:11)
     public string? NetworkID { get; set; }                 // Mã mạng lưới (:13)
-    public string? SolutionCode { get; set; } = "idocNet.TVAN.HDDT"; // Mã giải pháp (:15)
+    public string? SolutionCode { get; set; } = "VNP.TVAN.HDDT"; // Mã giải pháp (:15)
     public string ModuleName { get; set; } = "";           // Tên module (:17)
     public string? Description { get; set; }               // Mô tả chi tiết module (:19)
     public int QtyInvoice { get; set; }                    // Số lượng hóa đơn/tem cấp phép (:21)

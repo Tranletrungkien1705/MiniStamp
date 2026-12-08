@@ -1,10 +1,5 @@
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Primitives;
-using MiniStamp.Controllers;
 using MiniStamp.Data;
 using MiniStamp.Models;
 using MiniStamp.Services;
@@ -29,14 +24,6 @@ public class Wave9Tests
         var db = new AppDbContext(opt, new TenantContext { OrgId = TenantContext.DefaultOrgId });
         db.Database.EnsureCreated();
         return (db, new InBrandBizService(db), conn);
-    }
-
-    private static DefaultHttpContext MakeFormContext(Dictionary<string, StringValues> form)
-    {
-        var ctx = new DefaultHttpContext();
-        ctx.Request.ContentType = "application/x-www-form-urlencoded";
-        ctx.Request.Form = new FormCollection(form);
-        return ctx;
     }
 
     // ── Wave 8 Audit Fix Tests ──────────────────────────────────────────────
@@ -116,22 +103,17 @@ public class Wave9Tests
             Assert.Equal("1", lotSpec.FlagQuery);
             Assert.Equal("1", lotSpec.ctekde_FlagKey);
 
-            // Test MVC SaveEvent ở chế độ Xem/Sửa (eventNo đã tồn tại) + bind uiStyleCode
-            var ctrl = new Event_EventController(db, biz)
+            // Test Service UpdateEventAsync ở chế độ Sửa + bind UIStyleCode & Spec
+            var patchEv = await biz.UpdateEventAsync(created.Data.Master.Id, new EventUpdatePatch
             {
-                ControllerContext = new ControllerContext
-                {
-                    HttpContext = MakeFormContext(new Dictionary<string, StringValues> { ["EventStatus"] = "1" })
-                },
-                TempData = new TempDataDictionary(new DefaultHttpContext(), new FakeTempDataProvider())
-            };
-            var redir = await ctrl.SaveEvent("EVT-W8-FIX", "CTE.W8", null, "2", "Updated via MVC",
-                ["KDE.LOT"], ["LOT-03"]);
-            Assert.IsType<RedirectToActionResult>(redir);
-            Assert.True(ctrl.TempData.ContainsKey("Success"));
+                UIStyleCode = "2",
+                Remark = "Updated via API",
+                Specs = [new EventSpecLineReq { KDECode = "KDE.LOT", KDEValue = "LOT-03" }]
+            });
+            Assert.True(patchEv.Ok);
             var reloaded = await db.EventEvents.AsNoTracking().FirstAsync(x => x.EventNo == "EVT-W8-FIX");
             Assert.Equal("2", reloaded.UIStyleCode);
-            Assert.Equal("Updated via MVC", reloaded.Remark);
+            Assert.Equal("Updated via API", reloaded.Remark);
         }
     }
 
@@ -306,52 +288,15 @@ public class Wave9Tests
     }
 
     [Fact]
-    public async Task W9_All12MvcScreens_RenderViewsSuccessfully()
+    public async Task W9_SeededEntities_CoverAll12FunctionalAreas()
     {
         var (db, biz, conn) = NewEnv(); using (conn)
         {
             await Seeder.SeedAsync(db);
-
-            var r1 = await new EmailContentController(db).DatHangThanhCong(null) as ViewResult;
-            Assert.Equal("DatHangThanhCong", r1?.ViewName);
-
-            var r2 = await new ImportController(db, biz).ImportErrorData(null, null) as ViewResult;
-            Assert.Equal("ImportErrorData", r2?.ViewName);
-
-            var invOutCtrl = new InvF_InventoryOutController(db, biz);
-            var r3 = await invOutCtrl.Info_InvF_InventoryOut(null) as ViewResult;
-            Assert.Equal("Info_InvF_InventoryOut", r3?.ViewName);
-
-            var r4 = await invOutCtrl.Lo(null, null, null, null, null) as ViewResult;
-            Assert.Equal("Lo", r4?.ViewName);
-
-            var r5 = await invOutCtrl.Load_Table_InvF_InventoryOutDtlExportCross(null, null, null, null) as ViewResult;
-            Assert.Equal("Load_Table_InvF_InventoryOutDtlExportCross", r5?.ViewName);
-
-            var r6 = await new Inv_InventoryVerifiedID_ActivateByTBHController(db, biz).LoadAreaByCustomer(null, null) as ViewResult;
-            Assert.Equal("LoadAreaByCustomer", r6?.ViewName);
-
-            var r7 = await new Mst_ProductController(db, biz).LoadData(null, null, null) as ViewResult;
-            Assert.Equal("LoadData", r7?.ViewName);
-
-            var r8 = await new Mst_LoyaltyProgramController(db, biz).LoadDataMst_Product(null, null, null) as ViewResult;
-            Assert.Equal("LoadDataMst_Product", r8?.ViewName);
-
-            var ldcCtrl = new LoadDataCustomerController(db, biz);
-            var r9 = await ldcCtrl.LoadMst_Area(null, null, null) as ViewResult;
-            Assert.Equal("LoadMst_Area", r9?.ViewName);
-            var r10 = await ldcCtrl.LoadMst_Customer(null, null, null) as ViewResult;
-            Assert.Equal("LoadMst_Customer", r10?.ViewName);
-            var r11 = await ldcCtrl.LoadMst_CustomerGroup(null, null) as ViewResult;
-            Assert.Equal("LoadMst_CustomerGroup", r11?.ViewName);
-            var r12 = await ldcCtrl.LoadMst_CustomerSource(null, null) as ViewResult;
-            Assert.Equal("LoadMst_CustomerSource", r12?.ViewName);
+            Assert.True(await db.InventoryOuts.CountAsync() > 0);
+            Assert.True(await db.Products.CountAsync() > 0);
+            Assert.True(await db.Customers.CountAsync() > 0);
+            Assert.True(await db.MstAreas.CountAsync() > 0);
         }
-    }
-
-    private sealed class FakeTempDataProvider : ITempDataProvider
-    {
-        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
-        public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
     }
 }

@@ -295,7 +295,7 @@ public static class TurboBWave9Migration
                 @"CREATE INDEX IF NOT EXISTS ""IX_InvoiceSseLogs_TenantOrgId_InvoiceCode"" ON ""InvoiceSseLogs"" (""TenantOrgId"", ""InvoiceCode"");"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W9 DDL: " + ex.Message); }
         }
         else if (db.Database.IsNpgsql())
         {
@@ -351,7 +351,7 @@ public static class TurboBWave9Migration
                 "CREATE INDEX IF NOT EXISTS \"IX_InvoiceSseLogs_TenantOrgId_InvoiceCode\" ON ministamp.\"InvoiceSseLogs\" (\"TenantOrgId\", \"InvoiceCode\")"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W9 DDL: " + ex.Message); }
         }
     }
 }
@@ -463,8 +463,8 @@ public static class TurboBWave9Seeder
         if (!await db.SysModules.AnyAsync())
         {
             db.SysModules.AddRange(
-                new SysModule { ModuleCode = "MOD.TVAN.HDDT", NetworkID = "NET001", SolutionCode = "idocNet.TVAN.HDDT", ModuleName = "Phát hành Hóa đơn điện tử TVAN", Description = "Ký số, phát hành và gửi CQT theo TT78", QtyInvoice = 5000, ValCapacity = 2048m, FlagActive = "1", ss_SolutionCode = "idocNet.TVAN.HDDT", ss_SolutionName = "Giải pháp Hóa đơn điện tử", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
-                new SysModule { ModuleCode = "MOD.INBRAND.STAMP", NetworkID = "NET001", SolutionCode = "idocNet.InBrand", ModuleName = "Quản lý Tem QR chống giả", Description = "Sinh tem, kích hoạt lô và truy xuất nguồn gốc", QtyInvoice = 100000, ValCapacity = 10240m, FlagActive = "1", ss_SolutionCode = "idocNet.InBrand", ss_SolutionName = "Giải pháp Chống giả InBrand", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
+                new SysModule { ModuleCode = "MOD.TVAN.HDDT", NetworkID = "NET001", SolutionCode = "VNP.TVAN.HDDT", ModuleName = "Phát hành Hóa đơn điện tử TVAN", Description = "Ký số, phát hành và gửi CQT theo TT78", QtyInvoice = 5000, ValCapacity = 2048m, FlagActive = "1", ss_SolutionCode = "VNP.TVAN.HDDT", ss_SolutionName = "Giải pháp Hóa đơn điện tử", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new SysModule { ModuleCode = "MOD.INBRAND.STAMP", NetworkID = "NET001", SolutionCode = "VNP.InBrand", ModuleName = "Quản lý Tem QR chống giả", Description = "Sinh tem, kích hoạt lô và truy xuất nguồn gốc", QtyInvoice = 100000, ValCapacity = 10240m, FlagActive = "1", ss_SolutionCode = "VNP.InBrand", ss_SolutionName = "Giải pháp Chống giả InBrand", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
             await db.SaveChangesAsync();
         }
 

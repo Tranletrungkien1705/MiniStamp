@@ -124,7 +124,7 @@ public class TurboBWave3Tests
             var ord = await w3.BuyPackageOrderAsync(new BuyPackageRequest
             {
                 MST = "0106881234",
-                DiscountCode = "IDOCNET10",
+                DiscountCode = "PROMO10",
                 Packages = new() { new() { PackageId = "PKG-PRO", Qty = 1, FlagActive = "1" } }
             });
             Assert.True(ord.Ok);

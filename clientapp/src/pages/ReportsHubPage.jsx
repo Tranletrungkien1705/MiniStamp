@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { api, exportRowsCsv, extractList } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
-import { Flash, PickerField } from '../components/UiKit'
+import { Flash, Pager, PickerField } from '../components/UiKit'
 
 function detectRptPicker(name = '') {
   const n = name.toLowerCase()
@@ -22,6 +22,8 @@ export default function ReportsHubPage() {
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
 
   const groups = useMemo(() => ['ALL', ...Array.from(new Set(REPORTS_CATALOG.map(r => r.wave)))], [])
 
@@ -47,7 +49,7 @@ export default function ReportsHubPage() {
   }
 
   useEffect(() => {
-    setFilters({}); setResult(null); setErr('')
+    setFilters({}); setResult(null); setErr(''); setPage(1)
     if (active) runReport(active, {})
   }, [active?.id])
 
@@ -59,9 +61,12 @@ export default function ReportsHubPage() {
       for (const k of Object.keys(result)) {
         if (Array.isArray(result[k])) return result[k]
       }
+      return [result]
     }
     return []
   }, [result])
+
+  const pageRows = useMemo(() => rows.slice((page - 1) * pageSize, page * pageSize), [rows, page, pageSize])
 
   const cols = useMemo(() => {
     if (rows.length === 0) return []
@@ -195,7 +200,7 @@ export default function ReportsHubPage() {
                       Không có bản ghi nào khớp điều kiện lọc hiện tại.
                     </td></tr>
                   )}
-                  {rows.slice(0, 100).map((r, i) => (
+                  {pageRows.map((r, i) => (
                     <tr key={i}>
                       {cols.map(c => <td key={c}>{r[c] === null || r[c] === undefined ? '—' : String(r[c])}</td>)}
                     </tr>
@@ -203,6 +208,7 @@ export default function ReportsHubPage() {
                 </tbody>
               </table>
             </div>
+            <Pager page={page} pageSize={pageSize} total={rows.length} onPage={setPage} onPageSize={sz => { setPageSize(sz); setPage(1) }} />
           </div>
         )}
       </div>

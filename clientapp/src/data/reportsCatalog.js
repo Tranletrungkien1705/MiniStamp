@@ -282,4 +282,15 @@ export const REPORTS_CATALOG = [
       { name: 'toDate', label: 'Đến ngày', type: 'date' },
     ]
   },
+  {
+    id: 'rpt-fraud-bi',
+    wave: 'Chống giả BI',
+    code: 'StampFraudAnalyticsBI',
+    title: 'Phân tích Cảnh báo Chống giả GPS & Lấn vùng (Pro BI)',
+    path: '/stamp-pro/bi/fraud-analytics',
+    filters: [
+      { name: 'areaCode', label: 'Mã khu vực (MB/MT/MN)', type: 'text' },
+      { name: 'days', label: 'Số ngày phân tích', type: 'number' },
+    ]
+  },
 ]

@@ -1,6 +1,5 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using MiniStamp.Controllers;
 using MiniStamp.Data;
 using MiniStamp.Models;
 using MiniStamp.Services;
@@ -94,19 +93,22 @@ public class Wave7Tests
     }
 
     [Fact]
-    public async Task W6Fix_InfoInvFInventoryIn_CreateMode_ReturnsNewModelNotExisting()
+    public async Task W6Fix_InventoryInList_And_UniqueCodeGeneration_DoesNotLoadExistingReceipt()
     {
         var (db, biz, conn) = NewEnv(); using (conn)
         {
             db.InventoryIns.Add(new InvFInventoryIn { IF_InvInNo = "PNK-EXIST-99", InvCodeIn = "KHO.HN" });
             await db.SaveChangesAsync();
 
-            var ctrl = new InventoryInController(db, biz);
-            var res = await ctrl.Info_InvF_InventoryIn(null, "create") as Microsoft.AspNetCore.Mvc.ViewResult;
-            Assert.NotNull(res);
-            var model = Assert.IsType<InvFInventoryIn>(res!.Model);
-            Assert.Equal(0, model.Id);
-            Assert.NotEqual("PNK-EXIST-99", model.IF_InvInNo);
+            var created = await biz.CreateInventoryInAsync(new InvFInventoryIn
+            {
+                IF_InvInNo = $"PNK-NEW-{DateTime.UtcNow:yyyyMMddHHmmss}",
+                InvCodeIn = "KHO.HN",
+                InvInType = "NHAP.KHO",
+                IF_InvInStatus = "PENDING"
+            });
+            Assert.True(created.Ok);
+            Assert.NotEqual("PNK-EXIST-99", created.Data!.IF_InvInNo);
         }
     }
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDate, fmtNum, todayIso } from '../api'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
-import { Flash, Modal, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
+import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
 
 /**
  * Trang quản lý Lô tem QR, Đợt sinh tem, Kho bí mật & Thùng hộp và Mẫu tem in.
@@ -40,13 +40,15 @@ function BatchesTab({ flash }) {
   const [batches, setBatches] = useState([])
   const [stamps, setStamps] = useState([])
   const [q, setQ] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [openBatchId, setOpenBatchId] = useState(null)
   const [showGen, setShowGen] = useState(false)
 
   const load = async () => {
     try {
       const [b, s] = await Promise.all([api.batches(), api.stamps({ q })])
-      setBatches(b.items); setStamps(s.items)
+      setBatches(b.items); setStamps(s.items); setPage(1)
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
@@ -88,13 +90,13 @@ function BatchesTab({ flash }) {
         </table>
       </div>
 
-      <div className="section-h"><span>Danh sách Tem QR gần nhất ({stamps.length})</span></div>
+      <div className="section-h"><span>Danh sách Tem QR ({stamps.length})</span></div>
       <div className="table-wrap">
         <table>
           <thead><tr><th>QR ID</th><th>PIN</th><th>Sản phẩm</th><th>Mã lô</th><th className="right">Lượt quét</th><th>SĐT kích hoạt</th><th>Trạng thái</th></tr></thead>
           <tbody>
             {stamps.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Không có tem.</td></tr>}
-            {stamps.slice(0, 50).map(s => (
+            {stamps.slice((page - 1) * pageSize, page * pageSize).map(s => (
               <tr key={s.id}>
                 <td className="mono"><b>{s.qrId}</b></td>
                 <td className="mono">{s.pin}</td>
@@ -108,6 +110,7 @@ function BatchesTab({ flash }) {
           </tbody>
         </table>
       </div>
+      <Pager page={page} pageSize={pageSize} total={stamps.length} onPage={setPage} onPageSize={sz => { setPageSize(sz); setPage(1) }} />
 
       {openBatchId && (
         <BatchDetailModal
@@ -143,7 +146,7 @@ function BatchDetailModal({ id, onClose, onRevoked }) {
       LotNo: b.lotNo || '',
       QR_ID: s.qrId,
       PIN: s.pin,
-      Verify_URL: `${origin}/Verify?code=${encodeURIComponent(s.qrId)}`,
+      Verify_URL: `${origin}/verify?code=${encodeURIComponent(s.qrId)}`,
       ScanCount: s.scanCount,
       Status: s.statusText,
     }))
@@ -390,7 +393,7 @@ function GenTimesDetailModal({ id, onClose }) {
       LotNo: v.productionLotNo || g.productionLotNo || '',
       IDNo: v.iDNo || v.idNo,
       PIN: v.pIN || v.pin || '',
-      Verify_URL: `${origin}/Verify?code=${encodeURIComponent(v.iDNo || v.idNo || '')}`,
+      Verify_URL: `${origin}/verify?code=${encodeURIComponent(v.iDNo || v.idNo || '')}`,
       StampType: v.stampType || g.qrType,
     }))
     exportRowsCsv(`DotSinhTem_${g.genTimesNo}_QR_PIN.csv`, list.length ? list : [g])

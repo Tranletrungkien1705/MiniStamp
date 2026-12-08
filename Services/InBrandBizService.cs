@@ -677,7 +677,7 @@ public class RegisterCreateRequest
     public string? PackageName { get; set; } = "Gói Chuyên nghiệp InBrand Pro";
     public decimal PackagePrice { get; set; } = 6000000;
     public int Qty { get; set; } = 1;
-    public string? DLCode { get; set; } = "idocNet";
+    public string? DLCode { get; set; } = "DL-VN-01";
     public string? DiscountCode { get; set; }
     public string? MST { get; set; }
     public string? NNTFullName { get; set; }
@@ -709,7 +709,7 @@ public class RegisterCreateNetworkRequest
     public string? PackageName { get; set; } = "Gói Chuyên nghiệp InBrand Pro";
     public decimal PackagePrice { get; set; } = 6000000;
     public int Qty { get; set; } = 1;
-    public string? DLCode { get; set; } = "idocNet";
+    public string? DLCode { get; set; } = "DL-VN-01";
     public string? DiscountCode { get; set; }
     public string? MST { get; set; }
     public string? NNTFullName { get; set; }
@@ -731,7 +731,7 @@ public class RegisterCreateNetworkNoOrgRequest
     public string? PackageName { get; set; } = "Gói Chuyên nghiệp InBrand Pro";
     public decimal PackagePrice { get; set; } = 6000000;
     public int Qty { get; set; } = 1;
-    public string? DLCode { get; set; } = "idocNet";
+    public string? DLCode { get; set; } = "DL-VN-01";
     public string? DiscountCode { get; set; }
     public string? MST { get; set; }
     public string? NNTFullName { get; set; }
@@ -3449,7 +3449,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
 
         return code switch
         {
-            "IDOCNET10" => new DiscountCheckResult(true, code, 10, Math.Round(totalAmount * 0.10m, 0), Math.Max(0, totalAmount - Math.Round(totalAmount * 0.10m, 0)), "Áp dụng mã IDOCNET10 giảm 10% thành công."),
+            "PROMO10" => new DiscountCheckResult(true, code, 10, Math.Round(totalAmount * 0.10m, 0), Math.Max(0, totalAmount - Math.Round(totalAmount * 0.10m, 0)), "Áp dụng mã PROMO10 giảm 10% thành công."),
             "WELCOME20" => new DiscountCheckResult(true, code, 20, Math.Round(totalAmount * 0.20m, 0), Math.Max(0, totalAmount - Math.Round(totalAmount * 0.20m, 0)), "Áp dụng mã WELCOME20 giảm 20% thành công."),
             "INBRAND50K" => new DiscountCheckResult(true, code, 0, Math.Min(totalAmount, 50000m), Math.Max(0, totalAmount - Math.Min(totalAmount, 50000m)), "Áp dụng mã INBRAND50K giảm 50.000đ thành công."),
             _ => new DiscountCheckResult(false, code, 0, 0, totalAmount, $"Mã giảm giá '{code}' không hợp lệ hoặc đã hết hạn.")

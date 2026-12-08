@@ -635,7 +635,7 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
             PackageName = string.Join(" + ", names),
             PackagePrice = totalAmount,
             Qty = totalQty,
-            DLCode = "idocNet",
+            DLCode = "DL-VN-01",
             DiscountCode = disc.DiscountCode,
             TotalAmount = totalAmount,
             DiscountAmount = disc.DiscountAmount,

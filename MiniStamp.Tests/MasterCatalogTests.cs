@@ -210,29 +210,26 @@ public class MasterCatalogTests(MasterCatalogFixture fx) : IClassFixture<MasterC
     }
 
     [Fact]
-    public void All_213_Legacy_Screens_Exist_With_Exact_Provenance()
+    public void PureReactSpa_And_All_213_Screens_Catalog_Are_Clean()
     {
-        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "wwwroot", "screens"));
-        Assert.True(Directory.Exists(root), $"Missing screens root: {root}");
-        Assert.True(File.Exists(Path.Combine(root, "index.html")));
+        var appRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        Assert.False(Directory.Exists(Path.Combine(appRoot, "wwwroot", "screens")), "Legacy wwwroot/screens must not exist");
+        Assert.False(Directory.Exists(Path.Combine(appRoot, "Views")), "Legacy MVC Views must not exist");
 
-        var screenFiles = Directory.GetFiles(root, "*.html", SearchOption.AllDirectories)
-            .Where(f => !string.Equals(Path.GetFileName(f), "index.html", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
-        Assert.Equal(213, screenFiles.Count);
-
-        var runtimeJs = File.ReadAllText(Path.Combine(root, "_shared", "screen-runtime.js"));
-        Assert.Contains("/api/v1/export/table.xlsx", runtimeJs);
-        Assert.Contains("/api/v1/export/table.pdf", runtimeJs);
-
-        foreach (var file in screenFiles)
+        var wwwroot = Path.Combine(appRoot, "wwwroot");
+        if (Directory.Exists(wwwroot))
         {
-            var html = File.ReadAllText(file);
-            Assert.Contains("port 1:1 ", html);
-            Assert.Contains("/api/v1/", html);
-            Assert.DoesNotContain("idocNet", html, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("eCore", html, StringComparison.OrdinalIgnoreCase);
+            var nonShellHtml = Directory.GetFiles(wwwroot, "*.html", SearchOption.AllDirectories)
+                .Where(f => !string.Equals(Path.GetFullPath(f), Path.GetFullPath(Path.Combine(wwwroot, "index.html")), StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            Assert.Empty(nonShellHtml);
         }
+
+        var catalogJs = File.ReadAllText(Path.Combine(appRoot, "clientapp", "src", "data", "screensCatalog213.js"));
+        Assert.Equal(213, System.Text.RegularExpressions.Regex.Matches(catalogJs, "\"title\":").Count);
+        Assert.Contains("port 1:1 ", catalogJs);
+        Assert.Contains("/api/v1/", catalogJs);
+        Assert.DoesNotContain("idocNet", catalogJs, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("eCore", catalogJs, StringComparison.OrdinalIgnoreCase);
     }
 }

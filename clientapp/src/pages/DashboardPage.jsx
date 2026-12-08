@@ -95,6 +95,7 @@ export default function DashboardPage() {
           <div className="row">
             <button type="button" className="btn ghost sm" onClick={() => api.exportStampExcel().catch(e => setErr(e.message))}><Icon name="file" size={14} /> Xuất Excel (.xlsx)</button>
             <button type="button" className="btn ghost sm" onClick={() => api.exportStampPdf().catch(e => setErr(e.message))}><Icon name="printer" size={14} /> In / Tải PDF</button>
+            <button type="button" className="btn ghost sm" onClick={() => nav('/fraud-bi')}><Icon name="shield" size={14} /> Chống giả GPS &amp; BI</button>
             <button type="button" className="btn sm" onClick={() => nav('/stamp-batches')}><Icon name="qr" size={14} /> + Sinh lô tem QR</button>
             <button type="button" className="btn ghost sm" onClick={() => nav('/inventory-out')}><Icon name="warehouse" size={14} /> + Xuất kho ĐL</button>
             <button type="button" className="btn ghost sm" onClick={() => nav('/verify')}><Icon name="shield" size={14} /> Tra cứu &amp; Kích hoạt</button>

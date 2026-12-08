@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDate, fmtDateTime, fmtNum, todayIso } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
-import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 
 const emptyLine = () => ({
   productCode: '', productName: '', userUnitCode: 'BAO', userQty: 10, valConvert: 1,
@@ -11,6 +11,8 @@ const emptyLine = () => ({
 export default function InventoryInPage() {
   const [rows, setRows] = useState([])
   const [filter, setFilter] = useState({ ifInvInNo: '', invCodeIn: '', customerCode: '', status: '' })
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
   const [showCreate, setShowCreate] = useState(false)
@@ -23,6 +25,7 @@ export default function InventoryInPage() {
     try {
       const r = await api.inventoryIns(f)
       setRows(r.items)
+      setPage(1)
     } catch (e) { flash(false, e.message) }
     finally { setLoading(false) }
   }
@@ -85,7 +88,7 @@ export default function InventoryInPage() {
             <tbody>
               {loading && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
               {!loading && rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Chưa có phiếu nhập kho.</td></tr>}
-              {!loading && rows.map(r => (
+              {!loading && rows.slice((page - 1) * pageSize, page * pageSize).map(r => (
                 <tr key={r.id} className="clickable" onClick={() => setDetailId(r.id)}>
                   <td className="mono"><b>{r.iF_InvInNo}</b></td>
                   <td className="mono">{r.invCodeIn} {r.mii_InvName ? `· ${r.mii_InvName}` : ''}</td>
@@ -100,6 +103,7 @@ export default function InventoryInPage() {
             </tbody>
           </table>
         </div>
+        <Pager page={page} pageSize={pageSize} total={rows.length} onPage={setPage} onPageSize={sz => { setPageSize(sz); setPage(1) }} />
       </div>
 
       {showCreate && (

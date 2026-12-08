@@ -1128,7 +1128,7 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
         {
             UserCode = uc,
             NetworkID = string.IsNullOrWhiteSpace(req.NetworkID) ? "NET001" : req.NetworkID.Trim(),
-            DLCode = string.IsNullOrWhiteSpace(req.DLCode) ? "idocNet" : req.DLCode.Trim(),
+            DLCode = string.IsNullOrWhiteSpace(req.DLCode) ? "DL-VN-01" : req.DLCode.Trim(),
             UserName = req.UserName.Trim(),
             UserPassword = HashPwd(req.UserPassword.Trim()),
             PhoneNo = req.PhoneNo?.Trim(),

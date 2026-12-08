@@ -39,7 +39,7 @@ public class TurboBWave5Tests
                 BusinessRegNo = "0107778889-KD", PresentBy = "Trần Văn An", NNTPosition = "Giám đốc",
                 GovTaxID = "10100", NNTFax = "02438889999", NNTPhone = "02438887777", ContactPhone = "0912000111",
                 Website = "https://oldw5.vn", ContactName = "Trần Văn An", ContactEmail = "oldw5@test.vn",
-                DLCode = "idocNet", PackageId = "PKG-PRO", PackageName = "InBrand Pro", PackagePrice = 6000000, Qty = 2,
+                DLCode = "DL-VN-01", PackageId = "PKG-PRO", PackageName = "InBrand Pro", PackagePrice = 6000000, Qty = 2,
                 Password = "secret123", Repassword = "secret123", AgreeTerms = true
             });
             Assert.True(ok.Ok);
@@ -245,7 +245,7 @@ public class TurboBWave5Tests
                 Invoice = new InvoiceInvoiceInput
                 {
                     InvoiceCode = "INVIN-W5-01", MST = "0106717566", CustomerMST = "0106881234",
-                    NNTFullName = "idocNet Test", FormNo = "01GTKT0/001", Sign = "ID/26E", InvoiceNo = "0000999",
+                    NNTFullName = "Doanh nghiệp Test", FormNo = "01GTKT0/001", Sign = "ID/26E", InvoiceNo = "0000999",
                     InvoiceDateUTC = "2026-12-05", Remark = "Ghi chú gốc"
                 },
                 Details = new() { new() { SpecCode = "SVC01", SpecName = "Dịch vụ W5", Qty = 2, UnitPrice = 500000, VATRate = 10 } }
@@ -264,11 +264,11 @@ public class TurboBWave5Tests
 
             // ListNNT filter
             db.MstNNTs.AddRange(
-                new MstNNT { MST = "0101112223", NNTFullName = "Cty Alpha", DLCode = "idocNet", FlagActive = "1" },
+                new MstNNT { MST = "0101112223", NNTFullName = "Cty Alpha", DLCode = "DL-VN-01", FlagActive = "1" },
                 new MstNNT { MST = "0104445556", NNTFullName = "Cty Beta", DLCode = "DL_HCM", FlagActive = "0" });
             await db.SaveChangesAsync();
 
-            var nntPage = await w5.SearchNNTsAdminAsync(new MstNntListFilter { DLCode = "idocNet", FlagActive = "1", Page = 0, RecordCount = 10 });
+            var nntPage = await w5.SearchNNTsAdminAsync(new MstNntListFilter { DLCode = "DL-VN-01", FlagActive = "1", Page = 0, RecordCount = 10 });
             Assert.Equal(1, nntPage.ItemCount);
             Assert.Equal("0101112223", nntPage.Items[0].MST);
         }

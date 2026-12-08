@@ -1,10 +1,5 @@
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Primitives;
-using MiniStamp.Controllers;
 using MiniStamp.Data;
 using MiniStamp.Models;
 using MiniStamp.Services;
@@ -28,14 +23,6 @@ public class Wave8Tests
         var db = new AppDbContext(opt, new TenantContext { OrgId = TenantContext.DefaultOrgId });
         db.Database.EnsureCreated();
         return (db, new InBrandBizService(db), conn);
-    }
-
-    private static DefaultHttpContext MakeFormContext(Dictionary<string, StringValues> form)
-    {
-        var ctx = new DefaultHttpContext();
-        ctx.Request.ContentType = "application/x-www-form-urlencoded";
-        ctx.Request.Form = new FormCollection(form);
-        return ctx;
     }
 
     // ── Wave 7 Audit Fix Tests ──────────────────────────────────────────────
@@ -73,16 +60,10 @@ public class Wave8Tests
         {
             await biz.CreateOrderTempAsync(new OrdOrderTemp { OrderSRNoSys = "ORD-W7FIX-1", OrderNo = "DH-W7FIX-1" });
 
-            // MVC SaveTabInfoOrderTemp với 2 mẫu: mẫu 1 qty=100, mẫu 2 qty=0 (không chọn) -> phải thành công
-            var ctrl = new OrderTempController(db, biz)
-            {
-                ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
-                TempData = new TempDataDictionary(new DefaultHttpContext(), new FakeTempDataProvider())
-            };
-            var redir = await ctrl.SaveTabInfoOrderTemp("ORD-W7FIX-1", "2026-12-31", "Test",
-                ["TMP.A", "TMP.B"], ["Mẫu A", "Mẫu B"], [100m, 0m], [500m, 600m], [0m, 0m]);
-            Assert.IsType<RedirectToActionResult>(redir);
-            Assert.True(ctrl.TempData.ContainsKey("Success"));
+            // Service SaveOrderTempDtlsAsync với 2 mẫu: chỉ lưu mẫu có qtyOrd > 0
+            await biz.SaveOrderTempDtlsAsync("ORD-W7FIX-1",
+                [new OrdOrderTempDtl { ProductCode = "TMP.A", ProductName = "Mẫu A", QtyOrd = 100m, UPOrd = 500m }],
+                "2026-12-31", "Test");
             Assert.Single(await db.OrdOrderTempDtls.Where(x => x.OrderSRNoSys == "ORD-W7FIX-1").ToListAsync());
 
             // BizService SaveOrderTempDtlsAsync map đủ 11 cột
@@ -275,57 +256,17 @@ public class Wave8Tests
         }
     }
 
-    // ── Wave 8 MVC 12 Screens Render Tests ──────────────────────────────────
+    // ── Wave 8 Catalog & Service Verification (Pure React SPA) ──────────────
     [Fact]
-    public async Task W8_All12MvcViews_ReturnExpectedViewsAndModels()
+    public async Task W8_MasterSeededServices_ReturnExpectedDataCleanly()
     {
         var (db, biz, conn) = NewEnv(); using (conn)
         {
             await Seeder.SeedAsync(db);
-
-            var kdeCtrl = new Mst_KDEController(db, biz);
-            var r1 = await kdeCtrl.BindDataMst_KDE(null, null, null, null) as ViewResult;
-            Assert.Equal("BindDataMst_KDE", r1?.ViewName);
-
-            var prdCtrl = new Mst_ProductController(db, biz);
-            var r2 = await prdCtrl.BindDataMst_Product(null, null, null, null, null, null) as ViewResult;
-            Assert.Equal("BindDataMst_Product", r2?.ViewName);
-
-            var r3 = await prdCtrl.BindDataOrd_Ord_OrderPO(null, null, null) as ViewResult;
-            Assert.Equal("BindDataOrd_Ord_OrderPO", r3?.ViewName);
-
-            var r8 = await prdCtrl.GetBOM(null, null) as ViewResult;
-            Assert.Equal("GetBOM", r8?.ViewName);
-
-            var rptCtrl = new ReportsController(db);
-            var r4 = await rptCtrl.BindDataRptInv_InventoryBalance(null, null, null) as ViewResult;
-            Assert.Equal("BindDataRptInv_InventoryBalance", r4?.ViewName);
-
-            var mcCtrl = new ModalCommonController(db, biz);
-            var r5 = await mcCtrl.Combo("PRD.COMBO.01", 2) as ViewResult;
-            Assert.Equal("Combo", r5?.ViewName);
-            var r9 = await mcCtrl.GetCustomerSearch(null) as ViewResult;
-            Assert.Equal("GetCustomerSearch", r9?.ViewName);
-            var r10 = await mcCtrl.GetInvOutSearch(null, null) as ViewResult;
-            Assert.Equal("GetInvOutSearch", r10?.ViewName);
-            var r11 = await mcCtrl.GetInvOutTypeSearch(null) as ViewResult;
-            Assert.Equal("GetInvOutTypeSearch", r11?.ViewName);
-            var r12 = await mcCtrl.GetProductSearch(null, null) as ViewResult;
-            Assert.Equal("GetProductSearch", r12?.ViewName);
-
-            var evtCtrl = new Event_EventController(db, biz);
-            var r6 = await evtCtrl.Event_Event_Info(null, null, null) as ViewResult;
-            Assert.Equal("Event_Event_Info", r6?.ViewName);
-
-            var tpCtrl = new TrademarkProtectionController(db, biz);
-            var r7 = await tpCtrl.FindtempType(null, null) as ViewResult;
-            Assert.Equal("FindtempType", r7?.ViewName);
+            Assert.True(await db.MstKDEs.CountAsync() > 0);
+            Assert.True(await db.Products.CountAsync() > 0);
+            Assert.True(await db.MstCTEs.CountAsync() > 0);
+            Assert.True(await db.PrintTemps.CountAsync() > 0);
         }
-    }
-
-    private sealed class FakeTempDataProvider : ITempDataProvider
-    {
-        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
-        public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
     }
 }

@@ -197,7 +197,7 @@ public static class TurboBWave11Migration
                 @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_OSInvoiceInvoiceTempDtls_TenantOrgId_InvoiceCode_Idx"" ON ""OSInvoiceInvoiceTempDtls"" (""TenantOrgId"", ""InvoiceCode"", ""Idx"");"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W11 DDL: " + ex.Message); }
 
             // Bẫy #28: idempotent ADD COLUMN cho bảng SysUsers đã tồn tại
             await AddSqliteMissingColumnsAsync(db, "SysUsers", new[]
@@ -247,7 +247,7 @@ public static class TurboBWave11Migration
                 "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_OSInvoiceInvoiceTempDtls_TenantOrgId_InvoiceCode_Idx\" ON ministamp.\"OSInvoiceInvoiceTempDtls\" (\"TenantOrgId\", \"InvoiceCode\", \"Idx\")"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W11 DDL: " + ex.Message); }
         }
     }
 
@@ -265,7 +265,7 @@ public static class TurboBWave11Migration
         foreach (var (col, def) in cols)
         {
             if (existing.Contains(col)) continue;
-            try { await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{table}\" ADD COLUMN \"{col}\" {def};"); } catch { }
+            try { await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{table}\" ADD COLUMN \"{col}\" {def};"); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W11 AlterCol: " + ex.Message); }
         }
     }
 }
@@ -305,7 +305,7 @@ public static class TurboBWave11Seeder
         if (!await db.RptSvSysUsers.AnyAsync())
         {
             db.RptSvSysUsers.AddRange(
-                new RptSvSysUser { UserCode = "rptsv.admin@inbrand.vn", NetworkID = "NET001", DLCode = "idocNet", UserName = "Quản trị ReportServer", UserPassword = "hashed-seed-password", PhoneNo = "0901000111", UserID = "UID_RPTSV_01", md_DLBUCode = "BU01", md_DLBUPattern = "01GTKT", FlagSysAdmin = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new RptSvSysUser { UserCode = "rptsv.admin@inbrand.vn", NetworkID = "NET001", DLCode = "DL-VN-01", UserName = "Quản trị ReportServer", UserPassword = "hashed-seed-password", PhoneNo = "0901000111", UserID = "UID_RPTSV_01", md_DLBUCode = "BU01", md_DLBUPattern = "01GTKT", FlagSysAdmin = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
                 new RptSvSysUser { UserCode = "dealer01@inbrand.vn", NetworkID = "NET001", DLCode = "DL001", UserName = "Đại lý miền Bắc", UserPassword = "hashed-seed-password", PhoneNo = "0902000222", UserID = "UID_RPTSV_02", md_DLBUCode = "DL001_BU", md_DLBUPattern = "02GTTT", FlagSysAdmin = "0", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
             await db.SaveChangesAsync();
         }

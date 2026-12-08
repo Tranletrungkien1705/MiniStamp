@@ -32,15 +32,15 @@ public class Wave6Tests
         {
             var nt = await biz.CreateNotifyTypeAsync(new MstNotifyType { NotifyType = "WARRANTY_ALERT", NotifyDesc = "Cảnh báo BH", DefaultActive = "1" });
             Assert.True(nt.Ok);
-            var u = await biz.CreateManageNotifyAsync(new MstManageNotify { UserCode = "kien@idocnet.com", UserName = "Kiên" });
+            var u = await biz.CreateManageNotifyAsync(new MstManageNotify { UserCode = "kien@ministamp.vn", UserName = "Kiên" });
             Assert.True(u.Ok);
 
-            var save1 = await biz.SaveUserNotifyMatrixAsync([new MapUserNotifyPair("kien@idocnet.com", "WARRANTY_ALERT", "1")], "test");
+            var save1 = await biz.SaveUserNotifyMatrixAsync([new MapUserNotifyPair("kien@ministamp.vn", "WARRANTY_ALERT", "1")], "test");
             Assert.True(save1.Ok);
             Assert.Equal(1, save1.Data);
             Assert.Equal("1", (await db.MapUserInNotifyTypes.FirstAsync()).FlagNotify);
 
-            var save2 = await biz.SaveUserNotifyMatrixAsync([new MapUserNotifyPair("kien@idocnet.com", "WARRANTY_ALERT", "0")], "test");
+            var save2 = await biz.SaveUserNotifyMatrixAsync([new MapUserNotifyPair("kien@ministamp.vn", "WARRANTY_ALERT", "0")], "test");
             Assert.True(save2.Ok);
             Assert.Equal("0", (await db.MapUserInNotifyTypes.FirstAsync()).FlagNotify);
 

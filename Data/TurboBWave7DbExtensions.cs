@@ -229,7 +229,7 @@ public static class TurboBWave7Migration
                 @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_MstSSCCTypes_TenantOrgId_SSCCType"" ON ""MstSSCCTypes"" (""TenantOrgId"", ""SSCCType"");"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W7 DDL: " + ex.Message); }
         }
         else if (db.Database.IsNpgsql())
         {
@@ -270,7 +270,7 @@ public static class TurboBWave7Migration
                 "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MstSSCCTypes_TenantOrgId_SSCCType\" ON ministamp.\"MstSSCCTypes\" (\"TenantOrgId\", \"SSCCType\")"
             };
             foreach (var sql in statements)
-                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { }
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W7 DDL: " + ex.Message); }
         }
     }
 }
