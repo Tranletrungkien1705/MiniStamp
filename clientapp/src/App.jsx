@@ -38,6 +38,8 @@ import VerifyActivationPage from './pages/VerifyActivationPage'
 
 const PORTAL_URL = 'https://minisso.onrender.com/portal'
 
+const isPublicPath = (p) => p.startsWith('/public-verify') || p.startsWith('/scan')
+
 const CORE_ROUTES_META = {
   '/': { label: 'Tổng quan Điều hành', icon: 'dashboard', end: true },
   '/media': { label: 'Thư viện Media & Mẫu tem', icon: 'image' },
@@ -412,36 +414,28 @@ function LoginScreen({ onLoggedIn }) {
 function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
   const modules = useMemo(() => buildModules(), [])
   const [navQuery, setNavQuery] = useState('')
-  const [collapsed, setCollapsed] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [privacyOpen, setPrivacyOpen] = useState(false)
-  const [loginModalOpen, setLoginModalOpen] = useState(false)
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
   const [openGroups, setOpenGroups] = useState({ overview: true, issuance: false, products: false, verify: false, admin: false })
+  const [openSections, setOpenSections] = useState(() => ({ [MODULE_TABS[0].items[0].section]: true }))
   const [masterOpen, setMasterOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
   const [exportBusy, setExportBusy] = useState(false)
   const [exportErr, setExportErr] = useState('')
-  const [ssoBanner, setSsoBanner] = useState(null)
   const [activeModKey, setActiveModKey] = useState('overview')
   const loc = useLocation()
   const nav = useNavigate()
   const { exportConfig } = useVinaPageExportContext()
 
-  const returnTarget = `#${loc.pathname}${loc.search || ''}`
-  const ssoLoginHref = `${ssoSession?.ssoLoginUrl || '/api/auth/sso/login'}?returnTo=${encodeURIComponent(returnTarget)}`
   const ssoAuthority = (ssoSession?.authority || 'https://minisso.onrender.com').replace(/\/$/, '')
 
-  useEffect(() => {
-    const sp = new URLSearchParams(window.location.search)
-    const ssoErr = sp.get('sso_error')
-    if (ssoErr) {
-      setSsoBanner({ ok: false, text: `Đăng nhập MiniSSO không hoàn tất: ${ssoErr}` })
-      sp.delete('sso_error')
-      const qs = sp.toString()
-      window.history.replaceState({}, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`)
-    }
-  }, [])
+  // Chỉ các màn hình dạng bảng/báo cáo/phiếu mới được hiện nút xuất; màn hình cấu hình/thiết kế/... tuyệt đối không.
+  const exportBlocked = /^\/(login|settings|config|designer|simulator|playground|oidc|privacy|health|telemetry|docs|workflow)/.test(loc.pathname)
+  const excelFn = exportBlocked ? null : (exportConfig?.onExportExcel || exportConfig?.onExcel || null)
+  const pdfFn = exportBlocked ? null : (exportConfig?.onExportPdf || exportConfig?.onPdf || null)
+  const hasPageExport = Boolean(excelFn || pdfFn)
 
   useEffect(() => {
     setMobileNavOpen(false)
@@ -472,6 +466,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
     setActiveModKey(matched.mod.key)
     if (matched.mod.key === 'master') setMasterOpen(true)
     else setOpenGroups(prev => ({ ...prev, [matched.mod.key]: true }))
+    if (matched.item.section) setOpenSections(prev => ({ ...prev, [matched.item.section]: true }))
   }, [matched])
 
   const activeModule = useMemo(
@@ -519,7 +514,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
   }, [q])
 
   const triggerExport = async (kind) => {
-    const fn = kind === 'pdf' ? exportConfig?.onPdf : exportConfig?.onExcel
+    const fn = kind === 'pdf' ? pdfFn : excelFn
     if (!fn) return
     setExportBusy(true)
     setExportErr('')
@@ -551,6 +546,16 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
           aria-expanded={mobileNavOpen}
         >
           ☰
+        </button>
+        <button
+          type="button"
+          className="ms-top-btn ms-side-toggle"
+          onClick={() => setSidebarCollapsed(v => !v)}
+          title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+          aria-label="Thu gọn hoặc mở rộng thanh bên"
+          aria-pressed={sidebarCollapsed}
+        >
+          {sidebarCollapsed ? '☰' : '⇄'}
         </button>
         <NavLink to="/" className="ms-brand">
           <div className="ms-brand-mark"><Icon name="shield" size={18} /></div>
@@ -585,18 +590,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
                 Đăng xuất
               </button>
             </>
-          ) : (
-            <>
-              <a href={ssoLoginHref} className="ms-top-btn" title="Đăng nhập một lần qua MiniSSO (OAuth2/OIDC)">
-                <Icon name="shield" size={14} />
-                <span>Đăng nhập MiniSSO</span>
-              </a>
-              <button type="button" className="ms-top-btn" onClick={() => setLoginModalOpen(true)} title="Đăng nhập / Tài khoản Demo">
-                <Icon name="users" size={14} />
-                <span>{user ? user.userCode : 'Demo'}</span>
-              </button>
-            </>
-          )}
+          ) : null}
         </div>
       </header>
 
@@ -608,19 +602,10 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
             aria-hidden="true"
           />
         )}
-        <aside className={`ms-sidebar ${collapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu chức năng con">
+        <aside className={`ms-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu chức năng con">
           <div className="ms-sidebar-head">
             <div className="ms-sidebar-title" title={activeModule.label}>{activeModule.label}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <button
-                type="button"
-                className="ms-collapse-btn"
-                onClick={() => setCollapsed(v => !v)}
-                title={collapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-                aria-label="Thu gọn hoặc mở rộng thanh bên"
-              >
-                <Icon name="panel" size={15} />
-              </button>
               <button
                 type="button"
                 className="vc-sidebar-close"
@@ -651,7 +636,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
                     it.to.toLowerCase().includes(q)
                   )
               if (q && filteredModItems.length === 0) return null
-              const isOpen = Boolean(q) || Boolean(openGroups[mod.key]) || mod.key === activeModKey
+              const isOpen = Boolean(q) || Boolean(openGroups[mod.key])
               return (
                 <div key={mod.key} style={{ marginBottom: 4 }}>
                   <button
@@ -667,10 +652,21 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
                   {isOpen && filteredModItems.map((it, idx) => {
                     const prevSec = idx > 0 ? filteredModItems[idx - 1].section : null
                     const showSection = Boolean(it.section && it.section !== prevSec)
+                    const secOpen = !it.section || Boolean(q) || Boolean(openSections[it.section])
                     return (
                       <React.Fragment key={`${mod.key}_${it.to}`}>
-                        {showSection && <div className="ms-subnav-group">{it.section}</div>}
-                        <NavLink
+                        {showSection && (
+                          <button
+                            type="button"
+                            className="ms-subnav-group ms-group-btn"
+                            aria-expanded={secOpen}
+                            onClick={() => setOpenSections(prev => ({ ...prev, [it.section]: !prev[it.section] }))}
+                          >
+                            <span>{it.section}</span>
+                            <span>{secOpen ? '▾' : '▸'}</span>
+                          </button>
+                        )}
+                        {secOpen && <NavLink
                           to={it.to}
                           end={it.end}
                           title={it.sub ? `${it.label} (${it.sub})` : it.label}
@@ -679,7 +675,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
                           <Icon name={it.icon || mod.icon} size={15} />
                           <span className="ms-sublink-label">{it.label}</span>
                           {it.count !== undefined && <span className="ms-sublink-badge">{it.count}</span>}
-                        </NavLink>
+                        </NavLink>}
                       </React.Fragment>
                     )
                   })}
@@ -734,24 +730,6 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
               <strong>{exportConfig?.title || activeBread.page}</strong>
             </div>
             <div className="subbar-actions">
-              <button
-                type="button"
-                className="btn ghost sm"
-                disabled={exportBusy || !exportConfig?.onExcel}
-                onClick={() => triggerExport('excel')}
-                title={exportConfig?.excelLabel ? `Xuất Excel: ${exportConfig.excelLabel}` : 'Xuất Excel màn hình hiện tại'}
-              >
-                <Icon name="order" size={14} /> {exportBusy ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
-              </button>
-              <button
-                type="button"
-                className="btn ghost sm"
-                disabled={exportBusy || !exportConfig?.onPdf}
-                onClick={() => triggerExport('pdf')}
-                title={exportConfig?.pdfLabel ? `In / Tải PDF: ${exportConfig.pdfLabel}` : 'In / Tải PDF màn hình hiện tại'}
-              >
-                <Icon name="printer" size={14} /> {exportBusy ? 'Đang tải...' : 'In / Tải PDF'}
-              </button>
               <NavLink to="/stamp-batches" className="btn ghost sm">+ Sinh lô tem</NavLink>
               <NavLink to="/inventory-out" className="btn ghost sm">+ Xuất kho ĐL</NavLink>
               <NavLink to="/verify" className="btn sm">Xác thực &amp; QR</NavLink>
@@ -759,7 +737,32 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
           </div>
 
           <main className="content-body">
-            {ssoBanner && <Flash msg={ssoBanner} onClose={() => setSsoBanner(null)} />}
+            {hasPageExport && (
+              <div className="ms-page-export-bar no-print">
+                {excelFn && (
+                  <button
+                    type="button"
+                    className="btn ghost sm"
+                    disabled={exportBusy}
+                    onClick={() => triggerExport('excel')}
+                    title={exportConfig?.excelLabel ? `Xuất Excel: ${exportConfig.excelLabel}` : 'Xuất Excel màn hình hiện tại'}
+                  >
+                    <Icon name="order" size={14} /> {exportBusy ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
+                  </button>
+                )}
+                {pdfFn && (
+                  <button
+                    type="button"
+                    className="btn ghost sm"
+                    disabled={exportBusy}
+                    onClick={() => triggerExport('pdf')}
+                    title={exportConfig?.pdfLabel ? `In / Tải PDF: ${exportConfig.pdfLabel}` : 'In / Tải PDF màn hình hiện tại'}
+                  >
+                    <Icon name="printer" size={14} /> {exportBusy ? 'Đang tải...' : 'In / Tải PDF'}
+                  </button>
+                )}
+              </div>
+            )}
             {exportErr && <Flash msg={{ ok: false, text: exportErr }} onClose={() => setExportErr('')} />}
             <Outlet />
           </main>
@@ -788,16 +791,6 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
         </Modal>
       )}
 
-      {loginModalOpen && (
-        <Modal title="Đăng nhập Hệ thống MiniStamp" onClose={() => setLoginModalOpen(false)}>
-          <LoginFormCard
-            ssoLoginHref={ssoLoginHref}
-            showPortalLinks={false}
-            onLoggedIn={(r) => { onLoggedIn(r); setLoginModalOpen(false) }}
-          />
-        </Modal>
-      )}
-
       <CommandPalette
         open={cmdOpen}
         onClose={() => setCmdOpen(false)}
@@ -820,21 +813,51 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
  */
 export default function App() {
   const [user, setUser] = useState(() => getSavedUser())
-  const [ssoSession, setSsoSession] = useState({ authenticated: false, loading: true, ssoLoginUrl: '/api/auth/sso/login', authority: 'https://minisso.onrender.com' })
+  const [ssoSession, setSsoSession] = useState({ authenticated: false, checked: false, loading: true, ssoLoginUrl: '/api/auth/sso/login', authority: 'https://minisso.onrender.com' })
+  const [ssoError, setSsoError] = useState('')
   const nav = useNavigate()
+  const appLoc = useLocation()
+  const isPublic = isPublicPath(appLoc.pathname)
+
+  const startSsoLogin = () => {
+    window.location.assign(
+      `${ssoSession?.ssoLoginUrl || '/api/auth/sso/login'}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`
+    )
+  }
+
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search)
+    const err = sp.get('sso_error')
+    if (err) {
+      setSsoError(err)
+      sp.delete('sso_error')
+      const qs = sp.toString()
+      window.history.replaceState({}, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`)
+    }
+  }, [])
 
   useEffect(() => {
     fetch('/api/auth/session', { credentials: 'include' })
       .then(r => (r.ok ? r.json() : null))
       .then(s => {
-        if (!s) return
-        setSsoSession({ ...s, loading: false })
+        if (!s) {
+          setSsoSession(prev => ({ ...prev, checked: true, loading: false }))
+          return
+        }
+        setSsoSession(prev => ({ ...prev, ...s, checked: true, loading: false }))
         if (s.authenticated) {
           setUser(prev => prev || { userCode: s.email || s.sub || 'SSO', userName: s.name || s.email || 'MiniSSO', roles: s.roles || ['Admin'], viaSso: true })
         }
       })
-      .catch(() => {})
+      .catch(() => setSsoSession(prev => ({ ...prev, checked: true, loading: false })))
   }, [])
+
+  useEffect(() => {
+    if (!isPublic && ssoSession.checked && !ssoSession.authenticated && !ssoError) {
+      startSsoLogin()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPublic, ssoSession.checked, ssoSession.authenticated, ssoError])
 
   const handleLogout = async () => {
     await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {})
@@ -845,7 +868,33 @@ export default function App() {
     setUser(null)
     setSsoSession(s => ({ ...s, authenticated: false }))
     if (ssoRes?.ssoLogoutUrl) {
-      window.location.href = ssoRes.ssoLogoutUrl
+      window.location.assign(ssoRes.ssoLogoutUrl)
+    }
+  }
+
+  if (!isPublic) {
+    if (!ssoSession.checked || (!ssoSession.authenticated && !ssoError)) {
+      return (
+        <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', color: '#e2e8f0', fontSize: 15, padding: 20, textAlign: 'center' }}>
+          <div>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</div>
+        </div>
+      )
+    }
+    if (!ssoSession.authenticated) {
+      return (
+        <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 20 }}>
+          <div className="card" style={{ maxWidth: 420, width: '100%', textAlign: 'center', marginBottom: 0 }}>
+            <h2 style={{ margin: '0 0 8px' }}>MiniStamp</h2>
+            <div className="muted" style={{ marginBottom: 14 }}>Đăng nhập MiniSSO không hoàn tất: {ssoError}</div>
+            <button type="button" className="btn" style={{ width: '100%', marginBottom: 10 }} onClick={startSsoLogin}>
+              Đăng nhập tập trung qua MiniSSO
+            </button>
+            <a href="https://minisso.onrender.com/register" target="_blank" rel="noreferrer" style={{ color: 'var(--brand)', fontWeight: 600 }}>
+              Đăng ký tài khoản mới
+            </a>
+          </div>
+        </div>
+      )
     }
   }
 
