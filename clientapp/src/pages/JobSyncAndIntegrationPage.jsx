@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { api, fmtDateTime, fmtNum } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
 import { Flash, Pager, StatusBadge } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export default function JobSyncAndIntegrationPage() {
   const [tab, setTab] = useState('jobsync')
@@ -21,14 +22,6 @@ export default function JobSyncAndIntegrationPage() {
             Giám sát Đồng bộ Blockchain · ELTS &amp; Hàng đợi QueSync
           </h2>
           <div className="muted">Điều hành Background Workers đồng bộ Blockchain/Elasticsearch, tự động sinh Sự kiện Xuất kho, ELTSSyncManual và QueSync</div>
-        </div>
-        <div className="row">
-          <button type="button" className="btn ghost sm" onClick={() => api.jobSyncExcel().catch(e => flash(false, e.message))}>
-            Xuất Excel (.xlsx)
-          </button>
-          <button type="button" className="btn ghost sm" onClick={() => api.jobSyncPdf().catch(e => flash(false, e.message))}>
-            <Icon name="printer" size={14} /> In / Tải PDF
-          </button>
         </div>
       </div>
 
@@ -65,6 +58,12 @@ function JobSyncWorkersTab({ flash }) {
   }
 
   useEffect(() => { load('') }, [])
+
+  useVinaPageExport({
+    title: 'Workers JobSync (Blockchain · ES)',
+    onExcel: () => api.jobSyncExcel(),
+    onPdf: () => api.jobSyncPdf(),
+  }, [])
 
   const runNow = async (code) => {
     setBusyCode(code)
@@ -167,6 +166,35 @@ function EltsSyncManualTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'ELTSSyncManual & Cảnh báo ES',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Lịch sử Đồng bộ ELTSSyncManual',
+      subtitle: `${jobs.length} job sync · ${warnings.length} cảnh báo ES`,
+      fileName: 'MiniStamp-ELTSSync',
+      columns: [
+        { key: 'jobNo', label: 'Mã Job' },
+        { key: 'syncScope', label: 'Phạm vi' },
+        { key: 'actionType', label: 'Tác vụ' },
+        { key: 'recordsProcessed', label: 'Số bản ghi' },
+        { key: 'status', label: 'Trạng thái' },
+      ],
+      rows: jobs,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Lịch sử Đồng bộ ELTSSyncManual',
+      subtitle: `${jobs.length} job sync · ${warnings.length} cảnh báo ES`,
+      fileName: 'MiniStamp-ELTSSync',
+      columns: [
+        { key: 'jobNo', label: 'Mã Job' },
+        { key: 'syncScope', label: 'Phạm vi' },
+        { key: 'actionType', label: 'Tác vụ' },
+        { key: 'status', label: 'Trạng thái' },
+      ],
+      rows: jobs,
+    }),
+  }, [jobs, warnings])
 
   const trigger = async (e) => {
     e.preventDefault()
@@ -286,6 +314,36 @@ function QueSyncTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Hàng đợi QueSync & Nhật ký',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Hàng đợi Đồng bộ QueSync',
+      subtitle: `${queues.length} hàng đợi · ${logs.length} nhật ký`,
+      fileName: 'MiniStamp-QueSync',
+      columns: [
+        { key: 'queSyncNo', label: 'Mã Queue' },
+        { key: 'tableCode', label: 'Bảng nguồn' },
+        { key: 'refNo', label: 'Số chứng từ' },
+        { key: 'flagSync', label: 'Sync ES' },
+        { key: 'flagSyncBL', label: 'Sync BL' },
+        { key: 'payloadSummary', label: 'Tóm tắt Payload' },
+      ],
+      rows: queues,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Hàng đợi Đồng bộ QueSync',
+      subtitle: `${queues.length} hàng đợi · ${logs.length} nhật ký`,
+      fileName: 'MiniStamp-QueSync',
+      columns: [
+        { key: 'queSyncNo', label: 'Mã Queue' },
+        { key: 'tableCode', label: 'Bảng nguồn' },
+        { key: 'refNo', label: 'Số chứng từ' },
+        { key: 'flagSync', label: 'Sync ES' },
+      ],
+      rows: queues,
+    }),
+  }, [queues, logs])
 
   const addQueue = async (e) => {
     e.preventDefault()

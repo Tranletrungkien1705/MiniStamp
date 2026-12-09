@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { api, fmtDateTime, fmtNum } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, PickerField, StatusBadge } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export default function PrinterMngPage() {
   const [tab, setTab] = useState('orders')
@@ -21,14 +22,6 @@ export default function PrinterMngPage() {
             Trung tâm Máy in Tem Honeywell &amp; Spooler
           </h2>
           <div className="muted">Quản lý lệnh in cuộn tem nhiệt, xuất mã ZPL II / PDF QR+PIN, kiểm tra đầu đọc Honeywell QC và xử lý in bù</div>
-        </div>
-        <div className="row">
-          <button type="button" className="btn ghost sm" onClick={() => api.printerOrdersExcel().catch(e => flash(false, e.message))}>
-            Xuất Excel (.xlsx)
-          </button>
-          <button type="button" className="btn ghost sm" onClick={() => api.exportStampPdf().catch(e => flash(false, e.message))}>
-            <Icon name="printer" size={14} /> In / Tải PDF
-          </button>
         </div>
       </div>
 
@@ -76,6 +69,25 @@ function PrintOrdersTab({ flash }) {
   }
 
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Lệnh in & Spooler ZPL/PDF',
+    onExcel: () => api.printerOrdersExcel(),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách Lệnh in Tem Honeywell Spooler',
+      subtitle: `${rows.length} lệnh in`,
+      fileName: 'MiniStamp-LenhInHoneywell',
+      columns: [
+        { key: 'printOrdNo', label: 'Mã lệnh in' },
+        { key: 'productCode', label: 'Mã SP' },
+        { key: 'productName', label: 'Sản phẩm' },
+        { key: 'printedQty', label: 'Đã in' },
+        { key: 'printQty', label: 'SL đặt' },
+        { key: 'status', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+  }, [rows])
 
   const paged = useMemo(() => rows.slice((page - 1) * pageSize, page * pageSize), [rows, page, pageSize])
 
@@ -248,6 +260,36 @@ function ScannerQcTab({ flash }) {
     }).catch(() => {})
   }, [])
 
+  useVinaPageExport({
+    title: 'Đầu đọc kép Honeywell QC',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Nhật ký Kiểm định Đầu đọc Kép Honeywell QC',
+      subtitle: `${logs.length} lượt kiểm định`,
+      fileName: 'MiniStamp-HoneywellQC',
+      columns: [
+        { key: 'printOrdNo', label: 'Lệnh in' },
+        { key: 'scannerPort1', label: 'Scanner 1' },
+        { key: 'scannerPort2', label: 'Scanner 2' },
+        { key: 'qrIdScanned', label: 'QR quét' },
+        { key: 'readOk', label: 'Đạt QC' },
+        { key: 'qcMessage', label: 'Thông báo' },
+      ],
+      rows: logs,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Nhật ký Kiểm định Đầu đọc Kép Honeywell QC',
+      subtitle: `${logs.length} lượt kiểm định`,
+      fileName: 'MiniStamp-HoneywellQC',
+      columns: [
+        { key: 'printOrdNo', label: 'Lệnh in' },
+        { key: 'qrIdScanned', label: 'QR quét' },
+        { key: 'readOk', label: 'Đạt QC' },
+        { key: 'qcMessage', label: 'Thông báo' },
+      ],
+      rows: logs,
+    }),
+  }, [logs])
+
   const submitQc = async (e) => {
     e.preventDefault()
     try {
@@ -308,6 +350,35 @@ function SpoolErrorsTab({ flash }) {
     catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Nhật ký Lỗi & In bù Spooler',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Nhật ký Sự cố Máy in & Lịch In bù',
+      subtitle: `${errors.length} sự cố`,
+      fileName: 'MiniStamp-LoiMayIn',
+      columns: [
+        { key: 'printOrdNo', label: 'Lệnh in' },
+        { key: 'errorCode', label: 'Mã lỗi' },
+        { key: 'errorDetail', label: 'Chi tiết' },
+        { key: 'actionTaken', label: 'Xử lý' },
+        { key: 'resolvedFlag', label: 'Đã sửa' },
+      ],
+      rows: errors,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Nhật ký Sự cố Máy in & Lịch In bù',
+      subtitle: `${errors.length} sự cố`,
+      fileName: 'MiniStamp-LoiMayIn',
+      columns: [
+        { key: 'printOrdNo', label: 'Lệnh in' },
+        { key: 'errorCode', label: 'Mã lỗi' },
+        { key: 'actionTaken', label: 'Xử lý' },
+        { key: 'resolvedFlag', label: 'Đã sửa' },
+      ],
+      rows: errors,
+    }),
+  }, [errors])
 
   const addError = async (e) => {
     e.preventDefault()

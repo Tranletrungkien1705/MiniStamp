@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDate, fmtDateTime, fmtNum, todayIso } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 const emptyLine = () => ({
   productCode: '', productName: '', userUnitCode: 'BAO', userQty: 10, valConvert: 1,
@@ -30,6 +31,37 @@ export default function InventoryInPage() {
     finally { setLoading(false) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Phiếu nhập kho Tem & Hàng hóa',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh sách Phiếu nhập kho Tem & Hàng hóa',
+      subtitle: `${rows.length} phiếu nhập`,
+      fileName: 'MiniStamp-PhieuNhapKho',
+      columns: [
+        { key: 'iF_InvInNo', label: 'Số phiếu nhập' },
+        { key: 'invCodeIn', label: 'Kho nhập' },
+        { key: 'invInType', label: 'Loại nhập' },
+        { key: 'customerCode', label: 'NCC / Khách hàng' },
+        { key: 'totalValInAfterDesc', label: 'Tổng giá trị' },
+        { key: 'iF_InvInStatus', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách Phiếu nhập kho Tem & Hàng hóa',
+      subtitle: `${rows.length} phiếu nhập`,
+      fileName: 'MiniStamp-PhieuNhapKho',
+      columns: [
+        { key: 'iF_InvInNo', label: 'Số phiếu nhập' },
+        { key: 'invCodeIn', label: 'Kho nhập' },
+        { key: 'invInType', label: 'Loại nhập' },
+        { key: 'customerCode', label: 'NCC / Khách hàng' },
+        { key: 'iF_InvInStatus', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+  }, [rows])
 
   return (
     <div>

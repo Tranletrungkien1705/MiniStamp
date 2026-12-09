@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDate, fmtDateTime } from '../api'
 import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
 import PublicVerifyPortalPage from './PublicVerifyPortalPage'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export default function VerifyActivationPage() {
   const [tab, setTab] = useState('qr')
@@ -35,6 +36,33 @@ function QrVerifyTab({ flash }) {
   const [code, setCode] = useState('')
   const [res, setRes] = useState(null)
   const [phone, setPhone] = useState('0912345678')
+
+  useVinaPageExport({
+    title: 'Tra cứu QR & Kích hoạt Bảo hành',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Tra cứu Xác thực QR & Bảo hành ĐT',
+      subtitle: res ? `QR: ${res.stamp?.qrId || code}` : 'Tra cứu nhanh',
+      fileName: 'MiniStamp-TraCuuQR',
+      columns: [
+        { key: 'qrId', label: 'Mã QR' },
+        { key: 'title', label: 'Kết quả' },
+        { key: 'message', label: 'Thông điệp' },
+        { key: 'product', label: 'Sản phẩm' },
+      ],
+      rows: res ? [{ qrId: code, title: res.title, message: res.message, product: res.product?.name || '' }] : [],
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Tra cứu Xác thực QR & Bảo hành ĐT',
+      subtitle: res ? `QR: ${res.stamp?.qrId || code}` : 'Tra cứu nhanh',
+      fileName: 'MiniStamp-TraCuuQR',
+      columns: [
+        { key: 'qrId', label: 'Mã QR' },
+        { key: 'title', label: 'Kết quả' },
+        { key: 'message', label: 'Thông điệp' },
+      ],
+      rows: res ? [{ qrId: code, title: res.title, message: res.message }] : [],
+    }),
+  }, [res, code])
 
   const doVerify = async (qr = code) => {
     const c = (qr || '').trim()
@@ -132,6 +160,36 @@ function VerifiedIdsTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Tem Xác thực Kho (VerifiedID)',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh sách Tem Xác thực Kho & Địa bàn Phân phối',
+      subtitle: `${rows.length} tem`,
+      fileName: 'MiniStamp-TemXacThucKho',
+      columns: [
+        { key: 'idNo', label: 'IDNo' },
+        { key: 'productCode', label: 'Sản phẩm' },
+        { key: 'customerCode', label: 'Đại lý / KH' },
+        { key: 'invCode', label: 'Kho' },
+        { key: 'warrantyNo', label: 'Số BH' },
+        { key: 'areaName', label: 'Vùng quét' },
+      ],
+      rows,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách Tem Xác thực Kho & Địa bàn Phân phối',
+      subtitle: `${rows.length} tem`,
+      fileName: 'MiniStamp-TemXacThucKho',
+      columns: [
+        { key: 'idNo', label: 'IDNo' },
+        { key: 'productCode', label: 'Sản phẩm' },
+        { key: 'customerCode', label: 'Đại lý / KH' },
+        { key: 'warrantyNo', label: 'Số BH' },
+      ],
+      rows,
+    }),
+  }, [rows])
 
   const checkArea = async () => {
     try {
@@ -318,6 +376,34 @@ function GpsHistoryTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Lịch sử Quét GPS & Cảnh báo',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Nhật ký Quét QR Định vị GPS',
+      subtitle: `${rows.length} lượt quét`,
+      fileName: 'MiniStamp-NhatKyGPS',
+      columns: [
+        { key: 'productId', label: 'ProductId / QR' },
+        { key: 'address', label: 'Địa điểm GPS' },
+        { key: 'provinceName', label: 'Tỉnh/TP' },
+        { key: 'latitude', label: 'Vĩ độ' },
+        { key: 'longitude', label: 'Kinh độ' },
+      ],
+      rows: rows.map(g => ({ ...g, address: g.address || g.location || '' })),
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Nhật ký Quét QR Định vị GPS',
+      subtitle: `${rows.length} lượt quét`,
+      fileName: 'MiniStamp-NhatKyGPS',
+      columns: [
+        { key: 'productId', label: 'ProductId / QR' },
+        { key: 'address', label: 'Địa điểm GPS' },
+        { key: 'provinceName', label: 'Tỉnh/TP' },
+      ],
+      rows: rows.map(g => ({ ...g, address: g.address || g.location || '' })),
+    }),
+  }, [rows])
 
   return (
     <div>

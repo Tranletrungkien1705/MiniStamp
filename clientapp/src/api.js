@@ -347,6 +347,20 @@ export const api = {
   exportFraudBiPdf: (areaCode = '') => downloadFile(`${BASE}/export/fraud-bi.pdf` + qs({ areaCode }), {}, 'MiniStamp-FraudBI.pdf'),
   exportTableExcel: (payload) => downloadFile(`${BASE}/export/table.xlsx`, { method: 'POST', body: payload }, payload?.fileName || 'ministamp-table.xlsx'),
   exportTablePdf: (payload) => downloadFile(`${BASE}/export/table.pdf`, { method: 'POST', body: payload }, payload?.fileName || 'ministamp-table.pdf'),
+  exportScreenExcel: ({ title, subtitle, fileName, columns = [], rows = [] }) => {
+    const hdrs = columns.map(c => (typeof c === 'string' ? c : c.label))
+    const keys = columns.map(c => (typeof c === 'string' ? c : c.key))
+    const matrix = (rows || []).map(r => keys.map(k => (r?.[k] ?? '')))
+    const fname = (fileName || 'ministamp').replace(/\.xlsx$/i, '') + '.xlsx'
+    return downloadFile(`${BASE}/export/table.xlsx`, { method: 'POST', body: { title, subtitle, fileName: fname, headers: hdrs, rows: matrix } }, fname)
+  },
+  exportScreenPdf: ({ title, subtitle, fileName, columns = [], rows = [] }) => {
+    const hdrs = columns.slice(0, 10).map(c => (typeof c === 'string' ? c : c.label))
+    const keys = columns.slice(0, 10).map(c => (typeof c === 'string' ? c : c.key))
+    const matrix = (rows || []).slice(0, 200).map(r => keys.map(k => (r?.[k] ?? '')))
+    const fname = (fileName || 'ministamp').replace(/\.pdf$/i, '') + '.pdf'
+    return downloadFile(`${BASE}/export/table.pdf`, { method: 'POST', body: { title, subtitle, fileName: fname, headers: hdrs, rows: matrix } }, fname)
+  },
 
   /** Public QR Verify Portal (AllowAnonymous) & Enterprise Anti-Fraud / Batch Lifecycle */
   publicSampleStamps: (count = 4) => apiFetch('/public/sample-stamps' + qs({ count })).then(extractList),

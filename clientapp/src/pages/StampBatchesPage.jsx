@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api, exportRowsCsv, fmtDate, fmtNum, todayIso } from '../api'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 /**
  * Trang quản lý Lô tem QR, Đợt sinh tem, Kho bí mật & Thùng hộp và Mẫu tem in.
@@ -62,12 +63,40 @@ function BatchesTab({ flash }) {
   }
   useEffect(() => { load() }, [])
 
+  useVinaPageExport({
+    title: 'Lô tem QR & Mã xác thực',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh sách Lô tem QR & Tem Xác thực',
+      subtitle: `${batches.length} lô tem · ${stamps.length} tem QR`,
+      fileName: 'MiniStamp-LoTemQR',
+      columns: [
+        { key: 'code', label: 'Mã lô' },
+        { key: 'product', label: 'Sản phẩm' },
+        { key: 'lotNo', label: 'Số lô SX' },
+        { key: 'quantity', label: 'SL tem' },
+        { key: 'activated', label: 'Đã KH' },
+        { key: 'voided', label: 'Vô hiệu' },
+      ],
+      rows: batches,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách Lô tem QR & Tem Xác thực',
+      subtitle: `${batches.length} lô tem · ${stamps.length} tem QR`,
+      fileName: 'MiniStamp-LoTemQR',
+      columns: [
+        { key: 'code', label: 'Mã lô' },
+        { key: 'product', label: 'Sản phẩm' },
+        { key: 'lotNo', label: 'Số lô SX' },
+        { key: 'quantity', label: 'SL tem' },
+      ],
+      rows: batches,
+    }),
+  }, [batches, stamps])
+
   return (
     <div>
       <div className="toolbar">
         <button type="button" className="btn sm" onClick={() => setShowGen(true)}>+ Sinh lô tem QR mới</button>
-        <button type="button" className="btn ghost sm" onClick={() => api.exportStampExcel().catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
-        <button type="button" className="btn ghost sm" onClick={() => api.exportStampPdf().catch(e => flash(false, e.message))}>In / Tải PDF</button>
         <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('StampBatches.csv', batches)}>Xuất CSV Lô tem</button>
         <div className="sp" />
         <input style={{ minWidth: 220 }} placeholder="Tìm QR ID / PIN..." value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} />
@@ -326,6 +355,37 @@ function GenTimesTab({ flash }) {
   }
   useEffect(() => { load() }, [])
 
+  useVinaPageExport({
+    title: 'Đợt sinh tem Serial & PIN',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh sách Đợt Sinh Tem Serial & PIN',
+      subtitle: `${rows.length} đợt sinh tem`,
+      fileName: 'MiniStamp-DotSinhTem',
+      columns: [
+        { key: 'genTimesNo', label: 'Số đợt sinh' },
+        { key: 'productCode', label: 'Mã SP' },
+        { key: 'productName', label: 'Tên sản phẩm' },
+        { key: 'printTempCode', label: 'Mẫu tem' },
+        { key: 'qrType', label: 'Loại QR' },
+        { key: 'qty', label: 'SL' },
+        { key: 'productionLotNo', label: 'Lô SX' },
+      ],
+      rows,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách Đợt Sinh Tem Serial & PIN',
+      subtitle: `${rows.length} đợt sinh tem`,
+      fileName: 'MiniStamp-DotSinhTem',
+      columns: [
+        { key: 'genTimesNo', label: 'Số đợt sinh' },
+        { key: 'productCode', label: 'Mã SP' },
+        { key: 'productName', label: 'Tên sản phẩm' },
+        { key: 'qty', label: 'SL' },
+      ],
+      rows,
+    }),
+  }, [rows])
+
   const del = async (id) => {
     try { await api.genTimesDelete(id); flash(true, 'Đã xóa đợt sinh tem.'); load() }
     catch (e) { flash(false, e.message) }
@@ -575,6 +635,34 @@ function SecretsBoxesTab({ flash }) {
   }
   useEffect(() => { load() }, [])
 
+  useVinaPageExport({
+    title: 'Tem bí mật & Thùng hộp',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Kho Tem Bí mật & Thùng Hộp 3 cấp',
+      subtitle: `${secrets.length} tem bí mật · ${boxes.length} thùng/hộp`,
+      fileName: 'MiniStamp-TemBiMat',
+      columns: [
+        { key: 'serialNo', label: 'Serial / Box' },
+        { key: 'secretNo', label: 'Secret / QR Box' },
+        { key: 'genTimesNo', label: 'Đợt sinh' },
+        { key: 'flagUsed', label: 'Đã dùng' },
+      ],
+      rows: secrets,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Kho Tem Bí mật & Thùng Hộp 3 cấp',
+      subtitle: `${secrets.length} tem bí mật · ${boxes.length} thùng/hộp`,
+      fileName: 'MiniStamp-TemBiMat',
+      columns: [
+        { key: 'serialNo', label: 'Serial' },
+        { key: 'secretNo', label: 'Secret' },
+        { key: 'genTimesNo', label: 'Đợt sinh' },
+        { key: 'flagUsed', label: 'Đã dùng' },
+      ],
+      rows: secrets,
+    }),
+  }, [secrets, boxes])
+
   const genBoxes = async () => {
     try {
       await api.invBoxGenerate({ qty: Number(boxQty) || 5, remark: 'Sinh từ SPA' })
@@ -644,6 +732,35 @@ function PrintTempBkTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Mẫu tem in (PrintTemp)',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh mục Mẫu Tem In QR',
+      subtitle: `${rows.length} mẫu tem`,
+      fileName: 'MiniStamp-MauTemIn',
+      columns: [
+        { key: 'printTempCode', label: 'Mã mẫu tem' },
+        { key: 'printTempName', label: 'Tên mẫu tem' },
+        { key: 'tempType', label: 'Loại tem' },
+        { key: 'stampMaterial', label: 'Chất liệu' },
+        { key: 'printTempStatus', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh mục Mẫu Tem In QR',
+      subtitle: `${rows.length} mẫu tem`,
+      fileName: 'MiniStamp-MauTemIn',
+      columns: [
+        { key: 'printTempCode', label: 'Mã mẫu tem' },
+        { key: 'printTempName', label: 'Tên mẫu tem' },
+        { key: 'tempType', label: 'Loại tem' },
+        { key: 'printTempStatus', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+  }, [rows])
 
   return (
     <div>

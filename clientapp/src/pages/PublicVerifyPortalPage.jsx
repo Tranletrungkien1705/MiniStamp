@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { api, fmtDate } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
 import { Flash } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 const GEO_PRESETS = [
   { label: 'Hà Nội (Miền Bắc)', area: 'MB', lat: 21.0285, lng: 105.8542 },
@@ -101,6 +102,38 @@ export default function PublicVerifyPortalPage({ onGoAdmin }) {
   }
 
   const riskColor = res?.riskScore >= 75 ? '#dc2626' : res?.riskScore >= 40 ? '#d97706' : '#059669'
+
+  useVinaPageExport({
+    title: 'Cổng Xác thực Tem QR & GPS',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Kết quả Xác thực Tem QR & Bảo hành ĐT',
+      subtitle: res ? `QR: ${res.qrId} · Risk: ${res.riskScore}/100` : `${samples.length} mã QR mẫu`,
+      fileName: 'MiniStamp-XacThucQR',
+      columns: [
+        { key: 'qrId', label: 'Mã QR' },
+        { key: 'product', label: 'Sản phẩm' },
+        { key: 'result', label: 'Kết quả / Risk' },
+        { key: 'area', label: 'Khu vực' },
+      ],
+      rows: res
+        ? [{ qrId: res.qrId || qrId, product: res.product?.name || '—', result: `${res.title} (${res.riskScore}/100)`, area }]
+        : samples.map(s => ({ qrId: s.qrId, product: s.product || '', result: s.statusText || 'Sẵn sàng', area })),
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Kết quả Xác thực Tem QR & Bảo hành ĐT',
+      subtitle: res ? `QR: ${res.qrId} · Risk: ${res.riskScore}/100` : `${samples.length} mã QR mẫu`,
+      fileName: 'MiniStamp-XacThucQR',
+      columns: [
+        { key: 'qrId', label: 'Mã QR' },
+        { key: 'product', label: 'Sản phẩm' },
+        { key: 'result', label: 'Kết quả / Risk' },
+        { key: 'area', label: 'Khu vực' },
+      ],
+      rows: res
+        ? [{ qrId: res.qrId || qrId, product: res.product?.name || '—', result: `${res.title} (${res.riskScore}/100)`, area }]
+        : samples.map(s => ({ qrId: s.qrId, product: s.product || '', result: s.statusText || 'Sẵn sàng', area })),
+    }),
+  }, [res, samples, qrId, area])
 
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(160deg, #fff1f2 0%, #f6f8fb 48%, #ffffff 100%)', padding: '24px 16px' }}>

@@ -9,7 +9,7 @@ import { api, fmtDateTime, fmtNum } from '../api'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
-import { VinaWorkflowMap } from '../vinacore-ui'
+import { VinaWorkflowMap, useVinaPageExport } from '../vinacore-ui'
 
 /**
  * Trang tổng quan điều hành hệ thống chống giả và bảo hành điện tử.
@@ -52,6 +52,41 @@ export default function DashboardPage() {
       })
     }).catch(e => setErr(e.message))
   }, [])
+
+  const buildDashboardPayload = () => {
+    const summaryRows = [
+      { nhom: 'KPI', chiTieu: 'Sản phẩm dán tem', giaTri: dash?.products ?? 0, ghiChu: 'Danh mục hàng hóa' },
+      { nhom: 'KPI', chiTieu: 'Lô tem QR phát hành', giaTri: dash?.batches ?? 0, ghiChu: 'Sinh lô QR & PIN phủ cào' },
+      { nhom: 'KPI', chiTieu: 'Tem QR đã sinh', giaTri: dash?.stamps ?? 0, ghiChu: 'Mã xác thực duy nhất' },
+      { nhom: 'KPI', chiTieu: 'Đã kích hoạt bảo hành', giaTri: dash?.activated ?? 0, ghiChu: 'Bảo hành điện tử' },
+      { nhom: 'KPI', chiTieu: 'Đại lý & Khách hàng', giaTri: stats?.customers ?? 0, ghiChu: 'Mạng lưới phân phối' },
+      { nhom: 'KPI', chiTieu: 'Phiếu nhập / xuất kho', giaTri: stats ? stats.invIn + stats.invOut : 0, ghiChu: 'Quản trị kho tem' },
+      ...gpsLogs.slice(0, 20).map(g => ({
+        nhom: 'Quét GPS gần nhất',
+        chiTieu: g.productID || g.productId || '—',
+        giaTri: g.phoneNumber || '—',
+        ghiChu: `${g.ipLocation || g.location || '—'} (${g.locationX || g.latitude || ''}, ${g.locationY || g.longitude || ''})`,
+      })),
+    ]
+    return {
+      title: 'Tổng quan Điều hành Chống giả & Bảo hành Điện tử',
+      subtitle: `MiniStamp InBrand QR Shield · ${summaryRows.length} chỉ số & nhật ký GPS`,
+      fileName: 'MiniStamp-TongQuanDieuHanh',
+      columns: [
+        { key: 'nhom', label: 'Nhóm' },
+        { key: 'chiTieu', label: 'Chỉ tiêu / Mã QR' },
+        { key: 'giaTri', label: 'Giá trị / SĐT' },
+        { key: 'ghiChu', label: 'Diễn giải / Vị trí GPS' },
+      ],
+      rows: summaryRows,
+    }
+  }
+
+  useVinaPageExport({
+    title: 'Tổng quan Chống giả',
+    onExcel: () => api.exportScreenExcel(buildDashboardPayload()),
+    onPdf: () => api.exportScreenPdf(buildDashboardPayload()),
+  }, [dash, stats, gpsLogs])
 
   const cards = [
     { label: 'Sản phẩm dán tem', val: dash?.products, to: '/catalog/mst-products', hint: 'Danh mục hàng hóa', icon: 'layers', delta: 'Hoạt động' },
@@ -205,8 +240,6 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="row">
-            <button type="button" className="btn ghost sm" onClick={() => api.exportStampExcel().catch(e => setErr(e.message))}><Icon name="file" size={14} /> Xuất Excel (.xlsx)</button>
-            <button type="button" className="btn ghost sm" onClick={() => api.exportStampPdf().catch(e => setErr(e.message))}><Icon name="printer" size={14} /> In / Tải PDF</button>
             <button type="button" className="btn ghost sm" onClick={() => nav('/fraud-bi')}><Icon name="shield" size={14} /> Chống giả GPS &amp; BI</button>
             <button type="button" className="btn sm" onClick={() => nav('/stamp-batches')}><Icon name="qr" size={14} /> + Sinh lô tem QR</button>
             <button type="button" className="btn ghost sm" onClick={() => nav('/inventory-out')}><Icon name="warehouse" size={14} /> + Xuất kho ĐL</button>

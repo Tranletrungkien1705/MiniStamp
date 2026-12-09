@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { api, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, StatusBadge } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export default function InBrandAppPage() {
   const [tab, setTab] = useState('vouchers')
@@ -32,8 +33,6 @@ export default function InBrandAppPage() {
         </div>
         <div className="row">
           <button type="button" className="btn sm" onClick={doMobileSync}>Đồng bộ Mobile Sync</button>
-          <button type="button" className="btn ghost sm" onClick={() => api.exportStampExcel().catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn ghost sm" onClick={() => api.exportStampPdf().catch(e => flash(false, e.message))}><Icon name="printer" size={14} /> In / Tải PDF</button>
         </div>
       </div>
 
@@ -86,6 +85,36 @@ function VouchersTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Voucher InBrandApp Mobile',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh sách Đợt Phát hành Voucher InBrandApp',
+      subtitle: `${vouchers.length} đợt voucher`,
+      fileName: 'MiniStamp-VoucherInBrand',
+      columns: [
+        { key: 'issueCode', label: 'Mã đợt' },
+        { key: 'issueName', label: 'Tên chương trình' },
+        { key: 'favorType', label: 'Loại' },
+        { key: 'qtyVoucher', label: 'Số lượng' },
+        { key: 'valIssue', label: 'Giá trị' },
+        { key: 'status', label: 'Trạng thái' },
+      ],
+      rows: vouchers,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách Đợt Phát hành Voucher InBrandApp',
+      subtitle: `${vouchers.length} đợt voucher`,
+      fileName: 'MiniStamp-VoucherInBrand',
+      columns: [
+        { key: 'issueCode', label: 'Mã đợt' },
+        { key: 'issueName', label: 'Tên chương trình' },
+        { key: 'qtyVoucher', label: 'Số lượng' },
+        { key: 'status', label: 'Trạng thái' },
+      ],
+      rows: vouchers,
+    }),
+  }, [vouchers])
 
   const createVoucher = async (e) => {
     e.preventDefault()
@@ -241,6 +270,35 @@ function MobileOrdersTab({ flash }) {
   const rows = sub === 'dl' ? dls : sub === 'so' ? sos : srs
   const paged = useMemo(() => rows.slice((page - 1) * pageSize, page * pageSize), [rows, page, pageSize])
 
+  useVinaPageExport({
+    title: `Đơn hàng Mobile Order.${sub.toUpperCase()}`,
+    onExcel: () => api.exportScreenExcel({
+      title: `Danh sách Đơn hàng Mobile Order.${sub.toUpperCase()}`,
+      subtitle: `${rows.length} đơn hàng`,
+      fileName: `MiniStamp-Order${sub.toUpperCase()}`,
+      columns: [
+        { key: 'orderNo', label: 'Số đơn hàng' },
+        { key: 'customerName', label: 'Khách hàng / Đại lý' },
+        { key: 'totalValOrderAppr', label: 'Tổng tiền' },
+        { key: 'voucherCode', label: 'Voucher' },
+        { key: 'orderStatus', label: 'Trạng thái' },
+      ],
+      rows: rows.map(r => ({ ...r, orderNo: r.orderNo || r.orderNoSys || '' })),
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: `Danh sách Đơn hàng Mobile Order.${sub.toUpperCase()}`,
+      subtitle: `${rows.length} đơn hàng`,
+      fileName: `MiniStamp-Order${sub.toUpperCase()}`,
+      columns: [
+        { key: 'orderNo', label: 'Số đơn hàng' },
+        { key: 'customerName', label: 'Khách hàng / Đại lý' },
+        { key: 'totalValOrderAppr', label: 'Tổng tiền' },
+        { key: 'orderStatus', label: 'Trạng thái' },
+      ],
+      rows: rows.map(r => ({ ...r, orderNo: r.orderNo || r.orderNoSys || '' })),
+    }),
+  }, [sub, rows])
+
   return (
     <div>
       <div className="row" style={{ marginBottom: 12, gap: 6 }}>
@@ -310,6 +368,35 @@ function ParamsTab({ flash }) {
     catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Tham số Mst_Param & Private',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Cấu hình Tham số InBrandApp (Mst_Param)',
+      subtitle: `${params.length} tham số`,
+      fileName: 'MiniStamp-MstParam',
+      columns: [
+        { key: 'paramCode', label: 'Mã tham số' },
+        { key: 'paramScope', label: 'Phạm vi' },
+        { key: 'paramValue', label: 'Giá trị' },
+        { key: 'description', label: 'Mô tả' },
+        { key: 'flagActive', label: 'Trạng thái' },
+      ],
+      rows: params,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Cấu hình Tham số InBrandApp (Mst_Param)',
+      subtitle: `${params.length} tham số`,
+      fileName: 'MiniStamp-MstParam',
+      columns: [
+        { key: 'paramCode', label: 'Mã tham số' },
+        { key: 'paramScope', label: 'Phạm vi' },
+        { key: 'paramValue', label: 'Giá trị' },
+        { key: 'flagActive', label: 'Trạng thái' },
+      ],
+      rows: params,
+    }),
+  }, [params])
 
   const save = async (e) => {
     e.preventDefault()

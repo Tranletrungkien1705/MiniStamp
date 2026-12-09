@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 const emptyLine = () => ({
   productCode: '', productName: '', unitCode: 'BAO', qty: 5, upOut: 265000, upOutDesc: 0, remark: ''
@@ -13,6 +14,7 @@ const emptyLine = () => ({
 export default function InventoryOutPage() {
   const [tab, setTab] = useState('out')
   const [rows, setRows] = useState([])
+  const [crossRows, setCrossRows] = useState([])
   const [filter, setFilter] = useState({ ifInvOutNo: '', invCodeOut: '', customerCode: '', status: '' })
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(15)
@@ -33,6 +35,66 @@ export default function InventoryOutPage() {
     finally { setLoading(false) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: tab === 'cross' ? 'Xuất chéo đa kho Đại lý' : 'Phiếu xuất kho & Phân phối ĐL',
+    onExcel: () => tab === 'cross'
+      ? api.exportScreenExcel({
+          title: 'Bảng Kê Phân bổ Xuất chéo Kho Đại lý',
+          subtitle: `${crossRows.length} dòng xuất chéo`,
+          fileName: 'MiniStamp-XuatCheoKho',
+          columns: [
+            { key: 'iF_InvOutNo', label: 'Số phiếu xuất' },
+            { key: 'productCodeRoot', label: 'Mã hàng gốc' },
+            { key: 'mp_root_ProductName', label: 'Tên hàng' },
+            { key: 'invCodeOutActual', label: 'Kho xuất thực tế' },
+            { key: 'qtyOut', label: 'SL xuất' },
+            { key: 'valOutAfterDesc', label: 'Thành tiền' },
+          ],
+          rows: crossRows,
+        })
+      : api.exportScreenExcel({
+          title: 'Danh sách Phiếu xuất kho Tem & Hàng hóa',
+          subtitle: `${rows.length} phiếu xuất`,
+          fileName: 'MiniStamp-PhieuXuatKho',
+          columns: [
+            { key: 'iF_InvOutNo', label: 'Số phiếu xuất' },
+            { key: 'invCodeOut', label: 'Kho xuất' },
+            { key: 'invOutType', label: 'Loại xuất' },
+            { key: 'customerCode', label: 'Đại lý / KH' },
+            { key: 'totalValOutAfterDesc', label: 'Tổng tiền' },
+            { key: 'iF_InvOutStatus', label: 'Trạng thái' },
+          ],
+          rows,
+        }),
+    onPdf: () => tab === 'cross'
+      ? api.exportScreenPdf({
+          title: 'Bảng Kê Phân bổ Xuất chéo Kho Đại lý',
+          subtitle: `${crossRows.length} dòng xuất chéo`,
+          fileName: 'MiniStamp-XuatCheoKho',
+          columns: [
+            { key: 'iF_InvOutNo', label: 'Số phiếu xuất' },
+            { key: 'productCodeRoot', label: 'Mã hàng' },
+            { key: 'invCodeOutActual', label: 'Kho xuất' },
+            { key: 'qtyOut', label: 'SL xuất' },
+            { key: 'iF_InvOutStatusDtl', label: 'Trạng thái' },
+          ],
+          rows: crossRows,
+        })
+      : api.exportScreenPdf({
+          title: 'Danh sách Phiếu xuất kho Tem & Hàng hóa',
+          subtitle: `${rows.length} phiếu xuất`,
+          fileName: 'MiniStamp-PhieuXuatKho',
+          columns: [
+            { key: 'iF_InvOutNo', label: 'Số phiếu xuất' },
+            { key: 'invCodeOut', label: 'Kho xuất' },
+            { key: 'invOutType', label: 'Loại xuất' },
+            { key: 'customerCode', label: 'Đại lý / KH' },
+            { key: 'iF_InvOutStatus', label: 'Trạng thái' },
+          ],
+          rows,
+        }),
+  }, [tab, rows, crossRows])
 
   return (
     <div>
@@ -55,7 +117,7 @@ export default function InventoryOutPage() {
           <button type="button" className={`tab-btn ${tab === 'cross' ? 'active' : ''}`} onClick={() => setTab('cross')}>2. Xuất chéo đa kho</button>
         </div>
 
-        {tab === 'cross' ? <ExportCrossTab flash={flash} /> : (
+        {tab === 'cross' ? <ExportCrossTab flash={flash} onRowsChange={setCrossRows} /> : (
           <>
 
         <div className="filter-bar">
@@ -464,7 +526,7 @@ function InventoryOutDetailModal({ id, onClose, onChanged }) {
   )
 }
 
-function ExportCrossTab({ flash }) {
+function ExportCrossTab({ flash, onRowsChange }) {
   const [rows, setRows] = useState([])
   const [q, setQ] = useState('')
   const [detailRow, setDetailRow] = useState(null)
@@ -473,7 +535,9 @@ function ExportCrossTab({ flash }) {
   const load = async (kw = q) => {
     try {
       const r = await api.exportCrossCovers({ q: kw })
-      setRows(r.items || [])
+      const items = r.items || []
+      setRows(items)
+      onRowsChange?.(items)
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { api, exportRowsCsv, extractList } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { Flash, Pager, PickerField } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 function detectRptPicker(name = '') {
   const n = name.toLowerCase()
@@ -73,6 +74,33 @@ export default function ReportsHubPage() {
     return Object.keys(rows[0]).filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object').slice(0, 14)
   }, [rows])
 
+  useVinaPageExport({
+    title: active?.title || 'Trung tâm Báo cáo',
+    onExcel: () => {
+      const hdrs = cols.length > 0 ? cols : ['Thông báo']
+      const matrix = rows.length > 0 && cols.length > 0 ? rows.map(r => cols.map(c => r[c] ?? '')) : [['Chưa có dữ liệu báo cáo']]
+      return api.exportTableExcel({
+        title: active?.title || 'Báo cáo MiniStamp',
+        subtitle: `${active?.wave || ''} · ${rows.length} dòng`,
+        fileName: `${active?.id || 'report'}.xlsx`,
+        headers: hdrs,
+        rows: matrix,
+      })
+    },
+    onPdf: () => {
+      const pdfCols = cols.slice(0, 10)
+      const hdrs = pdfCols.length > 0 ? pdfCols : ['Thông báo']
+      const matrix = rows.length > 0 && pdfCols.length > 0 ? rows.slice(0, 200).map(r => pdfCols.map(c => r[c] ?? '')) : [['Chưa có dữ liệu báo cáo']]
+      return api.exportTablePdf({
+        title: active?.title || 'Báo cáo MiniStamp',
+        subtitle: `${active?.wave || ''} · ${rows.length} dòng`,
+        fileName: `${active?.id || 'report'}.pdf`,
+        headers: hdrs,
+        rows: matrix,
+      })
+    },
+  }, [active?.id, active?.title, active?.wave, cols, rows])
+
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '300px minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
       <div className="card" style={{ padding: 12, position: 'sticky', top: 68, maxHeight: 'calc(100vh - 90px)', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -120,25 +148,6 @@ export default function ReportsHubPage() {
               </div>
               <div className="row">
                 <button type="button" className="btn sm" onClick={() => runReport(active, filters)}>Chạy báo cáo</button>
-                <button type="button" className="btn ghost sm" onClick={() => {
-                  if (rows.length === 0 || cols.length === 0) { setErr('Không có dữ liệu báo cáo để xuất Excel.'); return }
-                  api.exportTableExcel({
-                    title: active.title,
-                    fileName: `${active.id}.xlsx`,
-                    headers: cols,
-                    rows: rows.map(r => cols.map(c => r[c] ?? ''))
-                  }).catch(e => setErr(e.message))
-                }}>Xuất Excel (.xlsx)</button>
-                <button type="button" className="btn ghost sm" onClick={() => {
-                  if (rows.length === 0 || cols.length === 0) { setErr('Không có dữ liệu báo cáo để xuất PDF.'); return }
-                  api.exportTablePdf({
-                    title: active.title,
-                    subtitle: `${active.wave} · ${rows.length} dòng`,
-                    fileName: `${active.id}.pdf`,
-                    headers: cols,
-                    rows: rows.slice(0, 200).map(r => cols.map(c => r[c] ?? ''))
-                  }).catch(e => setErr(e.message))
-                }}>In / Tải PDF</button>
                 <button type="button" className="btn ghost sm" onClick={() => {
                   if (!exportRowsCsv(`${active.id}.csv`, rows)) setErr('Không có dữ liệu báo cáo để xuất CSV.')
                 }}>Xuất CSV</button>

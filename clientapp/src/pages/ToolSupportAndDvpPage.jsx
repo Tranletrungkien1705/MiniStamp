@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { api, fmtDateTime, fmtNum } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
 import { Flash, Pager, StatusBadge } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export default function ToolSupportAndDvpPage() {
   const [tab, setTab] = useState('tools')
@@ -20,10 +21,6 @@ export default function ToolSupportAndDvpPage() {
             Công cụ Kỹ thuật eTem (13 Tools) · Sản xuất DVP &amp; Đóng Block
           </h2>
           <div className="muted">Vận hành 13 công cụ ToolSupportEtem (CRC, HashPIN, Sync ELTS, Neutral, AutoCreatePXK, Firebase), tồn kho DVP, theo dõi Line/Ca &amp; Đóng Block</div>
-        </div>
-        <div className="row">
-          <button type="button" className="btn ghost sm" onClick={() => api.exportStampExcel().catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn ghost sm" onClick={() => api.exportStampPdf().catch(e => flash(false, e.message))}><Icon name="printer" size={14} /> In / Tải PDF</button>
         </div>
       </div>
 
@@ -62,6 +59,33 @@ function ToolSupportTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: '13 Công cụ ToolSupportEtem',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh mục 13 Công cụ Kỹ thuật eTem & Nhật ký Thực thi',
+      subtitle: `${catalog.length} công cụ · ${logs.length} nhật ký`,
+      fileName: 'MiniStamp-ToolSupport13',
+      columns: [
+        { key: 'toolCode', label: 'Mã công cụ' },
+        { key: 'toolName', label: 'Tên công cụ' },
+        { key: 'category', label: 'Phân loại' },
+        { key: 'description', label: 'Mô tả' },
+      ],
+      rows: catalog,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh mục 13 Công cụ Kỹ thuật eTem',
+      subtitle: `${catalog.length} công cụ`,
+      fileName: 'MiniStamp-ToolSupport13',
+      columns: [
+        { key: 'toolCode', label: 'Mã công cụ' },
+        { key: 'toolName', label: 'Tên công cụ' },
+        { key: 'category', label: 'Phân loại' },
+      ],
+      rows: catalog,
+    }),
+  }, [catalog, logs])
 
   const runTool = async (toolCode) => {
     setBusyTool(toolCode)
@@ -195,6 +219,35 @@ function DvpInventoryTab({ flash }) {
   }
   useEffect(() => { load() }, [])
 
+  useVinaPageExport({
+    title: 'Kho DVP & Tồn Tem General',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Bảng Kê Tồn Tem DVP & General',
+      subtitle: `Tổng tồn: ${overview?.totalQtyID || 0}`,
+      fileName: 'MiniStamp-KhoDVP',
+      columns: [
+        { key: 'invCode', label: 'Mã kho' },
+        { key: 'invLocalCode', label: 'Vị trí' },
+        { key: 'productCode', label: 'Mã sản phẩm' },
+        { key: 'lotNo', label: 'Số lô' },
+        { key: 'qtyID', label: 'SL Tem tồn' },
+      ],
+      rows: overview?.generalBalances || [],
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Bảng Kê Tồn Tem DVP & General',
+      subtitle: `Tổng tồn: ${overview?.totalQtyID || 0}`,
+      fileName: 'MiniStamp-KhoDVP',
+      columns: [
+        { key: 'invCode', label: 'Mã kho' },
+        { key: 'productCode', label: 'Mã sản phẩm' },
+        { key: 'lotNo', label: 'Số lô' },
+        { key: 'qtyID', label: 'SL Tem tồn' },
+      ],
+      rows: overview?.generalBalances || [],
+    }),
+  }, [overview])
+
   const submitOut = async (e) => {
     e.preventDefault()
     try {
@@ -253,6 +306,36 @@ function ManufacturedIdTab({ flash }) {
   }
   useEffect(() => { load() }, [])
 
+  useVinaPageExport({
+    title: 'Sản xuất Tem theo Line/Ca',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh sách ID Tem Sản xuất theo Dây chuyền / Ca',
+      subtitle: `${items.length} bản ghi`,
+      fileName: 'MiniStamp-SanXuatLineCa',
+      columns: [
+        { key: 'idNo', label: 'ID Tem' },
+        { key: 'boxNo', label: 'Số thùng' },
+        { key: 'lineCode', label: 'Dây chuyền' },
+        { key: 'shiftCode', label: 'Ca SX' },
+        { key: 'productCode', label: 'Sản phẩm' },
+        { key: 'flagCompleted', label: 'Hoàn tất' },
+      ],
+      rows: items,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách ID Tem Sản xuất theo Dây chuyền / Ca',
+      subtitle: `${items.length} bản ghi`,
+      fileName: 'MiniStamp-SanXuatLineCa',
+      columns: [
+        { key: 'idNo', label: 'ID Tem' },
+        { key: 'boxNo', label: 'Số thùng' },
+        { key: 'lineCode', label: 'Dây chuyền' },
+        { key: 'productCode', label: 'Sản phẩm' },
+      ],
+      rows: items,
+    }),
+  }, [items])
+
   const add = async (e) => {
     e.preventDefault()
     try {
@@ -309,6 +392,36 @@ function PackBlockTab({ flash }) {
     catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Đóng Block (PackBlock)',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh sách Đóng Block Thùng Tem',
+      subtitle: `${blocks.length} block`,
+      fileName: 'MiniStamp-DongBlock',
+      columns: [
+        { key: 'blockNo', label: 'Mã Block' },
+        { key: 'blockType', label: 'Loại' },
+        { key: 'productCode', label: 'Sản phẩm' },
+        { key: 'boxNo', label: 'Số thùng' },
+        { key: 'invCode', label: 'Kho' },
+        { key: 'qtySerial', label: 'SL Serial' },
+      ],
+      rows: blocks,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách Đóng Block Thùng Tem',
+      subtitle: `${blocks.length} block`,
+      fileName: 'MiniStamp-DongBlock',
+      columns: [
+        { key: 'blockNo', label: 'Mã Block' },
+        { key: 'blockType', label: 'Loại' },
+        { key: 'productCode', label: 'Sản phẩm' },
+        { key: 'qtySerial', label: 'SL Serial' },
+      ],
+      rows: blocks,
+    }),
+  }, [blocks])
 
   const create = async (e) => {
     e.preventDefault()

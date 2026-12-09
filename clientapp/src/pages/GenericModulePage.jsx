@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, exportRowsCsv, fmtNum } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 const cleanTitle = (t = '') => String(t).replace(/\s*\([^)]*\)\s*$/, '').trim()
 
@@ -165,6 +166,36 @@ export default function GenericModulePage() {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: mod ? `${displayTitle} (${mod.code})` : 'Danh mục Master',
+    onExcel: () => {
+      if (colDefs.length === 0) return Promise.resolve()
+      return api.exportTableExcel({
+        title: displayTitle,
+        subtitle: `${mod.code} · ${allRows.length} bản ghi`,
+        fileName: `${mod.id}.xlsx`,
+        headers: colDefs.map(c => c.label),
+        rows: allRows.map(r => colDefs.map(c => {
+          const v = getPropCI(r, c.key)
+          return v === null || v === undefined ? '' : String(v)
+        }))
+      })
+    },
+    onPdf: () => {
+      if (colDefs.length === 0) return Promise.resolve()
+      return api.exportTablePdf({
+        title: displayTitle,
+        subtitle: `${mod.code} · ${allRows.length} bản ghi`,
+        fileName: `${mod.id}.pdf`,
+        headers: colDefs.slice(0, 10).map(c => c.label),
+        rows: allRows.slice(0, 200).map(r => colDefs.slice(0, 10).map(c => {
+          const v = getPropCI(r, c.key)
+          return v === null || v === undefined ? '' : String(v)
+        }))
+      })
+    },
+  }, [mod?.id, mod?.code, displayTitle, allRows, colDefs])
+
   return (
     <div className="card">
       <div className="card-header">
@@ -174,13 +205,9 @@ export default function GenericModulePage() {
         </div>
         <div className="row">
           {mod.hasExport && (
-            <>
-              <button type="button" className="btn ghost sm" onClick={handleExportExcel}>Xuất Excel (.xlsx)</button>
-              <button type="button" className="btn ghost sm" onClick={handleExportPdf}>In / Tải PDF</button>
-              <button type="button" className="btn ghost sm" onClick={() => {
-                if (!exportRowsCsv(`${mod.id}.csv`, allRows)) flash(false, 'Không có dữ liệu để xuất CSV.')
-              }}>Xuất CSV</button>
-            </>
+            <button type="button" className="btn ghost sm" onClick={() => {
+              if (!exportRowsCsv(`${mod.id}.csv`, allRows)) flash(false, 'Không có dữ liệu để xuất CSV.')
+            }}>Xuất CSV</button>
           )}
           {mod.canCreate && (
             <button type="button" className="btn sm" onClick={() => {
@@ -456,6 +483,7 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
 }
 
 function GenericDetailDrawer({ mod, row, rowKey, onClose, onEdit, onAction, onDelete }) {
+  const downOnBackdrop = useRef(false)
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
@@ -479,8 +507,18 @@ function GenericDetailDrawer({ mod, row, rowKey, onClose, onEdit, onAction, onDe
   })
 
   return (
-    <div className="drawer-bg" onClick={onClose} role="dialog" aria-modal="true" aria-label={`Chi tiết ${cleanTitle(mod.title)}`}>
-      <div className="drawer" onClick={e => e.stopPropagation()}>
+    <div
+      className="drawer-bg"
+      onMouseDown={e => { downOnBackdrop.current = e.target === e.currentTarget }}
+      onClick={e => {
+        if (downOnBackdrop.current && e.target === e.currentTarget) onClose?.()
+        downOnBackdrop.current = false
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Chi tiết ${cleanTitle(mod.title)}`}
+    >
+      <div className="drawer" onMouseDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
         <div className="drawer-head">
           <div>
             <h2>Chi tiết — {cleanTitle(mod.title)}</h2>

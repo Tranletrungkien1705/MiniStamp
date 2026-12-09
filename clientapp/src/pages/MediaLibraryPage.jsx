@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDateTime, fmtNum } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
 import { Flash, Modal } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 const FOLDERS = ['/StampTemplates', '/ProductImages', '/Logos', '/Invoices']
 
@@ -33,6 +34,37 @@ export default function MediaLibraryPage() {
   }
 
   useEffect(() => { load(folder, q) }, [folder])
+
+  useVinaPageExport({
+    title: `Thư viện Media (${folder === '/' ? 'Tất cả' : folder})`,
+    onExcel: () => api.exportScreenExcel({
+      title: `Thư viện Phương tiện & Mẫu tem (${folder})`,
+      subtitle: `${files.length} tệp`,
+      fileName: 'MiniStamp-ThuVienMedia',
+      columns: [
+        { key: 'fileCode', label: 'Mã tệp' },
+        { key: 'fileName', label: 'Tên tệp' },
+        { key: 'folder', label: 'Thư mục' },
+        { key: 'mimeType', label: 'MIME' },
+        { key: 'sizeBytes', label: 'Kích thước (B)' },
+        { key: 'url', label: 'URL' },
+      ],
+      rows: files,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: `Thư viện Phương tiện & Mẫu tem (${folder})`,
+      subtitle: `${files.length} tệp`,
+      fileName: 'MiniStamp-ThuVienMedia',
+      columns: [
+        { key: 'fileCode', label: 'Mã tệp' },
+        { key: 'fileName', label: 'Tên tệp' },
+        { key: 'folder', label: 'Thư mục' },
+        { key: 'mimeType', label: 'MIME' },
+        { key: 'sizeBytes', label: 'Kích thước (B)' },
+      ],
+      rows: files,
+    }),
+  }, [folder, files])
 
   const remove = async (f) => {
     try {

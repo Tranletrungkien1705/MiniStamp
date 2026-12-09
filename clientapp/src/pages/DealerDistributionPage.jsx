@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDate, fmtMoney, fmtNum, addDaysIso } from '../api'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 const emptyOrderLine = () => ({
   productCode: '', productName: '', unitCode: 'TEM', qtyOrd: 1000, upOrd: 350, upDc: 0, remark: ''
@@ -46,6 +47,35 @@ function OrderSrTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Đơn đặt hàng Tem Đại lý (SO/SR)',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh sách Đơn đặt hàng Tem Đại lý',
+      subtitle: `${rows.length} đơn hàng`,
+      fileName: 'MiniStamp-DonDatHangTem',
+      columns: [
+        { key: 'orderNo', label: 'Số đơn hàng' },
+        { key: 'customerCode', label: 'Mã KH/ĐL' },
+        { key: 'customerName', label: 'Tên đại lý' },
+        { key: 'totalValOrderAppr', label: 'Tổng tiền' },
+        { key: 'orderStatus', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách Đơn đặt hàng Tem Đại lý',
+      subtitle: `${rows.length} đơn hàng`,
+      fileName: 'MiniStamp-DonDatHangTem',
+      columns: [
+        { key: 'orderNo', label: 'Số đơn hàng' },
+        { key: 'customerCode', label: 'Mã KH/ĐL' },
+        { key: 'customerName', label: 'Tên đại lý' },
+        { key: 'orderStatus', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+  }, [rows])
 
   return (
     <div>
@@ -354,6 +384,33 @@ function OrderTempTab({ flash }) {
   }
   useEffect(() => { load() }, [])
 
+  useVinaPageExport({
+    title: 'Đơn đặt hàng Tạm Đại lý',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh sách Đơn đặt hàng Tạm Đại lý',
+      subtitle: `${rows.length} đơn tạm`,
+      fileName: 'MiniStamp-DonHangTam',
+      columns: [
+        { key: 'orderNo', label: 'Số đơn' },
+        { key: 'customerName', label: 'Khách hàng / ĐL' },
+        { key: 'totalValOrderAppr', label: 'Tổng giá trị' },
+        { key: 'orderStatus', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách Đơn đặt hàng Tạm Đại lý',
+      subtitle: `${rows.length} đơn tạm`,
+      fileName: 'MiniStamp-DonHangTam',
+      columns: [
+        { key: 'orderNo', label: 'Số đơn' },
+        { key: 'customerName', label: 'Khách hàng / ĐL' },
+        { key: 'orderStatus', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+  }, [rows])
+
   return (
     <div>
       <div className="filter-bar">
@@ -593,6 +650,35 @@ function PromotionsTab({ flash }) {
     catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Chương trình Khuyến mãi Đại lý',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh sách Chương trình Khuyến mãi Đại lý',
+      subtitle: `${rows.length} chương trình`,
+      fileName: 'MiniStamp-ChuongTrinhKhuyenMai',
+      columns: [
+        { key: 'prmCode', label: 'Mã CT' },
+        { key: 'prmName', label: 'Tên chương trình' },
+        { key: 'prmMainType', label: 'Loại KM' },
+        { key: 'budgetVal', label: 'Ngân sách' },
+        { key: 'prmStatus', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách Chương trình Khuyến mãi Đại lý',
+      subtitle: `${rows.length} chương trình`,
+      fileName: 'MiniStamp-ChuongTrinhKhuyenMai',
+      columns: [
+        { key: 'prmCode', label: 'Mã CT' },
+        { key: 'prmName', label: 'Tên chương trình' },
+        { key: 'prmMainType', label: 'Loại KM' },
+        { key: 'prmStatus', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+  }, [rows])
 
   return (
     <div>

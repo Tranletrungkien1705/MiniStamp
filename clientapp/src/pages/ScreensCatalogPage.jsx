@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react'
 import { SCREENS_CATALOG_213 } from '../data/screensCatalog213'
 import { api, apiFetch, extractList } from '../api'
-import { Icon } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, StatusBadge } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 export default function ScreensCatalogPage() {
   const [search, setSearch] = useState('')
@@ -47,14 +47,26 @@ export default function ScreensCatalogPage() {
   }
 
   const exportCatalogPdf = () => {
-    api.exportTablePdf({
+    return api.exportTablePdf({
       title: 'DANH MỤC 209 MÀN HÌNH NGHIỆP VỤ MINISTAMP SPA',
       subtitle: `Hiển thị ${Math.min(filtered.length, 209)} màn hình Pure React SPA`,
       fileName: 'MiniStamp-209-Screens-Catalog.pdf',
       headers: ['Phân hệ', 'Mã màn hình', 'Tên màn hình', 'Endpoint'],
       rows: filtered.slice(0, 209).map(s => [s.folder, s.fileSlug, s.title, s.endpoint]),
-    }).catch(e => setMsg({ ok: false, text: e.message }))
+    })
   }
+
+  useVinaPageExport({
+    title: 'Danh mục 209 Màn hình 1:1',
+    onExcel: () => api.exportTableExcel({
+      title: 'Danh mục 209 Màn hình Nghiệp vụ MiniStamp SPA',
+      subtitle: `Tổng ${filtered.length} màn hình`,
+      fileName: 'MiniStamp-209-Screens-Catalog.xlsx',
+      headers: ['STT', 'Phân hệ', 'Mã màn hình', 'Tên màn hình', 'API Endpoint'],
+      rows: filtered.map((s, idx) => [idx + 1, s.folder, s.fileSlug, s.title, s.endpoint]),
+    }),
+    onPdf: () => exportCatalogPdf(),
+  }, [filtered])
 
   return (
     <div className="card">
@@ -64,10 +76,6 @@ export default function ScreensCatalogPage() {
           <div className="muted">
             Trình điều hướng &amp; chạy thử trực tiếp dữ liệu thật của toàn bộ {SCREENS_CATALOG_213.length} màn hình đối chiếu chuẩn gốc bằng React
           </div>
-        </div>
-        <div className="row">
-          <button type="button" className="btn ghost sm" onClick={exportCatalogExcel}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn ghost sm" onClick={exportCatalogPdf}><Icon name="printer" size={14} /> In / Tải PDF</button>
         </div>
       </div>
 

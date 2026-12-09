@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api, fmtDate, fmtDateTime, fmtNum } from '../api'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, StatusBadge } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 const LIFECYCLE_STEPS = ['Generated', 'Printed', 'AssignedToOutbound', 'ActivatedByCustomer']
 
@@ -25,10 +26,6 @@ export default function FraudAndLifecyclePage() {
         <div>
           <h2 className="card-title">Chống giả GPS · Vòng đời Lô tem QR · Bảo hành ĐT &amp; Fraud BI</h2>
           <div className="muted">Cảnh báo di chuyển bất khả thi (Impossible Travel), lấn vùng đại lý, quản trị vòng đời tem QR và phân tích BI</div>
-        </div>
-        <div className="row">
-          <button type="button" className="btn ghost sm" onClick={() => api.exportFraudBiExcel().catch(e => flash(false, e.message))}>Xuất Fraud BI Excel (.xlsx)</button>
-          <button type="button" className="btn ghost sm" onClick={() => api.exportFraudBiPdf().catch(e => flash(false, e.message))}><Icon name="printer" size={14} /> Tải Fraud BI PDF (.pdf)</button>
         </div>
       </div>
 
@@ -63,6 +60,38 @@ function FraudAlertsTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Cảnh báo Chống giả GPS',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh sách Cảnh báo Chống giả GPS',
+      subtitle: `${rows.length} cảnh báo`,
+      fileName: 'MiniStamp-CanhBaoChongGiaGPS',
+      columns: [
+        { key: 'alertNo', label: 'Mã CB' },
+        { key: 'qrId', label: 'QR ID' },
+        { key: 'productName', label: 'Sản phẩm' },
+        { key: 'alertType', label: 'Loại gian lận' },
+        { key: 'severity', label: 'Mức độ' },
+        { key: 'riskScore', label: 'Risk' },
+        { key: 'status', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách Cảnh báo Chống giả GPS',
+      subtitle: `${rows.length} cảnh báo`,
+      fileName: 'MiniStamp-CanhBaoChongGiaGPS',
+      columns: [
+        { key: 'alertNo', label: 'Mã CB' },
+        { key: 'qrId', label: 'QR ID' },
+        { key: 'productName', label: 'Sản phẩm' },
+        { key: 'severity', label: 'Mức độ' },
+        { key: 'status', label: 'Trạng thái' },
+      ],
+      rows,
+    }),
+  }, [rows])
 
   const resolve = async (id, status) => {
     const note = status === 'CONFIRMED_FAKE' ? 'Xác nhận tem giả qua đối chiếu GPS & thu hồi mã QR'
@@ -173,6 +202,38 @@ function BatchLifecycleTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Vòng đời Lô tem QR',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Vòng đời Lô tem QR Chống giả',
+      subtitle: `${rows.length} lô tem`,
+      fileName: 'MiniStamp-VongDoiLoTem',
+      columns: [
+        { key: 'code', label: 'Mã lô' },
+        { key: 'productName', label: 'Sản phẩm' },
+        { key: 'lotNo', label: 'Lô SX' },
+        { key: 'lifecycleStatus', label: 'Vòng đời' },
+        { key: 'quantity', label: 'SL Tem' },
+        { key: 'activatedCount', label: 'Đã KH' },
+        { key: 'assignedDealerCode', label: 'Đại lý' },
+      ],
+      rows,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Vòng đời Lô tem QR Chống giả',
+      subtitle: `${rows.length} lô tem`,
+      fileName: 'MiniStamp-VongDoiLoTem',
+      columns: [
+        { key: 'code', label: 'Mã lô' },
+        { key: 'productName', label: 'Sản phẩm' },
+        { key: 'lifecycleStatus', label: 'Vòng đời' },
+        { key: 'quantity', label: 'SL Tem' },
+        { key: 'assignedAreaCode', label: 'Khu vực' },
+      ],
+      rows,
+    }),
+  }, [rows])
 
   const doPrint = async (id) => {
     try { const r = await api.markBatchPrinted(id); flash(true, r.msg); load(filter) }
@@ -323,6 +384,22 @@ function WarrantiesTab({ flash }) {
   }
   useEffect(() => { load() }, [])
 
+  useVinaPageExport({
+    title: 'Sổ Kích hoạt Bảo hành Điện tử',
+    onExcel: () => api.exportTableExcel({
+      title: 'Sổ Kích hoạt Bảo hành Điện tử',
+      fileName: 'MiniStamp-BaoHanhDienTu.xlsx',
+      headers: ['QR ID', 'Sản phẩm', 'Mã lô', 'SĐT', 'Khách hàng', 'Serial/VIN', 'Ngày KH', 'Hạn BH'],
+      rows: rows.map(r => [r.qrId, r.productName, r.batchCode, r.activatedPhone || '', r.warrantyCustomerName || '', r.warrantyVinOrSerial || '', fmtDate(r.activatedAt), fmtDate(r.warrantyEnd)]),
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: 'Sổ Kích hoạt Bảo hành Điện tử',
+      fileName: 'MiniStamp-BaoHanhDienTu.pdf',
+      headers: ['QR ID', 'Sản phẩm', 'SĐT', 'Khách hàng', 'Ngày KH', 'Hạn BH'],
+      rows: rows.slice(0, 200).map(r => [r.qrId, r.productName, r.activatedPhone || '', r.warrantyCustomerName || '', fmtDate(r.activatedAt), fmtDate(r.warrantyEnd)]),
+    }),
+  }, [rows])
+
   const paged = rows.slice((page - 1) * pageSize, page * pageSize)
 
   return (
@@ -330,13 +407,6 @@ function WarrantiesTab({ flash }) {
       <div className="toolbar">
         <input style={{ minWidth: 240 }} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} placeholder="Tìm QR / SĐT / Khách hàng / Serial..." />
         <button type="button" className="btn sm" onClick={() => load()}>Tìm kiếm</button>
-        <div className="sp" />
-        <button type="button" className="btn ghost sm" onClick={() => api.exportTableExcel({
-          title: 'Sổ Kích hoạt Bảo hành Điện tử',
-          fileName: 'MiniStamp-BaoHanhDienTu.xlsx',
-          headers: ['QR ID', 'Sản phẩm', 'Mã lô', 'SĐT', 'Khách hàng', 'Serial/VIN', 'Ngày KH', 'Hạn BH'],
-          rows: rows.map(r => [r.qrId, r.productName, r.batchCode, r.activatedPhone || '', r.warrantyCustomerName || '', r.warrantyVinOrSerial || '', fmtDate(r.activatedAt), fmtDate(r.warrantyEnd)]),
-        }).catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
       </div>
 
       <div className="table-wrap">
@@ -387,6 +457,12 @@ function FraudBiTab({ flash }) {
   }
   useEffect(() => { load() }, [])
 
+  useVinaPageExport({
+    title: 'Fraud Analytics BI',
+    onExcel: () => api.exportFraudBiExcel(areaCode),
+    onPdf: () => api.exportFraudBiPdf(areaCode),
+  }, [areaCode])
+
   if (!bi) return <div className="muted center" style={{ padding: 24 }}>Đang tổng hợp Fraud BI...</div>
 
   return (
@@ -398,8 +474,6 @@ function FraudBiTab({ flash }) {
           <option value="MT">Miền Trung (MT)</option>
           <option value="MN">Miền Nam (MN)</option>
         </select>
-        <button type="button" className="btn ghost sm" onClick={() => api.exportFraudBiExcel(areaCode).catch(e => flash(false, e.message))}>Xuất BI Excel (.xlsx)</button>
-        <button type="button" className="btn ghost sm" onClick={() => api.exportFraudBiPdf(areaCode).catch(e => flash(false, e.message))}>Tải BI PDF (.pdf)</button>
       </div>
 
       <div className="kpi-grid">

@@ -10,6 +10,7 @@ import React, { useEffect, useState } from 'react'
 import { api, fmtDateTime, fmtMoney, fmtNum } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
 import { Flash, Modal, PickerField, StatusBadge } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui'
 
 /**
  * Trang quản trị Gói bản quyền, Mẫu hóa đơn, Email thông báo và Phân quyền Kho.
@@ -65,6 +66,35 @@ function LicenseStoreTab({ flash }) {
       if (r.items[0]) setCart({ [r.items[0].packageId]: 1 })
     }).catch(e => flash(false, e.message))
   }, [])
+
+  useVinaPageExport({
+    title: 'Gói Bản quyền Dịch vụ',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Danh sách Gói Bản quyền Dịch vụ MiniStamp',
+      subtitle: `${packages.length} gói bản quyền`,
+      fileName: 'MiniStamp-GoiBanQuyen',
+      columns: [
+        { key: 'packageId', label: 'Mã gói' },
+        { key: 'name', label: 'Tên gói' },
+        { key: 'subscription', label: 'Chu kỳ' },
+        { key: 'price', label: 'Đơn giá' },
+        { key: 'description', label: 'Mô tả' },
+      ],
+      rows: packages,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Danh sách Gói Bản quyền Dịch vụ MiniStamp',
+      subtitle: `${packages.length} gói bản quyền`,
+      fileName: 'MiniStamp-GoiBanQuyen',
+      columns: [
+        { key: 'packageId', label: 'Mã gói' },
+        { key: 'name', label: 'Tên gói' },
+        { key: 'subscription', label: 'Chu kỳ' },
+        { key: 'price', label: 'Đơn giá' },
+      ],
+      rows: packages,
+    }),
+  }, [packages])
 
   const items = Object.entries(cart).filter(([, q]) => Number(q) > 0).map(([packageId, qty]) => ({ packageId, qty: Number(qty) }))
 
@@ -167,6 +197,35 @@ function InvoicePresetsTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: 'Thư viện Mẫu Hóa đơn (6 mẫu)',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Thư viện Mẫu Hóa đơn Chuẩn TT78',
+      subtitle: `${presets.length} mẫu`,
+      fileName: 'MiniStamp-MauHoaDon',
+      columns: [
+        { key: 'presetCode', label: 'Mã mẫu' },
+        { key: 'presetName', label: 'Tên mẫu' },
+        { key: 'vatType', label: 'Loại thuế' },
+        { key: 'formNo', label: 'Mẫu số' },
+        { key: 'signPattern', label: 'Ký hiệu' },
+      ],
+      rows: presets,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Thư viện Mẫu Hóa đơn Chuẩn TT78',
+      subtitle: `${presets.length} mẫu`,
+      fileName: 'MiniStamp-MauHoaDon',
+      columns: [
+        { key: 'presetCode', label: 'Mã mẫu' },
+        { key: 'presetName', label: 'Tên mẫu' },
+        { key: 'vatType', label: 'Loại thuế' },
+        { key: 'formNo', label: 'Mẫu số' },
+      ],
+      rows: presets,
+    }),
+  }, [presets])
+
   return (
     <div>
       <div className="filter-bar">
@@ -231,6 +290,35 @@ function EmailCenterTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    title: 'Mẫu Email & Nhật ký gửi',
+    onExcel: () => api.exportScreenExcel({
+      title: 'Nhật ký Gửi Email Thông báo Hệ thống',
+      subtitle: `${logs.length} email đã gửi`,
+      fileName: 'MiniStamp-NhatKyEmail',
+      columns: [
+        { key: 'templateCode', label: 'Mã mẫu' },
+        { key: 'recipientEmail', label: 'Email nhận' },
+        { key: 'subject', label: 'Tiêu đề' },
+        { key: 'refNo', label: 'Tham chiếu' },
+        { key: 'status', label: 'Trạng thái' },
+      ],
+      rows: logs,
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: 'Nhật ký Gửi Email Thông báo Hệ thống',
+      subtitle: `${logs.length} email đã gửi`,
+      fileName: 'MiniStamp-NhatKyEmail',
+      columns: [
+        { key: 'templateCode', label: 'Mã mẫu' },
+        { key: 'recipientEmail', label: 'Email nhận' },
+        { key: 'subject', label: 'Tiêu đề' },
+        { key: 'status', label: 'Trạng thái' },
+      ],
+      rows: logs,
+    }),
+  }, [logs])
 
   const doPreview = async () => {
     try { setPrev(await api.emailPreview(form)) }
@@ -330,6 +418,33 @@ function UserMapInventoryTab({ flash }) {
     } catch (e) { flash(false, e.message) }
   }
 
+  useVinaPageExport({
+    title: `Phân quyền Kho ${invCode}`,
+    onExcel: () => api.exportScreenExcel({
+      title: `Phân quyền Thủ kho (${invCode})`,
+      subtitle: `${(vm?.users || []).length} người dùng`,
+      fileName: 'MiniStamp-PhanQuyenKho',
+      columns: [
+        { key: 'userCode', label: 'Mã người dùng' },
+        { key: 'userName', label: 'Họ tên' },
+        { key: 'position', label: 'Chức vụ' },
+        { key: 'assigned', label: 'Được phân quyền' },
+      ],
+      rows: vm?.users || [],
+    }),
+    onPdf: () => api.exportScreenPdf({
+      title: `Phân quyền Thủ kho (${invCode})`,
+      subtitle: `${(vm?.users || []).length} người dùng`,
+      fileName: 'MiniStamp-PhanQuyenKho',
+      columns: [
+        { key: 'userCode', label: 'Mã người dùng' },
+        { key: 'userName', label: 'Họ tên' },
+        { key: 'assigned', label: 'Được phân quyền' },
+      ],
+      rows: vm?.users || [],
+    }),
+  }, [invCode, vm])
+
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1fr', gap: 16 }}>
       <div>
@@ -405,6 +520,23 @@ function LegalDocQdHddtTab({ flash }) {
   }
 
   useEffect(() => { loadDoc('0106881234') }, [])
+
+  useVinaPageExport({
+    title: `QĐ Sử dụng HĐĐT (${mst})`,
+    onExcel: () => api.exportScreenExcel({
+      title: `Quyết định Sử dụng Hóa đơn Điện tử (${mst})`,
+      subtitle: doc?.companyName || mst,
+      fileName: `QDSuDungHDDT-${mst}`,
+      columns: [
+        { key: 'stt', label: 'STT' },
+        { key: 'invoiceTypeName', label: 'Tên loại hóa đơn' },
+        { key: 'formNo', label: 'Mẫu số' },
+        { key: 'serialNo', label: 'Ký hiệu' },
+      ],
+      rows: doc?.invoiceTypes || [],
+    }),
+    onPdf: () => api.legalDocQdHddtPdf(mst),
+  }, [mst, doc])
 
   return (
     <div>

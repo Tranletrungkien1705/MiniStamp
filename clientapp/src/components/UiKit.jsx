@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { lookups } from '../api'
 
 export function Flash({ msg, onClose }) {
@@ -53,9 +53,17 @@ export function StatusBadge({ value }) {
 }
 
 export function Modal({ title, onClose, size = '', top = false, footer, children }) {
+  const downOnBackdrop = useRef(false)
   return (
-    <div className={`modal-bg ${top ? 'top' : ''}`} onClick={onClose}>
-      <div className={`modal ${size}`} onClick={e => e.stopPropagation()}>
+    <div
+      className={`modal-bg ${top ? 'top' : ''}`}
+      onMouseDown={e => { downOnBackdrop.current = e.target === e.currentTarget }}
+      onClick={e => {
+        if (downOnBackdrop.current && e.target === e.currentTarget) onClose?.()
+        downOnBackdrop.current = false
+      }}
+    >
+      <div className={`modal ${size}`} onMouseDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>
           <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
