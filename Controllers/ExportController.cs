@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniStamp.Services;
 
 namespace MiniStamp.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/v1/export")]
 public class ExportController(IStampExportService svc) : ControllerBase

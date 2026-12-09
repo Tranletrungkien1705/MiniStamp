@@ -58,10 +58,22 @@ builder.Services.AddScoped<ITurboBWave10Service, TurboBWave10Service>();
 builder.Services.AddScoped<ITurboBWave11Service, TurboBWave11Service>();
 builder.Services.AddScoped<IWave13InBrandService, Wave13InBrandService>();
 builder.Services.AddHttpClient();   // đồng bộ danh mục từ MiniPIM
-builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
+    .SetIsOriginAllowed(origin =>
+    {
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var u)) return false;
+        var h = u.Host;
+        return h.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || h == "127.0.0.1"
+            || h.Equals("onrender.com", StringComparison.OrdinalIgnoreCase)
+            || h.EndsWith(".onrender.com", StringComparison.OrdinalIgnoreCase);
+    })
+    .AllowCredentials().AllowAnyHeader().AllowAnyMethod()));
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
-var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? "service-secret-demo";
+var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? "";
+if (string.IsNullOrWhiteSpace(ssoClientSecret))
+    Log.Warning("SSO_CLIENT_SECRET chưa được cấu hình — đăng nhập mật khẩu cục bộ qua MiniSSO sẽ bị từ chối.");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
     o.Authority = ssoAuthority;
@@ -81,7 +93,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         }
     };
 });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(o =>
+{
+    // Khóa mặc định: mọi endpoint không khai báo [AllowAnonymous] đều yêu cầu đăng nhập.
+    o.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser().Build();
+});
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<IStampCookieAuthService, StampCookieAuthService>();
 builder.Services.AddSingleton<IVinaCopilotTool, CheckStampSerialTool>();
@@ -108,7 +125,11 @@ builder.Services.AddVinaCorePlatform(opts =>
     opts.ResolveActor = StampCookieAuthService.ResolveActor;
 });
 builder.Services.AddFleetObs();
-builder.Services.AddControllers();
+builder.Services.AddControllers(o =>
+{
+    o.Filters.Add(new Microsoft.AspNetCore.Mvc.Authorization.AuthorizeFilter(
+        new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()));
+});
 
 var app = builder.Build();
 if (DbUtil.IsPostgres(conn))
@@ -173,7 +194,12 @@ app.Use(async (ctx, next) =>
         using var lookup = app.Services.CreateScope();
         var ldb = lookup.ServiceProvider.GetRequiredService<AppDbContext>();
         var org = await ldb.Orgs.FirstOrDefaultAsync(o => o.ApiKey == key);
-        if (org != null) ctx.RequestServices.GetRequiredService<ITenantContext>().OrgId = org.Id;
+        if (org != null)
+        {
+            ctx.RequestServices.GetRequiredService<ITenantContext>().OrgId = org.Id;
+            if (!string.IsNullOrWhiteSpace(ctx.Request.Headers["X-Api-Key"].FirstOrDefault()))
+                ctx.Items["ApiKeyOrgVerified"] = true;   // chỉ header X-Api-Key hợp lệ mới tính cho API tích hợp
+        }
     }
     await next();
 });
@@ -189,7 +215,17 @@ app.Use(async (ctx, next) =>
 });
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapGet("/healthz", () => "ok");
+app.MapGet("/healthz", () => "ok").AllowAnonymous();
+app.MapGet("/health", () => "ok").AllowAnonymous();
+
+// API tích hợp: bắt buộc đăng nhập (JWT/cookie) HOẶC X-Api-Key hợp lệ khớp Org trong DB.
+static async ValueTask<object?> RequireUserOrApiKey(EndpointFilterInvocationContext fc, EndpointFilterDelegate next)
+{
+    var c = fc.HttpContext;
+    var ok = (c.User?.Identity?.IsAuthenticated ?? false) || c.Items.ContainsKey("ApiKeyOrgVerified");
+    if (!ok) return Results.Json(new { error = "Cần đăng nhập hoặc X-Api-Key hợp lệ." }, statusCode: 401);
+    return await next(fc);
+}
 
 // API tra cứu tem công khai (cho app/ứng dụng bên thứ 3)
 app.MapGet("/api/verify", async (string code, IStampService svc, HttpContext ctx) =>
@@ -202,7 +238,7 @@ app.MapGet("/api/verify", async (string code, IStampService svc, HttpContext ctx
         lot = r.Batch?.LotNo, mfgDate = r.Batch?.MfgDate.ToString("yyyy-MM-dd"),
         scanCount = r.Stamp?.ScanCount, warnings = r.Warnings
     });
-});
+}).AllowAnonymous();
 
 // API tích hợp: MiniService tra tình trạng bảo hành xe theo VIN
 app.MapGet("/api/warranty", async (string vin, IStampService svc) =>
@@ -230,7 +266,7 @@ app.MapPost("/api/ext/wh-batch", async (WhBatchDto dto, IStampService svc, HttpC
         batchCode, quantity, product, firstQrId,
         sampleVerifyUrl = firstQrId is null ? null : $"{baseUrl}/Verify?code={firstQrId}"
     });
-});
+}).AllowAnonymous().AddEndpointFilter(RequireUserOrApiKey);
 
 // API tích hợp: MiniShowroom giao xe → phát tem chính hãng + kích hoạt bảo hành theo VIN
 app.MapPost("/api/ext/vehicle-stamp", async (VehicleStampDto dto, IStampService svc, HttpContext ctx) =>
@@ -244,11 +280,11 @@ app.MapPost("/api/ext/vehicle-stamp", async (VehicleStampDto dto, IStampService 
         warrantyEnd = warrantyEnd?.ToString("yyyy-MM-dd"),
         verifyUrl = $"{baseUrl}/Verify?code={qrId}"
     });
-});
+}).AllowAnonymous().AddEndpointFilter(RequireUserOrApiKey);
 
 // Đăng ký nhà sản xuất mới (nhận khách)
 // Import hàng loạt Product thật từ Mst_CarModel (SQL nguồn 2010.HTC) — model xe = sản phẩm được dán tem/QR.
-app.MapPost("/api/import/products", async (List<ImportProductDto> rows, AppDbContext db) =>
+app.MapPost("/api/import/products", async (List<ImportProductDto> rows, AppDbContext db, HttpContext ctx) =>
 {
     if (rows is null || rows.Count == 0) return Results.BadRequest(new { error = "Không có dữ liệu import." });
     int added = 0, skipped = 0;
@@ -259,14 +295,14 @@ app.MapPost("/api/import/products", async (List<ImportProductDto> rows, AppDbCon
         if (await db.Products.AnyAsync(p => p.Code == code)) { skipped++; continue; }
         db.Products.Add(new Product
         {
-            Code = code, Name = r.ModelName.Trim(), Manufacturer = "Hyundai Thành Công",
+            Code = code, Name = r.ModelName.Trim(), Manufacturer = string.IsNullOrWhiteSpace(r.Manufacturer) ? "Doanh nghiệp VinaCore" : r.Manufacturer.Trim(),
             Description = r.SegmentType, WarrantyMonths = 36
         });
         added++;
     }
     await db.SaveChangesAsync();
     return Results.Ok(new { added, skipped, total = rows.Count });
-});
+}).RequireAuthorization();
 
 app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
 {
@@ -275,21 +311,21 @@ app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
     db.Orgs.Add(org);
     await db.SaveChangesAsync();
     return Results.Ok(new { orgId = org.Id, apiKey = org.ApiKey });
-});
+}).RequireAuthorization();
 
 app.MapPost("/api/v1/auth/logout", (HttpResponse resp) =>
 {
     resp.Cookies.Delete(StampCookieAuthService.CookieName);
     return Results.Ok(new { ok = true });
-});
+}).AllowAnonymous();
 
 app.MapMasterCatalogEndpoints();
 app.UseVinaCorePlatform();
 app.MapControllers();
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html").AllowAnonymous();
 app.Run();
 
 record RegisterOrgDto(string Name);
 record VehicleStampDto(string VehicleModel, string? Vin, string? Plate, string? BuyerPhone);
 record WhBatchDto(string Product, string LotNo, int Quantity, string? Manufacturer);
-record ImportProductDto(string? ModelCode, string? ModelName, string? SegmentType, string? FlagActive);
+record ImportProductDto(string? ModelCode, string? ModelName, string? SegmentType, string? FlagActive, string? Manufacturer = null);

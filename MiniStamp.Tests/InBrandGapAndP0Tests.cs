@@ -153,7 +153,8 @@ public class InBrandGapAndP0Tests
             {
                 var runRes = Assert.IsType<OkObjectResult>(await ctrl.RunWorker(code));
                 var log = Assert.IsType<JobSyncExecutionLog>(runRes.Value);
-                Assert.Equal("SUCCEEDED", log.Status);
+                var expectedStatus = code == "JobTaoSuKienXuatKho" ? "SUCCEEDED" : "PENDING_GATEWAY";
+                Assert.Equal(expectedStatus, log.Status);
             }
 
             var togRes = Assert.IsType<OkObjectResult>(await ctrl.ToggleWorker("JobSync_EtemNNToBlockChain", false));

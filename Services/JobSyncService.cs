@@ -57,6 +57,8 @@ public sealed class JobSyncService(AppDbContext db) : IJobSyncService
         string? txHash = null;
         string? elasticIdx = null;
         string summary;
+        int errorCount = 0;
+        string runStatus = "SUCCEEDED";
 
         if (code == "JobSync_EtemNNToBlockChain")
         {
@@ -65,25 +67,51 @@ public sealed class JobSyncService(AppDbContext db) : IJobSyncService
             batchCount = pendingQue.Count + pendingEvts.Count;
 
             var payloadHash = ComputeSha256($"BC|{startedUtc}|{string.Join(',', pendingQue.Select(q => q.QueSyncNo))}|{string.Join(',', pendingEvts.Select(e => e.EventNo))}");
-            txHash = "0x" + payloadHash[..40];
-            foreach (var q in pendingQue)
+            var rpcUrl = Environment.GetEnvironmentVariable("BLOCKCHAIN_RPC_URL");
+            if (batchCount == 0)
             {
-                q.FlagSyncBL = "1";
-                q.LogLUDTimeUTC = startedUtc;
-                q.LogLUBy = actor;
-                successCount++;
+                summary = "Không có hàng đợi Blockchain mới; giữ vững block hiện hành";
             }
-            foreach (var ev in pendingEvts)
+            else if (string.IsNullOrWhiteSpace(rpcUrl))
             {
-                ev.BlockChainKeyEventIdCurr = txHash;
-                ev.BlockChainKeyEventIdInit ??= txHash;
-                ev.LogLUDTimeUTC = startedUtc;
-                ev.LogLUBy = actor;
-                successCount++;
+                runStatus = "PENDING_GATEWAY";
+                summary = $"Chưa cấu hình BLOCKCHAIN_RPC_URL — {batchCount} bản ghi vẫn ở hàng đợi, chưa neo lên Blockchain";
             }
-            summary = batchCount == 0
-                ? "Không có hàng đợi Blockchain mới; giữ vững block hiện hành"
-                : $"Đã neo {successCount} bản ghi lên Blockchain ({txHash[..14]}…)";
+            else
+            {
+                var (ok, remoteId, err) = await PostJsonAsync(rpcUrl, new
+                {
+                    hash = payloadHash,
+                    queSyncNos = pendingQue.Select(q => q.QueSyncNo),
+                    eventNos = pendingEvts.Select(e => e.EventNo)
+                }, "BLOCKCHAIN_RPC_TOKEN", "txHash");
+                if (ok && !string.IsNullOrWhiteSpace(remoteId))
+                {
+                    txHash = remoteId;
+                    foreach (var q in pendingQue)
+                    {
+                        q.FlagSyncBL = "1";
+                        q.LogLUDTimeUTC = startedUtc;
+                        q.LogLUBy = actor;
+                        successCount++;
+                    }
+                    foreach (var ev in pendingEvts)
+                    {
+                        ev.BlockChainKeyEventIdCurr = txHash;
+                        ev.BlockChainKeyEventIdInit ??= txHash;
+                        ev.LogLUDTimeUTC = startedUtc;
+                        ev.LogLUBy = actor;
+                        successCount++;
+                    }
+                    summary = $"Đã neo {successCount} bản ghi lên Blockchain ({txHash[..Math.Min(14, txHash.Length)]}…)";
+                }
+                else
+                {
+                    runStatus = "FAILED";
+                    errorCount = batchCount;
+                    summary = $"Gọi Blockchain thất bại: {err ?? "phản hồi không có txHash"}";
+                }
+            }
         }
         else if (code == "JobSync_EtemNNToElasticSearch")
         {
@@ -92,38 +120,70 @@ public sealed class JobSyncService(AppDbContext db) : IJobSyncService
             var pendingEvts = await db.EventEvents.Where(e => e.ELTSEventId == null || e.ELTSEventId == "").Take(30).ToListAsync();
             batchCount = pendingQue.Count + pendingEvts.Count;
 
-            foreach (var q in pendingQue)
+            var eltsUrl = Environment.GetEnvironmentVariable("ELTS_API_URL");
+            if (batchCount == 0)
             {
-                q.FlagSync = "1";
-                q.LogLUDTimeUTC = startedUtc;
-                q.LogLUBy = actor;
-                successCount++;
+                summary = $"Chỉ mục {elasticIdx} đã đồng bộ hoàn toàn";
             }
-            foreach (var ev in pendingEvts)
+            else
             {
-                ev.ELTSEventId = $"ELTS-{ev.EventNo}";
-                ev.ELTSElementId = $"ELM-{ev.Id}";
-                ev.LogLUDTimeUTC = startedUtc;
-                ev.LogLUBy = actor;
-                successCount++;
+                string jobStatus;
+                if (string.IsNullOrWhiteSpace(eltsUrl))
+                {
+                    runStatus = jobStatus = "PENDING_GATEWAY";
+                    summary = $"Chưa cấu hình ELTS_API_URL — {batchCount} bản ghi vẫn ở hàng đợi, chưa đẩy lên chỉ mục {elasticIdx}";
+                }
+                else
+                {
+                    var (ok, _, err) = await PostJsonAsync(eltsUrl, new
+                    {
+                        index = elasticIdx,
+                        queSyncNos = pendingQue.Select(q => q.QueSyncNo),
+                        events = pendingEvts.Select(e => new { e.Id, e.EventNo })
+                    }, "ELTS_API_TOKEN", null);
+                    if (ok)
+                    {
+                        jobStatus = "SYNCED";
+                        foreach (var q in pendingQue)
+                        {
+                            q.FlagSync = "1";
+                            q.LogLUDTimeUTC = startedUtc;
+                            q.LogLUBy = actor;
+                            successCount++;
+                        }
+                        foreach (var ev in pendingEvts)
+                        {
+                            ev.ELTSEventId = $"ELTS-{ev.EventNo}";
+                            ev.ELTSElementId = $"ELM-{ev.Id}";
+                            ev.LogLUDTimeUTC = startedUtc;
+                            ev.LogLUBy = actor;
+                            successCount++;
+                        }
+                        summary = $"Đã đẩy {successCount} bản ghi lên chỉ mục {elasticIdx}";
+                    }
+                    else
+                    {
+                        runStatus = jobStatus = "FAILED";
+                        errorCount = batchCount;
+                        summary = $"Gọi ELTS thất bại: {err}";
+                    }
+                }
+                var first = pendingEvts.FirstOrDefault();
+                db.EltsSyncManualJobs.Add(new EltsSyncManualJob
+                {
+                    JobNo = $"ELTS-{DateTime.UtcNow:yyMMddHHmmssff}",
+                    NetworkID = first?.NetworkID ?? "",
+                    MST = Environment.GetEnvironmentVariable("ORG_TAX_CODE") ?? "",
+                    SyncScope = "MstSv_QueSync",
+                    ActionType = "AutoJobSyncToELTS",
+                    TargetIndex = elasticIdx,
+                    Status = jobStatus,
+                    RecordsProcessed = successCount,
+                    WarningCount = 0,
+                    ExecutedDTimeUTC = startedUtc,
+                    ExecutedBy = actor
+                });
             }
-            db.EltsSyncManualJobs.Add(new EltsSyncManualJob
-            {
-                JobNo = $"ELTS-{DateTime.UtcNow:yyMMddHHmmssff}",
-                NetworkID = "NET001",
-                MST = "0106881234",
-                SyncScope = "MstSv_QueSync",
-                ActionType = "AutoJobSyncToELTS",
-                TargetIndex = elasticIdx,
-                Status = "SYNCED",
-                RecordsProcessed = successCount,
-                WarningCount = 0,
-                ExecutedDTimeUTC = startedUtc,
-                ExecutedBy = actor
-            });
-            summary = batchCount == 0
-                ? $"Chỉ mục {elasticIdx} đã đồng bộ hoàn toàn"
-                : $"Đã đẩy {successCount} bản ghi lên chỉ mục {elasticIdx}";
         }
         else if (code == "JobTaoSuKienXuatKho")
         {
@@ -195,10 +255,10 @@ public sealed class JobSyncService(AppDbContext db) : IJobSyncService
             RunNo = $"RUN-{DateTime.UtcNow:yyMMddHHmmssff}",
             BatchCount = batchCount,
             SuccessCount = successCount,
-            ErrorCount = 0,
+            ErrorCount = errorCount,
             BlockChainTxHash = txHash,
             ElasticIndex = elasticIdx,
-            Status = "SUCCEEDED",
+            Status = runStatus,
             Summary = summary,
             StartedDTimeUTC = startedUtc,
             FinishedDTimeUTC = finishedUtc
@@ -207,13 +267,49 @@ public sealed class JobSyncService(AppDbContext db) : IJobSyncService
 
         worker.TotalRuns++;
         worker.TotalRecordsSynced += successCount;
-        worker.Status = "SUCCEEDED";
+        worker.Status = runStatus;
         worker.LastRunDTimeUTC = finishedUtc;
         worker.NextRunDTimeUTC = DateTime.UtcNow.AddSeconds(worker.IntervalSeconds).ToString("yyyy-MM-dd HH:mm:ss");
         worker.LastMessage = summary;
 
         await db.SaveChangesAsync();
         return BizResult<JobSyncExecutionLog>.Success(log);
+    }
+
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+
+    /// <summary>POST JSON thật tới cổng ngoài. Trả (ok, giá trị trường idField nếu có, lỗi).</summary>
+    private static async Task<(bool Ok, string? Id, string? Error)> PostJsonAsync(string url, object payload, string tokenEnv, string? idField)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = new StringContent(System.Text.Json.JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
+            };
+            var token = Environment.GetEnvironmentVariable(tokenEnv);
+            if (!string.IsNullOrWhiteSpace(token))
+                req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            using var res = await Http.SendAsync(req);
+            var body = await res.Content.ReadAsStringAsync();
+            if (!res.IsSuccessStatusCode) return (false, null, $"HTTP {(int)res.StatusCode}");
+            string? id = null;
+            if (idField != null)
+            {
+                try
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(body);
+                    if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                        && doc.RootElement.TryGetProperty(idField, out var p)) id = p.GetString();
+                }
+                catch (System.Text.Json.JsonException) { }
+            }
+            return (true, id, null);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return (false, null, ex.Message);
+        }
     }
 
     private static string ComputeSha256(string raw)

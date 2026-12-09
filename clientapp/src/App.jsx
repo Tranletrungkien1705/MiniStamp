@@ -122,7 +122,7 @@ const MODULE_TABS = [
       { type: 'link', to: '/tool-support', label: 'ToolSupport 13 · Sửa lỗi KH', icon: 'wrench', section: 'Tầng 3 · Xác thực QR & Chống giả (B5–B6)' },
 
       { type: 'link', to: '/reports', label: `B7. Báo cáo Sell-In/Through (${REPORTS_CATALOG.length})`, icon: 'chart', count: REPORTS_CATALOG.length, section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
-      { type: 'link', to: '/fraud-bi?tab=bi', label: 'B7. Fraud Analytics BI', icon: 'chart', section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
+      { type: 'link', to: '/fraud-bi?tab=bi', label: 'B7. Phân tích Gian lận (BI)', icon: 'chart', section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
       { type: 'link', to: '/license-templates', label: 'Bản quyền, Mẫu HĐ & Email', icon: 'key', section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
       { type: 'link', to: '/screens-catalog', label: 'Danh mục 209 Màn hình 1:1', icon: 'layers', count: 209, section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
     ],
@@ -152,7 +152,7 @@ const MODULE_TABS = [
   },
   {
     key: 'products',
-    label: 'Product Center',
+    label: 'Trung tâm Sản phẩm',
     icon: 'wrench',
     items: [
       { type: 'core', to: '/tool-support' },
@@ -577,7 +577,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
             <span className="ms-kbd">Ctrl+K</span>
           </button>
           <a href={PORTAL_URL} target="_blank" rel="noreferrer" className="ms-top-btn">
-            <span>Portal</span>
+            <span>Cổng thông tin</span>
             <Icon name="external" size={13} />
           </a>
           {ssoSession?.authenticated ? (
@@ -785,8 +785,8 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
           <div className="dl">
             <div className="dl-item"><span className="k">Họ tên</span><span className="v">{ssoSession.name || '—'}</span></div>
             <div className="dl-item"><span className="k">Email</span><span className="v">{ssoSession.email || '—'}</span></div>
-            <div className="dl-item"><span className="k">Tenant</span><span className="v mono">{ssoSession.tenant || 'default'}</span></div>
-            <div className="dl-item"><span className="k">Vai trò</span><span className="v">{(ssoSession.roles || []).join(', ') || 'User'}</span></div>
+            <div className="dl-item"><span className="k">Đơn vị (Tenant)</span><span className="v mono">{ssoSession.tenant || 'mặc định'}</span></div>
+            <div className="dl-item"><span className="k">Vai trò</span><span className="v">{(ssoSession.roles || []).join(', ') || 'Người dùng'}</span></div>
           </div>
         </Modal>
       )}
