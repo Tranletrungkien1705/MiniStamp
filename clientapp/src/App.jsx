@@ -2,7 +2,7 @@
  * App.jsx — Khung ứng dụng MiniStamp (Single Clean Left Sidebar + Mobile Drawer + Per-Screen Export + MiniSSO OIDC).
  * - Một thanh điều hướng trái duy nhất (6 phân hệ nghiệp vụ + 25 Danh mục Master) + Top Context Breadcrumb.
  * - Xuất Excel (.xlsx) & In / Tải PDF động theo từng màn hình qua VinaPageExportContext.
- * - Tích hợp MiniSSO OAuth2/OIDC; tuyệt đối không hiển thị checkbox NĐ 13/2023 trên màn hình Đăng nhập.
+ * - Tích hợp MiniSSO OAuth2/OIDC; tuyệt đối không hiển thị checkbox Chính sách dữ liệu trên màn hình Đăng nhập.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -45,17 +45,17 @@ const CORE_ROUTES_META = {
   '/': { label: 'Tổng quan Điều hành', icon: 'dashboard', end: true },
   '/media': { label: 'Thư viện Media & Mẫu tem', icon: 'image' },
   '/license-templates': { label: 'Bản quyền, Mẫu HĐ & Email', icon: 'key' },
-  '/stamp-batches': { label: 'Lô tem QR & Thiết kế Mẫu', icon: 'qr' },
+  '/stamp-batches': { label: 'Lô tem QR & thiết kế mẫu', icon: 'qr' },
   '/inventory-in': { label: 'Phiếu nhập kho', icon: 'warehouse' },
   '/inventory-out': { label: 'Xuất kho & Xuất chéo ĐL', icon: 'car' },
   '/dealer-distribution': { label: 'Đơn đặt hàng & Khuyến mãi', icon: 'order' },
-  '/verify': { label: 'Xác thực QR & Bảo hành GPS', icon: 'shield' },
-  '/fraud-bi': { label: 'Chống giả GPS & Vòng đời QR', icon: 'shield' },
-  '/printer-mng': { label: 'Máy in Honeywell & Spooler', icon: 'printer' },
-  '/job-sync': { label: 'Đồng bộ Blockchain & ELTS', icon: 'layers' },
-  '/inbrand-app': { label: 'InBrandApp · Voucher · DL/SO', icon: 'order' },
-  '/tool-support': { label: 'ToolSupport 13 · DVP · Block', icon: 'wrench' },
-  '/screens-catalog': { label: 'Danh mục 209 Màn hình 1:1', icon: 'layers', count: 209 },
+  '/verify': { label: 'Xác thực QR & bảo hành', icon: 'shield' },
+  '/fraud-bi': { label: 'Chống giả & vòng đời mã QR', icon: 'shield' },
+  '/printer-mng': { label: 'Máy in tem & hàng đợi in', icon: 'printer' },
+  '/job-sync': { label: 'Đồng bộ dữ liệu & chuỗi khối', icon: 'layers' },
+  '/inbrand-app': { label: 'Ứng dụng InBrand · Phiếu quà · Đại lý', icon: 'order' },
+  '/tool-support': { label: 'Công cụ hỗ trợ · Phân phối · Khóa tem', icon: 'wrench' },
+  '/screens-catalog': { label: 'Danh mục 209 màn hình', icon: 'layers', count: 209 },
   '/reports': { label: 'Trung tâm Báo cáo', icon: 'chart', count: REPORTS_CATALOG.length },
 }
 
@@ -103,29 +103,29 @@ const MASTER_ITEMS = MASTER_IDS.map(id => {
 const MODULE_TABS = [
   {
     key: 'overview',
-    label: 'Luồng Tem (4 Tầng)',
+    label: 'Quy trình tem chống giả',
     icon: 'dashboard',
     items: [
-      { type: 'link', to: '/', label: 'Tổng quan Chống giả', icon: 'dashboard', end: true, section: 'Tầng 1 · Sản phẩm & Sinh Lô Tem (B1–B2)' },
-      { type: 'link', to: '/catalog/mst-products', label: 'B1. Sản phẩm Dán tem', icon: 'layers', section: 'Tầng 1 · Sản phẩm & Sinh Lô Tem (B1–B2)' },
-      { type: 'link', to: '/stamp-batches?tab=gentimes', label: 'B2. Sinh Lô Serial & PIN', icon: 'qr', section: 'Tầng 1 · Sản phẩm & Sinh Lô Tem (B1–B2)' },
-      { type: 'link', to: '/media', label: 'Thư viện Media & Mẫu tem', icon: 'image', section: 'Tầng 1 · Sản phẩm & Sinh Lô Tem (B1–B2)' },
+      { type: 'link', to: '/', label: 'Tổng quan Chống giả', icon: 'dashboard', end: true, section: 'Bước 1 · Sản phẩm & tạo lô tem' },
+      { type: 'link', to: '/catalog/mst-products', label: 'Sản phẩm dán tem', icon: 'layers', section: 'Bước 1 · Sản phẩm & tạo lô tem' },
+      { type: 'link', to: '/stamp-batches?tab=gentimes', label: 'Tạo lô số seri & mã PIN', icon: 'qr', section: 'Bước 1 · Sản phẩm & tạo lô tem' },
+      { type: 'link', to: '/media', label: 'Thư viện Media & Mẫu tem', icon: 'image', section: 'Bước 1 · Sản phẩm & tạo lô tem' },
 
-      { type: 'link', to: '/printer-mng', label: 'B3. Máy in Honeywell & Spooler', icon: 'printer', section: 'Tầng 2 · In Tem & Kho Đại lý (B3–B4)' },
-      { type: 'link', to: '/stamp-batches?tab=secrets', label: 'B3. Tem Bí mật & Đóng hộp 3 cấp', icon: 'qr', section: 'Tầng 2 · In Tem & Kho Đại lý (B3–B4)' },
-      { type: 'link', to: '/inventory-in', label: 'B4. Phiếu Nhập kho Tem', icon: 'warehouse', section: 'Tầng 2 · In Tem & Kho Đại lý (B3–B4)' },
-      { type: 'link', to: '/inventory-out', label: 'B4. Xuất kho & Phân phối ĐL', icon: 'car', section: 'Tầng 2 · In Tem & Kho Đại lý (B3–B4)' },
-      { type: 'link', to: '/dealer-distribution', label: 'B4. Đơn đặt hàng & Khuyến mãi', icon: 'order', section: 'Tầng 2 · In Tem & Kho Đại lý (B3–B4)' },
+      { type: 'link', to: '/printer-mng', label: 'Máy in tem & hàng đợi in', icon: 'printer', section: 'Bước 2 · In tem & kho đại lý' },
+      { type: 'link', to: '/stamp-batches?tab=secrets', label: 'Tem bí mật & đóng hộp 3 cấp', icon: 'qr', section: 'Bước 2 · In tem & kho đại lý' },
+      { type: 'link', to: '/inventory-in', label: 'Phiếu nhập kho tem', icon: 'warehouse', section: 'Bước 2 · In tem & kho đại lý' },
+      { type: 'link', to: '/inventory-out', label: 'Xuất kho & phân phối đại lý', icon: 'car', section: 'Bước 2 · In tem & kho đại lý' },
+      { type: 'link', to: '/dealer-distribution', label: 'Đơn đặt hàng & khuyến mãi', icon: 'order', section: 'Bước 2 · In tem & kho đại lý' },
 
-      { type: 'link', to: '/verify', label: 'B5. Tra cứu QR & Bảo hành ĐT', icon: 'shield', section: 'Tầng 3 · Xác thực QR & Chống giả (B5–B6)' },
-      { type: 'link', to: '/fraud-bi?tab=alerts', label: 'B6. Cảnh báo Lấn vùng GPS', icon: 'shield', section: 'Tầng 3 · Xác thực QR & Chống giả (B5–B6)' },
-      { type: 'link', to: '/job-sync', label: 'Đồng bộ Blockchain & ELTS', icon: 'layers', section: 'Tầng 3 · Xác thực QR & Chống giả (B5–B6)' },
-      { type: 'link', to: '/tool-support', label: 'ToolSupport 13 · Sửa lỗi KH', icon: 'wrench', section: 'Tầng 3 · Xác thực QR & Chống giả (B5–B6)' },
+      { type: 'link', to: '/verify', label: 'Tra cứu QR & bảo hành điện tử', icon: 'shield', section: 'Bước 3 · Xác thực & chống hàng giả' },
+      { type: 'link', to: '/fraud-bi?tab=alerts', label: 'Cảnh báo bán lấn vùng', icon: 'shield', section: 'Bước 3 · Xác thực & chống hàng giả' },
+      { type: 'link', to: '/job-sync', label: 'Đồng bộ dữ liệu & chuỗi khối', icon: 'layers', section: 'Bước 3 · Xác thực & chống hàng giả' },
+      { type: 'link', to: '/tool-support', label: 'Công cụ hỗ trợ · Sửa lỗi khách hàng', icon: 'wrench', section: 'Bước 3 · Xác thực & chống hàng giả' },
 
-      { type: 'link', to: '/reports', label: `B7. Báo cáo Sell-In/Through (${REPORTS_CATALOG.length})`, icon: 'chart', count: REPORTS_CATALOG.length, section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
-      { type: 'link', to: '/fraud-bi?tab=bi', label: 'B7. Phân tích Gian lận (BI)', icon: 'chart', section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
-      { type: 'link', to: '/license-templates', label: 'Bản quyền, Mẫu HĐ & Email', icon: 'key', section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
-      { type: 'link', to: '/screens-catalog', label: 'Danh mục 209 Màn hình 1:1', icon: 'layers', count: 209, section: 'Tầng 4 · Báo cáo BI & Hóa đơn (B7)' },
+      { type: 'link', to: '/reports', label: `Báo cáo nhập hàng & bán ra (${REPORTS_CATALOG.length})`, icon: 'chart', count: REPORTS_CATALOG.length, section: 'Bước 4 · Báo cáo & hóa đơn' },
+      { type: 'link', to: '/fraud-bi?tab=bi', label: 'Phân tích gian lận', icon: 'chart', section: 'Bước 4 · Báo cáo & hóa đơn' },
+      { type: 'link', to: '/license-templates', label: 'Bản quyền, Mẫu HĐ & Email', icon: 'key', section: 'Bước 4 · Báo cáo & hóa đơn' },
+      { type: 'link', to: '/screens-catalog', label: 'Danh mục 209 màn hình', icon: 'layers', count: 209, section: 'Bước 4 · Báo cáo & hóa đơn' },
     ],
   },
   {
@@ -170,7 +170,7 @@ const MODULE_TABS = [
   },
   {
     key: 'verify',
-    label: 'Xác thực & Địa bàn',
+    label: 'Xác thực & địa bàn',
     icon: 'shield',
     items: [
       { type: 'core', to: '/verify' },
@@ -186,7 +186,7 @@ const MODULE_TABS = [
   },
   {
     key: 'admin',
-    label: 'Báo cáo & Hóa đơn',
+    label: 'Báo cáo & hóa đơn',
     icon: 'chart',
     items: [
       { type: 'core', to: '/reports' },
@@ -266,7 +266,7 @@ function PrivacyConsentModal({ open, onClose, actorEmail, actorName, actorRole }
         consentProfileAndLogin: consent.consentProfileAndLogin,
         consentPreferencesAndAiHistory: consent.consentPreferencesAndAiHistory
       })
-      setStatusMsg({ ok: true, text: 'Đã lưu xác nhận đồng thuận NĐ 13/2023/NĐ-CP.' })
+      setStatusMsg({ ok: true, text: 'Đã lưu xác nhận đồng thuận Chính sách dữ liệu/NĐ-CP.' })
     } catch (ex) {
       setStatusMsg({ ok: false, text: ex.message })
     } finally {
@@ -302,9 +302,9 @@ function PrivacyConsentModal({ open, onClose, actorEmail, actorName, actorRole }
         downOnBackdrop.current = false
       }}
     >
-      <div className="vc-modal" role="dialog" aria-modal="true" aria-label="Quyền riêng tư NĐ 13/2023" onMouseDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
+      <div className="vc-modal" role="dialog" aria-modal="true" aria-label="Quyền riêng tư Chính sách dữ liệu" onMouseDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 16 }}>Quyền riêng tư &amp; Đồng thuận (NĐ 13/2023/NĐ-CP)</h3>
+          <h3 style={{ margin: 0, fontSize: 16 }}>Quyền riêng tư &amp; Đồng thuận (Chính sách dữ liệu/NĐ-CP)</h3>
           <button type="button" className="btn ghost sm" onClick={onClose}>Đóng</button>
         </div>
         {statusMsg && <Flash msg={statusMsg} onClose={() => setStatusMsg(null)} />}
@@ -354,7 +354,7 @@ function LoginFormCard({ onLoggedIn, ssoLoginHref = '/api/auth/sso/login?returnT
       <div className="card" style={{ background: '#fff1f2', borderColor: '#fecdd3', marginBottom: 14, padding: 14 }}>
         <div style={{ fontWeight: 700, color: '#881337', marginBottom: 6 }}>Đăng nhập tập trung qua MiniSSO (OAuth2 / OIDC)</div>
         <div className="muted" style={{ marginBottom: 10 }}>
-          Đăng nhập một lần cho toàn bộ hệ sinh thái VinaCore. Khách hàng / đối tác chưa có tài khoản đăng ký mới kèm xác nhận NĐ 13/2023 trực tiếp tại cổng MiniSSO.
+          Đăng nhập một lần cho toàn bộ hệ sinh thái VinaCore. Khách hàng / đối tác chưa có tài khoản đăng ký mới kèm xác nhận Chính sách dữ liệu trực tiếp tại cổng MiniSSO.
         </div>
         <div className="row">
           <a className="btn sm" href={ssoLoginHref}>
@@ -426,8 +426,8 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
-  const [openGroups, setOpenGroups] = useState({ overview: true, issuance: false, products: false, verify: false, admin: false })
-  const [openSections, setOpenSections] = useState(() => ({ [MODULE_TABS[0].items[0].section]: true }))
+  const [openGroups, setOpenGroups] = useState({})
+  const [openSections, setOpenSections] = useState({})
   const [masterOpen, setMasterOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
   const [exportBusy, setExportBusy] = useState(false)
@@ -472,9 +472,6 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
   useEffect(() => {
     if (!matched) return
     setActiveModKey(matched.mod.key)
-    if (matched.mod.key === 'master') setMasterOpen(true)
-    else setOpenGroups(prev => ({ ...prev, [matched.mod.key]: true }))
-    if (matched.item.section) setOpenSections(prev => ({ ...prev, [matched.item.section]: true }))
   }, [matched])
 
   const activeModule = useMemo(
@@ -718,7 +715,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
           <div className="ms-sidebar-foot">
             <NavLink to="/public-verify">Cổng QR</NavLink>
             <button type="button" className="link-btn" onClick={() => { setPrivacyOpen(true); setMobileNavOpen(false) }}>
-              NĐ 13/2023
+              Chính sách dữ liệu
             </button>
             {(user || ssoSession?.authenticated) ? (
               <button type="button" className="link-btn" onClick={onLogout}>

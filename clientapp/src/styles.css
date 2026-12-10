@@ -437,7 +437,7 @@ tbody tr.clickable { cursor: pointer; }
 }
 
 /* ── UX fixes: sidebar accordion, footer overlap, promo notice, SSO card ── */
-.ms-sidebar-group-head, .ms-group-btn { min-height: 36px; padding: 8px 10px; gap: 8px; letter-spacing: 0.05em; border-radius: 8px; }
+.ms-sidebar-group-head, .ms-group-btn { min-height: 38px; padding: 8px 10px; gap: 8px; letter-spacing: 0.05em; border-radius: 8px; }
 .ms-sidebar-group-head:hover, .ms-group-btn:hover { background: var(--brand-soft); }
 .ms-gh-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; line-height: 1.3; }
 .ms-chevron { flex-shrink: 0; width: 22px; height: 22px; display: grid; place-items: center; font-size: 14px; border-radius: 6px; background: var(--brand-soft); color: var(--brand); }
@@ -453,3 +453,7 @@ tbody tr.clickable { cursor: pointer; }
 .sso-name { font-size: 16px; font-weight: 700; }
 .sso-email { color: var(--text-muted); font-size: 13px; word-break: break-all; }
 .sso-roles { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+
+/* Bảng: hàng nhấp đúp xem chi tiết */
+tbody tr:not(.row-detail-modal tr):has(td:not([colspan])) { cursor: pointer; }
+.row-detail-modal tr { cursor: default; }
