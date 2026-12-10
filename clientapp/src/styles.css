@@ -52,7 +52,7 @@ body {
 .tnum { font-variant-numeric: tabular-nums; }
 
 /* ── 2-Level Enterprise App Shell ────────────────────────────────────────── */
-.ms-shell { display: flex; flex-direction: column; min-height: 100vh; width: 100%; background: var(--bg); }
+.ms-shell { display: flex; flex-direction: column; min-height: 100vh; width: 100%; background: var(--bg); overflow-x: clip; }
 
 .ms-topbar {
   height: 56px; background: var(--brand); color: #fff;
@@ -424,9 +424,9 @@ tbody tr.clickable { cursor: pointer; }
   }
 }
 @media (max-width: 768px) {
-  .ms-topbar { padding: 0 10px; gap: 6px; }
+  .ms-topbar { height: auto; min-height: 56px; flex-wrap: wrap; padding: 8px 10px; gap: 6px; }
   .ms-top-context, .ms-top-crumb-group { display: none; }
-  .ms-top-right { gap: 5px; }
+  .ms-top-right { gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
   .ms-top-btn { padding: 5px 8px; font-size: 11.5px; }
   .ms-subbar { padding: 10px 12px; gap: 8px; }
   .content-body { padding: 12px 12px 72px; }
