@@ -11,6 +11,7 @@ import { CommandPalette, Icon } from './components/EnterprisePrimitives'
 import { Flash, Modal } from './components/UiKit'
 import {
   VinaConsentCheckbox,
+  VinaAppRail,
   VinaCopilotDrawer,
   VinaPageExportProvider,
   submitVinaConsent,
@@ -334,6 +335,7 @@ function PrivacyConsentModal({ open, onClose, actorEmail, actorName, actorRole }
 function LoginFormCard({ onLoggedIn, ssoLoginHref = '/api/auth/sso/login?returnTo=%2F', showPortalLinks = true }) {
   const [userCode, setUserCode] = useState('admin@lamthao.vn')
   const [password, setPassword] = useState('123456')
+  const [showPw, setShowPw] = useState(false)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -373,7 +375,13 @@ function LoginFormCard({ onLoggedIn, ssoLoginHref = '/api/auth/sso/login?returnT
         </div>
         <div style={{ marginBottom: 12 }}>
           <label>Mật khẩu</label>
-          <input type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••" />
+          <div style={{ position: 'relative' }}>
+            <input type={showPw ? 'text' : 'password'} required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••" style={{ paddingRight: 40 }} />
+            <button type="button" onClick={() => setShowPw(v => !v)} aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, cursor: 'pointer', fontSize: 16 }}>
+              {showPw ? '🙈' : '👁'}
+            </button>
+          </div>
         </div>
         <button type="submit" className="btn" style={{ width: '100%' }} disabled={busy}>
           {busy ? 'Đang xác thực...' : 'Đăng nhập cục bộ'}
@@ -536,7 +544,9 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
     : (user?.userCode || 'Khách')
 
   return (
-    <div className="ms-shell">
+    <div style={{ display: 'flex', width: '100%', minHeight: '100vh' }}>
+    <VinaAppRail activeKey="WMS" />
+    <div className="ms-shell" style={{ flex: 1, minWidth: 0, width: 'auto' }}>
       <header className="ms-topbar">
         <button
           type="button"
@@ -804,6 +814,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
         actorName={ssoSession?.name || user?.userName || 'Quản trị MiniStamp'}
         actorRole="Admin"
       />
+    </div>
     </div>
   )
 }
