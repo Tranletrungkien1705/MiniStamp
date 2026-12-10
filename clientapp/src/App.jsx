@@ -12,6 +12,7 @@ import { Flash, Modal } from './components/UiKit'
 import {
   VinaConsentCheckbox,
   VinaAppRail,
+  VinaLanguageSwitcher,
   VinaCopilotDrawer,
   VinaPageExportProvider,
   submitVinaConsent,
@@ -583,6 +584,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
             <span>Tìm nhanh</span>
             <span className="ms-kbd">Ctrl+K</span>
           </button>
+          <VinaLanguageSwitcher />
           <a href={PORTAL_URL} target="_blank" rel="noreferrer" className="ms-top-btn">
             <span>Cổng thông tin</span>
             <Icon name="external" size={13} />

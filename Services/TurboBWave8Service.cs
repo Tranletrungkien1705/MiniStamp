@@ -686,8 +686,7 @@ public class TurboBWave8Service(AppDbContext db) : ITurboBWave8Service
             ? req.PasswordLogin.Length >= 6
             : (string.Equals(stored, hashed, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(stored, legacyHashed, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(stored, req.PasswordLogin, StringComparison.Ordinal)
-                || (stored == "HASH:seeded" && req.PasswordLogin == "123456"));
+                || string.Equals(stored, req.PasswordLogin, StringComparison.Ordinal));
         if (!passwordMatched)
         {
             db.SysUserLoginLogs.Add(new SysUserLoginLog

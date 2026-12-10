@@ -687,11 +687,14 @@ public static class Seeder
         // ── Wave 4 Seed: SysUsers (Tài khoản người dùng hệ thống) ──
         if (!await db.SysUsers.AnyAsync())
         {
+            // Hash thật, mật khẩu ngẫu nhiên không lưu lại (đăng nhập qua MiniSSO).
+            var seedUserHash = VinaCore.Core.Security.VinaPasswordHash.HashPassword(
+                Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)));
             db.SysUsers.AddRange(
                 new SysUser
                 {
                     UserCode = "admin@lamthao.vn", NetworkID = "NET001", UserName = "Quản trị Lâm Thao",
-                    UserPassword = "HASH:seeded", PhoneNo = "0988112233", EMail = "admin@lamthao.vn",
+                    UserPassword = seedUserHash, PhoneNo = "0988112233", EMail = "admin@lamthao.vn",
                     MST = "0106881234", OrganCode = "ORG001", DepartmentCode = "PB.CNTT", Position = "Quản trị viên",
                     UUID = "USR-SEED-001", FlagDLAdmin = "0", FlagSysAdmin = "1", FlagNNTAdmin = "1",
                     OrgID = "ORG001", FlagActive = "1", ACId = "AC-001", ACEmail = "admin@lamthao.vn",
@@ -701,7 +704,7 @@ public static class Seeder
                 new SysUser
                 {
                     UserCode = "mn@karofi.vn", NetworkID = "NET002", UserName = "Lê Minh Anh",
-                    UserPassword = "HASH:seeded", PhoneNo = "0903456780", EMail = "mn@karofi.vn",
+                    UserPassword = seedUserHash, PhoneNo = "0903456780", EMail = "mn@karofi.vn",
                     MST = "0312456789", OrganCode = "ORG002", Position = "Quản lý chi nhánh",
                     UUID = "USR-SEED-002", FlagDLAdmin = "0", FlagSysAdmin = "0", FlagNNTAdmin = "1",
                     OrgID = "ORG002", FlagActive = "1", ACId = "AC-002", ACEmail = "mn@karofi.vn",

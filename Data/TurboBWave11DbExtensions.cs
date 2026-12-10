@@ -304,9 +304,11 @@ public static class TurboBWave11Seeder
         // 3. RptSvSysUsers
         if (!await db.RptSvSysUsers.AnyAsync())
         {
+            var seedUserHash = VinaCore.Core.Security.VinaPasswordHash.HashPassword(
+                Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)));
             db.RptSvSysUsers.AddRange(
-                new RptSvSysUser { UserCode = "rptsv.admin@inbrand.vn", NetworkID = "NET001", DLCode = "DL-VN-01", UserName = "Quản trị ReportServer", UserPassword = "hashed-seed-password", PhoneNo = "0901000111", UserID = "UID_RPTSV_01", md_DLBUCode = "BU01", md_DLBUPattern = "01GTKT", FlagSysAdmin = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
-                new RptSvSysUser { UserCode = "dealer01@inbrand.vn", NetworkID = "NET001", DLCode = "DL001", UserName = "Đại lý miền Bắc", UserPassword = "hashed-seed-password", PhoneNo = "0902000222", UserID = "UID_RPTSV_02", md_DLBUCode = "DL001_BU", md_DLBUPattern = "02GTTT", FlagSysAdmin = "0", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
+                new RptSvSysUser { UserCode = "rptsv.admin@inbrand.vn", NetworkID = "NET001", DLCode = "DL-VN-01", UserName = "Quản trị ReportServer", UserPassword = seedUserHash, PhoneNo = "0901000111", UserID = "UID_RPTSV_01", md_DLBUCode = "BU01", md_DLBUPattern = "01GTKT", FlagSysAdmin = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new RptSvSysUser { UserCode = "dealer01@inbrand.vn", NetworkID = "NET001", DLCode = "DL001", UserName = "Đại lý miền Bắc", UserPassword = seedUserHash, PhoneNo = "0902000222", UserID = "UID_RPTSV_02", md_DLBUCode = "DL001_BU", md_DLBUPattern = "02GTTT", FlagSysAdmin = "0", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
             await db.SaveChangesAsync();
         }
 

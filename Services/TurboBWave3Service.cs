@@ -665,7 +665,6 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
         if (string.Equals(stored, sha256Hex, StringComparison.OrdinalIgnoreCase)) return true;
         if (stored == $"HASH:{input.GetHashCode():X8}") return true;
         if (stored == input) return true;
-        if (stored == "HASH:seeded" && input == "123456") return true;
         return false;
     }
 

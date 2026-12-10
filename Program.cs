@@ -70,7 +70,9 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     })
     .AllowCredentials().AllowAnyHeader().AllowAnyMethod()));
 // SSO chung: tin token MiniSSO (OIDC RS256).
-var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
+var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY");
+if (string.IsNullOrWhiteSpace(ssoAuthority))
+    throw new InvalidOperationException("Thiếu cấu hình bắt buộc SSO_AUTHORITY (URL MiniSSO).");
 var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? "";
 if (string.IsNullOrWhiteSpace(ssoClientSecret))
     Log.Warning("SSO_CLIENT_SECRET chưa được cấu hình — đăng nhập mật khẩu cục bộ qua MiniSSO sẽ bị từ chối.");
