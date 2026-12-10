@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsCsv, fmtDate, fmtDateTime } from '../api'
-import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
+import { Flash, Modal, Pager, PromoNotice, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
 import PublicVerifyPortalPage from './PublicVerifyPortalPage'
 import { useVinaPageExport } from '../vinacore-ui'
 
@@ -123,6 +123,7 @@ function QrVerifyTab({ flash }) {
               {res.stamp?.warrantyEnd && <div className="dl-item"><span className="k">Bảo hành đến</span><span className="v">{fmtDate(res.stamp.warrantyEnd)}</span></div>}
             </div>
           )}
+          <PromoNotice res={res} onClaim={doSpin} />
           {res.found && res.genuine && (
             <div className="row" style={{ flexWrap: 'wrap', marginTop: 10 }}>
               {!res.stamp?.activated && (

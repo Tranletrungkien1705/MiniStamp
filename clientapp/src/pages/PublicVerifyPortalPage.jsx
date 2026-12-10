@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { api, fmtDate } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
-import { Flash } from '../components/UiKit'
+import { Flash, PromoNotice } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
 
 const GEO_PRESETS = [
@@ -240,6 +240,8 @@ export default function PublicVerifyPortalPage({ onGoAdmin }) {
                   <div className="dl-item"><span className="k">Thời hạn BH</span><span className="v">{res.stamp?.warrantyEnd ? fmtDate(res.stamp.warrantyEnd) : `${res.product.warrantyMonths} tháng từ ngày KH`}</span></div>
                 </div>
               )}
+
+              <PromoNotice res={res} onClaim={handleSpin} />
 
               {res.found && res.genuine && (
                 <div style={{ marginTop: 14, borderTop: '1px solid var(--border)', paddingTop: 14 }}>

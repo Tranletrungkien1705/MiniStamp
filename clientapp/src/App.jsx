@@ -656,8 +656,8 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
                     onClick={() => setOpenGroups(prev => ({ ...prev, [mod.key]: !prev[mod.key] }))}
                     aria-expanded={isOpen}
                   >
-                    <span>{mod.label}</span>
-                    <span>{isOpen ? '▾' : '▸'}</span>
+                    <span className="ms-gh-label"><Icon name={mod.icon} size={15} />{mod.label}</span>
+                    <span className="ms-chevron" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
                   </button>
                   {isOpen && filteredModItems.map((it, idx) => {
                     const prevSec = idx > 0 ? filteredModItems[idx - 1].section : null
@@ -672,8 +672,8 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
                             aria-expanded={secOpen}
                             onClick={() => setOpenSections(prev => ({ ...prev, [it.section]: !prev[it.section] }))}
                           >
-                            <span>{it.section}</span>
-                            <span>{secOpen ? '▾' : '▸'}</span>
+                            <span className="ms-gh-label">{it.section}</span>
+                            <span className="ms-chevron" aria-hidden="true">{secOpen ? '▾' : '▸'}</span>
                           </button>
                         )}
                         {secOpen && <NavLink
@@ -699,8 +699,8 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
               onClick={() => setMasterOpen(v => !v)}
               aria-expanded={masterOpen || Boolean(q)}
             >
-              <span>Danh mục Master ({MASTER_ITEMS.length})</span>
-              <span>{masterOpen || Boolean(q) ? '▾' : '▸'}</span>
+              <span className="ms-gh-label"><Icon name="order" size={15} />Danh mục Master ({MASTER_ITEMS.length})</span>
+              <span className="ms-chevron" aria-hidden="true">{masterOpen || Boolean(q) ? '▾' : '▸'}</span>
             </button>
             {(masterOpen || Boolean(q)) && visibleMasterItems.map(it => (
               <NavLink
@@ -785,6 +785,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
           onClose={() => setSessionModalOpen(false)}
           footer={
             <>
+              <a className="btn ghost sm" href={ssoAuthority} target="_blank" rel="noreferrer">Chuyển sang MiniSSO</a>
               <a className="btn ghost sm" href={`${ssoAuthority}/privacy-consent`} target="_blank" rel="noreferrer">
                 Quản trị tài khoản &amp; NĐ 13
               </a>
@@ -792,11 +793,17 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
             </>
           }
         >
-          <div className="dl">
-            <div className="dl-item"><span className="k">Họ tên</span><span className="v">{ssoSession.name || '—'}</span></div>
-            <div className="dl-item"><span className="k">Email</span><span className="v">{ssoSession.email || '—'}</span></div>
-            <div className="dl-item"><span className="k">Đơn vị (Tenant)</span><span className="v mono">{ssoSession.tenant || 'mặc định'}</span></div>
-            <div className="dl-item"><span className="k">Vai trò</span><span className="v">{(ssoSession.roles || []).join(', ') || 'Người dùng'}</span></div>
+          <div className="sso-card">
+            <div className="sso-avatar" aria-hidden="true">{(ssoSession.name || ssoSession.email || 'U').trim().charAt(0).toUpperCase()}</div>
+            <div className="sso-name">{ssoSession.name || '—'}</div>
+            <div className="sso-email">{ssoSession.email || '—'}</div>
+            <div className="sso-roles">
+              {((ssoSession.roles || []).length ? ssoSession.roles : ['Người dùng']).map(r => <span key={r} className="pill">{r}</span>)}
+            </div>
+            <div className="dl" style={{ width: '100%', marginBottom: 0 }}>
+              <div className="dl-item"><span className="k">Đơn vị (Tenant)</span><span className="v mono">{ssoSession.tenant || 'mặc định'}</span></div>
+              <div className="dl-item"><span className="k">Thời hạn phiên</span><span className="v">{ssoSession.expiresAt ? new Date(ssoSession.expiresAt * (ssoSession.expiresAt < 1e12 ? 1000 : 1)).toLocaleString('vi-VN') : 'Theo phiên MiniSSO'}</span></div>
+            </div>
           </div>
         </Modal>
       )}

@@ -52,6 +52,42 @@ export function StatusBadge({ value }) {
   return <span className={`badge ${css}`}>{text}</span>
 }
 
+// Thông báo khuyến mãi khi quét tem: bấm để xem chi tiết + nhận ưu đãi (onClaim = quay thưởng).
+export function PromoNotice({ res, onClaim }) {
+  const [open, setOpen] = useState(false)
+  const promo = res?.promotion || res?.promo || null
+  const canClaim = !res?.stamp?.hasSpun
+  if (!res?.found || !res?.genuine || (!promo && !canClaim)) return null
+  const name = promo?.name || promo?.prmName || 'Vòng quay may mắn dành cho khách hàng quét tem chính hãng'
+  const desc = promo?.description || promo?.prmDesc || 'Mỗi tem chính hãng được quay thưởng 1 lần. Giải thưởng được ghi nhận vào tem và hiển thị ngay sau khi nhận.'
+  const until = promo?.validTo || promo?.endDate
+  return (
+    <>
+      <button type="button" className="promo-notice" onClick={() => setOpen(true)} aria-haspopup="dialog">
+        <span aria-hidden="true">🎁</span>
+        <span style={{ flex: 1, textAlign: 'left' }}><strong>Khuyến mãi dành cho bạn:</strong> {name}</span>
+        <span className="promo-notice-cta">Xem chi tiết ›</span>
+      </button>
+      {open && (
+        <Modal title="Chi tiết chương trình khuyến mãi" onClose={() => setOpen(false)} footer={
+          <>
+            <button type="button" className="btn gray sm" onClick={() => setOpen(false)}>Để sau</button>
+            {canClaim && <button type="button" className="btn warning sm" onClick={() => { setOpen(false); onClaim?.() }}>Nhận ưu đãi ngay</button>}
+          </>
+        }>
+          <h3 style={{ margin: '0 0 8px' }}>{name}</h3>
+          <p style={{ margin: '0 0 10px' }}>{desc}</p>
+          <div className="dl">
+            {res.product?.name && <div className="dl-item"><span className="k">Sản phẩm áp dụng</span><span className="v">{res.product.name}</span></div>}
+            {until && <div className="dl-item"><span className="k">Hiệu lực đến</span><span className="v">{String(until).slice(0, 10)}</span></div>}
+            <div className="dl-item"><span className="k">Trạng thái</span><span className="v">{canClaim ? 'Chưa nhận' : 'Đã nhận'}</span></div>
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}
+
 export function Modal({ title, onClose, size = '', top = false, footer, children }) {
   const downOnBackdrop = useRef(false)
   return (

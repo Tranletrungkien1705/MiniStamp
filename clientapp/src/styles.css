@@ -435,3 +435,21 @@ tbody tr.clickable { cursor: pointer; }
   .drawer { width: 100vw; max-width: 100vw; }
   .login-card { padding: 22px 18px; }
 }
+
+/* ── UX fixes: sidebar accordion, footer overlap, promo notice, SSO card ── */
+.ms-sidebar-group-head, .ms-group-btn { min-height: 36px; padding: 8px 10px; gap: 8px; letter-spacing: 0.05em; border-radius: 8px; }
+.ms-sidebar-group-head:hover, .ms-group-btn:hover { background: var(--brand-soft); }
+.ms-gh-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; line-height: 1.3; }
+.ms-chevron { flex-shrink: 0; width: 22px; height: 22px; display: grid; place-items: center; font-size: 14px; border-radius: 6px; background: var(--brand-soft); color: var(--brand); }
+.ms-sublink { margin: 3px 0; }
+.ms-sublink svg { flex-shrink: 0; color: var(--brand); }
+.ms-sidebar-foot { flex-wrap: wrap; row-gap: 4px; }
+.ms-sidebar-foot > * { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.promo-notice { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 14px; border: 1px solid #fcd34d; border-radius: 10px; background: #fffbeb; color: #92400e; font: inherit; font-size: 13px; cursor: pointer; }
+.promo-notice:hover { background: #fef3c7; box-shadow: var(--shadow-xs); }
+.promo-notice-cta { font-weight: 700; white-space: nowrap; }
+.sso-card { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.sso-avatar { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 700; color: #fff; background: var(--brand); }
+.sso-name { font-size: 16px; font-weight: 700; }
+.sso-email { color: var(--text-muted); font-size: 13px; word-break: break-all; }
+.sso-roles { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
