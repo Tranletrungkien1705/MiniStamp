@@ -11,7 +11,9 @@ import { CommandPalette, Icon } from './components/EnterprisePrimitives'
 import { Flash, Modal } from './components/UiKit'
 import {
   VinaConsentCheckbox,
-  VinaAppRail,
+  VinaAppSwitcherButton,
+  VinaNotifBell,
+  VinaRowDetailHost,
   VinaLanguageSwitcher,
   VinaCopilotDrawer,
   VinaPageExportProvider,
@@ -37,8 +39,6 @@ import ScreensCatalogPage from './pages/ScreensCatalogPage'
 import StampBatchesPage from './pages/StampBatchesPage'
 import ToolSupportAndDvpPage from './pages/ToolSupportAndDvpPage'
 import VerifyActivationPage from './pages/VerifyActivationPage'
-
-const PORTAL_URL = 'https://minisso-pw2f.onrender.com/portal'
 
 const isPublicPath = (p) => p.startsWith('/public-verify') || p.startsWith('/scan')
 
@@ -352,8 +352,8 @@ function LoginFormCard({ onLoggedIn, ssoLoginHref = '/api/auth/sso/login?returnT
 
   return (
     <>
-      <div className="card" style={{ background: '#fff1f2', borderColor: '#fecdd3', marginBottom: 14, padding: 14 }}>
-        <div style={{ fontWeight: 700, color: '#881337', marginBottom: 6 }}>Đăng nhập tập trung qua MiniSSO (OAuth2 / OIDC)</div>
+      <div className="card" style={{ background: '#ecfdf5', borderColor: '#a7f3d0', marginBottom: 14, padding: 14 }}>
+        <div style={{ fontWeight: 700, color: '#065f46', marginBottom: 6 }}>Đăng nhập tập trung qua MiniSSO (OAuth2 / OIDC)</div>
         <div className="muted" style={{ marginBottom: 10 }}>
           Đăng nhập một lần cho toàn bộ hệ sinh thái VinaCore. Khách hàng / đối tác chưa có tài khoản đăng ký mới kèm xác nhận Chính sách dữ liệu trực tiếp tại cổng MiniSSO.
         </div>
@@ -542,58 +542,57 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
     : (user?.userCode || 'Khách')
 
   return (
-    <div style={{ display: 'flex', width: '100%', minHeight: '100vh' }}>
-    <VinaAppRail activeKey="WMS" />
-    <div className="ms-shell" style={{ flex: 1, minWidth: 0, width: 'auto' }}>
-      <header className="ms-topbar">
-        <button
-          type="button"
-          className="vc-hamburger-btn"
-          onClick={() => setMobileNavOpen(v => !v)}
-          aria-label="Mở menu điều hướng"
-          aria-expanded={mobileNavOpen}
-        >
-          ☰
-        </button>
-        <button
-          type="button"
-          className="ms-top-btn ms-side-toggle"
-          onClick={() => setSidebarCollapsed(v => !v)}
-          title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-          aria-label="Thu gọn hoặc mở rộng thanh bên"
-          aria-pressed={sidebarCollapsed}
-        >
-          {sidebarCollapsed ? '☰' : '⇄'}
-        </button>
-        <NavLink to="/" className="ms-brand">
-          <div className="ms-brand-mark"><Icon name="shield" size={18} /></div>
-          <div>
-            <div className="ms-brand-name">MiniStamp</div>
-            <div className="ms-brand-sub">InBrand QR Shield</div>
-          </div>
-        </NavLink>
+    <div className="ms-shell">
+      <VinaRowDetailHost />
+      <header className="ms-topbar vc-topbar">
+        <div className="ms-topbar-left">
+          <button
+            type="button"
+            className="vc-hamburger-btn"
+            onClick={() => setMobileNavOpen(v => !v)}
+            aria-label="Mở menu điều hướng"
+            aria-expanded={mobileNavOpen}
+          >
+            ☰
+          </button>
+          <button
+            type="button"
+            className="vc-tb-btn vc-tb-icon ms-side-toggle"
+            onClick={() => setSidebarCollapsed(v => !v)}
+            title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+            aria-label="Thu gọn hoặc mở rộng thanh bên"
+            aria-pressed={sidebarCollapsed}
+          >
+            {sidebarCollapsed ? '☰' : '⇄'}
+          </button>
+          <VinaAppSwitcherButton />
+          <NavLink to="/" className="ms-brand">
+            <div className="ms-brand-mark"><Icon name="shield" size={18} /></div>
+            <div>
+              <div className="ms-brand-name">MiniStamp</div>
+              <div className="ms-brand-sub">InBrand QR Shield</div>
+            </div>
+          </NavLink>
 
-        <div className="ms-top-context" aria-label="Ngữ cảnh màn hình hiện tại">
-          <span className="ms-top-crumb-group">{activeBread.module}</span>
-          <span className="ms-top-crumb-page">{activeBread.page}</span>
+          <div className="ms-top-context" aria-label="Ngữ cảnh màn hình hiện tại">
+            <span className="ms-top-crumb-group">{activeBread.module}</span>
+            <span className="ms-top-crumb-page">{activeBread.page}</span>
+          </div>
         </div>
 
         <div className="ms-top-right">
-          <button type="button" className="ms-top-btn" onClick={() => setCmdOpen(true)} title="Tìm nhanh toàn hệ thống (Ctrl+K)">
+          <button type="button" className="ms-top-btn ms-cmd-btn" onClick={() => setCmdOpen(true)} title="Tìm nhanh toàn hệ thống (Ctrl+K)">
             <Icon name="search" size={14} />
-            <span>Tìm nhanh</span>
+            <span className="ms-top-btn-label">Tìm nhanh</span>
             <span className="ms-kbd">Ctrl+K</span>
           </button>
+          <VinaNotifBell />
           <VinaLanguageSwitcher />
-          <a href={PORTAL_URL} target="_blank" rel="noreferrer" className="ms-top-btn">
-            <span>Cổng thông tin</span>
-            <Icon name="external" size={13} />
-          </a>
           {ssoSession?.authenticated ? (
             <>
-              <button type="button" className="ms-top-btn" onClick={() => setSessionModalOpen(true)} title="Phiên đăng nhập MiniSSO">
+              <button type="button" className="ms-top-btn ms-user-btn" onClick={() => setSessionModalOpen(true)} title="Phiên đăng nhập MiniSSO">
                 <Icon name="users" size={14} />
-                <span>{activeUserLabel}</span>
+                <span className="ms-user-label">{activeUserLabel}</span>
               </button>
               <button type="button" className="ms-top-btn" onClick={onLogout} title="Đăng xuất MiniSSO">
                 Đăng xuất
@@ -820,7 +819,6 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
         actorName={ssoSession?.name || user?.userName || 'Quản trị MiniStamp'}
         actorRole="Admin"
       />
-    </div>
     </div>
   )
 }
