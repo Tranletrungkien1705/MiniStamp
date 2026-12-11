@@ -499,7 +499,7 @@ function GenTimesDetailModal({ id, onClose }) {
           {subTab === 'ids' && (
             <div className="table-wrap" style={{ maxHeight: 320, overflowY: 'auto' }}>
               <table>
-                <thead><tr><th>QR SVG</th><th>Mã tem (IDNo)</th><th>PIN</th><th>Loại</th><th>Lô SX</th></tr></thead>
+                <thead><tr><th>QR SVG</th><th>Mã định danh tem</th><th>PIN</th><th>Loại</th><th>Lô SX</th></tr></thead>
                 <tbody>
                   {verifiedIds.length === 0 && <tr><td colSpan={5} className="center muted">Chưa có mã tem ID gắn với đợt này.</td></tr>}
                   {verifiedIds.map(v => {
@@ -734,7 +734,7 @@ function PrintTempBkTab({ flash }) {
   useEffect(() => { load() }, [])
 
   useVinaPageExport({
-    title: 'Mẫu tem in (PrintTemp)',
+    title: 'Mẫu tem in QR',
     onExcel: () => api.exportScreenExcel({
       title: 'Danh mục Mẫu Tem In QR',
       subtitle: `${rows.length} mẫu tem`,

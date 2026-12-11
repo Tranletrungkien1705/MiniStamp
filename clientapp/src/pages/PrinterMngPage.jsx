@@ -250,7 +250,7 @@ function PrintOrdersTab({ flash }) {
         <Modal title="Tạo Lệnh In Tem Cuộn Honeywell" onClose={() => setShowCreate(false)} footer={null}>
           <form onSubmit={createOrder}>
             <div className="form-grid">
-              <div><label>Mã lệnh SX (OrderPDNo) *</label><input required value={form.orderPDNo} onChange={e => setForm(p => ({ ...p, orderPDNo: e.target.value }))} /></div>
+              <div><label>Mã lệnh sản xuất *</label><input required value={form.orderPDNo} onChange={e => setForm(p => ({ ...p, orderPDNo: e.target.value }))} /></div>
               <div>
                 <PickerField label="Sản phẩm *" type="product" value={form.productCode}
                   onChange={v => setForm(p => ({ ...p, productCode: v }))}

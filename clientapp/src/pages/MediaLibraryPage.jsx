@@ -196,7 +196,7 @@ function MediaUploadModal({ defaultFolder, onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tải tệp phương tiện mới (QuickUpload)" onClose={onClose} footer={
+    <Modal title="Tải tệp phương tiện mới" onClose={onClose} footer={
       <>
         <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
         <button type="submit" form="media-upload-form" className="btn" disabled={saving}>{saving ? 'Đang tải lên...' : 'Xác nhận tải lên'}</button>

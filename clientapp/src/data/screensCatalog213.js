@@ -384,7 +384,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Sự kiện Truy xuất Nguồn gốc · BindDataEvent_Event",
+    "title": "Sự kiện Truy xuất Nguồn gốc",
     "provenance": "port 1:1 BindDataEvent_Event.cshtml",
     "folder": "Event_Event",
     "fileSlug": "Event_Event-BindDataEvent_Event",
@@ -881,7 +881,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Phiếu Xuất Bán Website · BindDataInvF_FrmOut_GetViewWebsite",
+    "title": "Phiếu Xuất Bán Website",
     "provenance": "port 1:1 BindDataInvF_FrmOut_GetViewWebsite.cshtml",
     "folder": "InvF_FrmOut_GetViewWebsite",
     "fileSlug": "InvF_FrmOut_GetViewWebsite-BindDataInvF_FrmOut_GetViewWebsite",
@@ -930,7 +930,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Phiếu Xuất kho Thương mại · BindDataInvF_InvOut",
+    "title": "Phiếu Xuất kho Thương mại",
     "provenance": "port 1:1 BindDataInvF_InvOut.cshtml",
     "folder": "InvF_InvOut",
     "fileSlug": "InvF_InvOut-BindDataInvF_InvOut",
@@ -1073,7 +1073,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Chi tiết Hàng hóa Phiếu Xuất (InvF_InvOut)",
+    "title": "Chi tiết Hàng hóa Phiếu Xuất",
     "provenance": "port 1:1 Templates.cshtml",
     "folder": "InvF_InvOut",
     "fileSlug": "InvF_InvOut-Templates",
@@ -1220,7 +1220,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Phiếu Nhập kho · BindDataInvF_InventoryIn",
+    "title": "Phiếu Nhập kho",
     "provenance": "port 1:1 BindDataInvF_InventoryIn.cshtml",
     "folder": "InvF_InventoryIn",
     "fileSlug": "InvF_InventoryIn-BindDataInvF_InventoryIn",
@@ -1612,7 +1612,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Phiếu Xuất kho & Xuất chéo ĐL · BindDataInFInventoryOut",
+    "title": "Phiếu Xuất kho & Xuất chéo ĐL",
     "provenance": "port 1:1 BindDataInFInventoryOut.cshtml",
     "folder": "InvF_InventoryOut",
     "fileSlug": "InvF_InventoryOut-BindDataInFInventoryOut",
@@ -1710,7 +1710,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Xuất kho Chéo & Ghép Thùng (ExportCross)",
+    "title": "Xuất kho Chéo & Ghép Thùng",
     "provenance": "port 1:1 ExportCross.cshtml",
     "folder": "InvF_InventoryOut",
     "fileSlug": "InvF_InventoryOut-ExportCross",
@@ -2404,7 +2404,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Kiểm tra Vùng Quét Tem Xác thực · BindDataCheckAreaByProductID",
+    "title": "Kiểm tra Vùng Quét Tem Xác thực",
     "provenance": "port 1:1 BindDataCheckAreaByProductID.cshtml",
     "folder": "Inv_InventoryVerifiedID",
     "fileSlug": "Inv_InventoryVerifiedID-BindDataCheckAreaByProductID",
@@ -3188,7 +3188,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Tra cứu Mã Định danh Sản phẩm (ProductID)",
+    "title": "Tra cứu Mã Định danh Sản phẩm",
     "provenance": "port 1:1 LoadProductID.cshtml",
     "folder": "Invoice_Invoice",
     "fileSlug": "Invoice_Invoice-LoadProductID",
@@ -3703,7 +3703,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Gói Bản quyền & Thanh toán · ShowPopupLicense",
+    "title": "Gói Bản quyền & Thanh toán",
     "provenance": "port 1:1 ShowPopupLicense.cshtml",
     "folder": "License",
     "fileSlug": "License-ShowPopupLicense",
@@ -3791,7 +3791,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Lookup Khu vực (Mst_Area)",
+    "title": "Tra cứu Khu vực",
     "provenance": "port 1:1 LoadMst_Area.cshtml",
     "folder": "LoadDataCustomer",
     "fileSlug": "LoadDataCustomer-LoadMst_Area",
@@ -3840,7 +3840,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Lookup Khách hàng (Mst_Customer)",
+    "title": "Tra cứu Khách hàng",
     "provenance": "port 1:1 LoadMst_Customer.cshtml",
     "folder": "LoadDataCustomer",
     "fileSlug": "LoadDataCustomer-LoadMst_Customer",
@@ -3893,7 +3893,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Lookup Nhóm KH (Mst_CustomerGroup)",
+    "title": "Tra cứu Nhóm KH",
     "provenance": "port 1:1 LoadMst_CustomerGroup.cshtml",
     "folder": "LoadDataCustomer",
     "fileSlug": "LoadDataCustomer-LoadMst_CustomerGroup",
@@ -3942,7 +3942,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Lookup Nguồn KH (Mst_CustomerSource)",
+    "title": "Tra cứu Nguồn KH",
     "provenance": "port 1:1 LoadMst_CustomerSource.cshtml",
     "folder": "LoadDataCustomer",
     "fileSlug": "LoadDataCustomer-LoadMst_CustomerSource",
@@ -3991,7 +3991,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Lookup Loại Giấy tờ (Mst_GovIDType)",
+    "title": "Tra cứu Loại Giấy tờ",
     "provenance": "port 1:1 LoadMst_GovIDType.cshtml",
     "folder": "LoadDataCustomer",
     "fileSlug": "LoadDataCustomer-LoadMst_GovIDType",
@@ -4024,7 +4024,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Lookup Tỉnh/TP (Mst_Province)",
+    "title": "Tra cứu Tỉnh/TP",
     "provenance": "port 1:1 LoadMst_Province.cshtml",
     "folder": "LoadDataCustomer",
     "fileSlug": "LoadDataCustomer-LoadMst_Province",
@@ -4057,7 +4057,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Lookup Quận/Huyện (Mst_District)",
+    "title": "Tra cứu Quận/Huyện",
     "provenance": "port 1:1 LoadMst_District.cshtml",
     "folder": "LoadData",
     "fileSlug": "LoadData-LoadMst_District",
@@ -4094,7 +4094,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Lookup Cơ quan Thuế (Mst_GovTaxID)",
+    "title": "Tra cứu Cơ quan Thuế",
     "provenance": "port 1:1 LoadMst_GovTaxID.cshtml",
     "folder": "LoadData",
     "fileSlug": "LoadData-LoadMst_GovTaxID",
@@ -4139,7 +4139,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Lookup Doanh nghiệp (Mst_NNT)",
+    "title": "Tra cứu Doanh nghiệp",
     "provenance": "port 1:1 LoadMst_NNT.cshtml",
     "folder": "LoadData",
     "fileSlug": "LoadData-LoadMst_NNT",
@@ -4192,7 +4192,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Lookup Phường/Xã (Mst_Ward)",
+    "title": "Tra cứu Phường/Xã",
     "provenance": "port 1:1 LoadMst_Ward.cshtml",
     "folder": "LoadData",
     "fileSlug": "LoadData-LoadMst_Ward",
@@ -4233,7 +4233,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Phân quyền Thông báo Người dùng · BindDataMap_UserInNotifyType",
+    "title": "Phân quyền Thông báo Người dùng",
     "provenance": "port 1:1 BindDataMap_UserInNotifyType.cshtml",
     "folder": "Map_UserInNotifyType",
     "fileSlug": "Map_UserInNotifyType-BindDataMap_UserInNotifyType",
@@ -4592,7 +4592,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Danh mục Sự kiện CTE (Mst_CTE) · BindDataMst_CTE",
+    "title": "Danh mục Sự kiện CTE",
     "provenance": "port 1:1 BindDataMst_CTE.cshtml",
     "folder": "Mst_CTE",
     "fileSlug": "Mst_CTE-BindDataMst_CTE",
@@ -4633,7 +4633,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Danh mục Sự kiện CTE (Mst_CTE) · Mst_CTE_Info",
+    "title": "Danh mục Sự kiện CTE",
     "provenance": "port 1:1 Mst_CTE_Info.cshtml",
     "folder": "Mst_CTE",
     "fileSlug": "Mst_CTE-Mst_CTE_Info",
@@ -4674,7 +4674,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Ánh xạ CTE - KDE (Mst_CTE)",
+    "title": "Ánh xạ CTE - KDE",
     "provenance": "port 1:1 ShowPopupMappingCTE_KDE.cshtml",
     "folder": "Mst_CTE",
     "fileSlug": "Mst_CTE-ShowPopupMappingCTE_KDE",
@@ -4723,7 +4723,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Nhóm Cấu hình Thập phân (Mst_ColumnConfigGroup) · BindDataMst_ColumnConfigGroup",
+    "title": "Nhóm Cấu hình Thập phân",
     "provenance": "port 1:1 BindDataMst_ColumnConfigGroup.cshtml",
     "folder": "Mst_ColumnConfigGroup",
     "fileSlug": "Mst_ColumnConfigGroup-BindDataMst_ColumnConfigGroup",
@@ -4804,7 +4804,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Danh mục Đại lý & Khách hàng (Mst_Customer) · BindDataMst_Customer",
+    "title": "Danh mục Đại lý & Khách hàng",
     "provenance": "port 1:1 BindDataMst_Customer.cshtml",
     "folder": "Mst_Customer",
     "fileSlug": "Mst_Customer-BindDataMst_Customer",
@@ -4857,7 +4857,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Danh mục Đại lý & Khách hàng (Mst_Customer) · MainInformation",
+    "title": "Danh mục Đại lý & Khách hàng",
     "provenance": "port 1:1 MainInformation.cshtml",
     "folder": "Mst_Customer",
     "fileSlug": "Mst_Customer-MainInformation",
@@ -4910,7 +4910,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Danh mục Đại lý & Khách hàng (Mst_Customer) · Modals",
+    "title": "Danh mục Đại lý & Khách hàng",
     "provenance": "port 1:1 Modals.cshtml",
     "folder": "Mst_Customer",
     "fileSlug": "Mst_Customer-Modals",
@@ -4963,7 +4963,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Loại Nhập kho (Mst_InvInType) · BindDataMst_InvInType",
+    "title": "Loại Nhập kho",
     "provenance": "port 1:1 BindDataMst_InvInType.cshtml",
     "folder": "Mst_InvInType",
     "fileSlug": "Mst_InvInType-BindDataMst_InvInType",
@@ -4996,7 +4996,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Loại Xuất kho (Mst_InvOutType) · BindDataMst_InvOutType",
+    "title": "Loại Xuất kho",
     "provenance": "port 1:1 BindDataMst_InvOutType.cshtml",
     "folder": "Mst_InvOutType",
     "fileSlug": "Mst_InvOutType-BindDataMst_InvOutType",
@@ -5029,7 +5029,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Cấp Kho hàng (Mst_InventoryLevelType) · BindDataMst_InventoryLevelType",
+    "title": "Cấp Kho hàng",
     "provenance": "port 1:1 BindDataMst_InventoryLevelType.cshtml",
     "folder": "Mst_InventoryLevelType",
     "fileSlug": "Mst_InventoryLevelType-BindDataMst_InventoryLevelType",
@@ -5062,7 +5062,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Loại Kho hàng (Mst_InventoryType) · BindDataMst_InventoryType",
+    "title": "Loại Kho hàng",
     "provenance": "port 1:1 BindDataMst_InventoryType.cshtml",
     "folder": "Mst_InventoryType",
     "fileSlug": "Mst_InventoryType-BindDataMst_InventoryType",
@@ -5095,7 +5095,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Danh mục Kho hàng (Mst_Inventory) · BindDataMst_Inventory",
+    "title": "Danh mục Kho hàng",
     "provenance": "port 1:1 BindDataMst_Inventory.cshtml",
     "folder": "Mst_Inventory",
     "fileSlug": "Mst_Inventory-BindDataMst_Inventory",
@@ -5148,7 +5148,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Trường Dữ liệu KDE (Mst_KDE) · BindDataMst_KDE",
+    "title": "Trường Dữ liệu KDE",
     "provenance": "port 1:1 BindDataMst_KDE.cshtml",
     "folder": "Mst_KDE",
     "fileSlug": "Mst_KDE-BindDataMst_KDE",
@@ -5193,7 +5193,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Trường Dữ liệu KDE (Mst_KDE) · Mst_KDE_Info",
+    "title": "Trường Dữ liệu KDE",
     "provenance": "port 1:1 Mst_KDE_Info.cshtml",
     "folder": "Mst_KDE",
     "fileSlug": "Mst_KDE-Mst_KDE_Info",
@@ -5336,7 +5336,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Chương trình Tích điểm (Mst_LoyaltyProgram) · Mst_LoyaltyProgramInfo",
+    "title": "Chương trình Tích điểm",
     "provenance": "port 1:1 Mst_LoyaltyProgramInfo.cshtml",
     "folder": "Mst_LoyaltyProgram",
     "fileSlug": "Mst_LoyaltyProgram-Mst_LoyaltyProgramInfo",
@@ -5430,7 +5430,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Người nộp thuế / Doanh nghiệp (Mst_NNT) · CKS",
+    "title": "Người nộp thuế / Doanh nghiệp",
     "provenance": "port 1:1 CKS.cshtml",
     "folder": "Mst_NNT",
     "fileSlug": "Mst_NNT-CKS",
@@ -5475,7 +5475,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Người nộp thuế / Doanh nghiệp (Mst_NNT) · ListNNT",
+    "title": "Người nộp thuế / Doanh nghiệp",
     "provenance": "port 1:1 ListNNT.cshtml",
     "folder": "Mst_NNT",
     "fileSlug": "Mst_NNT-ListNNT",
@@ -5520,7 +5520,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Người nộp thuế / Doanh nghiệp (Mst_NNT) · StopService",
+    "title": "Người nộp thuế / Doanh nghiệp",
     "provenance": "port 1:1 StopService.cshtml",
     "folder": "Mst_NNT",
     "fileSlug": "Mst_NNT-StopService",
@@ -5565,7 +5565,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Người nộp thuế / Doanh nghiệp (Mst_NNT) · UpdateidnAdmin",
+    "title": "Người nộp thuế / Doanh nghiệp",
     "provenance": "port 1:1 UpdateidnAdmin.cshtml",
     "folder": "Mst_NNT",
     "fileSlug": "Mst_NNT-UpdateidnAdmin",
@@ -5610,7 +5610,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Danh mục Hàng hóa & Sản phẩm (Mst_Product) · BindDataMst_Product",
+    "title": "Danh mục Hàng hóa & Sản phẩm",
     "provenance": "port 1:1 BindDataMst_Product.cshtml",
     "folder": "Mst_Product",
     "fileSlug": "Mst_Product-BindDataMst_Product",
@@ -5663,7 +5663,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Đơn đặt hàng PO (Ord_Ord_OrderPO)",
+    "title": "Đơn đặt hàng PO",
     "provenance": "port 1:1 BindDataOrd_Ord_OrderPO.cshtml",
     "folder": "Mst_Product",
     "fileSlug": "Mst_Product-BindDataOrd_Ord_OrderPO",
@@ -5761,7 +5761,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Danh mục Hàng hóa & Sản phẩm (Mst_Product) · LoadData",
+    "title": "Danh mục Hàng hóa & Sản phẩm",
     "provenance": "port 1:1 LoadData.cshtml",
     "folder": "Mst_Product",
     "fileSlug": "Mst_Product-LoadData",
@@ -5814,7 +5814,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Danh mục Hàng hóa & Sản phẩm (Mst_Product) · ProductInformation",
+    "title": "Danh mục Hàng hóa & Sản phẩm",
     "provenance": "port 1:1 ProductInformation.cshtml",
     "folder": "Mst_Product",
     "fileSlug": "Mst_Product-ProductInformation",
@@ -5867,7 +5867,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Danh mục Hàng hóa & Sản phẩm (Mst_Product) · ProductInformation_Update",
+    "title": "Danh mục Hàng hóa & Sản phẩm",
     "provenance": "port 1:1 ProductInformation_Update.cshtml",
     "folder": "Mst_Product",
     "fileSlug": "Mst_Product-ProductInformation_Update",
@@ -5969,7 +5969,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Danh mục Hàng hóa & Sản phẩm (Mst_Product) · ProductOtherInformation",
+    "title": "Danh mục Hàng hóa & Sản phẩm",
     "provenance": "port 1:1 ProductOtherInformation.cshtml",
     "folder": "Mst_Product",
     "fileSlug": "Mst_Product-ProductOtherInformation",
@@ -6071,7 +6071,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Loại Tổ chức Mẫu (Mst_TemplateNWType) · BindDataMst_TemplateNWType",
+    "title": "Loại Tổ chức Mẫu",
     "provenance": "port 1:1 BindDataMst_TemplateNWType.cshtml",
     "folder": "Mst_TemplateNWType",
     "fileSlug": "Mst_TemplateNWType-BindDataMst_TemplateNWType",
@@ -6104,7 +6104,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Mẫu Hiển thị Sự kiện (Mst_TplViewEvent) · BindData_Mst_TplViewEvent",
+    "title": "Mẫu Hiển thị Sự kiện",
     "provenance": "port 1:1 BindData_Mst_TplViewEvent.cshtml",
     "folder": "Mst_TplViewEvent",
     "fileSlug": "Mst_TplViewEvent-BindData_Mst_TplViewEvent",
@@ -6145,7 +6145,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Mẫu Hiển thị Sự kiện (Mst_TplViewEvent) · Mst_TplViewEvent_Info",
+    "title": "Mẫu Hiển thị Sự kiện",
     "provenance": "port 1:1 Mst_TplViewEvent_Info.cshtml",
     "folder": "Mst_TplViewEvent",
     "fileSlug": "Mst_TplViewEvent-Mst_TplViewEvent_Info",
@@ -6186,7 +6186,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Đơn vị tính Chuẩn (Mst_Unit) · Mst_Unit_Info",
+    "title": "Đơn vị tính Chuẩn",
     "provenance": "port 1:1 Mst_Unit_Info.cshtml",
     "folder": "Mst_Unit",
     "fileSlug": "Mst_Unit-Mst_Unit_Info",
@@ -6223,7 +6223,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Phân quyền Người dùng - Kho (Mst_UserMapInventory) · BindData_Mst_UserMapInventory",
+    "title": "Phân quyền Người dùng - Kho",
     "provenance": "port 1:1 BindData_Mst_UserMapInventory.cshtml",
     "folder": "Mst_UserMapInventory",
     "fileSlug": "Mst_UserMapInventory-BindData_Mst_UserMapInventory",
@@ -6260,7 +6260,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Phân quyền Người dùng - Kho (Mst_UserMapInventory) · GetUserMapInventory",
+    "title": "Phân quyền Người dùng - Kho",
     "provenance": "port 1:1 GetUserMapInventory.cshtml",
     "folder": "Mst_UserMapInventory",
     "fileSlug": "Mst_UserMapInventory-GetUserMapInventory",
@@ -6337,7 +6337,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Đơn đặt hàng Tem Đại lý · BindData_Ord_OrderTemp",
+    "title": "Đơn đặt hàng Tem Đại lý",
     "provenance": "port 1:1 BindData_Ord_OrderTemp.cshtml",
     "folder": "Ord_OrderTemp",
     "fileSlug": "Ord_OrderTemp-BindData_Ord_OrderTemp",
@@ -6386,7 +6386,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Đơn đặt hàng Tem Đại lý · BindData_SearchTemp",
+    "title": "Đơn đặt hàng Tem Đại lý",
     "provenance": "port 1:1 BindData_SearchTemp.cshtml",
     "folder": "Ord_OrderTemp",
     "fileSlug": "Ord_OrderTemp-BindData_SearchTemp",
@@ -7587,7 +7587,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Đăng ký Tổ chức & Gói Dịch vụ · ShowPopupGenNetwork",
+    "title": "Đăng ký Tổ chức & Gói Dịch vụ",
     "provenance": "port 1:1 ShowPopupGenNetwork.cshtml",
     "folder": "Register",
     "fileSlug": "Register-ShowPopupGenNetwork",
@@ -8213,7 +8213,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Báo cáo Tồn kho Tổng hợp (RptInv)",
+    "title": "Báo cáo Tồn kho Tổng hợp",
     "provenance": "port 1:1 RptInv_InventoryBalance.cshtml",
     "folder": "Reports",
     "fileSlug": "Reports-RptInv_InventoryBalance",
@@ -8450,7 +8450,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Báo cáo Tồn kho (Rpt_Inv_InventoryBalance)",
+    "title": "Báo cáo Tồn kho",
     "provenance": "port 1:1 Rpt_Inv_InventoryBalance.cshtml",
     "folder": "Reports",
     "fileSlug": "Reports-Rpt_Inv_InventoryBalance",
@@ -8826,7 +8826,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Báo cáo Đổi điểm Đại lý · BindDataRptSvND_ExchangePoint",
+    "title": "Báo cáo Đổi điểm Đại lý",
     "provenance": "port 1:1 BindDataRptSvND_ExchangePoint.cshtml",
     "folder": "RptSvND_ExchangePoint",
     "fileSlug": "RptSvND_ExchangePoint-BindDataRptSvND_ExchangePoint",
@@ -8875,7 +8875,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Báo cáo Tích điểm Tiêu dùng · BindDataStorePoint",
+    "title": "Báo cáo Tích điểm Tiêu dùng",
     "provenance": "port 1:1 BindDataStorePoint.cshtml",
     "folder": "RptSvND_StorePoint",
     "fileSlug": "RptSvND_StorePoint-BindDataStorePoint",
@@ -8973,7 +8973,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Gán Function vào Menu (Sys_Access)",
+    "title": "Gán Function vào Menu",
     "provenance": "port 1:1 GetFunction.cshtml",
     "folder": "Sys_Access",
     "fileSlug": "Sys_Access-GetFunction",
@@ -9125,7 +9125,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Người dùng Hệ thống (Sys_User) · ChangePassword",
+    "title": "Người dùng Hệ thống",
     "provenance": "port 1:1 ChangePassword.cshtml",
     "folder": "Sys_User",
     "fileSlug": "Sys_User-ChangePassword",
@@ -9174,7 +9174,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Người dùng Hệ thống (Sys_User) · ShowPopupChangePassword",
+    "title": "Người dùng Hệ thống",
     "provenance": "port 1:1 ShowPopupChangePassword.cshtml",
     "folder": "Sys_User",
     "fileSlug": "Sys_User-ShowPopupChangePassword",
@@ -9223,7 +9223,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Người dùng Hệ thống (Sys_User) · ShowPopupChangePasswordCheckOld",
+    "title": "Người dùng Hệ thống",
     "provenance": "port 1:1 ShowPopupChangePasswordCheckOld.cshtml",
     "folder": "Sys_User",
     "fileSlug": "Sys_User-ShowPopupChangePasswordCheckOld",
@@ -9272,7 +9272,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Mẫu Tem In QR / Chống giả · BindData_Temp_PrintTemp",
+    "title": "Mẫu Tem In QR / Chống giả",
     "provenance": "port 1:1 BindData_Temp_PrintTemp.cshtml",
     "folder": "Temp_PrintTemp",
     "fileSlug": "Temp_PrintTemp-BindData_Temp_PrintTemp",
@@ -9600,7 +9600,7 @@ export const SCREENS_CATALOG_209 = [
     ]
   },
   {
-    "title": "Bảo vệ Thương hiệu & Đợt Sinh tem · BindDataTem",
+    "title": "Bảo vệ Thương hiệu & Đợt Sinh tem",
     "provenance": "port 1:1 BindDataTem.cshtml",
     "folder": "TrademarkProtection",
     "fileSlug": "TrademarkProtection-BindDataTem",

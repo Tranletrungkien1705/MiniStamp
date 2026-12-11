@@ -29,8 +29,8 @@ export default function ToolSupportAndDvpPage() {
       <div className="tabs">
         <button type="button" className={`tab-btn ${tab === 'tools' ? 'active' : ''}`} onClick={() => setTab('tools')}>1. 13 Công cụ ToolSupportEtem &amp; Sửa lỗi</button>
         <button type="button" className={`tab-btn ${tab === 'dvp' ? 'active' : ''}`} onClick={() => setTab('dvp')}>2. Kho DVP &amp; Tồn Tem General</button>
-        <button type="button" className={`tab-btn ${tab === 'mfg' ? 'active' : ''}`} onClick={() => setTab('mfg')}>3. Sản xuất Tem theo Line/Ca (MfgID)</button>
-        <button type="button" className={`tab-btn ${tab === 'blocks' ? 'active' : ''}`} onClick={() => setTab('blocks')}>4. Đóng Block (PackBlockSamePrd / Mix)</button>
+        <button type="button" className={`tab-btn ${tab === 'mfg' ? 'active' : ''}`} onClick={() => setTab('mfg')}>3. Sản xuất Tem theo Line/Ca</button>
+        <button type="button" className={`tab-btn ${tab === 'blocks' ? 'active' : ''}`} onClick={() => setTab('blocks')}>4. Đóng Block cùng SP &amp; hỗn hợp</button>
       </div>
 
       {tab === 'tools' && <ToolSupportTab flash={flash} />}
@@ -277,7 +277,7 @@ function DvpInventoryTab({ flash }) {
 
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Mã kho</th><th>Vị trí</th><th>Mã sản phẩm</th><th>Số lô</th><th className="right">SL Tem tồn (QtyID)</th><th>Cập nhật</th></tr></thead>
+          <thead><tr><th>Mã kho</th><th>Vị trí</th><th>Mã sản phẩm</th><th>Số lô</th><th className="right">SL Tem tồn</th><th>Cập nhật</th></tr></thead>
           <tbody>
             {(overview?.generalBalances || []).map(b => (
               <tr key={b.id}>
@@ -349,7 +349,7 @@ function ManufacturedIdTab({ flash }) {
     <div>
       <form onSubmit={add} className="filter-bar" style={{ background: '#f8fafc' }}>
         <div className="f-item"><label>Mã ID tem (để trống tự sinh)</label><input value={form.idNo} onChange={e => setForm(p => ({ ...p, idNo: e.target.value }))} /></div>
-        <div className="f-item"><label>Số thùng (BoxNo)</label><input value={form.boxNo} onChange={e => setForm(p => ({ ...p, boxNo: e.target.value }))} /></div>
+        <div className="f-item"><label>Số thùng</label><input value={form.boxNo} onChange={e => setForm(p => ({ ...p, boxNo: e.target.value }))} /></div>
         <div className="f-item"><label>Dây chuyền (Line)</label><input value={form.lineCode} onChange={e => setForm(p => ({ ...p, lineCode: e.target.value }))} /></div>
         <div className="f-item"><label>Ca sản xuất</label><input value={form.shiftCode} onChange={e => setForm(p => ({ ...p, shiftCode: e.target.value }))} /></div>
         <button type="submit" className="btn sm">+ Nạp ID sản xuất</button>
@@ -394,7 +394,7 @@ function PackBlockTab({ flash }) {
   useEffect(() => { load() }, [])
 
   useVinaPageExport({
-    title: 'Đóng Block (PackBlock)',
+    title: 'Đóng Block thùng tem',
     onExcel: () => api.exportScreenExcel({
       title: 'Danh sách Đóng Block Thùng Tem',
       subtitle: `${blocks.length} block`,
@@ -443,7 +443,7 @@ function PackBlockTab({ flash }) {
           </select>
         </div>
         <div className="f-item"><label>Sản phẩm</label><input value={form.productCode} onChange={e => setForm(p => ({ ...p, productCode: e.target.value }))} /></div>
-        <div className="f-item"><label>Số thùng (BoxNo)</label><input value={form.boxNo} onChange={e => setForm(p => ({ ...p, boxNo: e.target.value }))} /></div>
+        <div className="f-item"><label>Số thùng</label><input value={form.boxNo} onChange={e => setForm(p => ({ ...p, boxNo: e.target.value }))} /></div>
         <div className="f-item" style={{ maxWidth: 110 }}><label>SL tem</label><input type="number" value={form.qtySerial} onChange={e => setForm(p => ({ ...p, qtySerial: e.target.value, qty: e.target.value }))} /></div>
         <button type="submit" className="btn sm">+ Đóng Block mới</button>
       </form>

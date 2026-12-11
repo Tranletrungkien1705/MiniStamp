@@ -371,7 +371,7 @@ function LoginFormCard({ onLoggedIn, ssoLoginHref = '/api/auth/sso/login?returnT
       {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
       <form onSubmit={submit}>
         <div style={{ marginBottom: 10 }}>
-          <label>Tài khoản nội bộ (UserCode / Email)</label>
+          <label>Tài khoản nội bộ / Email</label>
           <input required value={userCode} onChange={e => setUserCode(e.target.value)} placeholder="admin@lamthao.vn" />
         </div>
         <div style={{ marginBottom: 12 }}>
@@ -677,7 +677,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
                         {secOpen && <NavLink
                           to={it.to}
                           end={it.end}
-                          title={it.sub ? `${it.label} (${it.sub})` : it.label}
+                          title={it.label}
                           className={() => `ms-sublink ${matchesItem(it, filteredModItems) ? 'active' : ''}`}
                         >
                           <Icon name={it.icon || mod.icon} size={15} />
@@ -704,7 +704,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
               <NavLink
                 key={`m_${it.to}`}
                 to={it.to}
-                title={`${it.label} (${it.sub})`}
+                title={it.label}
                 className={({ isActive }) => `ms-sublink ${isActive ? 'active' : ''}`}
               >
                 <Icon name={it.icon} size={14} />

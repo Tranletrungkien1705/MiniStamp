@@ -163,7 +163,7 @@ function VerifiedIdsTab({ flash }) {
   useEffect(() => { load() }, [])
 
   useVinaPageExport({
-    title: 'Tem Xác thực Kho (VerifiedID)',
+    title: 'Tem Xác thực Kho',
     onExcel: () => api.exportScreenExcel({
       title: 'Danh sách Tem Xác thực Kho & Địa bàn Phân phối',
       subtitle: `${rows.length} tem`,
@@ -202,7 +202,7 @@ function VerifiedIdsTab({ flash }) {
   return (
     <div>
       <div className="filter-bar">
-        <div className="f-item"><label>Mã xác thực (IDNo)</label><input value={filter.idNo} onChange={e => setFilter({ ...filter, idNo: e.target.value })} placeholder="ID..." /></div>
+        <div className="f-item"><label>Mã xác thực tem</label><input value={filter.idNo} onChange={e => setFilter({ ...filter, idNo: e.target.value })} placeholder="ID..." /></div>
         <div className="f-item" style={{ minWidth: 190 }}>
           <PickerField label="Sản phẩm" type="product" value={filter.productCode} onChange={v => setFilter({ ...filter, productCode: v })} />
         </div>
@@ -306,7 +306,7 @@ function VerifiedIdCreateModal({ onClose, onSaved }) {
       <form id="vid-create-form" onSubmit={submit}>
         {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
         <div className="form-grid">
-          <div><label>Mã tem (IDNo) *</label><input required value={f.idNo} onChange={e => setF(p => ({ ...p, idNo: e.target.value }))} /></div>
+          <div><label>Mã định danh tem *</label><input required value={f.idNo} onChange={e => setF(p => ({ ...p, idNo: e.target.value }))} /></div>
           <PickerField
             label="Sản phẩm" type="product" required value={f.productCode}
             onChange={v => setF(p => ({ ...p, productCode: v }))}

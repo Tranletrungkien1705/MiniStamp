@@ -370,9 +370,9 @@ function ParamsTab({ flash }) {
   useEffect(() => { load() }, [])
 
   useVinaPageExport({
-    title: 'Tham số Mst_Param & Private',
+    title: 'Tham số hệ thống & Riêng tư',
     onExcel: () => api.exportScreenExcel({
-      title: 'Cấu hình Tham số InBrandApp (Mst_Param)',
+      title: 'Cấu hình Tham số InBrandApp',
       subtitle: `${params.length} tham số`,
       fileName: 'MiniStamp-MstParam',
       columns: [
@@ -385,7 +385,7 @@ function ParamsTab({ flash }) {
       rows: params,
     }),
     onPdf: () => api.exportScreenPdf({
-      title: 'Cấu hình Tham số InBrandApp (Mst_Param)',
+      title: 'Cấu hình Tham số InBrandApp',
       subtitle: `${params.length} tham số`,
       fileName: 'MiniStamp-MstParam',
       columns: [
@@ -414,8 +414,8 @@ function ParamsTab({ flash }) {
         <div className="f-item">
           <label>Phạm vi</label>
           <select value={form.paramScope} onChange={e => setForm(p => ({ ...p, paramScope: e.target.value }))}>
-            <option value="GLOBAL">GLOBAL (Mst_Param)</option>
-            <option value="PRIVATE">PRIVATE (Mst_ParamPrivate)</option>
+            <option value="GLOBAL">Toàn hệ thống</option>
+            <option value="PRIVATE">Riêng theo đơn vị</option>
           </select>
         </div>
         <div className="f-item"><label>Giá trị *</label><input required value={form.paramValue} onChange={e => setForm(p => ({ ...p, paramValue: e.target.value }))} /></div>

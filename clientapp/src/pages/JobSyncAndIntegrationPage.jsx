@@ -225,7 +225,7 @@ function EltsSyncManualTab({ flash }) {
     <div>
       <form onSubmit={trigger} className="filter-bar" style={{ background: '#f8fafc' }}>
         <div className="f-item">
-          <label>Phạm vi (SyncScope)</label>
+          <label>Phạm vi đồng bộ</label>
           <select value={scope} onChange={e => setScope(e.target.value)}>
             <option value="Inv_InventoryGenID">Inv_InventoryGenID (Tem QR)</option>
             <option value="Inv_InventoryGenBox">Inv_InventoryGenBox (Thùng/Box)</option>
@@ -366,7 +366,7 @@ function QueSyncTab({ flash }) {
     <div>
       <form onSubmit={addQueue} className="filter-bar" style={{ background: '#f8fafc' }}>
         <div className="f-item">
-          <label>Bảng nguồn (TableCode)</label>
+          <label>Bảng nguồn dữ liệu</label>
           <select value={tableCode} onChange={e => setTableCode(e.target.value)}>
             <option value="InvF_InventoryOut">InvF_InventoryOut</option>
             <option value="InvF_InventoryIn">InvF_InventoryIn</option>
@@ -376,7 +376,7 @@ function QueSyncTab({ flash }) {
             <option value="Mst_Product">Mst_Product</option>
           </select>
         </div>
-        <div className="f-item"><label>Số chứng từ (RefNo)</label><input value={refNo} onChange={e => setRefNo(e.target.value)} /></div>
+        <div className="f-item"><label>Số chứng từ</label><input value={refNo} onChange={e => setRefNo(e.target.value)} /></div>
         <div className="f-item" style={{ flex: 2 }}><label>Tóm tắt Payload</label><input value={payloadSummary} onChange={e => setPayloadSummary(e.target.value)} /></div>
         <button type="submit" className="btn sm">+ Đưa vào QueSync</button>
       </form>
