@@ -39,6 +39,18 @@ public class LegalDocsController(ILegalDocService legalSvc) : ControllerBase
     }
 
     [AllowAnonymous]
+    [HttpGet("/api/v1/templates/qd-su-dung-hddt/pdf")]
+    public async Task<IActionResult> DownloadQdHddtTemplateVinaPdf(
+        [FromQuery] string? mst, [FromQuery] string? decisionNo, [FromQuery] string? effectiveDate,
+        [FromQuery] string? certSubject, [FromQuery] string? certSerial,
+        [FromQuery] string? formNo, [FromQuery] string? sign, [FromQuery] string? directorName)
+    {
+        var model = await legalSvc.ResolveQdHddtAsync(mst, decisionNo, effectiveDate, certSubject, certSerial, formNo, sign, directorName);
+        var bytes = legalSvc.RenderQdHddtVinaPdf(model);
+        return File(bytes, PdfMime, $"QDSuDungHDDT-{model.Mst}.pdf");
+    }
+
+    [AllowAnonymous]
     [HttpGet("qd-su-dung-hddt.docx")]
     public async Task<IActionResult> DownloadQdHddtDocx(
         [FromQuery] string? mst, [FromQuery] string? decisionNo, [FromQuery] string? effectiveDate,

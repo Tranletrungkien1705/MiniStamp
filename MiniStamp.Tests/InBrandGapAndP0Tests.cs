@@ -147,7 +147,7 @@ public class InBrandGapAndP0Tests
         using (conn)
         {
             var export = new StampExportService(db, tenant);
-            var ctrl = new ApiV1JobSyncController(new JobSyncService(db), export);
+            var ctrl = new ApiV1JobSyncController(new JobSyncService(db), export, new InBrandGapService(db));
 
             foreach (var code in new[] { "JobSync_EtemNNToBlockChain", "JobSync_EtemNNToElasticSearch", "JobTaoSuKienXuatKho" })
             {
@@ -262,6 +262,69 @@ public class InBrandGapAndP0Tests
 
             // Seed lần 2 đảm bảo idempotent 100%
             await Seeder.SeedAsync(db);
+        }
+    }
+
+    [Fact]
+    public async Task NewGapClosureEndpoints_PrinterJobs_EtemSupport_JobSync_InBrandApp_And_QdHddtVinaPdf_Work()
+    {
+        var (db, tenant, conn) = CreateSeededHarness();
+        using (conn)
+        {
+            var export = new StampExportService(db, tenant);
+            var gapSvc = new InBrandGapService(db);
+
+            // 1. PrinterMng jobs, reprint, error, zpl+tspl
+            var prnCtrl = new ApiV1PrinterMngController(new PrinterMngService(db, export));
+            var jobCreateRes = Assert.IsType<OkObjectResult>(await prnCtrl.CreateJob(new PrintOrderCreateReq(
+                "JOB-ZPL-01", "BATCH-2026-09", "SP001", "Sản phẩm In Nhiệt", "NCC01", 30, 7, "0", "Honeywell PM45", "TEM50X30.ZPL", "BATCH-2026-09", "TEM50X30.ZPL", 30)));
+            var jobJson = JsonSerializer.Serialize(jobCreateRes.Value);
+            Assert.Contains("^XA", jobJson);
+            Assert.Contains("QRCODE", jobJson);
+            using var jobDoc = JsonDocument.Parse(jobJson);
+            var jobId = jobDoc.RootElement.GetProperty("id").GetInt32();
+
+            var zplObjRes = Assert.IsType<OkObjectResult>(await prnCtrl.GetJobZplTspl(jobId, 4, null));
+            var zplPayload = Assert.IsType<PrintJobZplPayload>(zplObjRes.Value);
+            Assert.Contains("^XA", zplPayload.Zpl);
+            Assert.Contains("^XZ", zplPayload.Zpl);
+            Assert.Contains("SIZE 50 mm, 30 mm", zplPayload.Tspl);
+
+            var rawZplRes = Assert.IsType<FileContentResult>(await prnCtrl.GetJobZplTspl(jobId, 4, "zpl"));
+            Assert.Contains("^XA", Encoding.UTF8.GetString(rawZplRes.FileContents));
+
+            var reprintRes = Assert.IsType<OkObjectResult>(await prnCtrl.ReprintJob(jobId, new PrintBatchExecuteReq(5)));
+            Assert.Contains("REPRINTED", JsonSerializer.Serialize(reprintRes.Value));
+
+            var errRes = Assert.IsType<OkObjectResult>(await prnCtrl.AddJobError(jobId, new PrintJobErrorReq("ERR_HEAD_TEMP", "Quá nhiệt đầu in", "REPRINT", 1, 5)));
+            Assert.IsType<PrintSpoolErrorLog>(errRes.Value);
+
+            // 2. /api/v1/etem-support/* batch-generate, verify-range, pack-blocks
+            var toolCtrl = new ApiV1ToolSupportController(gapSvc);
+            var batchGenRes = Assert.IsType<OkObjectResult>(await toolCtrl.GenerateBatchCodes(new EtemBatchGenerateReq("ET", "B2026", "SP001", 12)));
+            Assert.Contains("ET-B2026-00001", JsonSerializer.Serialize(batchGenRes.Value));
+            Assert.IsType<OkObjectResult>(await toolCtrl.ListPackBlocks(null, null, null, null, null));
+
+            // 3. /api/v1/jobsync/status + elts-sync + que-sync
+            var jsCtrl = new ApiV1JobSyncController(new JobSyncService(db), export, gapSvc);
+            var stRes = Assert.IsType<OkObjectResult>(await jsCtrl.GetQueueStatus());
+            var stJson = JsonSerializer.Serialize(stRes.Value);
+            Assert.Contains("workers", stJson);
+            Assert.Contains("elts", stJson);
+            Assert.Contains("queSync", stJson);
+            Assert.IsType<OkObjectResult>(await jsCtrl.ListEltsSyncJobs(null, null, null));
+            Assert.IsType<OkObjectResult>(await jsCtrl.ListQueSync(null, null, null, null));
+
+            // 4. /api/v1/inbrand-app/dvp-inventory & manufactured-ids
+            var appCtrl = new ApiV1InBrandAppController(gapSvc, db);
+            Assert.IsType<OkObjectResult>(await appCtrl.GetDvpInventory(null, null));
+            Assert.IsType<OkObjectResult>(await appCtrl.ListManufacturedIds(null, null, null, null, null, null));
+
+            // 5. /api/v1/templates/qd-su-dung-hddt/pdf via VinaPdfWriter
+            var legalCtrl = new LegalDocsController(new LegalDocService(db));
+            var vinaPdfRes = Assert.IsType<FileContentResult>(await legalCtrl.DownloadQdHddtTemplateVinaPdf("0106881234", null, null, null, null, null, null, null));
+            Assert.Equal("application/pdf", vinaPdfRes.ContentType);
+            AssertPdf(vinaPdfRes.FileContents);
         }
     }
 }

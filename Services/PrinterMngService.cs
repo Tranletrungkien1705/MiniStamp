@@ -16,9 +16,32 @@ public sealed record PrintOrderCreateReq(
     int KeyPerJob = 7,
     string? FlagOffset = "0",
     string? PrinterName = null,
-    string? TemplateCode = null);
+    string? TemplateCode = null,
+    string? BatchCode = null,
+    string? LabelTemplate = null,
+    int? Quantity = null);
 
 public sealed record PrintBatchExecuteReq(int BatchQty = 14);
+
+public sealed record PrintJobErrorReq(
+    string? ErrorCode,
+    string? ErrorDetail,
+    string? ActionTaken = "REPRINT",
+    int ReprintFromSeq = 1,
+    int ReprintToSeq = 7);
+
+public sealed record PrintJobZplPayload(
+    int Id,
+    string PrintOrdNo,
+    string OrderPDNo,
+    string ProductCode,
+    string ProductName,
+    string PrinterName,
+    string TemplateCode,
+    int Count,
+    string Zpl,
+    string Tspl,
+    object WebSerial);
 
 public sealed record PrintErrorAddReq(
     string PrintOrdNo,
@@ -40,7 +63,10 @@ public interface IPrinterMngService
     Task<List<MstPrintOrderJob>> ListOrdersAsync(string? q, string? status);
     Task<BizResult<MstPrintOrderJob>> CreateOrderAsync(PrintOrderCreateReq req, string actor = "api");
     Task<BizResult<object>> ExecutePrintBatchAsync(int id, int batchQty, string actor = "api");
+    Task<BizResult<object>> ReprintJobAsync(int id, int count = 12, string actor = "api");
+    Task<BizResult<PrintSpoolErrorLog>> AddJobErrorAsync(int id, PrintJobErrorReq req, string actor = "api");
     Task<BizResult<string>> BuildZplForOrderAsync(int id, int count = 12);
+    Task<BizResult<PrintJobZplPayload>> BuildZplAndTsplForOrderAsync(int id, int count = 12);
     Task<BizResult<byte[]>> BuildThermalLabelsPdfAsync(int id, int count = 12);
     Task<byte[]> ExportOrdersExcelAsync();
     Task<List<PrintSpoolErrorLog>> ListErrorsAsync(string? printOrdNo);
@@ -71,7 +97,8 @@ public sealed class PrinterMngService(AppDbContext db, IStampExportService expor
 
     public async Task<BizResult<MstPrintOrderJob>> CreateOrderAsync(PrintOrderCreateReq req, string actor = "api")
     {
-        if (req.PrintQty <= 0)
+        var effectiveQty = req.Quantity.HasValue && req.Quantity.Value > 0 ? req.Quantity.Value : req.PrintQty;
+        if (effectiveQty <= 0)
             return BizResult<MstPrintOrderJob>.Bad("PrinterMng_InvalidQty", "Số lượng tem cần in phải > 0.");
 
         var prodCode = string.IsNullOrWhiteSpace(req.ProductCode) ? "PRD.SP001" : req.ProductCode.Trim();
@@ -87,24 +114,34 @@ public sealed class PrinterMngService(AppDbContext db, IStampExportService expor
             : req.PrintOrdNo.Trim().ToUpperInvariant();
         var sysNo = $"PIN.SYS.{DateTime.UtcNow:yyyyMMddHHmmss}";
         var seqStart = (await db.MstPrintOrderJobs.MaxAsync(x => (int?)x.SeqEnd) ?? 0) + 1;
+        var effectiveOrderPd = !string.IsNullOrWhiteSpace(req.BatchCode)
+            ? req.BatchCode.Trim()
+            : !string.IsNullOrWhiteSpace(req.OrderPDNo)
+                ? req.OrderPDNo.Trim()
+                : $"SX-{DateTime.UtcNow:yyyy-MMdd}";
+        var effectiveTemplate = !string.IsNullOrWhiteSpace(req.LabelTemplate)
+            ? req.LabelTemplate.Trim()
+            : !string.IsNullOrWhiteSpace(req.TemplateCode)
+                ? req.TemplateCode.Trim()
+                : "TEM40X30.ZPL";
 
         var entity = new MstPrintOrderJob
         {
             PrintOrdNoSys = sysNo,
             PrintOrdNo = code,
-            OrderPDNo = string.IsNullOrWhiteSpace(req.OrderPDNo) ? $"SX-{DateTime.UtcNow:yyyy-MMdd}" : req.OrderPDNo.Trim(),
+            OrderPDNo = effectiveOrderPd,
             ProductCode = prod?.ProductCode ?? prodCode,
             ProductCodeUser = prod?.Code ?? prodCode,
             ProductName = prodName,
             SupplierCode = string.IsNullOrWhiteSpace(req.SupplierCode) ? "NCC.TEMQR.01" : req.SupplierCode.Trim(),
-            PrintQty = req.PrintQty,
+            PrintQty = effectiveQty,
             PrintedQty = 0,
-            PrintRemainQty = req.PrintQty,
+            PrintRemainQty = effectiveQty,
             FlagOffset = req.FlagOffset == "1" ? "1" : "0",
             PrinterName = string.IsNullOrWhiteSpace(req.PrinterName) ? "Honeywell PX940 (203dpi)" : req.PrinterName.Trim(),
-            TemplateCode = string.IsNullOrWhiteSpace(req.TemplateCode) ? "TEM40X30.ZPL" : req.TemplateCode.Trim(),
+            TemplateCode = effectiveTemplate,
             SeqStart = seqStart,
-            SeqEnd = seqStart + req.PrintQty - 1,
+            SeqEnd = seqStart + effectiveQty - 1,
             KeyPerJob = Math.Clamp(req.KeyPerJob, 1, 50),
             Status = "READY",
             CreatedBy = actor,
@@ -151,6 +188,68 @@ public sealed class PrinterMngService(AppDbContext db, IStampExportService expor
 
         var stamps = await PickStampsForOrderAsync(job, Math.Clamp(count, 1, 60));
         return BizResult<string>.Success(BuildZpl(job, stamps));
+    }
+
+    public async Task<BizResult<PrintJobZplPayload>> BuildZplAndTsplForOrderAsync(int id, int count = 12)
+    {
+        var job = await db.MstPrintOrderJobs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (job is null)
+            return BizResult<PrintJobZplPayload>.Missing("PrinterMng_OrderNotFound", "Không tìm thấy lệnh in tem.");
+
+        var take = Math.Clamp(count, 1, 60);
+        var stamps = await PickStampsForOrderAsync(job, take);
+        var zpl = BuildZpl(job, stamps);
+        var tspl = BuildTspl(job, stamps);
+        return BizResult<PrintJobZplPayload>.Success(new PrintJobZplPayload(
+            job.Id,
+            job.PrintOrdNo,
+            job.OrderPDNo,
+            job.ProductCodeUser ?? job.ProductCode,
+            job.ProductName,
+            job.PrinterName,
+            job.TemplateCode,
+            stamps.Count,
+            zpl,
+            tspl,
+            new { baudRate = 9600, dataBits = 8, stopBits = 1, parity = "none", protocol = "ZPL-II / TSPL" }));
+    }
+
+    public async Task<BizResult<object>> ReprintJobAsync(int id, int count = 12, string actor = "api")
+    {
+        var job = await db.MstPrintOrderJobs.FirstOrDefaultAsync(x => x.Id == id);
+        if (job is null)
+            return BizResult<object>.Missing("PrinterMng_OrderNotFound", "Không tìm thấy lệnh in tem để in lại.");
+
+        var take = Math.Clamp(count <= 0 ? job.KeyPerJob : count, 1, 60);
+        job.FlagOffset = "1";
+        job.Status = "REPRINTED";
+        job.LogLUDTimeUTC = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        await db.SaveChangesAsync();
+
+        var stamps = await PickStampsForOrderAsync(job, take);
+        return BizResult<object>.Success(new
+        {
+            job,
+            reprintCount = stamps.Count,
+            reprintedBy = actor,
+            zpl = BuildZpl(job, stamps),
+            tspl = BuildTspl(job, stamps)
+        });
+    }
+
+    public async Task<BizResult<PrintSpoolErrorLog>> AddJobErrorAsync(int id, PrintJobErrorReq req, string actor = "api")
+    {
+        var job = await db.MstPrintOrderJobs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (job is null)
+            return BizResult<PrintSpoolErrorLog>.Missing("PrinterMng_OrderNotFound", "Không tìm thấy lệnh in tem để ghi nhận lỗi.");
+
+        return await AddErrorAndReprintAsync(new PrintErrorAddReq(
+            job.PrintOrdNo,
+            string.IsNullOrWhiteSpace(req.ErrorCode) ? "ERR_THERMAL_FEED" : req.ErrorCode,
+            string.IsNullOrWhiteSpace(req.ErrorDetail) ? $"Lỗi in nhiệt tại lệnh {job.PrintOrdNo}" : req.ErrorDetail,
+            string.IsNullOrWhiteSpace(req.ActionTaken) ? "REPRINT" : req.ActionTaken,
+            req.ReprintFromSeq > 0 ? req.ReprintFromSeq : job.SeqStart,
+            req.ReprintToSeq >= req.ReprintFromSeq ? req.ReprintToSeq : job.SeqStart + Math.Max(0, job.KeyPerJob - 1)), actor);
     }
 
     public async Task<BizResult<byte[]>> BuildThermalLabelsPdfAsync(int id, int count = 12)
@@ -353,6 +452,30 @@ public sealed class PrinterMngService(AppDbContext db, IStampExportService expor
             sb.AppendLine($"^FO175,108^A0N,18,18^FDSP: {job.ProductCodeUser ?? job.ProductCode}^FS");
             sb.AppendLine($"^FO175,134^A0N,18,18^FDLenh: {job.PrintOrdNo} #{job.SeqStart + idx - 1}^FS");
             sb.AppendLine("^XZ");
+        }
+        return sb.ToString();
+    }
+
+    private static string BuildTspl(MstPrintOrderJob job, List<(string QrId, string Pin)> stamps)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("SIZE 50 mm, 30 mm");
+        sb.AppendLine("GAP 2 mm, 0 mm");
+        sb.AppendLine("SPEED 4");
+        sb.AppendLine("DENSITY 10");
+        sb.AppendLine("DIRECTION 1");
+        int idx = 0;
+        foreach (var (qrId, pin) in stamps)
+        {
+            idx++;
+            sb.AppendLine("CLS");
+            sb.AppendLine("TEXT 24,14,\"3\",0,1,1,\"MINISTAMP QR SHIELD\"");
+            sb.AppendLine($"QRCODE 24,42,M,4,A,0,\"https://ministamp.onrender.com/verify?code={qrId}&PIN={pin}\"");
+            sb.AppendLine($"TEXT 175,46,\"2\",0,1,1,\"ID: {qrId}\"");
+            sb.AppendLine($"TEXT 175,76,\"2\",0,1,1,\"PIN: {pin}\"");
+            sb.AppendLine($"TEXT 175,106,\"2\",0,1,1,\"SP: {job.ProductCodeUser ?? job.ProductCode}\"");
+            sb.AppendLine($"TEXT 175,134,\"1\",0,1,1,\"Lenh: {job.PrintOrdNo} #{job.SeqStart + idx - 1}\"");
+            sb.AppendLine("PRINT 1,1");
         }
         return sb.ToString();
     }

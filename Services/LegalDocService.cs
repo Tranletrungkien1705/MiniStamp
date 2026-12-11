@@ -3,6 +3,7 @@ using System.Security;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using MiniStamp.Data;
+using VinaCore.Core.Pdf;
 
 namespace MiniStamp.Services;
 
@@ -30,6 +31,7 @@ public interface ILegalDocService
         string? mst, string? decisionNo, string? effectiveDate,
         string? certSubject, string? certSerial, string? formNo, string? sign, string? directorName);
     byte[] RenderQdHddtPdf(QdHddtModel m);
+    byte[] RenderQdHddtVinaPdf(QdHddtModel m);
     byte[] RenderQdHddtDocx(QdHddtModel m);
 }
 
@@ -139,6 +141,59 @@ public sealed class LegalDocService(AppDbContext db) : ILegalDocService
             m.DirectorName);
 
         return pdf.Finish();
+    }
+
+    /// <summary>
+    /// Dựng Quyết định áp dụng Hóa đơn điện tử (QDSuDungHDDT) bằng VinaPdfWriter chuẩn A4 tiếng Việt.
+    /// </summary>
+    public byte[] RenderQdHddtVinaPdf(QdHddtModel m)
+    {
+        return VinaPdfWriter.Generate(new VinaPdfDocumentRequest
+        {
+            Title = "QUYẾT ĐỊNH ÁP DỤNG HÓA ĐƠN ĐIỆN TỬ",
+            Subtitle = $"{m.CompanyName} · Số: {m.DecisionNo} · CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM (Độc lập - Tự do - Hạnh phúc)",
+            SystemName = "MiniStamp · Mẫu Pháp lý TT78/2021/TT-BTC",
+            DocumentCode = m.DecisionNo,
+            Landscape = false,
+            MetaLines =
+            [
+                $"Đơn vị ban hành: {m.CompanyName}",
+                $"Mã số thuế: {m.Mst}",
+                $"Địa chỉ: {m.Address}",
+                $"Hiệu lực từ: {m.EffectiveDate} · {m.IssueDateText}",
+                $"Chứng thư số: {m.CertSubject} (Serial: {m.CertSerial})",
+                $"Cơ quan thuế quản lý: {m.TaxAuthority} · Cổng HĐĐT: {m.PortalUrl}"
+            ],
+            Kpis =
+            [
+                new VinaPdfKpi("Số Quyết định", m.DecisionNo),
+                new VinaPdfKpi("Mã số thuế", m.Mst),
+                new VinaPdfKpi("Mẫu số / Ký hiệu", $"{m.FormNo} · {m.SignPattern}"),
+                new VinaPdfKpi("Ngày hiệu lực", m.EffectiveDate)
+            ],
+            Columns =
+            [
+                new VinaPdfColumn("Điều / Mục", 0.8),
+                new VinaPdfColumn("Nội dung Quyết định áp dụng Hóa đơn điện tử (NĐ 123/2020 & TT 78/2021)", 3.8),
+                new VinaPdfColumn("Thông số / Áp dụng", 1.4)
+            ],
+            Rows =
+            [
+                ["Căn cứ pháp lý", "Nghị định 123/2020/NĐ-CP và Thông tư 78/2021/TT-BTC của Bộ Tài chính hướng dẫn khởi tạo, phát hành và sử dụng hóa đơn điện tử.", "Bắt buộc"],
+                ["Điều 1", $"Áp dụng hình thức hóa đơn điện tử trong toàn đơn vị kể từ ngày {m.EffectiveDate} trên hệ thống {m.ProviderName} ({m.PortalUrl}).", $"CTS: {m.CertSerial[..Math.Min(16, m.CertSerial.Length)]}…"],
+                ["Điều 2", $"Danh mục loại hóa đơn áp dụng: {m.InvoiceTypeName} — phục vụ bán hàng hóa và cung ứng dịch vụ theo chuẩn XML TT78 2.1.0.", $"Mẫu {m.FormNo} / {m.SignPattern}"],
+                ["Điều 3", "Quy trình lập, ký số XAdES-BES, truyền nhận lên CQT/TVAN và lưu trữ an toàn liên tục 24/24 có sao lưu dự phòng.", "XML + XAdES-BES"],
+                ["Điều 4", "Trách nhiệm Phòng Tài chính Kế toán (lập, điều chỉnh, thay thế, hủy) và Phòng CNTT (đảm bảo hạ tầng, bảo mật kết nối).", "Phòng KT & CNTT"],
+                ["Điều 5", $"Quyết định có hiệu lực từ ngày {m.EffectiveDate}. Nơi nhận: {m.TaxAuthority}, các phòng ban liên quan và Lưu VT.", "Hiệu lực thi hành"]
+            ],
+            SignOff = new VinaPdfSignOff(
+                LeftRole: "Nơi nhận & Kế toán trưởng",
+                LeftName: m.TaxAuthority,
+                RightRole: "GIÁM ĐỐC (Ký tên, đóng dấu)",
+                RightName: m.DirectorName,
+                DateLabel: m.IssueDateText),
+            FooterNote = $"MiniStamp Legal Template QDSuDungHDDT · MST {m.Mst} · Chuẩn NĐ 123/2020/NĐ-CP & TT 78/2021/TT-BTC"
+        });
     }
 
     public byte[] RenderQdHddtDocx(QdHddtModel m)

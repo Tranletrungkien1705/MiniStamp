@@ -1,3 +1,5 @@
+import { openVinaPdfPreview } from './vinacore-ui'
+
 const BASE = '/api/v1'
 const SESSION_KEY = 'ministamp_user_v1'
 
@@ -71,6 +73,30 @@ export function exportRowsCsv(filename, rows) {
   a.click()
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 300)
   return true
+}
+
+export async function previewPdfFile(url, opts = {}, fallbackName = 'document.pdf', title = 'Xem trước tài liệu PDF A4') {
+  const headers = {}
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    method: opts.method || 'GET',
+    headers,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+  })
+  if (!res.ok) {
+    let msg = `Lỗi xuất PDF HTTP ${res.status}`
+    try {
+      const data = await res.json()
+      msg = data?.error || data?.message || msg
+    } catch { /* ignore */ }
+    throw new Error(msg)
+  }
+  const blob = await res.blob()
+  const cd = res.headers.get('Content-Disposition') || ''
+  const match = cd.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i)
+  const fileName = decodeURIComponent(match?.[1] || match?.[2] || fallbackName)
+  openVinaPdfPreview(blob, title || fileName, fileName)
 }
 
 export async function downloadFile(url, opts = {}, fallbackName = 'export.bin') {
@@ -289,10 +315,10 @@ export const api = {
   },
   masterSummary: () => apiFetch('/master/catalog-summary'),
 
-  // Wave 13 — Media CKFinder, License Store, User-Inventory, Cascading Lookups, PrintTemp BK, Invoice & Email Templates
+  // Wave 13 — Media Library, License Store, User-Inventory, Cascading Lookups, PrintTemp BK, Invoice & Email Templates
   /** Lấy danh sách tệp phương tiện trong thư viện */
   mediaList: (f) => apiFetch('/w13/media' + qs(f)).then(extractList),
-  /** Thực thi lệnh connector CKFinder */
+  /** Thực thi thao tác thư viện media */
   mediaConnector: (b) => apiFetch('/w13/media/connector', { method: 'POST', body: b }),
   /** Tải lên tệp phương tiện mới */
   mediaUpload: (b) => apiFetch('/w13/media', { method: 'POST', body: b }),
@@ -377,17 +403,22 @@ export const api = {
   proWarranties: (f) => apiFetch('/stamp-pro/warranties' + qs(f)).then(extractList),
   fraudAnalyticsBi: (f) => apiFetch('/stamp-pro/bi/fraud-analytics' + qs(f)),
 
-  /** Văn bản Pháp lý HĐĐT (QDSuDungHDDT PDF + OOXML .docx) */
+  /** Văn bản Pháp lý HĐĐT (QDSuDungHDDT PDF A4 Preview qua VinaPdfWriter + OOXML .docx) */
   legalDocQdHddtJson: (mst = '') => apiFetch('/legal-docs/qd-su-dung-hddt' + qs({ mst })),
-  legalDocQdHddtPdf: (mst = '') => downloadFile(`${BASE}/legal-docs/qd-su-dung-hddt.pdf` + qs({ mst }), {}, `QDSuDungHDDT-${mst || 'MiniStamp'}.pdf`),
+  legalDocQdHddtPdf: (mst = '') => previewPdfFile(`${BASE}/templates/qd-su-dung-hddt/pdf` + qs({ mst }), {}, `QDSuDungHDDT-${mst || 'MiniStamp'}.pdf`, `Quyết định áp dụng Hóa đơn điện tử (${mst || 'MiniStamp'})`),
   legalDocQdHddtDocx: (mst = '') => downloadFile(`${BASE}/legal-docs/qd-su-dung-hddt.docx` + qs({ mst }), {}, `QDSuDungHDDT-${mst || 'MiniStamp'}.docx`),
 
-  /** P0 — PrinterMng: Trung tâm Máy in Tem Honeywell & Spooler */
-  printerOrders: (f) => apiFetch('/printer-mng/orders' + qs(f)).then(extractList),
-  printerOrderCreate: (b) => apiFetch('/printer-mng/orders', { method: 'POST', body: b }),
+  /** P0 — PrinterMng: Quản lý Máy in Tem Nhiệt (Honeywell/ZPL/TSPL & WebSerial) */
+  printerOrders: (f) => apiFetch('/printer-mng/jobs' + qs(f)).then(extractList),
+  printerOrderCreate: (b) => apiFetch('/printer-mng/jobs', { method: 'POST', body: b }),
   printerOrderPrintBatch: (id, batchQty = 14) => apiFetch(`/printer-mng/orders/${id}/print-batch`, { method: 'POST', body: { batchQty } }),
+  printerJobReprint: (id, batchQty = 12) => apiFetch(`/printer-mng/jobs/${id}/reprint`, { method: 'POST', body: { batchQty } }),
+  printerJobError: (id, b) => apiFetch(`/printer-mng/jobs/${id}/error`, { method: 'POST', body: b }),
+  printerJobZplTspl: (id, count = 12) => apiFetch(`/printer-mng/zpl/${id}` + qs({ count })),
+  printerJobDownloadZpl: (id, count = 12) => downloadFile(`${BASE}/printer-mng/zpl/${id}` + qs({ count, format: 'zpl' }), {}, `Honeywell-Job-${id}.zpl`),
+  printerJobDownloadTspl: (id, count = 12) => downloadFile(`${BASE}/printer-mng/zpl/${id}` + qs({ count, format: 'tspl' }), {}, `Honeywell-Job-${id}.tspl`),
   printerOrderZpl: (id, count = 12) => fetch(`${BASE}/printer-mng/orders/${id}/zpl` + qs({ count }), { credentials: 'same-origin' }).then(async r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text() }),
-  printerOrderLabelsPdf: (id, count = 12) => downloadFile(`${BASE}/printer-mng/orders/${id}/labels.pdf` + qs({ count }), {}, `Honeywell-Labels-${id}.pdf`),
+  printerOrderLabelsPdf: (id, count = 12) => previewPdfFile(`${BASE}/printer-mng/orders/${id}/labels.pdf` + qs({ count }), {}, `Honeywell-Labels-${id}.pdf`, `Bảng tem nhiệt QR+PIN #${id}`),
   printerOrdersExcel: () => downloadFile(`${BASE}/printer-mng/export.xlsx`, {}, 'MiniStamp-PrinterMng.xlsx'),
   printerErrors: (printOrdNo = '') => apiFetch('/printer-mng/errors' + qs({ printOrdNo })).then(extractList),
   printerErrorAdd: (b) => apiFetch('/printer-mng/errors', { method: 'POST', body: b }),

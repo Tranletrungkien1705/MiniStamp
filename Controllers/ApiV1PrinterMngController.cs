@@ -21,12 +21,50 @@ public class ApiV1PrinterMngController(IPrinterMngService svc) : ControllerBase
     };
 
     [HttpGet("orders")]
+    [HttpGet("jobs")]
     public async Task<IActionResult> ListOrders([FromQuery] string? q, [FromQuery] string? status)
         => Ok(new { items = await svc.ListOrdersAsync(q, status) });
 
     [HttpPost("orders")]
     public async Task<IActionResult> CreateOrder([FromBody] PrintOrderCreateReq req)
         => FromBiz(await svc.CreateOrderAsync(req, "api"));
+
+    [HttpPost("jobs")]
+    public async Task<IActionResult> CreateJob([FromBody] PrintOrderCreateReq req)
+    {
+        var created = await svc.CreateOrderAsync(req, "api");
+        if (!created.Ok) return FromBiz(created);
+        var payload = await svc.BuildZplAndTsplForOrderAsync(created.Data!.Id, Math.Min(created.Data.PrintQty, 12));
+        return Ok(new
+        {
+            job = created.Data,
+            id = created.Data.Id,
+            printOrdNo = created.Data.PrintOrdNo,
+            zpl = payload.Data?.Zpl ?? "",
+            tspl = payload.Data?.Tspl ?? "",
+            webSerial = payload.Data?.WebSerial
+        });
+    }
+
+    [HttpPost("jobs/{id:int}/reprint")]
+    public async Task<IActionResult> ReprintJob(int id, [FromBody] PrintBatchExecuteReq? req)
+        => FromBiz(await svc.ReprintJobAsync(id, req?.BatchQty ?? 12, "api"));
+
+    [HttpPost("jobs/{id:int}/error")]
+    public async Task<IActionResult> AddJobError(int id, [FromBody] PrintJobErrorReq req)
+        => FromBiz(await svc.AddJobErrorAsync(id, req, "api"));
+
+    [HttpGet("zpl/{id:int}")]
+    public async Task<IActionResult> GetJobZplTspl(int id, [FromQuery] int count = 12, [FromQuery] string? format = null)
+    {
+        var r = await svc.BuildZplAndTsplForOrderAsync(id, count);
+        if (!r.Ok) return FromBiz(r);
+        if (string.Equals(format, "zpl", StringComparison.OrdinalIgnoreCase) || string.Equals(format, "raw", StringComparison.OrdinalIgnoreCase))
+            return File(System.Text.Encoding.UTF8.GetBytes(r.Data!.Zpl), "text/plain; charset=utf-8", $"{r.Data.PrintOrdNo}.zpl");
+        if (string.Equals(format, "tspl", StringComparison.OrdinalIgnoreCase))
+            return File(System.Text.Encoding.UTF8.GetBytes(r.Data!.Tspl), "text/plain; charset=utf-8", $"{r.Data.PrintOrdNo}.tspl");
+        return Ok(r.Data);
+    }
 
     [HttpPost("orders/{id:int}/print-batch")]
     public async Task<IActionResult> ExecuteBatch(int id, [FromBody] PrintBatchExecuteReq? req)

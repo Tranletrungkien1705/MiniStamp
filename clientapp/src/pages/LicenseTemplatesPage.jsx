@@ -548,7 +548,7 @@ function LegalDocQdHddtTab({ flash }) {
         </div>
         <button type="button" className="btn ghost sm" onClick={() => loadDoc(mst)}>Xem dữ liệu QĐ</button>
         <button type="button" className="btn sm" onClick={() => api.legalDocQdHddtPdf(mst).catch(e => flash(false, e.message))}>
-          <Icon name="printer" size={14} /> Tải QĐ Sử dụng HĐĐT (.pdf)
+          <Icon name="printer" size={14} /> Xem trước &amp; Tải PDF A4 (QĐ HĐĐT)
         </button>
         <button type="button" className="btn ghost sm" onClick={() => api.legalDocQdHddtDocx(mst).catch(e => flash(false, e.message))}>
           <Icon name="order" size={14} /> Tải file Word (.docx)

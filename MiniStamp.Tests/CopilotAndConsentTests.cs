@@ -113,11 +113,19 @@ public class CopilotAndConsentTests
             var guestBlocked = await client.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Tạo lệnh in tem nháp SP001 số lượng 70 cái" });
             Assert.Equal(HttpStatusCode.Forbidden, guestBlocked.StatusCode);
 
-            // 3. Login via real account/login -> HttpOnly stamp_user cookie sets Admin role
+            // 3. Provision test-only password on isolated test DB, then login via real account/login
+            using (var scope = app.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                var admin = await db.SysUsers.FirstAsync(u => u.UserCode == "admin@lamthao.vn");
+                admin.UserPassword = MiniStamp.Data.TurboBWave3Seeder.HashPassword("TestAdmin#2026");
+                await db.SaveChangesAsync();
+            }
+
             var loginResp = await client.PostAsJsonAsync("/api/v1/turbo-b/w8/account/login", new
             {
                 UserCodeLogin = "admin@lamthao.vn",
-                PasswordLogin = "123456",
+                PasswordLogin = "TestAdmin#2026",
                 RememberMe = true,
                 RedirectUrl = "/"
             });

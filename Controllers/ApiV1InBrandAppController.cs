@@ -124,4 +124,23 @@ public class ApiV1InBrandAppController(IInBrandGapService gap, AppDbContext db) 
             vouchers = activeVouchers
         });
     }
+
+    // ── InvInventoryDVP & InvInventoryManufacturedID under /api/v1/inbrand-app/* ──
+    [HttpGet("dvp-inventory")]
+    public async Task<IActionResult> GetDvpInventory([FromQuery] string? productCode, [FromQuery] string? invCode)
+        => Ok(await gap.GetDvpBalanceOverviewAsync(productCode, invCode));
+
+    [HttpPost("dvp-inventory/out")]
+    public async Task<IActionResult> SaveDvpInventoryOut([FromBody] DvpOutSaveReq req)
+        => FromBiz(await gap.SaveDvpOutAsync(req, "mobile-app"));
+
+    [HttpGet("manufactured-ids")]
+    public async Task<IActionResult> ListManufacturedIds(
+        [FromQuery] string? lineCode, [FromQuery] string? shiftCode, [FromQuery] string? boxNo,
+        [FromQuery] string? flagCompleted, [FromQuery] string? flagBroken, [FromQuery] string? q)
+        => Ok(new { items = await gap.ListManufacturedIdsAsync(lineCode, shiftCode, boxNo, flagCompleted, flagBroken, q) });
+
+    [HttpPost("manufactured-ids")]
+    public async Task<IActionResult> AddManufacturedId([FromBody] MfgIdAddReq req)
+        => FromBiz(await gap.AddManufacturedIdAsync(req, "mobile-app"));
 }

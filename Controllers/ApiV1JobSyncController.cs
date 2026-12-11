@@ -8,7 +8,7 @@ namespace MiniStamp.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/v1/job-sync")]
-public class ApiV1JobSyncController(IJobSyncService svc, IStampExportService exportSvc) : ControllerBase
+public class ApiV1JobSyncController(IJobSyncService svc, IStampExportService exportSvc, IInBrandGapService gap) : ControllerBase
 {
     private const string PdfMime = "application/pdf";
     private const string XlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -20,20 +20,71 @@ public class ApiV1JobSyncController(IJobSyncService svc, IStampExportService exp
     };
 
     [HttpGet("workers")]
+    [HttpGet("/api/v1/jobsync/workers")]
     public async Task<IActionResult> ListWorkers()
         => Ok(new { items = await svc.ListWorkersAsync() });
 
+    [HttpGet("/api/v1/jobsync/status")]
+    public async Task<IActionResult> GetQueueStatus()
+    {
+        var workers = await svc.ListWorkersAsync();
+        var logs = await svc.ListLogsAsync(null);
+        var eltsJobs = await gap.ListEltsJobsAsync(null, null, null);
+        var queSyncs = await gap.ListQueSyncsAsync(null, null, null, null);
+        return Ok(new
+        {
+            workers,
+            recentLogs = logs.Take(15),
+            elts = new
+            {
+                total = eltsJobs.Count,
+                pending = eltsJobs.Count(x => x.Status is "PENDING" or "PENDING_GATEWAY"),
+                synced = eltsJobs.Count(x => x.Status is "SYNCED" or "SUCCEEDED")
+            },
+            queSync = new
+            {
+                total = queSyncs.Count,
+                pendingElts = queSyncs.Count(x => x.FlagSync == "0"),
+                pendingBlockchain = queSyncs.Count(x => x.FlagSyncBL == "0")
+            }
+        });
+    }
+
     [HttpPost("workers/{code}/run")]
+    [HttpPost("/api/v1/jobsync/workers/{code}/run")]
+    [HttpPost("/api/v1/jobsync/trigger/{code}")]
     public async Task<IActionResult> RunWorker(string code)
         => FromBiz(await svc.RunWorkerAsync(code, "manual"));
 
     [HttpPost("workers/{code}/toggle")]
+    [HttpPost("/api/v1/jobsync/workers/{code}/toggle")]
     public async Task<IActionResult> ToggleWorker(string code, [FromQuery] bool? enabled)
         => FromBiz(await svc.ToggleWorkerAsync(code, enabled));
 
     [HttpGet("logs")]
+    [HttpGet("/api/v1/jobsync/logs")]
     public async Task<IActionResult> ListLogs([FromQuery] string? workerCode)
         => Ok(new { items = await svc.ListLogsAsync(workerCode) });
+
+    [HttpGet("/api/v1/jobsync/elts-sync")]
+    public async Task<IActionResult> ListEltsSyncJobs([FromQuery] string? syncScope, [FromQuery] string? status, [FromQuery] string? q)
+        => Ok(new { items = await gap.ListEltsJobsAsync(syncScope, status, q) });
+
+    [HttpPost("/api/v1/jobsync/elts-sync")]
+    public async Task<IActionResult> TriggerEltsSync([FromBody] EltsTriggerReq req)
+        => FromBiz(await gap.TriggerEltsSyncAsync(req, "manual"));
+
+    [HttpGet("/api/v1/jobsync/que-sync")]
+    public async Task<IActionResult> ListQueSync([FromQuery] string? tableCode, [FromQuery] string? flagSync, [FromQuery] string? flagSyncBL, [FromQuery] string? q)
+        => Ok(new { items = await gap.ListQueSyncsAsync(tableCode, flagSync, flagSyncBL, q) });
+
+    [HttpPost("/api/v1/jobsync/que-sync")]
+    public async Task<IActionResult> CreateQueSync([FromBody] QueSyncCreateReq req)
+        => FromBiz(await gap.CreateQueSyncAsync(req, "manual"));
+
+    [HttpPost("/api/v1/jobsync/que-sync/{id:int}/dispatch")]
+    public async Task<IActionResult> DispatchQueSync(int id)
+        => FromBiz(await gap.DispatchQueSyncAsync(id, "manual"));
 
     [HttpGet("export.xlsx")]
     public async Task<IActionResult> ExportExcel()

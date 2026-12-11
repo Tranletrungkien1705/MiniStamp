@@ -19,9 +19,9 @@ export default function PrinterMngPage() {
         <div>
           <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Icon name="printer" size={18} />
-            Trung tâm Máy in Tem Honeywell &amp; Spooler
+            Quản lý Máy in Tem Nhiệt (Honeywell/ZPL)
           </h2>
-          <div className="muted">Quản lý lệnh in cuộn tem nhiệt, xuất mã ZPL II / PDF QR+PIN, kiểm tra đầu đọc Honeywell QC và xử lý in bù</div>
+          <div className="muted">Hàng đợi lệnh in cuộn tem nhiệt, xem trước ZPL II / TSPL, tải tệp .zpl / in WebSerial USB, đầu đọc Honeywell QC &amp; nhật ký lỗi in bù</div>
         </div>
       </div>
 
@@ -48,6 +48,8 @@ function PrintOrdersTab({ flash }) {
   const [pageSize, setPageSize] = useState(15)
   const [showCreate, setShowCreate] = useState(false)
   const [zplModal, setZplModal] = useState(null)
+  const [zplLang, setZplLang] = useState('zpl')
+  const [serialBusy, setSerialBusy] = useState(false)
   const [form, setForm] = useState({
     orderPDNo: 'PD-2026-001',
     productCode: 'SP001',
@@ -97,9 +99,13 @@ function PrintOrdersTab({ flash }) {
       const created = await api.printerOrderCreate({
         ...form,
         printQty: Number(form.printQty) || 70,
+        quantity: Number(form.printQty) || 70,
+        batchCode: form.orderPDNo,
+        labelTemplate: form.templateCode,
         keyPerJob: Number(form.keyPerJob) || 7,
       })
-      flash(true, `Đã tạo lệnh in ${created.printOrdNo} (${fmtNum(created.printQty)} tem).`)
+      const job = created.job || created
+      flash(true, `Đã tạo lệnh in ${job.printOrdNo} (${fmtNum(job.printQty)} tem) — sẵn sàng ZPL/TSPL.`)
       setShowCreate(false)
       load()
     } catch (err) { flash(false, err.message) }
@@ -116,9 +122,56 @@ function PrintOrdersTab({ flash }) {
 
   const openZpl = async (row) => {
     try {
-      const zpl = await api.printerOrderZpl(row.id, 12)
-      setZplModal({ row, zpl })
+      const payload = await api.printerJobZplTspl(row.id, 12)
+      setZplLang('zpl')
+      setZplModal({ row, zpl: payload.zpl, tspl: payload.tspl, webSerial: payload.webSerial })
     } catch (e) { flash(false, e.message) }
+  }
+
+  const reprintJob = async (row) => {
+    try {
+      const r = await api.printerJobReprint(row.id, Math.max(1, row.keyPerJob || 7))
+      flash(true, `Đã phát lệnh in lại (Reprint) ${r.reprintCount} tem cho ${row.printOrdNo}.`)
+      setZplLang('zpl')
+      setZplModal({ row, zpl: r.zpl, tspl: r.tspl })
+      load()
+    } catch (e) { flash(false, e.message) }
+  }
+
+  const reportQuickError = async (row) => {
+    try {
+      const err = await api.printerJobError(row.id, {
+        errorCode: 'ERR_RIBBON_BREAK',
+        errorDetail: `Báo lỗi rách ruy-băng / lệch tem nhiệt tại lệnh ${row.printOrdNo}`,
+        actionTaken: 'REPRINT',
+        reprintFromSeq: row.seqStart || 1,
+        reprintToSeq: (row.seqStart || 1) + (row.keyPerJob || 7) - 1,
+      })
+      flash(true, `Đã ghi nhận lỗi #${err.id} (${err.errorCode}) cho lệnh ${row.printOrdNo}.`)
+    } catch (e) { flash(false, e.message) }
+  }
+
+  const sendWebSerial = async (rawCmd, label) => {
+    if (typeof navigator === 'undefined' || !('serial' in navigator)) {
+      flash(false, 'Trình duyệt chưa hỗ trợ WebSerial API (cần Chrome/Edge Desktop qua HTTPS/localhost). Hãy dùng nút Tải tệp .zpl/.tspl 1-click.')
+      return
+    }
+    setSerialBusy(true)
+    let port = null
+    try {
+      port = await navigator.serial.requestPort()
+      await port.open({ baudRate: 9600, dataBits: 8, stopBits: 1, parity: 'none' })
+      const writer = port.writable.getWriter()
+      await writer.write(new TextEncoder().encode(rawCmd))
+      writer.releaseLock()
+      await port.close()
+      flash(true, `Đã truyền lệnh ${label} trực tiếp tới máy in nhiệt qua cổng USB WebSerial (9600 baud).`)
+    } catch (e) {
+      try { if (port?.readable || port?.writable) await port.close() } catch { /* ignore */ }
+      flash(false, `Không thể truyền WebSerial: ${e.message || 'Người dùng đã hủy chọn cổng COM/USB'}.`)
+    } finally {
+      setSerialBusy(false)
+    }
   }
 
   return (
@@ -176,7 +229,10 @@ function PrintOrdersTab({ flash }) {
                     {r.status !== 'COMPLETED' && (
                       <button type="button" className="btn xs" onClick={() => runBatch(r)}>Đẩy Spooler</button>
                     )}
-                    <button type="button" className="btn ghost xs" onClick={() => openZpl(r)}>ZPL II</button>
+                    <button type="button" className="btn ghost xs" onClick={() => openZpl(r)}>ZPL/TSPL</button>
+                    <button type="button" className="btn ghost xs" onClick={() => api.printerJobDownloadZpl(r.id, 12).catch(e => flash(false, e.message))}>.zpl</button>
+                    <button type="button" className="btn ghost xs" onClick={() => reprintJob(r)}>In lại</button>
+                    <button type="button" className="btn ghost xs" onClick={() => reportQuickError(r)}>Báo lỗi</button>
                     <button type="button" className="btn ghost xs" onClick={() => api.printerOrderLabelsPdf(r.id, 12).catch(e => flash(false, e.message))}>
                       PDF Tem
                     </button>
@@ -222,16 +278,33 @@ function PrintOrdersTab({ flash }) {
       )}
 
       {zplModal && (
-        <Modal title={`Mã ZPL II — ${zplModal.row.printOrdNo}`} size="wide" onClose={() => setZplModal(null)} footer={
+        <Modal title={`Mã ZPL II / TSPL & Cầu nối WebSerial — ${zplModal.row.printOrdNo}`} size="wide" onClose={() => setZplModal(null)} footer={
           <>
-            <button type="button" className="btn sm" onClick={() => api.printerOrderLabelsPdf(zplModal.row.id, 12).catch(e => flash(false, e.message))}>
-              <Icon name="printer" size={14} /> Tải Bảng Tem PDF (QR+PIN)
+            <button type="button" className="btn sm" disabled={serialBusy} onClick={() => sendWebSerial(zplLang === 'tspl' ? zplModal.tspl : zplModal.zpl, zplLang.toUpperCase())}>
+              <Icon name="printer" size={14} /> {serialBusy ? 'Đang truyền USB...' : `In ngay qua WebSerial (${zplLang.toUpperCase()})`}
+            </button>
+            <button type="button" className="btn ghost sm" onClick={() => api.printerJobDownloadZpl(zplModal.row.id, 12).catch(e => flash(false, e.message))}>
+              Tải tệp .zpl
+            </button>
+            <button type="button" className="btn ghost sm" onClick={() => api.printerJobDownloadTspl(zplModal.row.id, 12).catch(e => flash(false, e.message))}>
+              Tải tệp .tspl
+            </button>
+            <button type="button" className="btn ghost sm" onClick={() => api.printerOrderLabelsPdf(zplModal.row.id, 12).catch(e => flash(false, e.message))}>
+              Xem trước PDF Tem
             </button>
             <button type="button" className="btn gray sm" onClick={() => setZplModal(null)}>Đóng</button>
           </>
         }>
-          <div className="muted" style={{ marginBottom: 8 }}>Mã điều khiển máy in Zebra/Honeywell ZPL II (12 tem đầu tiên):</div>
-          <pre style={{ background: '#0f172a', color: '#e2e8f0', padding: 12, borderRadius: 8, maxHeight: 340, overflow: 'auto', fontSize: 12 }}>{zplModal.zpl}</pre>
+          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+            <div className="tabs" style={{ marginBottom: 0 }}>
+              <button type="button" className={`tab-btn ${zplLang === 'zpl' ? 'active' : ''}`} onClick={() => setZplLang('zpl')}>ZPL II (^XA...^XZ · Zebra/Honeywell)</button>
+              <button type="button" className={`tab-btn ${zplLang === 'tspl' ? 'active' : ''}`} onClick={() => setZplLang('tspl')}>TSPL (SIZE/QRCODE/PRINT · TSC/Honeywell)</button>
+            </div>
+            <span className="pill">USB Serial · 9600 8N1</span>
+          </div>
+          <pre style={{ background: '#0f172a', color: '#e2e8f0', padding: 12, borderRadius: 8, maxHeight: 340, overflow: 'auto', fontSize: 12 }}>
+            {zplLang === 'tspl' ? (zplModal.tspl || '') : (zplModal.zpl || '')}
+          </pre>
         </Modal>
       )}
     </div>
