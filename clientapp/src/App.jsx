@@ -38,7 +38,7 @@ import StampBatchesPage from './pages/StampBatchesPage'
 import ToolSupportAndDvpPage from './pages/ToolSupportAndDvpPage'
 import VerifyActivationPage from './pages/VerifyActivationPage'
 
-const PORTAL_URL = 'https://minisso.onrender.com/portal'
+const PORTAL_URL = 'https://minisso-pw2f.onrender.com/portal'
 
 const isPublicPath = (p) => p.startsWith('/public-verify') || p.startsWith('/scan')
 
@@ -362,7 +362,7 @@ function LoginFormCard({ onLoggedIn, ssoLoginHref = '/api/auth/sso/login?returnT
             <Icon name="shield" size={14} />
             <span>Đăng nhập tập trung qua MiniSSO</span>
           </a>
-          <a className="btn ghost sm" href="https://minisso.onrender.com/register" target="_blank" rel="noreferrer">
+          <a className="btn ghost sm" href="https://minisso-pw2f.onrender.com/register" target="_blank" rel="noreferrer">
             Đăng ký tài khoản mới
           </a>
         </div>
@@ -438,7 +438,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
   const nav = useNavigate()
   const { exportConfig } = useVinaPageExportContext()
 
-  const ssoAuthority = (ssoSession?.authority || 'https://minisso.onrender.com').replace(/\/$/, '')
+  const ssoAuthority = (ssoSession?.authority || 'https://minisso-pw2f.onrender.com').replace(/\/$/, '')
 
   // Chỉ các màn hình dạng bảng/báo cáo/phiếu mới được hiện nút xuất; màn hình cấu hình/thiết kế/... tuyệt đối không.
   const exportBlocked = /^\/(login|settings|config|designer|simulator|playground|oidc|privacy|health|telemetry|docs|workflow)/.test(loc.pathname)
@@ -830,7 +830,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
  */
 export default function App() {
   const [user, setUser] = useState(() => getSavedUser())
-  const [ssoSession, setSsoSession] = useState({ authenticated: false, checked: false, loading: true, ssoLoginUrl: '/api/auth/sso/login', authority: 'https://minisso.onrender.com' })
+  const [ssoSession, setSsoSession] = useState({ authenticated: false, checked: false, loading: true, ssoLoginUrl: '/api/auth/sso/login', authority: 'https://minisso-pw2f.onrender.com' })
   const [ssoError, setSsoError] = useState('')
   const nav = useNavigate()
   const appLoc = useLocation()
@@ -906,7 +906,7 @@ export default function App() {
             <button type="button" className="btn" style={{ width: '100%', marginBottom: 10 }} onClick={startSsoLogin}>
               Đăng nhập tập trung qua MiniSSO
             </button>
-            <a href="https://minisso.onrender.com/register" target="_blank" rel="noreferrer" style={{ color: 'var(--brand)', fontWeight: 600 }}>
+            <a href="https://minisso-pw2f.onrender.com/register" target="_blank" rel="noreferrer" style={{ color: 'var(--brand)', fontWeight: 600 }}>
               Đăng ký tài khoản mới
             </a>
           </div>
