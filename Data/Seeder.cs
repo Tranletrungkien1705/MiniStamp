@@ -645,14 +645,14 @@ public static class Seeder
                 new InvInventoryBox
                 {
                     BoxNo = "BOX20260001", NetworkID = "NET001", OrgID = "ORG001", GenTimesBoxNo = "GTB20260001",
-                    SecretNo = "SEC-8811", QR_BoxNo = "https://inbrand.vn/box/BOX20260001",
+                    SecretNo = "SEC-8811", QR_BoxNo = "https://ministamp.onrender.com/box/BOX20260001",
                     FlagMap = "1", FlagUsed = "1", Qty = 1, Remark = "Hộp đã in và nhập kho lô SP001",
                     CreateDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
                 },
                 new InvInventoryBox
                 {
                     BoxNo = "BOX20260002", NetworkID = "NET001", OrgID = "ORG001", GenTimesBoxNo = "GTB20260001",
-                    SecretNo = "SEC-8812", QR_BoxNo = "https://inbrand.vn/box/BOX20260002",
+                    SecretNo = "SEC-8812", QR_BoxNo = "https://ministamp.onrender.com/box/BOX20260002",
                     FlagMap = "0", FlagUsed = "0", Qty = 1, Remark = "Hộp chưa in, chờ đóng gói SP003",
                     CreateDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
                 });
@@ -666,9 +666,9 @@ public static class Seeder
                 new MstNetwork
                 {
                     NetworkID = "NET001", NetworkName = "Mạng lưới Tem Chống Giả Supe Lâm Thao",
-                    GroupNetworkID = "GRP.INBRAND", CoreAddr = "https://core.inbrand.vn",
-                    PingAddr = "https://ping.inbrand.vn", XSysAddr = "https://xsys.inbrand.vn",
-                    WSUrlAddr = "https://ws.inbrand.vn", WSUrlAddrNew = "https://ws2.inbrand.vn",
+                    GroupNetworkID = "GRP.VINACORE", CoreAddr = "https://core.vinacore.vn",
+                    PingAddr = "https://ping.vinacore.vn", XSysAddr = "https://xsys.vinacore.vn",
+                    WSUrlAddr = "https://ws.vinacore.vn", WSUrlAddrNew = "https://ws2.vinacore.vn",
                     DBUrlAddr = "db://inbrand-net001", FlagActive = "1", MST = "0106881234",
                     OrgIDSln = "SLN.ORG001", MinVersion = "2.1.0", SolutionCode = "INBRAND",
                     LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
@@ -676,8 +676,8 @@ public static class Seeder
                 new MstNetwork
                 {
                     NetworkID = "NET002", NetworkName = "Mạng lưới Phân Phối Karofi Miền Nam",
-                    GroupNetworkID = "GRP.INBRAND", CoreAddr = "https://core.inbrand.vn",
-                    WSUrlAddr = "https://ws.inbrand.vn", FlagActive = "1", MST = "0312456789",
+                    GroupNetworkID = "GRP.VINACORE", CoreAddr = "https://core.vinacore.vn",
+                    WSUrlAddr = "https://ws.vinacore.vn", FlagActive = "1", MST = "0312456789",
                     OrgIDSln = "SLN.ORG002", MinVersion = "2.1.0", SolutionCode = "INBRAND",
                     LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
                 });

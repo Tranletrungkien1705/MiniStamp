@@ -119,7 +119,7 @@ public class TurboBWave11Tests
 
             var uOk = await w11.CreateRptSvUserAsync(new RptSvSysUserCreateRequest
             {
-                UserCode = "rpt@inbrand.vn", UserName = "Báo Cáo 1", UserPassword = "password123", DLCode = "DL01"
+                UserCode = "rpt@vinacore.vn", UserName = "Báo Cáo 1", UserPassword = "password123", DLCode = "DL01"
             }, "test");
             Assert.True(uOk.Ok);
 
@@ -155,7 +155,7 @@ public class TurboBWave11Tests
             // Gán User vào Group (RptSv_Sys_GroupOnlyAssign)
             var usrSaved = await w11.SaveRptSvGroupUsersAsync(new RptSvSaveGroupUsersRequest
             {
-                GroupCode = "RPT_G1", UserCodes = ["rpt@inbrand.vn"]
+                GroupCode = "RPT_G1", UserCodes = ["rpt@vinacore.vn"]
             }, "test");
             Assert.True(usrSaved.Ok);
             Assert.Single(usrSaved.Data!);

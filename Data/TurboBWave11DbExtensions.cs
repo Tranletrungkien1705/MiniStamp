@@ -307,8 +307,8 @@ public static class TurboBWave11Seeder
             var seedUserHash = VinaCore.Core.Security.VinaPasswordHash.HashPassword(
                 Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)));
             db.RptSvSysUsers.AddRange(
-                new RptSvSysUser { UserCode = "rptsv.admin@inbrand.vn", NetworkID = "NET001", DLCode = "DL-VN-01", UserName = "Quản trị ReportServer", UserPassword = seedUserHash, PhoneNo = "0901000111", UserID = "UID_RPTSV_01", md_DLBUCode = "BU01", md_DLBUPattern = "01GTKT", FlagSysAdmin = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
-                new RptSvSysUser { UserCode = "dealer01@inbrand.vn", NetworkID = "NET001", DLCode = "DL001", UserName = "Đại lý miền Bắc", UserPassword = seedUserHash, PhoneNo = "0902000222", UserID = "UID_RPTSV_02", md_DLBUCode = "DL001_BU", md_DLBUPattern = "02GTTT", FlagSysAdmin = "0", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
+                new RptSvSysUser { UserCode = "rptsv.admin@vinacore.vn", NetworkID = "NET001", DLCode = "DL-VN-01", UserName = "Quản trị ReportServer", UserPassword = seedUserHash, PhoneNo = "0901000111", UserID = "UID_RPTSV_01", md_DLBUCode = "BU01", md_DLBUPattern = "01GTKT", FlagSysAdmin = "1", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new RptSvSysUser { UserCode = "dealer01@vinacore.vn", NetworkID = "NET001", DLCode = "DL001", UserName = "Đại lý miền Bắc", UserPassword = seedUserHash, PhoneNo = "0902000222", UserID = "UID_RPTSV_02", md_DLBUCode = "DL001_BU", md_DLBUPattern = "02GTTT", FlagSysAdmin = "0", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
             await db.SaveChangesAsync();
         }
 
@@ -316,8 +316,8 @@ public static class TurboBWave11Seeder
         if (!await db.RptSvSysUserInGroups.AnyAsync())
         {
             db.RptSvSysUserInGroups.AddRange(
-                new RptSvSysUserInGroup { GroupCode = "RPTSV_ADMIN", UserCode = "rptsv.admin@inbrand.vn", su_UserCode = "rptsv.admin@inbrand.vn", su_UserName = "Quản trị ReportServer", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
-                new RptSvSysUserInGroup { GroupCode = "RPTSV_DEALER", UserCode = "dealer01@inbrand.vn", su_UserCode = "dealer01@inbrand.vn", su_UserName = "Đại lý miền Bắc", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
+                new RptSvSysUserInGroup { GroupCode = "RPTSV_ADMIN", UserCode = "rptsv.admin@vinacore.vn", su_UserCode = "rptsv.admin@vinacore.vn", su_UserName = "Quản trị ReportServer", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new RptSvSysUserInGroup { GroupCode = "RPTSV_DEALER", UserCode = "dealer01@vinacore.vn", su_UserCode = "dealer01@vinacore.vn", su_UserName = "Đại lý miền Bắc", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });
             await db.SaveChangesAsync();
         }
 

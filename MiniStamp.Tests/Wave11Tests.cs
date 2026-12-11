@@ -270,7 +270,7 @@ public class Wave11Tests
             Assert.Equal("Gốc", tplPatch.Data!.Remark);
 
             // Used by MstCte -> cannot delete
-            var cte = await biz.CreateCteAsync(new MstCte { CTECode = "CTE.W11", CTEDesc = "Sự kiện W11", TplVECode = "TPL.W11", APIsLink = "https://inbrand.vn/api/trace" });
+            var cte = await biz.CreateCteAsync(new MstCte { CTECode = "CTE.W11", CTEDesc = "Sự kiện W11", TplVECode = "TPL.W11", APIsLink = "https://minitrace.onrender.com/api/trace" });
             Assert.True(cte.Ok);
 
             var badCteTpl = await biz.CreateCteAsync(new MstCte { CTECode = "CTE.BAD", CTEDesc = "Bad", TplVECode = "TPL.NOTEXIST" });
@@ -283,7 +283,7 @@ public class Wave11Tests
 
             var ctePatch = await biz.UpdateCteAsync(cte.Data!.Id, new MstCtePatch { CTEDesc = "Sự kiện W11 cập nhật" });
             Assert.True(ctePatch.Ok);
-            Assert.Equal("https://inbrand.vn/api/trace", ctePatch.Data!.APIsLink); // anti-wipe
+            Assert.Equal("https://minitrace.onrender.com/api/trace", ctePatch.Data!.APIsLink); // anti-wipe
 
             var tplDelBlocked = await biz.DeleteTplViewEventAsync(tpl.Data.Id);
             Assert.False(tplDelBlocked.Ok);

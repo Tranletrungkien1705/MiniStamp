@@ -143,7 +143,7 @@ public class TurboBWave5Tests
             Assert.False(badQr.Ok);
             Assert.Equal("ErridNTVAN.Invoice_Invoice_SaveX_InvalidInvoiceCode", badQr.ErrorCode);
 
-            var okQr = await w5.GenerateQrCodeAsync("https://inbrand.vn/Verify?code=W5QR01", "STAMP", "W5QR01");
+            var okQr = await w5.GenerateQrCodeAsync("https://minitrace.onrender.com/trace?code=W5QR01", "STAMP", "W5QR01");
             Assert.True(okQr.Ok);
             Assert.StartsWith("data:image/png;base64,", okQr.Data!.QrCodeBase64);
         }

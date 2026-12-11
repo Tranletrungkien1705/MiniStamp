@@ -181,16 +181,16 @@ public static class TurboBWave3Seeder
         }
 
         // 5. Tài khoản demo có mật khẩu SHA256 xác định ("123456") cho Sys_User/ChangePassword
-        if (!await db.SysUsers.AnyAsync(u => u.UserCode == "demo@inbrand.vn"))
+        if (!await db.SysUsers.AnyAsync(u => u.UserCode == "demo@vinacore.vn"))
         {
             db.SysUsers.Add(new SysUser
             {
-                UserCode = "demo@inbrand.vn",
+                UserCode = "demo@vinacore.vn",
                 NetworkID = "NET001",
                 UserName = "Người dùng Demo Đổi MK",
                 UserPassword = HashPassword("123456"),
                 PhoneNo = "0912345678",
-                EMail = "demo@inbrand.vn",
+                EMail = "demo@vinacore.vn",
                 MST = "0106881234",
                 OrganCode = "ORG001",
                 OrgID = "ORG001",
@@ -202,7 +202,7 @@ public static class TurboBWave3Seeder
                 FlagNNTAdmin = "1",
                 FlagActive = "1",
                 ACId = "AC-DEMO",
-                ACEmail = "demo@inbrand.vn",
+                ACEmail = "demo@vinacore.vn",
                 ACLanguage = "vi",
                 ACName = "Người dùng Demo Đổi MK",
                 ACPhone = "0912345678",

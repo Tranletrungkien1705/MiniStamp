@@ -15,7 +15,7 @@ public interface IOrgOwned { Guid OrgId { get; set; } }
 
 public enum StampStatus { Generated = 0, Activated = 1, Void = 2 }
 
-// ── Sản phẩm (mở rộng 1:1 từ Mst_Product — idn.Skycic.InBrand.Common/Models/ProductCentrer/Mst_Product.cs:11-89) ──
+// ── Sản phẩm (mở rộng 1:1 từ Mst_Product — VinaCore.MiniStamp.Common/Models/ProductCenter/Mst_Product.cs:11-89) ──
 public class Product : IOrgOwned
 {
     public int Id { get; set; }

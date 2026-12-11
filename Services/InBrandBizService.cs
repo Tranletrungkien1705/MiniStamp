@@ -3386,7 +3386,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
                 OrgID = effOrg,
                 GenTimesBoxNo = genNo,
                 SecretNo = $"SEC-{Random.Shared.Next(100000, 999999)}",
-                QR_BoxNo = $"https://inbrand.vn/box/{boxNo}",
+                QR_BoxNo = $"https://ministamp.onrender.com/box/{boxNo}",
                 FlagMap = "0",
                 FlagUsed = "0",
                 Qty = qty,
@@ -3499,7 +3499,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         {
             NetworkID = networkId,
             NetworkName = req.NNTFullName.Trim(),
-            GroupNetworkID = "GRP.INBRAND",
+            GroupNetworkID = "GRP.VINACORE",
             MST = mst,
             OrgIDSln = $"SLN.{orgId}",
             SolutionCode = "INBRAND",
@@ -3636,7 +3636,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         {
             NetworkID = networkId,
             NetworkName = string.IsNullOrWhiteSpace(req.NetworkName) ? req.NNTFullName.Trim() : req.NetworkName.Trim(),
-            GroupNetworkID = string.IsNullOrWhiteSpace(req.GroupNetworkID) ? "GRP.INBRAND" : req.GroupNetworkID.Trim(),
+            GroupNetworkID = string.IsNullOrWhiteSpace(req.GroupNetworkID) ? "GRP.VINACORE" : req.GroupNetworkID.Trim(),
             MST = mst,
             OrgIDSln = $"SLN.{orgId}",
             SolutionCode = string.IsNullOrWhiteSpace(req.SolutionCode) ? "INBRAND" : req.SolutionCode.Trim(),

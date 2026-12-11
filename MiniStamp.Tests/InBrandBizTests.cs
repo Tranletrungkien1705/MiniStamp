@@ -927,12 +927,12 @@ public class InBrandBizTests
 
             var vid = await biz.CreateVerifiedIDAsync(new InvInventoryVerifiedID
             {
-                IDNo = "ID-QRPIN-01", PIN = "112233", QR_PIN = "https://inbrand.vn/v?id=ID-QRPIN-01&pin=112233"
+                IDNo = "ID-QRPIN-01", PIN = "112233", QR_PIN = "https://minitrace.onrender.com/trace?id=ID-QRPIN-01&pin=112233"
             });
             Assert.True(vid.Ok);
             var vidUpd = await biz.UpdateVerifiedIDAsync(vid.Data!.Id, new InventoryVerifiedIDPatch { UserKCS = "KCS-01" });
             Assert.True(vidUpd.Ok);
-            Assert.Equal("https://inbrand.vn/v?id=ID-QRPIN-01&pin=112233", vidUpd.Data!.QR_PIN);
+            Assert.Equal("https://minitrace.onrender.com/trace?id=ID-QRPIN-01&pin=112233", vidUpd.Data!.QR_PIN);
         }
     }
 

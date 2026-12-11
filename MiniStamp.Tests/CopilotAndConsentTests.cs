@@ -105,13 +105,13 @@ public class CopilotAndConsentTests
             });
             Assert.Equal(HttpStatusCode.OK, okConsent.StatusCode);
 
-            // 2. Unauthenticated Guest -> strictly RBAC blocked (403)
+            // 2. Unauthenticated Guest -> strictly blocked (401 Unauthorized)
             var guestMeta = await client.GetFromJsonAsync<JsonElement>("/api/v1/copilot/meta");
             Assert.Equal("StampCopilot", guestMeta.GetProperty("persona").GetProperty("botName").GetString());
             Assert.Equal(0, guestMeta.GetProperty("allowedTools").GetArrayLength());
 
             var guestBlocked = await client.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Tạo lệnh in tem nháp SP001 số lượng 70 cái" });
-            Assert.Equal(HttpStatusCode.Forbidden, guestBlocked.StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, guestBlocked.StatusCode);
 
             // 3. Provision test-only password on isolated test DB, then login via real account/login
             using (var scope = app.Services.CreateScope())

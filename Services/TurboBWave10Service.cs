@@ -1367,15 +1367,15 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
         if (string.IsNullOrWhiteSpace(req.PdfUrl))
             return Fail<RenderPdfJob>("ErridInBrand.OS_PrdCenter_File_UploadFile", "Đường dẫn file PDF (PdfUrl) không được trống.", 400);
         if (req.PageNumber <= 0)
-            return Fail<RenderPdfJob>("Erridn.Skycic.InBrand.CmSys_InvalidTid", "Số trang PDF phải >= 1.", 400);
+            return Fail<RenderPdfJob>("ErrVinaStamp.CmSys_InvalidTid", "Số trang PDF phải >= 1.", 400);
         if (req.ImageWidth < 32 || req.ImageWidth > 4096)
-            return Fail<RenderPdfJob>("Erridn.Skycic.InBrand.CmSys_InvalidTid", "Chiều rộng ảnh phải trong khoảng 32..4096 px.", 400);
+            return Fail<RenderPdfJob>("ErrVinaStamp.CmSys_InvalidTid", "Chiều rộng ảnh phải trong khoảng 32..4096 px.", 400);
 
         var jobCode = string.IsNullOrWhiteSpace(req.JobCode)
             ? $"PDF-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..4].ToUpperInvariant()}"
             : req.JobCode.Trim();
         if (await db.RenderPdfJobs.AnyAsync(x => x.JobCode == jobCode))
-            return Fail<RenderPdfJob>("Erridn.Skycic.InBrand.CmSys_InvalidTid", $"Mã job '{jobCode}' đã tồn tại.", 409);
+            return Fail<RenderPdfJob>("ErrVinaStamp.CmSys_InvalidTid", $"Mã job '{jobCode}' đã tồn tại.", 409);
 
         var job = new RenderPdfJob
         {

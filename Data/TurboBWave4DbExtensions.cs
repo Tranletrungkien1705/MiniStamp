@@ -197,12 +197,12 @@ public static class TurboBWave4Seeder
         {
             db.SysUsers.Add(new SysUser
             {
-                UserCode = "pending.w4@inbrand.vn",
+                UserCode = "pending.w4@vinacore.vn",
                 NetworkID = "NET001",
                 UserName = "Tài khoản chờ kích hoạt Wave 4",
                 UserPassword = TurboBWave3Seeder.HashPassword("123456"),
                 PhoneNo = "0909888777",
-                EMail = "pending.w4@inbrand.vn",
+                EMail = "pending.w4@vinacore.vn",
                 MST = "0109998887",
                 OrganCode = "ORG001",
                 OrgID = "ORG001",

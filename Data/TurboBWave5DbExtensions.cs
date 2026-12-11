@@ -164,7 +164,7 @@ public static class TurboBWave5Seeder
                 {
                     DLCode = "DL-VN-01", NetworkID = "NET001", DLName = "Công ty CP Giải pháp Doanh nghiệp VN",
                     DLType = "DIRECT", DLAddress = "Tầng 19, 27 Huỳnh Thúc Kháng, Đống Đa, Hà Nội",
-                    DLPresentBy = "Nguyễn Văn Tùng", DLEmail = "sales@inbrand.vn", DLPhoneNo = "02437761188",
+                    DLPresentBy = "Nguyễn Văn Tùng", DLEmail = "sales@vinacore.vn", DLPhoneNo = "02437761188",
                     ProvinceCode = "01", mp_ProvinceCode = "01", mp_ProvinceName = "Hà Nội",
                     FlagActive = "1", count_MST = 2, LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
                 },
@@ -173,7 +173,7 @@ public static class TurboBWave5Seeder
                     DLCode = "DL_HCM_01", DLCodeParent = "DL-VN-01", NetworkID = "NET001",
                     DLName = "Đại lý Phân phối Giải pháp Miền Nam", DLType = "AGENT",
                     DLAddress = "Số 120 Nguyễn Đình Chiểu, Quận 1, TP HCM",
-                    DLPresentBy = "Trần Minh Quân", DLEmail = "hcm@inbrand.vn", DLPhoneNo = "02838221199",
+                    DLPresentBy = "Trần Minh Quân", DLEmail = "hcm@vinacore.vn", DLPhoneNo = "02838221199",
                     ProvinceCode = "79", mp_ProvinceCode = "79", mp_ProvinceName = "TP Hồ Chí Minh",
                     FlagActive = "1", count_MST = 1, LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
                 });
@@ -302,7 +302,7 @@ public static class TurboBWave5Seeder
                 NNTFullName = "Công ty Cổ phần Giải pháp Số Doanh nghiệp",
                 NNTFullAdress = "Phòng 1904, 27 Huỳnh Thúc Kháng, Hà Nội",
                 NNTPhone = "02437761188",
-                NNTEmail = "ketoan@inbrand.vn",
+                NNTEmail = "ketoan@vinacore.vn",
                 ValGoodsVAT10 = 12000000,
                 ValVAT10 = 1200000,
                 TotalValInvoice = 12000000,
@@ -382,7 +382,7 @@ public static class TurboBWave5Seeder
         // 9. GeneratedQrCodes (phục vụ Register/GenerateQRCode.cshtml)
         if (!await db.GeneratedQrCodes.AnyAsync())
         {
-            var sampleContent = "https://inbrand.vn/Verify?code=INV1VAT202601";
+            var sampleContent = "https://minitrace.onrender.com/trace?code=INV1VAT202601";
             db.GeneratedQrCodes.Add(new GeneratedQrCode
             {
                 QrContent = sampleContent,
