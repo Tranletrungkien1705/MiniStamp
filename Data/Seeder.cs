@@ -439,7 +439,7 @@ public static class Seeder
                     DepartmentCode = "PB.CNTT", DepartmentName = "Phòng Công nghệ thông tin",
                     QtyLicense = 10000, LogoFilePath = "/images/logo-lamthao.png", LogoFilePathName = "logo-lamthao.png",
                     OrgIDSln = "SLN.ORG001", TplNWType = "ETEM_V2", ELTSMSTId = "ELT-0106881234",
-                    GLN = "8936012340000", ma_AreaName = "Miền Bắc", SolutionCode = "INBRAND",
+                    GLN = "8936012340000", ma_AreaName = "Miền Bắc", SolutionCode = "VINACORE",
                     Remark = "Đơn vị chủ quản phát hành tem chống giả",
                     LogLUBy = "seed", LogLUDTimeUTC = nowUtc
                 },
@@ -464,7 +464,7 @@ public static class Seeder
                     AccNo = "0071000998877", AccHolder = "CN Mien Nam Karofi", BankName = "Vietcombank TP HCM",
                     BizType = "CTCP", BizFieldCode = "GIA_DUNG", BizSizeCode = "VUA",
                     RegisterStatus = "APPROVE", TCTStatus = "ACTIVE", FlagActive = "1",
-                    QtyLicense = 5000, GLN = "8936056780001", ma_AreaName = "Miền Nam", SolutionCode = "INBRAND",
+                    QtyLicense = 5000, GLN = "8936056780001", ma_AreaName = "Miền Nam", SolutionCode = "VINACORE",
                     Remark = "Chi nhánh phân phối khu vực phía Nam",
                     LogLUBy = "seed", LogLUDTimeUTC = nowUtc
                 });
@@ -645,14 +645,14 @@ public static class Seeder
                 new InvInventoryBox
                 {
                     BoxNo = "BOX20260001", NetworkID = "NET001", OrgID = "ORG001", GenTimesBoxNo = "GTB20260001",
-                    SecretNo = "SEC-8811", QR_BoxNo = "https://ministamp.onrender.com/box/BOX20260001",
+                    SecretNo = "SEC-8811", QR_BoxNo = "https://ministamp-adcz.onrender.com/box/BOX20260001",
                     FlagMap = "1", FlagUsed = "1", Qty = 1, Remark = "Hộp đã in và nhập kho lô SP001",
                     CreateDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
                 },
                 new InvInventoryBox
                 {
                     BoxNo = "BOX20260002", NetworkID = "NET001", OrgID = "ORG001", GenTimesBoxNo = "GTB20260001",
-                    SecretNo = "SEC-8812", QR_BoxNo = "https://ministamp.onrender.com/box/BOX20260002",
+                    SecretNo = "SEC-8812", QR_BoxNo = "https://ministamp-adcz.onrender.com/box/BOX20260002",
                     FlagMap = "0", FlagUsed = "0", Qty = 1, Remark = "Hộp chưa in, chờ đóng gói SP003",
                     CreateDTimeUTC = nowUtc, LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
                 });
@@ -669,8 +669,8 @@ public static class Seeder
                     GroupNetworkID = "GRP.VINACORE", CoreAddr = "https://core.vinacore.vn",
                     PingAddr = "https://ping.vinacore.vn", XSysAddr = "https://xsys.vinacore.vn",
                     WSUrlAddr = "https://ws.vinacore.vn", WSUrlAddrNew = "https://ws2.vinacore.vn",
-                    DBUrlAddr = "db://inbrand-net001", FlagActive = "1", MST = "0106881234",
-                    OrgIDSln = "SLN.ORG001", MinVersion = "2.1.0", SolutionCode = "INBRAND",
+                    DBUrlAddr = "db://vinacore-net001", FlagActive = "1", MST = "0106881234",
+                    OrgIDSln = "SLN.ORG001", MinVersion = "2.1.0", SolutionCode = "VINACORE",
                     LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
                 },
                 new MstNetwork
@@ -678,7 +678,7 @@ public static class Seeder
                     NetworkID = "NET002", NetworkName = "Mạng lưới Phân Phối Karofi Miền Nam",
                     GroupNetworkID = "GRP.VINACORE", CoreAddr = "https://core.vinacore.vn",
                     WSUrlAddr = "https://ws.vinacore.vn", FlagActive = "1", MST = "0312456789",
-                    OrgIDSln = "SLN.ORG002", MinVersion = "2.1.0", SolutionCode = "INBRAND",
+                    OrgIDSln = "SLN.ORG002", MinVersion = "2.1.0", SolutionCode = "VINACORE",
                     LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
                 });
             await db.SaveChangesAsync();
@@ -2309,6 +2309,318 @@ public static class Seeder
                 await db.SaveChangesAsync();
             }
         }
+
+        // Luôn chạy bộ làm sạch dữ liệu thương hiệu cũ (idempotent) trên cả PostgreSQL và SQLite ở mỗi lần khởi động
+        await SanitizeLegacyBrandDataAsync(db);
+    }
+
+    private const string LiveMiniStampBaseUrl = "https://ministamp-adcz.onrender.com";
+
+    private static string? ReplaceBoxOrPublicUrl(string? input)
+    {
+        if (string.IsNullOrEmpty(input)) return input;
+        var s = input;
+        s = s.Replace("https://inbrand.vn/box/", $"{LiveMiniStampBaseUrl}/box/", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("http://inbrand.vn/box/", $"{LiveMiniStampBaseUrl}/box/", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("https://ministamp.onrender.com/box/", $"{LiveMiniStampBaseUrl}/box/", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("http://ministamp.onrender.com/box/", $"{LiveMiniStampBaseUrl}/box/", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("https://inbrand.vn/", $"{LiveMiniStampBaseUrl}/", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("http://inbrand.vn/", $"{LiveMiniStampBaseUrl}/", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("https://inbrand.vn", LiveMiniStampBaseUrl, StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("http://inbrand.vn", LiveMiniStampBaseUrl, StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("inbrand.vn", "ministamp-adcz.onrender.com", StringComparison.OrdinalIgnoreCase);
+        return s;
+    }
+
+    private static string? ReplaceLegacyBrandValue(string? input)
+    {
+        if (string.IsNullOrEmpty(input)) return input;
+        var s = input;
+        s = s.Replace("@inbrand.vn", "@vinacore.vn", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("https://inbrand.vn/box/", $"{LiveMiniStampBaseUrl}/box/", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("http://inbrand.vn/box/", $"{LiveMiniStampBaseUrl}/box/", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("https://inbrand.vn/", $"{LiveMiniStampBaseUrl}/", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("http://inbrand.vn/", $"{LiveMiniStampBaseUrl}/", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("https://inbrand.vn", LiveMiniStampBaseUrl, StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("http://inbrand.vn", LiveMiniStampBaseUrl, StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("inbrand.vn", "vinacore.vn", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("GRP.INBRAND", "GRP.VINACORE", StringComparison.OrdinalIgnoreCase);
+        s = s.Replace("db://inbrand-", "db://vinacore-", StringComparison.OrdinalIgnoreCase);
+        return s;
+    }
+
+    private static bool TryApply(string? current, Func<string?, string?> transform, Action<string?> setter)
+    {
+        if (string.IsNullOrEmpty(current)) return false;
+        var next = transform(current);
+        if (string.Equals(current, next, StringComparison.Ordinal)) return false;
+        setter(next);
+        return true;
+    }
+
+    /// <summary>
+    /// Làm sạch dữ liệu thương hiệu cũ (inbrand.vn, GRP.INBRAND, db://inbrand-, SolutionCode=INBRAND, host cũ)
+    /// theo cơ chế idempotent trên mọi bản ghi đang tồn tại (cả PostgreSQL live lẫn SQLite).
+    /// </summary>
+    public static async Task<int> SanitizeLegacyBrandDataAsync(AppDbContext db)
+    {
+        int updated = 0;
+
+        // 1. InventoryBoxes: https://inbrand.vn/box/... & host cũ -> https://ministamp-adcz.onrender.com/box/...
+        var boxes = await db.InventoryBoxes.IgnoreQueryFilters()
+            .Where(x =>
+                (x.QR_BoxNo != null && (x.QR_BoxNo.ToLower().Contains("inbrand.vn") || x.QR_BoxNo.ToLower().Contains("ministamp.onrender.com"))) ||
+                (x.Remark != null && x.Remark.ToLower().Contains("inbrand.vn")) ||
+                (x.LogLUBy != null && x.LogLUBy.ToLower().Contains("inbrand.vn")))
+            .ToListAsync();
+        foreach (var b in boxes)
+        {
+            var dirty = false;
+            dirty |= TryApply(b.QR_BoxNo, ReplaceBoxOrPublicUrl, v => b.QR_BoxNo = v);
+            dirty |= TryApply(b.Remark, ReplaceLegacyBrandValue, v => b.Remark = v);
+            dirty |= TryApply(b.LogLUBy, ReplaceLegacyBrandValue, v => b.LogLUBy = v);
+            if (dirty) updated++;
+        }
+
+        // 2. MstNetworks: inbrand.vn -> vinacore.vn, GRP.INBRAND -> GRP.VINACORE, db://inbrand- -> db://vinacore-, SolutionCode=INBRAND -> VINACORE
+        var networks = await db.MstNetworks.IgnoreQueryFilters().ToListAsync();
+        foreach (var n in networks)
+        {
+            var dirty = false;
+            dirty |= TryApply(n.GroupNetworkID, ReplaceLegacyBrandValue, v => n.GroupNetworkID = v);
+            dirty |= TryApply(n.CoreAddr, ReplaceLegacyBrandValue, v => n.CoreAddr = v);
+            dirty |= TryApply(n.PingAddr, ReplaceLegacyBrandValue, v => n.PingAddr = v);
+            dirty |= TryApply(n.XSysAddr, ReplaceLegacyBrandValue, v => n.XSysAddr = v);
+            dirty |= TryApply(n.WSUrlAddr, ReplaceLegacyBrandValue, v => n.WSUrlAddr = v);
+            dirty |= TryApply(n.WSUrlAddrNew, ReplaceLegacyBrandValue, v => n.WSUrlAddrNew = v);
+            dirty |= TryApply(n.DBUrlAddr, ReplaceLegacyBrandValue, v => n.DBUrlAddr = v);
+            dirty |= TryApply(n.NetworkName, ReplaceLegacyBrandValue, v => n.NetworkName = v ?? n.NetworkName);
+            dirty |= TryApply(n.LogLUBy, ReplaceLegacyBrandValue, v => n.LogLUBy = v);
+            if (string.Equals(n.SolutionCode, "INBRAND", StringComparison.OrdinalIgnoreCase))
+            {
+                n.SolutionCode = "VINACORE";
+                dirty = true;
+            }
+            if (dirty) updated++;
+        }
+
+        // 3. SysUsers: @inbrand.vn -> @vinacore.vn (tránh trùng unique index OrgId+UserCode)
+        var sysUsers = await db.SysUsers.IgnoreQueryFilters().ToListAsync();
+        var existingUserKeys = new HashSet<string>(
+            sysUsers.Select(u => $"{u.OrgId:N}|{(u.UserCode ?? "").ToLowerInvariant()}"),
+            StringComparer.Ordinal);
+        foreach (var u in sysUsers)
+        {
+            var dirty = false;
+            if (!string.IsNullOrEmpty(u.UserCode) && u.UserCode.Contains("inbrand.vn", StringComparison.OrdinalIgnoreCase))
+            {
+                var nextCode = ReplaceLegacyBrandValue(u.UserCode)!;
+                var nextKey = $"{u.OrgId:N}|{nextCode.ToLowerInvariant()}";
+                if (!existingUserKeys.Contains(nextKey))
+                {
+                    existingUserKeys.Remove($"{u.OrgId:N}|{u.UserCode.ToLowerInvariant()}");
+                    u.UserCode = nextCode;
+                    existingUserKeys.Add(nextKey);
+                    dirty = true;
+                }
+            }
+            dirty |= TryApply(u.EMail, ReplaceLegacyBrandValue, v => u.EMail = v);
+            dirty |= TryApply(u.ACEmail, ReplaceLegacyBrandValue, v => u.ACEmail = v);
+            dirty |= TryApply(u.LogLUBy, ReplaceLegacyBrandValue, v => u.LogLUBy = v);
+            if (dirty) updated++;
+        }
+
+        // 4. MstDealers
+        var dealers = await db.MstDealers.IgnoreQueryFilters()
+            .Where(x =>
+                (x.DLEmail != null && x.DLEmail.ToLower().Contains("inbrand.vn")) ||
+                (x.DLAddress != null && x.DLAddress.ToLower().Contains("inbrand.vn")) ||
+                (x.LogLUBy != null && x.LogLUBy.ToLower().Contains("inbrand.vn")))
+            .ToListAsync();
+        foreach (var d in dealers)
+        {
+            var dirty = false;
+            dirty |= TryApply(d.DLEmail, ReplaceLegacyBrandValue, v => d.DLEmail = v);
+            dirty |= TryApply(d.DLAddress, ReplaceLegacyBrandValue, v => d.DLAddress = v);
+            dirty |= TryApply(d.LogLUBy, ReplaceLegacyBrandValue, v => d.LogLUBy = v);
+            if (dirty) updated++;
+        }
+
+        // 5. MstNNTs
+        var nnts = await db.MstNNTs.IgnoreQueryFilters().ToListAsync();
+        foreach (var nnt in nnts)
+        {
+            var dirty = false;
+            dirty |= TryApply(nnt.ContactEmail, ReplaceLegacyBrandValue, v => nnt.ContactEmail = v);
+            dirty |= TryApply(nnt.Website, ReplaceLegacyBrandValue, v => nnt.Website = v);
+            dirty |= TryApply(nnt.LogoFilePathFull, ReplaceLegacyBrandValue, v => nnt.LogoFilePathFull = v);
+            dirty |= TryApply(nnt.Remark, ReplaceLegacyBrandValue, v => nnt.Remark = v);
+            dirty |= TryApply(nnt.LogLUBy, ReplaceLegacyBrandValue, v => nnt.LogLUBy = v);
+            if (string.Equals(nnt.SolutionCode, "INBRAND", StringComparison.OrdinalIgnoreCase))
+            {
+                nnt.SolutionCode = "VINACORE";
+                dirty = true;
+            }
+            if (dirty) updated++;
+        }
+
+        // 6. MstCTEs
+        var ctes = await db.MstCTEs.IgnoreQueryFilters()
+            .Where(x =>
+                (x.APIsLink != null && x.APIsLink.ToLower().Contains("inbrand.vn")) ||
+                (x.CTEDesc != null && x.CTEDesc.ToLower().Contains("inbrand.vn")) ||
+                (x.mtve_TplVEDetail != null && x.mtve_TplVEDetail.ToLower().Contains("inbrand.vn")) ||
+                (x.LogLUBy != null && x.LogLUBy.ToLower().Contains("inbrand.vn")))
+            .ToListAsync();
+        foreach (var c in ctes)
+        {
+            var dirty = false;
+            dirty |= TryApply(c.APIsLink, ReplaceLegacyBrandValue, v => c.APIsLink = v);
+            dirty |= TryApply(c.CTEDesc, ReplaceLegacyBrandValue, v => c.CTEDesc = v ?? c.CTEDesc);
+            dirty |= TryApply(c.mtve_TplVEDetail, ReplaceLegacyBrandValue, v => c.mtve_TplVEDetail = v);
+            dirty |= TryApply(c.LogLUBy, ReplaceLegacyBrandValue, v => c.LogLUBy = v);
+            if (dirty) updated++;
+        }
+
+        // 7. InventoryVerifiedIDs
+        var verifiedIds = await db.InventoryVerifiedIDs.IgnoreQueryFilters()
+            .Where(x =>
+                (x.QR_PIN != null && (x.QR_PIN.ToLower().Contains("inbrand.vn") || x.QR_PIN.ToLower().Contains("ministamp.onrender.com"))) ||
+                (x.ProofImagePath != null && x.ProofImagePath.ToLower().Contains("inbrand.vn")) ||
+                (x.BoxNo != null && x.BoxNo.ToLower().Contains("inbrand.vn")) ||
+                (x.CanNo != null && x.CanNo.ToLower().Contains("inbrand.vn")) ||
+                (x.StampCode != null && x.StampCode.ToLower().Contains("inbrand.vn")) ||
+                (x.LogLUBy != null && x.LogLUBy.ToLower().Contains("inbrand.vn")))
+            .ToListAsync();
+        foreach (var v in verifiedIds)
+        {
+            var dirty = false;
+            dirty |= TryApply(v.QR_PIN, ReplaceBoxOrPublicUrl, s => v.QR_PIN = s);
+            dirty |= TryApply(v.ProofImagePath, ReplaceBoxOrPublicUrl, s => v.ProofImagePath = s);
+            dirty |= TryApply(v.BoxNo, ReplaceBoxOrPublicUrl, s => v.BoxNo = s);
+            dirty |= TryApply(v.CanNo, ReplaceBoxOrPublicUrl, s => v.CanNo = s);
+            dirty |= TryApply(v.StampCode, ReplaceBoxOrPublicUrl, s => v.StampCode = s);
+            dirty |= TryApply(v.LogLUBy, ReplaceLegacyBrandValue, s => v.LogLUBy = s);
+            if (dirty) updated++;
+        }
+
+        // 8. RptSvSysUsers
+        var rptUsers = await db.RptSvSysUsers.IgnoreQueryFilters().ToListAsync();
+        var existingRptKeys = new HashSet<string>(
+            rptUsers.Select(u => $"{u.OrgId:N}|{(u.UserCode ?? "").ToLowerInvariant()}"),
+            StringComparer.Ordinal);
+        foreach (var u in rptUsers)
+        {
+            var dirty = false;
+            if (!string.IsNullOrEmpty(u.UserCode) && u.UserCode.Contains("inbrand.vn", StringComparison.OrdinalIgnoreCase))
+            {
+                var nextCode = ReplaceLegacyBrandValue(u.UserCode)!;
+                var nextKey = $"{u.OrgId:N}|{nextCode.ToLowerInvariant()}";
+                if (!existingRptKeys.Contains(nextKey))
+                {
+                    existingRptKeys.Remove($"{u.OrgId:N}|{u.UserCode.ToLowerInvariant()}");
+                    u.UserCode = nextCode;
+                    existingRptKeys.Add(nextKey);
+                    dirty = true;
+                }
+            }
+            dirty |= TryApply(u.UserName, ReplaceLegacyBrandValue, v => u.UserName = v ?? u.UserName);
+            dirty |= TryApply(u.LogLUBy, ReplaceLegacyBrandValue, v => u.LogLUBy = v);
+            if (dirty) updated++;
+        }
+
+        // 9. RptSvSysUserInGroups
+        var rptUserGroups = await db.RptSvSysUserInGroups.IgnoreQueryFilters()
+            .Where(x =>
+                x.UserCode.ToLower().Contains("inbrand.vn") ||
+                (x.su_UserCode != null && x.su_UserCode.ToLower().Contains("inbrand.vn")) ||
+                (x.su_UserName != null && x.su_UserName.ToLower().Contains("inbrand.vn")) ||
+                (x.LogLUBy != null && x.LogLUBy.ToLower().Contains("inbrand.vn")))
+            .ToListAsync();
+        foreach (var ug in rptUserGroups)
+        {
+            var dirty = false;
+            dirty |= TryApply(ug.UserCode, ReplaceLegacyBrandValue, v => ug.UserCode = v ?? ug.UserCode);
+            dirty |= TryApply(ug.su_UserCode, ReplaceLegacyBrandValue, v => ug.su_UserCode = v);
+            dirty |= TryApply(ug.su_UserName, ReplaceLegacyBrandValue, v => ug.su_UserName = v);
+            dirty |= TryApply(ug.LogLUBy, ReplaceLegacyBrandValue, v => ug.LogLUBy = v);
+            if (dirty) updated++;
+        }
+
+        // 10. GeneratedQrCodes
+        var genQrs = await db.GeneratedQrCodes.IgnoreQueryFilters()
+            .Where(x =>
+                x.QrContent.ToLower().Contains("inbrand.vn") ||
+                x.QrContent.ToLower().Contains("ministamp.onrender.com") ||
+                (x.CreatedBy != null && x.CreatedBy.ToLower().Contains("inbrand.vn")))
+            .ToListAsync();
+        foreach (var qr in genQrs)
+        {
+            var dirty = false;
+            dirty |= TryApply(qr.QrContent, ReplaceBoxOrPublicUrl, v => qr.QrContent = v ?? qr.QrContent);
+            dirty |= TryApply(qr.CreatedBy, ReplaceLegacyBrandValue, v => qr.CreatedBy = v);
+            if (dirty) updated++;
+        }
+
+        // 11. InvInventorySecrets
+        var secrets = await db.InvInventorySecrets.IgnoreQueryFilters()
+            .Where(x =>
+                (x.QR_SerialNo != null && (x.QR_SerialNo.ToLower().Contains("inbrand.vn") || x.QR_SerialNo.ToLower().Contains("ministamp.onrender.com"))) ||
+                (x.Remark != null && x.Remark.ToLower().Contains("inbrand.vn")) ||
+                (x.LogLUBy != null && x.LogLUBy.ToLower().Contains("inbrand.vn")))
+            .ToListAsync();
+        foreach (var sec in secrets)
+        {
+            var dirty = false;
+            dirty |= TryApply(sec.QR_SerialNo, ReplaceBoxOrPublicUrl, v => sec.QR_SerialNo = v);
+            dirty |= TryApply(sec.Remark, ReplaceLegacyBrandValue, v => sec.Remark = v);
+            dirty |= TryApply(sec.LogLUBy, ReplaceLegacyBrandValue, v => sec.LogLUBy = v);
+            if (dirty) updated++;
+        }
+
+        // 12. InvFInventoryOutQRs
+        var outQrs = await db.InvFInventoryOutQRs.IgnoreQueryFilters()
+            .Where(x =>
+                x.QRCode.ToLower().Contains("inbrand.vn") ||
+                x.QRCode.ToLower().Contains("ministamp.onrender.com") ||
+                (x.LogLUBy != null && x.LogLUBy.ToLower().Contains("inbrand.vn")))
+            .ToListAsync();
+        foreach (var oq in outQrs)
+        {
+            var dirty = false;
+            dirty |= TryApply(oq.QRCode, ReplaceBoxOrPublicUrl, v => oq.QRCode = v ?? oq.QRCode);
+            dirty |= TryApply(oq.LogLUBy, ReplaceLegacyBrandValue, v => oq.LogLUBy = v);
+            if (dirty) updated++;
+        }
+
+        // 13. GenTimes & MstParamConfigs
+        var genTimes = await db.GenTimes.IgnoreQueryFilters()
+            .Where(x =>
+                (x.ConfigDomain != null && (x.ConfigDomain.ToLower().Contains("inbrand.vn") || x.ConfigDomain.ToLower().Contains("ministamp.onrender.com"))) ||
+                (x.Remark != null && x.Remark.ToLower().Contains("inbrand.vn")))
+            .ToListAsync();
+        foreach (var gt in genTimes)
+        {
+            var dirty = false;
+            dirty |= TryApply(gt.ConfigDomain, ReplaceBoxOrPublicUrl, v => gt.ConfigDomain = v);
+            dirty |= TryApply(gt.Remark, ReplaceLegacyBrandValue, v => gt.Remark = v);
+            if (dirty) updated++;
+        }
+
+        var paramConfigs = await db.MstParamConfigs.IgnoreQueryFilters()
+            .Where(x => x.ParamValue != null && (x.ParamValue.ToLower().Contains("inbrand.vn") || x.ParamValue.ToLower().Contains("ministamp.onrender.com")))
+            .ToListAsync();
+        foreach (var pc in paramConfigs)
+        {
+            var dirty = false;
+            dirty |= TryApply(pc.ParamValue, s => ReplaceBoxOrPublicUrl(s)?.Replace("https://ministamp.onrender.com", LiveMiniStampBaseUrl, StringComparison.OrdinalIgnoreCase), v => pc.ParamValue = v ?? pc.ParamValue);
+            if (dirty) updated++;
+        }
+
+        if (updated > 0)
+            await db.SaveChangesAsync();
+
+        return updated;
     }
 
     /// <summary>

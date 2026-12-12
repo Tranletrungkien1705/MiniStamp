@@ -69,16 +69,17 @@ public static class VinaSsoAuthEndpoints
             var tx = new SsoTxPayload(state, verifier, safeReturn, DateTimeOffset.UtcNow.AddMinutes(10).ToUnixTimeSeconds());
             var txEncoded = Base64Url(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(tx)));
 
+            var isHttps = IsEffectivelyHttps(ctx);
             ctx.Response.Cookies.Append(TxCookieName, txEncoded, new CookieOptions
             {
                 HttpOnly = true,
                 SameSite = SameSiteMode.Lax,
-                Secure = ctx.Request.IsHttps,
+                Secure = isHttps,
                 Expires = DateTimeOffset.UtcNow.AddMinutes(10),
                 Path = "/"
             });
 
-            var origin = $"{ctx.Request.Scheme}://{ctx.Request.Host}";
+            var origin = $"{(isHttps ? "https" : ctx.Request.Scheme)}://{ctx.Request.Host}";
             var redirectUri = $"{origin}{opts.CallbackPath}";
             var authorizeUrl =
                 $"{authority}/oauth/authorize" +
@@ -96,12 +97,13 @@ public static class VinaSsoAuthEndpoints
         // 2. OAuth2 / OIDC Callback: exchange code + PKCE verifier with MiniSSO -> set HttpOnly vc_access_token cookie
         app.MapGet(opts.CallbackPath, async (HttpContext ctx, string? code, string? state, string? error) =>
         {
+            var isHttps = IsEffectivelyHttps(ctx);
             var txRaw = ctx.Request.Cookies[TxCookieName];
             ctx.Response.Cookies.Delete(TxCookieName, new CookieOptions
             {
                 HttpOnly = true,
                 SameSite = SameSiteMode.Lax,
-                Secure = ctx.Request.IsHttps,
+                Secure = isHttps,
                 Path = "/"
             });
 
@@ -125,7 +127,7 @@ public static class VinaSsoAuthEndpoints
                 return Results.Redirect("/?sso_error=state_expired");
             }
 
-            var origin = $"{ctx.Request.Scheme}://{ctx.Request.Host}";
+            var origin = $"{(isHttps ? "https" : ctx.Request.Scheme)}://{ctx.Request.Host}";
             var redirectUri = $"{origin}{opts.CallbackPath}";
             var tokenUrl = $"{authority}/oauth/token";
 
@@ -159,7 +161,7 @@ public static class VinaSsoAuthEndpoints
             {
                 HttpOnly = true,
                 SameSite = SameSiteMode.Lax,
-                Secure = ctx.Request.IsHttps,
+                Secure = isHttps,
                 Expires = DateTimeOffset.UtcNow.AddHours(8),
                 Path = "/"
             });
@@ -170,7 +172,7 @@ public static class VinaSsoAuthEndpoints
                 {
                     HttpOnly = true,
                     SameSite = SameSiteMode.Lax,
-                    Secure = ctx.Request.IsHttps,
+                    Secure = isHttps,
                     Expires = DateTimeOffset.UtcNow.AddDays(14),
                     Path = "/"
                 });
@@ -179,10 +181,14 @@ public static class VinaSsoAuthEndpoints
             return Results.Redirect(SanitizeLocalReturnTo(tx.ReturnTo));
         }).AllowAnonymous();
 
-        // 3. Session introspection (includes tenant/organization & MiniSSO links)
-        app.MapGet("/api/auth/session", (HttpContext ctx, ClaimsPrincipal u) =>
+        // 3. Session introspection (auto-refreshes expired vc_access_token silently using 14-day vc_refresh_token!)
+        app.MapGet("/api/auth/session", async (HttpContext ctx, ClaimsPrincipal u) =>
         {
             var auth = u.Identity?.IsAuthenticated == true;
+            var userId = auth ? (u.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? u.FindFirst("sub")?.Value ?? "") : "";
+            var name = auth ? (u.Identity?.Name ?? u.FindFirst("name")?.Value ?? u.FindFirst("email")?.Value) : null;
+            var email = auth ? (u.FindFirst("email")?.Value ?? u.FindFirst(ClaimTypes.Email)?.Value) : null;
+            var tenant = auth ? (u.FindFirst("tenant")?.Value ?? "VinaCore") : null;
             var roles = auth
                 ? u.FindAll(ClaimTypes.Role)
                     .Concat(u.FindAll("role"))
@@ -191,13 +197,74 @@ public static class VinaSsoAuthEndpoints
                     .ToArray()
                 : Array.Empty<string>();
 
+            if (!auth &&
+                ctx.Request.Cookies.TryGetValue(opts.RefreshTokenCookieName, out var refreshTok) &&
+                !string.IsNullOrWhiteSpace(refreshTok))
+            {
+                var httpFactory = ctx.RequestServices.GetService<IHttpClientFactory>();
+                var (refreshResp, refreshBody) = await PostFormWithRetryAsync(httpFactory, $"{authority}/oauth/token", new Dictionary<string, string>
+                {
+                    ["grant_type"] = "refresh_token",
+                    ["client_id"] = opts.ClientId,
+                    ["refresh_token"] = refreshTok.Trim()
+                }, ctx.RequestAborted);
+
+                if (refreshResp is not null && refreshResp.IsSuccessStatusCode)
+                {
+                    string? newAt = null;
+                    string? newRt = null;
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(refreshBody);
+                        if (doc.RootElement.TryGetProperty("access_token", out var atEl)) newAt = atEl.GetString();
+                        if (doc.RootElement.TryGetProperty("refresh_token", out var rtEl)) newRt = rtEl.GetString();
+                    }
+                    catch { }
+
+                    if (!string.IsNullOrWhiteSpace(newAt))
+                    {
+                        var isHttpsNow = IsEffectivelyHttps(ctx);
+                        ctx.Response.Cookies.Append(opts.AccessTokenCookieName, newAt, new CookieOptions
+                        {
+                            HttpOnly = true,
+                            SameSite = SameSiteMode.Lax,
+                            Secure = isHttpsNow,
+                            Expires = DateTimeOffset.UtcNow.AddHours(8),
+                            Path = "/"
+                        });
+                        if (!string.IsNullOrWhiteSpace(newRt))
+                        {
+                            ctx.Response.Cookies.Append(opts.RefreshTokenCookieName, newRt, new CookieOptions
+                            {
+                                HttpOnly = true,
+                                SameSite = SameSiteMode.Lax,
+                                Secure = isHttpsNow,
+                                Expires = DateTimeOffset.UtcNow.AddDays(14),
+                                Path = "/"
+                            });
+                        }
+
+                        var parsed = TryReadJwtClaims(newAt);
+                        if (parsed is not null)
+                        {
+                            auth = true;
+                            userId = parsed.UserId;
+                            name = parsed.Name;
+                            email = parsed.Email;
+                            tenant = parsed.Tenant;
+                            roles = parsed.Roles;
+                        }
+                    }
+                }
+            }
+
             return Results.Ok(new
             {
                 authenticated = auth,
-                userId = auth ? (u.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? u.FindFirst("sub")?.Value ?? "") : "",
-                name = auth ? (u.Identity?.Name ?? u.FindFirst("name")?.Value ?? u.FindFirst("email")?.Value) : null,
-                email = auth ? (u.FindFirst("email")?.Value ?? u.FindFirst(ClaimTypes.Email)?.Value) : null,
-                tenant = auth ? (u.FindFirst("tenant")?.Value ?? "VinaCore") : null,
+                userId,
+                name,
+                email,
+                tenant,
                 roles,
                 ssoAuthority = authority,
                 ssoLoginUrl = "/api/auth/sso/login",
@@ -314,6 +381,39 @@ public static class VinaSsoAuthEndpoints
                 await Task.Delay(1200 * (attempt + 1), ct);
         }
         return (resp, body);
+    }
+
+    private static bool IsEffectivelyHttps(HttpContext ctx) =>
+        ctx.Request.IsHttps ||
+        string.Equals(ctx.Request.Headers["X-Forwarded-Proto"].FirstOrDefault(), "https", StringComparison.OrdinalIgnoreCase);
+
+    private sealed record ParsedJwtSession(string UserId, string? Name, string? Email, string Tenant, string[] Roles);
+
+    private static ParsedJwtSession? TryReadJwtClaims(string jwt)
+    {
+        try
+        {
+            var parts = jwt.Split('.');
+            if (parts.Length < 2) return null;
+            var json = Encoding.UTF8.GetString(FromBase64Url(parts[1]));
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            var sub = root.TryGetProperty("sub", out var sEl) ? sEl.GetString() ?? "" : "";
+            var email = root.TryGetProperty("email", out var eEl) ? eEl.GetString() : null;
+            var name = root.TryGetProperty("name", out var nEl) ? nEl.GetString() : email;
+            var tenant = root.TryGetProperty("tenant", out var tEl) ? tEl.GetString() ?? "VinaCore" : "VinaCore";
+            var roleList = new List<string>();
+            if (root.TryGetProperty("role", out var rEl))
+            {
+                if (rEl.ValueKind == JsonValueKind.Array)
+                    foreach (var item in rEl.EnumerateArray()) { if (item.GetString() is { Length: > 0 } rv) roleList.Add(rv); }
+                else if (rEl.ValueKind == JsonValueKind.String && rEl.GetString() is { Length: > 0 } rv)
+                    roleList.Add(rv);
+            }
+            if (roleList.Count == 0) roleList.Add("User");
+            return new ParsedJwtSession(sub, name, email, tenant, roleList.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+        }
+        catch { return null; }
     }
 
     private static string SanitizeLocalReturnTo(string? returnTo)

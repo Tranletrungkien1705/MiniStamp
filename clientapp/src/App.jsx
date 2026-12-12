@@ -333,88 +333,28 @@ function PrivacyConsentModal({ open, onClose, actorEmail, actorName, actorRole }
   )
 }
 
-function LoginFormCard({ onLoggedIn, ssoLoginHref = '/api/auth/sso/login?returnTo=%2F', showPortalLinks = true }) {
-  const [userCode, setUserCode] = useState('admin@lamthao.vn')
-  const [password, setPassword] = useState('123456')
-  const [showPw, setShowPw] = useState(false)
-  const [err, setErr] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  const submit = async (e) => {
-    e.preventDefault(); setErr(''); setBusy(true)
-    try {
-      const r = await api.login({ UserCodeLogin: userCode.trim(), PasswordLogin: password, RememberMe: true, RedirectUrl: '/' })
-      saveUser(r)
-      onLoggedIn(r)
-    } catch (ex) { setErr(ex.message) }
-    finally { setBusy(false) }
-  }
+function SsoLoginRedirect({ ssoLoginUrl = '/api/auth/sso/login' }) {
+  const href = `${ssoLoginUrl}?returnTo=${encodeURIComponent('/')}`
+  useEffect(() => {
+    window.location.assign(href)
+  }, [href])
 
   return (
-    <>
-      <div className="card" style={{ background: '#ecfdf5', borderColor: '#a7f3d0', marginBottom: 14, padding: 14 }}>
-        <div style={{ fontWeight: 700, color: '#065f46', marginBottom: 6 }}>Đăng nhập tập trung qua MiniSSO (OAuth2 / OIDC)</div>
-        <div className="muted" style={{ marginBottom: 10 }}>
-          Đăng nhập một lần cho toàn bộ hệ sinh thái VinaCore. Khách hàng / đối tác chưa có tài khoản đăng ký mới kèm xác nhận Chính sách dữ liệu trực tiếp tại cổng MiniSSO.
-        </div>
-        <div className="row">
-          <a className="btn sm" href={ssoLoginHref}>
-            <Icon name="shield" size={14} />
-            <span>Đăng nhập tập trung qua MiniSSO</span>
-          </a>
-          <a className="btn ghost sm" href="https://minisso-pw2f.onrender.com/register" target="_blank" rel="noreferrer">
-            Đăng ký tài khoản mới
-          </a>
-        </div>
-      </div>
-
-      {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
-      <form onSubmit={submit}>
-        <div style={{ marginBottom: 10 }}>
-          <label>Tài khoản nội bộ / Email</label>
-          <input required value={userCode} onChange={e => setUserCode(e.target.value)} placeholder="admin@lamthao.vn" />
-        </div>
-        <div style={{ marginBottom: 12 }}>
-          <label>Mật khẩu</label>
-          <div style={{ position: 'relative' }}>
-            <input type={showPw ? 'text' : 'password'} required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••" style={{ paddingRight: 40 }} />
-            <button type="button" onClick={() => setShowPw(v => !v)} aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, cursor: 'pointer', fontSize: 16 }}>
-              {showPw ? '🙈' : '👁'}
-            </button>
-          </div>
-        </div>
-        <button type="submit" className="btn" style={{ width: '100%' }} disabled={busy}>
-          {busy ? 'Đang xác thực...' : 'Đăng nhập cục bộ'}
-        </button>
-      </form>
-      <div className="muted" style={{ marginTop: 12, fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <span>Demo: <span className="mono">admin@lamthao.vn / 123456</span></span>
-        {showPortalLinks && (
-          <NavLink to="/public-verify" style={{ color: 'var(--brand)', fontWeight: 600 }}>Tra cứu QR công khai</NavLink>
-        )}
-      </div>
-    </>
-  )
-}
-
-function LoginScreen({ onLoggedIn }) {
-  const nav = useNavigate()
-  return (
-    <div className="login-wrap">
-      <div className="login-card">
-        <div className="login-logo">
+    <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 20 }}>
+      <div className="card" style={{ maxWidth: 420, width: '100%', textAlign: 'center', marginBottom: 0 }}>
+        <div className="login-logo" style={{ justifyContent: 'center' }}>
           <div className="brand-mark"><Icon name="shield" size={20} /></div>
-          <div>
-            <h1>MiniStamp</h1>
-            <div className="muted">InBrand QR Shield · Chống giả &amp; Bảo hành ĐT</div>
+          <div style={{ textAlign: 'left' }}>
+            <h1 style={{ margin: 0, fontSize: 19 }}>MiniStamp</h1>
+            <div className="muted">VinaCore QR Shield · Chống giả &amp; Bảo hành ĐT</div>
           </div>
         </div>
-        <p>Đăng nhập hệ thống quản trị phát hành tem xác thực, phân phối đại lý và truy xuất nguồn gốc.</p>
-        <LoginFormCard
-          onLoggedIn={(r) => { onLoggedIn(r); nav('/') }}
-          ssoLoginHref="/api/auth/sso/login?returnTo=%2F"
-        />
+        <div className="muted" style={{ margin: '12px 0 16px' }}>
+          Đang chuyển hướng sang cổng đăng nhập tập trung MiniSSO...
+        </div>
+        <a className="btn" style={{ width: '100%' }} href={href}>
+          Đăng nhập lại qua MiniSSO
+        </a>
       </div>
     </div>
   )
@@ -570,7 +510,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
             <div className="ms-brand-mark"><Icon name="shield" size={18} /></div>
             <div>
               <div className="ms-brand-name">MiniStamp</div>
-              <div className="ms-brand-sub">InBrand QR Shield</div>
+              <div className="ms-brand-sub">VinaCore QR Shield</div>
             </div>
           </NavLink>
 
@@ -824,19 +764,24 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
 }
 
 /**
- * Thành phần gốc điều hướng toàn bộ ứng dụng MiniStamp (InBrand QR Shield).
+ * Thành phần gốc điều hướng toàn bộ ứng dụng MiniStamp (VinaCore QR Shield).
  */
 export default function App() {
   const [user, setUser] = useState(() => getSavedUser())
   const [ssoSession, setSsoSession] = useState({ authenticated: false, checked: false, loading: true, ssoLoginUrl: '/api/auth/sso/login', authority: 'https://minisso-pw2f.onrender.com' })
   const [ssoError, setSsoError] = useState('')
+  const [ssoRetrying, setSsoRetrying] = useState(false)
   const nav = useNavigate()
   const appLoc = useLocation()
   const isPublic = isPublicPath(appLoc.pathname)
 
-  const startSsoLogin = () => {
+  const startSsoLogin = (resetRetry = false) => {
+    if (resetRetry) {
+      try { sessionStorage.removeItem('vc_sso_retried') } catch {}
+    }
+    const fullReturnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`
     window.location.assign(
-      `${ssoSession?.ssoLoginUrl || '/api/auth/sso/login'}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`
+      `${ssoSession?.ssoLoginUrl || '/api/auth/sso/login'}?returnTo=${encodeURIComponent(fullReturnTo)}`
     )
   }
 
@@ -861,6 +806,7 @@ export default function App() {
         }
         setSsoSession(prev => ({ ...prev, ...s, checked: true, loading: false }))
         if (s.authenticated) {
+          try { sessionStorage.removeItem('vc_sso_retried') } catch {}
           setUser(prev => prev || { userCode: s.email || s.sub || 'SSO', userName: s.name || s.email || 'MiniSSO', roles: s.roles || ['Admin'], viaSso: true })
         }
       })
@@ -868,9 +814,21 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!isPublic && ssoSession.checked && !ssoSession.authenticated && !ssoError) {
+    if (isPublic || !ssoSession.checked || ssoSession.authenticated) return undefined
+    if (!ssoError) {
       startSsoLogin()
+      return undefined
     }
+    let alreadyRetried = false
+    try { alreadyRetried = sessionStorage.getItem('vc_sso_retried') === '1' } catch {}
+    if (!alreadyRetried) {
+      try { sessionStorage.setItem('vc_sso_retried', '1') } catch {}
+      setSsoRetrying(true)
+      const timer = window.setTimeout(() => startSsoLogin(), 1200)
+      return () => window.clearTimeout(timer)
+    }
+    setSsoRetrying(false)
+    return undefined
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPublic, ssoSession.checked, ssoSession.authenticated, ssoError])
 
@@ -888,10 +846,10 @@ export default function App() {
   }
 
   if (!isPublic) {
-    if (!ssoSession.checked || (!ssoSession.authenticated && !ssoError)) {
+    if (!ssoSession.checked || (!ssoSession.authenticated && (!ssoError || ssoRetrying))) {
       return (
         <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', color: '#e2e8f0', fontSize: 15, padding: 20, textAlign: 'center' }}>
-          <div>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</div>
+          <div>{ssoRetrying ? 'Đang tự động kết nối lại cổng MiniSSO...' : 'Đang đồng bộ phiên đăng nhập tập trung MiniSSO...'}</div>
         </div>
       )
     }
@@ -899,14 +857,13 @@ export default function App() {
       return (
         <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 20 }}>
           <div className="card" style={{ maxWidth: 420, width: '100%', textAlign: 'center', marginBottom: 0 }}>
-            <h2 style={{ margin: '0 0 8px' }}>MiniStamp</h2>
-            <div className="muted" style={{ marginBottom: 14 }}>Đăng nhập MiniSSO không hoàn tất: {ssoError}</div>
-            <button type="button" className="btn" style={{ width: '100%', marginBottom: 10 }} onClick={startSsoLogin}>
-              Đăng nhập tập trung qua MiniSSO
+            <h2 style={{ margin: '0 0 8px' }}>MiniStamp · VinaCore QR Shield</h2>
+            <div className="muted" style={{ marginBottom: 16 }}>
+              Phiên đăng nhập MiniSSO tạm gián đoạn ({ssoError}). Vui lòng thử kết nối lại.
+            </div>
+            <button type="button" className="btn" style={{ width: '100%' }} onClick={() => startSsoLogin(true)}>
+              Đăng nhập lại qua MiniSSO
             </button>
-            <a href="https://minisso-pw2f.onrender.com/register" target="_blank" rel="noreferrer" style={{ color: 'var(--brand)', fontWeight: 600 }}>
-              Đăng ký tài khoản mới
-            </a>
           </div>
         </div>
       )
@@ -916,7 +873,7 @@ export default function App() {
   return (
     <VinaPageExportProvider>
       <Routes>
-        <Route path="/login" element={<LoginScreen onLoggedIn={u => setUser(u)} />} />
+        <Route path="/login" element={<SsoLoginRedirect ssoLoginUrl={ssoSession?.ssoLoginUrl || '/api/auth/sso/login'} />} />
         <Route path="/public-verify" element={<PublicVerifyPortalPage onGoAdmin={() => nav('/')} />} />
         <Route element={<Shell user={user} ssoSession={ssoSession} onLoggedIn={u => setUser(u)} onLogout={handleLogout} />}>
           <Route path="/" element={<DashboardPage />} />

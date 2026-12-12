@@ -1780,7 +1780,11 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
     public IActionResult StampQrSvg([FromQuery] string code, [FromQuery] int px = 4)
     {
         if (string.IsNullOrWhiteSpace(code)) return BadRequest(new { error = "Thiếu mã QR." });
-        var url = $"{Request.Scheme}://{Request.Host}/Verify?code={Uri.EscapeDataString(code.Trim())}";
+        var trimmed = code.Trim();
+        var url = trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+               || trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            ? trimmed
+            : $"{Request.Scheme}://{Request.Host}/Verify?code={Uri.EscapeDataString(trimmed)}";
         return Content(QrService.Svg(url, Math.Clamp(px, 2, 10)), "image/svg+xml; charset=utf-8");
     }
 

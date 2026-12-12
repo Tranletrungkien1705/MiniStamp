@@ -760,7 +760,7 @@ public class Wave13InBrandService(AppDbContext db) : IWave13InBrandService
         {
             "SEND_MAIL_ACTIVE" => (
                 $"Kích hoạt tài khoản InBrandCloud — MST {mst}",
-                $"<div style='font-family:sans-serif'><h3>Chào mừng {orgName} đến với InBrand QR Shield</h3><p>Mã số thuế: <b>{mst}</b></p><p>Nhấn liên kết sau để kích hoạt tài khoản ({email}): <a href='/Register/Active?mst={mst}'>Kích hoạt ngay</a></p></div>"
+                $"<div style='font-family:sans-serif'><h3>Chào mừng {orgName} đến với VinaCore QR Shield</h3><p>Mã số thuế: <b>{mst}</b></p><p>Nhấn liên kết sau để kích hoạt tài khoản ({email}): <a href='/Register/Active?mst={mst}'>Kích hoạt ngay</a></p></div>"
             ),
             "SEND_MAIL_DELETE" => (
                 $"Thông báo xóa bỏ Hóa đơn điện tử số {refNo}",

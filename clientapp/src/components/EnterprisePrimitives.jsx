@@ -1,5 +1,5 @@
 /**
- * EnterprisePrimitives.jsx — Bộ thành phần giao diện thương mại cho hệ thống InBrand QR Shield.
+ * EnterprisePrimitives.jsx — Bộ thành phần giao diện thương mại cho hệ thống VinaCore QR Shield.
  * Bao gồm: Icon SVG nét mảnh (Lucide-style), Biểu đồ SVG (EnterpriseBarChart, EnterpriseDonutChart),
  * WorkflowStepper, CommandPalette (Ctrl+K), và SkeletonRows.
  */

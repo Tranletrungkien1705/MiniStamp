@@ -1,5 +1,5 @@
 /**
- * DashboardPage.jsx — Bảng điều hành tổng quan MiniStamp (InBrand QR Shield).
+ * DashboardPage.jsx — Bảng điều hành tổng quan MiniStamp (VinaCore QR Shield).
  * Hiển thị KPI điều hành, biểu đồ cột sản lượng tem theo sản phẩm, biểu đồ Donut tỷ trọng xác thực
  * và bảng hoạt động quét QR định vị GPS gần nhất.
  */
@@ -70,7 +70,7 @@ export default function DashboardPage() {
     ]
     return {
       title: 'Tổng quan Điều hành Chống giả & Bảo hành Điện tử',
-      subtitle: `MiniStamp InBrand QR Shield · ${summaryRows.length} chỉ số & nhật ký GPS`,
+      subtitle: `MiniStamp VinaCore QR Shield · ${summaryRows.length} chỉ số & nhật ký GPS`,
       fileName: 'MiniStamp-TongQuanDieuHanh',
       columns: [
         { key: 'nhom', label: 'Nhóm' },
@@ -220,7 +220,7 @@ export default function DashboardPage() {
   return (
     <div>
       <VinaWorkflowMap
-        title="Bản đồ Luồng Tem Chống giả InBrand QR — 7 Bước Chuẩn"
+        title="Bản đồ Luồng Tem Chống giả VinaCore QR — 7 Bước Chuẩn"
         subtitle="Lọc theo vai trò (Sản xuất, Vận hành, Xưởng in, Kho vận, Khách hàng, Kiểm soát, Quản lý) hoặc bấm từng bước để thao tác."
         steps={workflowSteps}
         activeStepId="mst-b3"
@@ -232,7 +232,7 @@ export default function DashboardPage() {
           <div>
             <div className="hero-pill">
               <Icon name="shield" size={12} />
-              <span>MiniStamp · InBrand QR Shield Enterprise</span>
+              <span>MiniStamp · VinaCore QR Shield Enterprise</span>
             </div>
             <h2 className="card-title" style={{ fontSize: 18 }}>Trung tâm Điều hành Chống giả &amp; Truy xuất Nguồn gốc</h2>
             <div className="muted" style={{ marginTop: 4 }}>

@@ -477,7 +477,7 @@ public static class InBrandGapSeeder
         if (!await db.MstParamConfigs.AnyAsync())
         {
             db.MstParamConfigs.AddRange(
-                new MstParamConfig { NetworkID = "NET001", ParamCode = "INBRAND_MSTSV_URL", ParamScope = "GLOBAL", ParamValue = "https://ministamp.onrender.com/api/v1", Description = "Endpoint chuẩn máy chủ InBrand Mobile", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
+                new MstParamConfig { NetworkID = "NET001", ParamCode = "INBRAND_MSTSV_URL", ParamScope = "GLOBAL", ParamValue = "https://ministamp-adcz.onrender.com/api/v1", Description = "Endpoint chuẩn máy chủ VinaCore Mobile", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
                 new MstParamConfig { NetworkID = "NET001", ParamCode = "INBRAND_MOBILE_APP_VER", ParamScope = "GLOBAL", ParamValue = "4.2.0", Description = "Phiên bản tối thiểu app InBrand Mobile", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
                 new MstParamConfig { NetworkID = "NET001", ParamCode = "MAX_VOUCHER_PER_ORDER", ParamScope = "PRIVATE", ParamValue = "2", Description = "Số voucher tối đa trên một đơn hàng đại lý", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" },
                 new MstParamConfig { NetworkID = "NET001", ParamCode = "ENABLE_GPS_ANTI_FRAUD", ParamScope = "GLOBAL", ParamValue = "1", Description = "Bật kiểm tra tọa độ GPS chống lấn vùng", FlagActive = "1", LogLUDTimeUTC = nowUtc, LogLUBy = "seed" });

@@ -1,9 +1,169 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, exportRowsCsv, fmtDate, fmtNum, todayIso } from '../api'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
+
+const QR_ZOOM_TOOLTIP = 'Bấm để phóng to mã QR để quét'
+
+/**
+ * Hộp thoại phóng to mã QR độ tương phản cao (360×360px + vùng đệm trắng quiet-zone)
+ * giúp camera điện thoại quét trực tiếp trên màn hình cực nhanh.
+ */
+function QrZoomModal({ item, onClose }) {
+  const [copied, setCopied] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const downOnBackdrop = useRef(false)
+
+  useEffect(() => {
+    if (!item) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        onClose?.()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [item, onClose])
+
+  if (!item) return null
+
+  const rawCode = String(item.qrCode || item.label || '').trim()
+  const isAbsoluteUrl = /^https?:\/\//i.test(rawCode)
+  const verifyUrl = item.verifyUrl || (isAbsoluteUrl
+    ? rawCode
+    : `${window.location.origin}/#/public-verify?code=${encodeURIComponent(rawCode)}`)
+  const scanTestHref = `/#/public-verify?code=${encodeURIComponent(item.codeForVerify || rawCode)}`
+  const qrSvgUrl = api.stampQrSvgUrl(rawCode, 10)
+  const safeFileBase = String(item.label || rawCode).replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 48) || 'qr'
+
+  const copyLink = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(verifyUrl)
+      } else {
+        const ta = document.createElement('textarea')
+        ta.value = verifyUrl
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        ta.remove()
+      }
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2200)
+    } catch { /* ignore */ }
+  }
+
+  const downloadSvg = async () => {
+    setDownloading(true)
+    try {
+      const res = await fetch(qrSvgUrl, { credentials: 'same-origin' })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `QR_${safeFileBase}.svg`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch { /* ignore */ }
+    finally { setDownloading(false) }
+  }
+
+  const statusTone = item.statusTone || (item.status === 1 ? 'success' : item.status === 2 ? 'danger' : 'secondary')
+
+  return (
+    <div
+      className="qr-lightbox-bg no-print"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Phóng to mã QR ${item.label || rawCode}`}
+      onMouseDown={e => { downOnBackdrop.current = e.target === e.currentTarget }}
+      onClick={e => {
+        if (downOnBackdrop.current && e.target === e.currentTarget) onClose?.()
+        downOnBackdrop.current = false
+      }}
+    >
+      <div className="qr-lightbox-card" onMouseDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
+        <div className="qr-lightbox-head">
+          <div>
+            <h2>Phóng to mã QR xác thực</h2>
+            <div className="muted">Đưa camera điện thoại cách màn hình 15–25cm để quét trực tiếp</div>
+          </div>
+          <button type="button" className="btn gray sm" onClick={onClose}>Đóng (ESC)</button>
+        </div>
+
+        <div className="qr-lightbox-body">
+          <div className="qr-quiet-zone">
+            <img
+              src={qrSvgUrl}
+              alt={`Mã QR ${item.label || rawCode}`}
+              width={360}
+              height={360}
+            />
+          </div>
+
+          <div className="qr-meta-pills">
+            <span className="qr-meta-pill">
+              <span>{item.codeKind || 'Mã tem'}:</span>
+              <strong className="mono">{item.label || rawCode}</strong>
+            </span>
+            {item.pin && (
+              <span className="qr-meta-pill">
+                <span>PIN:</span>
+                <strong className="mono">{item.pin}</strong>
+              </span>
+            )}
+            {item.product && (
+              <span className="qr-meta-pill">
+                <span>Sản phẩm:</span>
+                <strong>{item.product}</strong>
+              </span>
+            )}
+            {item.batchCode && (
+              <span className="qr-meta-pill">
+                <span>Lô:</span>
+                <strong className="mono">{item.batchCode}</strong>
+              </span>
+            )}
+            {item.statusText && (
+              <span className={`badge ${statusTone}`}>{item.statusText}</span>
+            )}
+          </div>
+
+          <div className="qr-verify-url-box">
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 3 }}>
+              Link xác thực
+            </div>
+            <div className="mono">{verifyUrl}</div>
+          </div>
+        </div>
+
+        <div className="qr-lightbox-actions">
+          <button type="button" className="btn sm" onClick={copyLink}>
+            {copied ? '✓ Đã sao chép link!' : 'Sao chép link xác thực'}
+          </button>
+          <button type="button" className="btn ghost sm" disabled={downloading} onClick={downloadSvg}>
+            {downloading ? 'Đang tải...' : 'Tải QR (.svg)'}
+          </button>
+          <a className="btn ghost sm" href={scanTestHref} target="_blank" rel="noreferrer">
+            Mở trang quét thử
+          </a>
+          <button type="button" className="btn gray sm" onClick={onClose}>
+            Đóng (ESC)
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 /**
  * Trang quản lý Lô tem QR, Đợt sinh tem, Kho bí mật & Thùng hộp và Mẫu tem in.
@@ -15,9 +175,7 @@ export default function StampBatchesPage() {
   const [msg, setMsg] = useState(null)
 
   useEffect(() => {
-    if (qTab && ['batches', 'gentimes', 'secrets', 'printbk'].includes(qTab)) {
-      setTab(qTab)
-    }
+    setTab(qTab && ['batches', 'gentimes', 'secrets', 'printbk'].includes(qTab) ? qTab : 'batches')
   }, [qTab])
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
 
@@ -54,6 +212,7 @@ function BatchesTab({ flash }) {
   const [pageSize, setPageSize] = useState(15)
   const [openBatchId, setOpenBatchId] = useState(null)
   const [showGen, setShowGen] = useState(false)
+  const [zoomQr, setZoomQr] = useState(null)
 
   const load = async () => {
     try {
@@ -131,20 +290,47 @@ function BatchesTab({ flash }) {
       <div className="section-h"><span>Danh sách Tem QR ({stamps.length})</span></div>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>QR ID</th><th>PIN</th><th>Sản phẩm</th><th>Mã lô</th><th className="right">Lượt quét</th><th>SĐT kích hoạt</th><th>Trạng thái</th></tr></thead>
+          <thead><tr><th>QR</th><th>QR ID</th><th>PIN</th><th>Sản phẩm</th><th>Mã lô</th><th className="right">Lượt quét</th><th>SĐT kích hoạt</th><th>Trạng thái</th></tr></thead>
           <tbody>
-            {stamps.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Không có tem.</td></tr>}
-            {stamps.slice((page - 1) * pageSize, page * pageSize).map(s => (
-              <tr key={s.id}>
-                <td className="mono"><b>{s.qrId}</b></td>
-                <td className="mono">{s.pin}</td>
-                <td>{s.product}</td>
-                <td className="mono">{s.batch}</td>
-                <td className="right">{s.scanCount}</td>
-                <td>{s.activatedPhone || '—'}</td>
-                <td><span className={`badge ${s.status === 1 ? 'success' : s.status === 2 ? 'danger' : 'secondary'}`}>{s.statusText}</span></td>
-              </tr>
-            ))}
+            {stamps.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 18 }}>Không có tem.</td></tr>}
+            {stamps.slice((page - 1) * pageSize, page * pageSize).map(s => {
+              const openZoom = () => setZoomQr({
+                qrCode: s.qrId,
+                label: s.qrId,
+                codeKind: 'QR ID',
+                pin: s.pin,
+                product: s.product,
+                batchCode: s.batch,
+                status: s.status,
+                statusText: s.statusText,
+              })
+              return (
+                <tr key={s.id}>
+                  <td>
+                    <button
+                      type="button"
+                      className="qr-zoom-trigger"
+                      title={QR_ZOOM_TOOLTIP}
+                      aria-label={`Phóng to QR ${s.qrId}`}
+                      onClick={e => { e.stopPropagation(); openZoom() }}
+                    >
+                      <img className="qr-thumb" src={api.stampQrSvgUrl(s.qrId, 3)} alt={`QR ${s.qrId}`} loading="lazy" />
+                    </button>
+                  </td>
+                  <td className="mono">
+                    <button type="button" className="qr-box-link-btn mono" title={QR_ZOOM_TOOLTIP} onClick={e => { e.stopPropagation(); openZoom() }}>
+                      <b>{s.qrId}</b>
+                    </button>
+                  </td>
+                  <td className="mono">{s.pin}</td>
+                  <td>{s.product}</td>
+                  <td className="mono">{s.batch}</td>
+                  <td className="right">{s.scanCount}</td>
+                  <td>{s.activatedPhone || '—'}</td>
+                  <td><span className={`badge ${s.status === 1 ? 'success' : s.status === 2 ? 'danger' : 'secondary'}`}>{s.statusText}</span></td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -158,6 +344,7 @@ function BatchesTab({ flash }) {
         />
       )}
       {showGen && <BatchGenerateModal onClose={() => setShowGen(false)} onSaved={() => { setShowGen(false); flash(true, 'Đã sinh lô tem QR mới thành công!'); load() }} />}
+      <QrZoomModal item={zoomQr} onClose={() => setZoomQr(null)} />
     </div>
   )
 }
@@ -168,6 +355,7 @@ function BatchDetailModal({ id, onClose, onRevoked }) {
   const [confirmRevoke, setConfirmRevoke] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [zoomQr, setZoomQr] = useState(null)
 
   const loadBatch = async () => {
     try { setB(await api.batchGet(id)) }
@@ -261,35 +449,84 @@ function BatchDetailModal({ id, onClose, onRevoked }) {
 
           {viewMode === 'matrix' ? (
             <div className="qr-matrix" style={{ maxHeight: 380, overflowY: 'auto' }}>
-              {(b.stamps || []).map(s => (
-                <div key={s.id} className="qr-card">
-                  <div className="qr-svg-box">
-                    <img src={api.stampQrSvgUrl(s.qrId, 4)} alt={`QR ${s.qrId}`} loading="lazy" />
+              {(b.stamps || []).map(s => {
+                const openZoom = () => setZoomQr({
+                  qrCode: s.qrId,
+                  label: s.qrId,
+                  codeKind: 'QR ID',
+                  pin: s.pin,
+                  product: b.product,
+                  batchCode: b.code,
+                  status: s.status,
+                  statusText: s.statusText,
+                })
+                return (
+                  <div key={s.id} className="qr-card">
+                    <button
+                      type="button"
+                      className="qr-zoom-trigger"
+                      title={QR_ZOOM_TOOLTIP}
+                      aria-label={`Phóng to QR ${s.qrId}`}
+                      onClick={openZoom}
+                    >
+                      <div className="qr-svg-box">
+                        <img src={api.stampQrSvgUrl(s.qrId, 4)} alt={`QR ${s.qrId}`} loading="lazy" />
+                      </div>
+                    </button>
+                    <button type="button" className="qr-box-link-btn mono" style={{ fontWeight: 700, fontSize: 12 }} title={QR_ZOOM_TOOLTIP} onClick={openZoom}>
+                      {s.qrId}
+                    </button>
+                    <div className="muted mono" style={{ fontSize: 11 }}>PIN: {s.pin}</div>
+                    <span className={`badge ${s.status === 1 ? 'success' : s.status === 2 ? 'danger' : 'secondary'}`}>{s.statusText}</span>
                   </div>
-                  <div className="mono" style={{ fontWeight: 700, fontSize: 12 }}>{s.qrId}</div>
-                  <div className="muted mono" style={{ fontSize: 11 }}>PIN: {s.pin}</div>
-                  <span className={`badge ${s.status === 1 ? 'success' : s.status === 2 ? 'danger' : 'secondary'}`}>{s.statusText}</span>
-                </div>
-              ))}
+                )
+              })}
             </div>
           ) : (
             <div className="table-wrap" style={{ maxHeight: 340, overflowY: 'auto' }}>
               <table>
                 <thead><tr><th>QR SVG</th><th>QR ID</th><th>PIN</th><th className="right">Quét</th><th>Trạng thái</th></tr></thead>
                 <tbody>
-                  {(b.stamps || []).map(s => (
-                    <tr key={s.id}>
-                      <td><img className="qr-thumb" src={api.stampQrSvgUrl(s.qrId, 3)} alt={`QR ${s.qrId}`} loading="lazy" /></td>
-                      <td className="mono"><b>{s.qrId}</b></td>
-                      <td className="mono">{s.pin}</td>
-                      <td className="right">{s.scanCount}</td>
-                      <td><span className={`badge ${s.status === 1 ? 'success' : s.status === 2 ? 'danger' : 'secondary'}`}>{s.statusText}</span></td>
-                    </tr>
-                  ))}
+                  {(b.stamps || []).map(s => {
+                    const openZoom = () => setZoomQr({
+                      qrCode: s.qrId,
+                      label: s.qrId,
+                      codeKind: 'QR ID',
+                      pin: s.pin,
+                      product: b.product,
+                      batchCode: b.code,
+                      status: s.status,
+                      statusText: s.statusText,
+                    })
+                    return (
+                      <tr key={s.id}>
+                        <td>
+                          <button
+                            type="button"
+                            className="qr-zoom-trigger"
+                            title={QR_ZOOM_TOOLTIP}
+                            aria-label={`Phóng to QR ${s.qrId}`}
+                            onClick={e => { e.stopPropagation(); openZoom() }}
+                          >
+                            <img className="qr-thumb" src={api.stampQrSvgUrl(s.qrId, 3)} alt={`QR ${s.qrId}`} loading="lazy" />
+                          </button>
+                        </td>
+                        <td className="mono">
+                          <button type="button" className="qr-box-link-btn mono" title={QR_ZOOM_TOOLTIP} onClick={e => { e.stopPropagation(); openZoom() }}>
+                            <b>{s.qrId}</b>
+                          </button>
+                        </td>
+                        <td className="mono">{s.pin}</td>
+                        <td className="right">{s.scanCount}</td>
+                        <td><span className={`badge ${s.status === 1 ? 'success' : s.status === 2 ? 'danger' : 'secondary'}`}>{s.statusText}</span></td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
           )}
+          <QrZoomModal item={zoomQr} onClose={() => setZoomQr(null)} />
         </>
       )}
     </Modal>
@@ -442,6 +679,7 @@ function GenTimesDetailModal({ id, onClose }) {
   const [data, setData] = useState(null)
   const [err, setErr] = useState('')
   const [subTab, setSubTab] = useState('ids')
+  const [zoomQr, setZoomQr] = useState(null)
 
   useEffect(() => {
     api.genTimesDetail(id).then(setData).catch(e => setErr(e.message))
@@ -505,10 +743,28 @@ function GenTimesDetailModal({ id, onClose }) {
                   {verifiedIds.map(v => {
                     const code = v.iDNo || v.idNo
                     const pin = v.pIN || v.pin
+                    const openZoom = () => setZoomQr({
+                      qrCode: code,
+                      label: code,
+                      codeKind: 'IDNo',
+                      pin: pin || '',
+                      product: v.mp_ProductName || g.productName || '',
+                      batchCode: g.genTimesNo,
+                      statusText: v.stampType || 'ID',
+                      statusTone: 'info',
+                    })
                     return (
                       <tr key={v.id}>
-                        <td><img className="qr-thumb" src={api.stampQrSvgUrl(code, 3)} alt={`QR ${code}`} loading="lazy" /></td>
-                        <td className="mono"><b>{code}</b></td>
+                        <td>
+                          <button type="button" className="qr-zoom-trigger" title={QR_ZOOM_TOOLTIP} aria-label={`Phóng to QR ${code}`} onClick={e => { e.stopPropagation(); openZoom() }}>
+                            <img className="qr-thumb" src={api.stampQrSvgUrl(code, 3)} alt={`QR ${code}`} loading="lazy" />
+                          </button>
+                        </td>
+                        <td className="mono">
+                          <button type="button" className="qr-box-link-btn mono" title={QR_ZOOM_TOOLTIP} onClick={e => { e.stopPropagation(); openZoom() }}>
+                            <b>{code}</b>
+                          </button>
+                        </td>
                         <td className="mono">{pin || '—'}</td>
                         <td><span className="pill">{v.stampType || 'ID'}</span></td>
                         <td className="mono">{v.productionLotNo || '—'}</td>
@@ -544,19 +800,41 @@ function GenTimesDetailModal({ id, onClose }) {
                 <thead><tr><th>QR SVG</th><th>BoxNo</th><th>QR_BoxNo</th><th>Ghép</th><th>Đã dùng</th></tr></thead>
                 <tbody>
                   {boxes.length === 0 && <tr><td colSpan={5} className="center muted">Không có thùng/hộp thuộc đợt này.</td></tr>}
-                  {boxes.map(bx => (
-                    <tr key={bx.id}>
-                      <td><img className="qr-thumb" src={api.stampQrSvgUrl(bx.qr_BoxNo || bx.qR_BoxNo || bx.boxNo, 3)} alt={`QR ${bx.boxNo}`} loading="lazy" /></td>
-                      <td className="mono">{bx.boxNo}</td>
-                      <td className="mono">{bx.qr_BoxNo || bx.qR_BoxNo}</td>
-                      <td><StatusBadge value={bx.flagMap} /></td>
-                      <td><StatusBadge value={bx.flagUsed} /></td>
-                    </tr>
-                  ))}
+                  {boxes.map(bx => {
+                    const qrVal = bx.qr_BoxNo || bx.qR_BoxNo || bx.boxNo
+                    const openZoom = () => setZoomQr({
+                      qrCode: qrVal,
+                      label: bx.boxNo,
+                      codeKind: 'BoxNo',
+                      codeForVerify: bx.boxNo,
+                      pin: bx.secretNo || '',
+                      batchCode: bx.genTimesBoxNo || g.genTimesNo,
+                      statusText: bx.flagUsed === '1' ? 'Đã sử dụng' : 'Sẵn sàng',
+                      statusTone: bx.flagUsed === '1' ? 'success' : 'secondary',
+                    })
+                    return (
+                      <tr key={bx.id}>
+                        <td>
+                          <button type="button" className="qr-zoom-trigger" title={QR_ZOOM_TOOLTIP} aria-label={`Phóng to QR hộp ${bx.boxNo}`} onClick={e => { e.stopPropagation(); openZoom() }}>
+                            <img className="qr-thumb" src={api.stampQrSvgUrl(qrVal, 3)} alt={`QR ${bx.boxNo}`} loading="lazy" />
+                          </button>
+                        </td>
+                        <td className="mono">{bx.boxNo}</td>
+                        <td className="mono">
+                          <button type="button" className="qr-box-link-btn mono" title={QR_ZOOM_TOOLTIP} onClick={e => { e.stopPropagation(); openZoom() }}>
+                            {qrVal}
+                          </button>
+                        </td>
+                        <td><StatusBadge value={bx.flagMap} /></td>
+                        <td><StatusBadge value={bx.flagUsed} /></td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
           )}
+          <QrZoomModal item={zoomQr} onClose={() => setZoomQr(null)} />
         </>
       )}
     </Modal>
@@ -626,6 +904,7 @@ function SecretsBoxesTab({ flash }) {
   const [secrets, setSecrets] = useState([])
   const [boxes, setBoxes] = useState([])
   const [boxQty, setBoxQty] = useState(5)
+  const [zoomQr, setZoomQr] = useState(null)
 
   const load = async () => {
     try {
@@ -672,8 +951,8 @@ function SecretsBoxesTab({ flash }) {
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-      <div>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 0.82fr) minmax(0, 1.18fr)', gap: 16 }}>
+      <div style={{ minWidth: 0 }}>
         <div className="section-h"><span>Tem bí mật ({secrets.length})</span></div>
         <div className="table-wrap" style={{ maxHeight: 380, overflowY: 'auto' }}>
           <table>
@@ -691,30 +970,65 @@ function SecretsBoxesTab({ flash }) {
           </table>
         </div>
       </div>
-      <div>
+      <div style={{ minWidth: 0 }}>
         <div className="section-h">
           <span>Thùng / Hộp ({boxes.length})</span>
           <div className="row">
-            <input type="number" style={{ width: 68 }} min="1" max="100" value={boxQty} onChange={e => setBoxQty(e.target.value)} />
+            <input type="number" style={{ width: 64 }} min="1" max="100" value={boxQty} onChange={e => setBoxQty(e.target.value)} />
             <button type="button" className="btn sm" onClick={genBoxes}>+ Sinh hộp</button>
           </div>
         </div>
         <div className="table-wrap" style={{ maxHeight: 380, overflowY: 'auto' }}>
           <table>
-            <thead><tr><th>BoxNo</th><th>QR_BoxNo</th><th>Ghép</th><th>Đã dùng</th></tr></thead>
+            <thead><tr><th>QR</th><th>BoxNo</th><th>QR_BoxNo</th><th>Ghép</th><th>Đã dùng</th></tr></thead>
             <tbody>
-              {boxes.map(b => (
-                <tr key={b.id}>
-                  <td className="mono">{b.boxNo}</td>
-                  <td className="mono">{b.qR_BoxNo}</td>
-                  <td><StatusBadge value={b.flagMap} /></td>
-                  <td><StatusBadge value={b.flagUsed} /></td>
-                </tr>
-              ))}
+              {boxes.map(b => {
+                const qrVal = b.qR_BoxNo || b.qr_BoxNo || b.boxNo
+                const openZoom = () => setZoomQr({
+                  qrCode: qrVal,
+                  label: b.boxNo,
+                  codeKind: 'BoxNo',
+                  codeForVerify: b.boxNo,
+                  pin: b.secretNo || '',
+                  batchCode: b.genTimesBoxNo || '',
+                  statusText: b.flagUsed === '1' ? 'Hoạt động / Đã dùng' : 'Chưa dùng',
+                  statusTone: b.flagUsed === '1' ? 'success' : 'secondary',
+                })
+                return (
+                  <tr key={b.id}>
+                    <td>
+                      <button
+                        type="button"
+                        className="qr-zoom-trigger"
+                        title={QR_ZOOM_TOOLTIP}
+                        aria-label={`Phóng to QR hộp ${b.boxNo}`}
+                        onClick={e => { e.stopPropagation(); openZoom() }}
+                      >
+                        <img className="qr-thumb" src={api.stampQrSvgUrl(qrVal, 3)} alt={`QR ${b.boxNo}`} loading="lazy" />
+                      </button>
+                    </td>
+                    <td className="mono" style={{ whiteSpace: 'nowrap', fontSize: 12 }}><b>{b.boxNo}</b></td>
+                    <td className="mono" style={{ fontSize: 11.5 }}>
+                      <button
+                        type="button"
+                        className="qr-box-link-btn mono"
+                        style={{ fontSize: 11.5 }}
+                        title={QR_ZOOM_TOOLTIP}
+                        onClick={e => { e.stopPropagation(); openZoom() }}
+                      >
+                        {qrVal}
+                      </button>
+                    </td>
+                    <td><StatusBadge value={b.flagMap} /></td>
+                    <td><StatusBadge value={b.flagUsed} /></td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
       </div>
+      <QrZoomModal item={zoomQr} onClose={() => setZoomQr(null)} />
     </div>
   )
 }

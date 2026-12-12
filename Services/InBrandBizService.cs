@@ -3386,7 +3386,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
                 OrgID = effOrg,
                 GenTimesBoxNo = genNo,
                 SecretNo = $"SEC-{Random.Shared.Next(100000, 999999)}",
-                QR_BoxNo = $"https://ministamp.onrender.com/box/{boxNo}",
+                QR_BoxNo = $"https://ministamp-adcz.onrender.com/box/{boxNo}",
                 FlagMap = "0",
                 FlagUsed = "0",
                 Qty = qty,
