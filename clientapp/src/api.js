@@ -244,14 +244,19 @@ export const api = {
   invBoxGenerate: (b) => apiFetch('/inventory-box', { method: 'POST', body: b }),
   invBoxDelete: (id) => apiFetch(`/inventory-box/${id}`, { method: 'DELETE' }),
 
-  // Inventory In (Master + Template Multi-line + Dtl + Approve/Cancel)
+  // Inventory In (Master + Full Detail + Multi-line + QR Batch + Approve/Cancel + A4 PDF / Excel)
   inventoryIns: (f) => apiFetch('/inventory-in' + qs(f)).then(extractList),
   inventoryInGet: (id) => apiFetch(`/inventory-in/${id}`),
+  inventoryInDetail: (id, f = {}) => apiFetch(`/inventory-in/${id}/detail` + qs(f)),
   inventoryInCreate: (b) => apiFetch('/inventory-in', { method: 'POST', body: b }),
+  inventoryInFullCreate: (b) => apiFetch('/inventory-in/full', { method: 'POST', body: b }),
   inventoryInUpdate: (id, b) => apiFetch(`/inventory-in/${id}`, { method: 'PUT', body: b }),
   inventoryInApprove: (id, remark) => apiFetch(`/inventory-in/${id}/approve`, { method: 'POST', body: { remark } }),
   inventoryInCancel: (id, remark) => apiFetch(`/inventory-in/${id}/cancel`, { method: 'POST', body: { remark } }),
   inventoryInDelete: (id) => apiFetch(`/inventory-in/${id}`, { method: 'DELETE' }),
+  inventoryInGenerateQrs: (id, b = {}) => apiFetch(`/inventory-in/${id}/generate-qrs`, { method: 'POST', body: b }),
+  inventoryInPdfPreview: (id, invNo = '') => previewPdfFile(`${BASE}/inventory-in/${id}/pdf`, {}, `PhieuNhapKho-${invNo || id}.pdf`, `Phiếu nhập kho Tem & Hàng hóa ${invNo || '#' + id}`),
+  inventoryInExcelDownload: (id, invNo = '') => downloadFile(`${BASE}/inventory-in/${id}/excel`, {}, `PhieuNhapKho-${invNo || id}.xlsx`),
   inventoryInDtls: (f) => apiFetch('/inventory-in-dtl' + qs(f)).then(extractList),
   inventoryInTemplateBatch: (b) => apiFetch('/inv-in-template-batch', { method: 'POST', body: b }),
   inventoryInLots: (f) => apiFetch('/inv-in-inst-lots' + qs(f)).then(extractList),

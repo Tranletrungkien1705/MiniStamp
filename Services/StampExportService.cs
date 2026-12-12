@@ -26,6 +26,8 @@ public interface IStampExportService
     byte[] ExportTableExcel(TableExportRequest req);
     byte[] ExportTablePdf(TableExportRequest req);
     byte[] ExportThermalLabelPdf(string orderNo, string productName, IReadOnlyList<ThermalLabelPdfItem> labels);
+    byte[] ExportInventoryInDetailPdf(InventoryInDetailResult detail);
+    byte[] ExportInventoryInDetailExcel(InventoryInDetailResult detail);
 }
 
 public sealed class StampExportService(AppDbContext db, ITenantContext tenant) : IStampExportService
@@ -400,6 +402,182 @@ public sealed class StampExportService(AppDbContext db, ITenantContext tenant) :
 
         pdf.AddThermalQrLabelGrid(labels.Select(l => (l.QrId, l.Pin, l.ProductName, l.OrderNo, l.QrPng)).ToList());
         return pdf.Finish();
+    }
+
+    public byte[] ExportInventoryInDetailPdf(InventoryInDetailResult detail)
+    {
+        var h = detail.Header;
+        var stLabel = h.IF_InvInStatus.ToUpperInvariant() switch
+        {
+            "APPROVE" => "Đã duyệt",
+            "CANCEL" => "Đã hủy",
+            _ => "Chờ duyệt"
+        };
+
+        using var pdf = new LowMemPdfWriter(
+            "MINISTAMP · VINACORE QR SHIELD · CHỨNG TỪ KHO TEM & HÀNG HÓA",
+            $"PHIẾU NHẬP KHO TEM & HÀNG HÓA — {h.IF_InvInNo}",
+            $"Kho nhập: {h.InvCodeIn} ({h.mii_InvName ?? "—"})  |  NCC/Nhà máy: {h.mct_CustomerName ?? h.CustomerCode ?? "—"}  |  Trạng thái: {stLabel}",
+            $"Ngày lập: {h.InvInDTime ?? h.CreateDTimeUTC ?? DateTime.Now.ToString("yyyy-MM-dd HH:mm")}",
+            $"MiniStamp · Phiếu {h.IF_InvInNo}",
+            landscape: false);
+
+        pdf.AddKpiRow(new[]
+        {
+            ("Tổng dòng hàng", h.TotalLineCount.ToString("N0")),
+            ("Tổng SL nhập", h.TotalProductQty.ToString("N0")),
+            ("Tem QR đã gán", h.TotalQrCount.ToString("N0")),
+            ("Tổng giá trị", $"{h.TotalAmount:N0} đ")
+        });
+
+        pdf.AddSectionHeading("1. Thông tin chứng từ & Lô sản xuất");
+        pdf.AddParagraph($"Số phiếu: {h.IF_InvInNo}  |  Loại nhập: {h.miit_InvInTypeName ?? h.InvInType ?? "—"}  |  Số tham chiếu/HĐ: {h.InvoiceNo ?? h.RefNo ?? "—"}", false, 0, 2);
+        pdf.AddParagraph($"Lô sản xuất: {h.ProductionBatch ?? "—"}  |  Người giao hàng: {h.UserDeliver ?? "—"}  |  Biển số xe: {h.PlateNo ?? "—"}", false, 0, 2);
+        pdf.AddParagraph($"Người lập: {h.su_UserName_Create ?? h.CreateBy ?? "—"}  |  Người duyệt: {h.ApprBy ?? "Chưa duyệt"}  |  Ghi chú: {h.Remark ?? "—"}", false, 0, 6);
+
+        pdf.AddSectionHeading($"2. Chi tiết Sản phẩm, Số lô SX & Hạn sử dụng ({detail.Lines.Count} dòng)");
+        var lineHeaders = new[] { "STT", "Mã SP", "Tên sản phẩm", "ĐVT", "Số lô SX", "NSX", "HSD", "SL", "Đơn giá", "Thành tiền", "SL QR" };
+        var lineWeights = new[] { 0.45, 1.0, 2.2, 0.55, 1.05, 0.9, 0.9, 0.65, 1.0, 1.15, 0.65 };
+        var lineRows = detail.Lines.Select((l, idx) => (IReadOnlyList<string>)new[]
+        {
+            (idx + 1).ToString(),
+            l.ProductCode,
+            l.ProductName,
+            l.Unit,
+            l.LotNo ?? "—",
+            l.ManufactureDate ?? "—",
+            l.ExpiryDate ?? "—",
+            l.UserQty.ToString("N0"),
+            l.UnitPrice.ToString("N0"),
+            l.Amount.ToString("N0"),
+            l.QrCount.ToString("N0")
+        }).ToList();
+        pdf.AddTable(lineHeaders, lineWeights, lineRows);
+
+        if (detail.QrItems.Count > 0)
+        {
+            pdf.AddSectionHeading($"3. Danh sách mã QR tiêu biểu gắn với phiếu (hiển thị {Math.Min(detail.QrItems.Count, 30)} / {detail.QrTotal} mã)");
+            var qrHeaders = new[] { "STT", "Mã QR (IDNo)", "PIN", "Mã SP", "Số lô SX", "HSD", "Hộp", "Trạng thái" };
+            var qrWeights = new[] { 0.45, 1.7, 0.9, 1.0, 1.1, 0.95, 1.1, 1.15 };
+            var qrRows = detail.QrItems.Take(30).Select((q, idx) => (IReadOnlyList<string>)new[]
+            {
+                (idx + 1).ToString(),
+                q.QrCode,
+                q.SecretPin,
+                q.ProductCode,
+                q.LotNo ?? "—",
+                q.ExpiryDate ?? "—",
+                q.BoxNo ?? "—",
+                q.StatusLabel
+            }).ToList();
+            pdf.AddTable(qrHeaders, qrWeights, qrRows);
+        }
+
+        pdf.AddSignatureRow(
+            "NGƯỜI LẬP PHIẾU / THỦ KHO",
+            "(Ký, ghi rõ họ tên)",
+            "NGƯỜI PHÊ DUYỆT",
+            "(Ký, đóng dấu xác nhận)",
+            h.ApprBy);
+
+        return pdf.Finish();
+    }
+
+    public byte[] ExportInventoryInDetailExcel(InventoryInDetailResult detail)
+    {
+        var h = detail.Header;
+        using var wb = new XLWorkbook();
+
+        // Sheet 1: Thông tin chung phiếu nhập
+        var wsInfo = wb.Worksheets.Add("ThongTinPhieu");
+        WriteHeader(wsInfo, new[] { "Trường thông tin", "Giá trị" }, new[] { 28.0, 52.0 });
+        var infoPairs = new (string K, object? V)[]
+        {
+            ("Số phiếu nhập", h.IF_InvInNo),
+            ("Mã tham chiếu người dùng", h.IF_InvInNo_User ?? "—"),
+            ("Ngày giờ nhập kho", h.InvInDTime ?? h.CreateDTimeUTC ?? "—"),
+            ("Kho nhập", $"{h.InvCodeIn} - {h.mii_InvName ?? ""}".Trim(' ', '-')),
+            ("Loại nhập kho", h.miit_InvInTypeName ?? h.InvInType ?? "—"),
+            ("Nhà cung cấp / Nhà máy", $"{h.CustomerCode ?? ""} - {h.mct_CustomerName ?? ""}".Trim(' ', '-')),
+            ("Lô sản xuất", h.ProductionBatch ?? "—"),
+            ("Trạng thái", h.IF_InvInStatus),
+            ("Tổng dòng hàng hóa", h.TotalLineCount),
+            ("Tổng số lượng nhập", h.TotalProductQty),
+            ("Tổng số mã QR đã gán", h.TotalQrCount),
+            ("Tổng giá trị sau giảm (VNĐ)", h.TotalAmount),
+            ("Người lập phiếu", h.su_UserName_Create ?? h.CreateBy ?? "—"),
+            ("Người phê duyệt", h.ApprBy ?? "Chưa duyệt"),
+            ("Thời điểm duyệt", h.ApprDTimeUTC ?? h.ApprDTime ?? "—"),
+            ("Ghi chú", h.Remark ?? "—")
+        };
+        for (int i = 0; i < infoPairs.Length; i++)
+        {
+            int r = i + 2;
+            wsInfo.Cell(r, 1).Value = infoPairs[i].K;
+            wsInfo.Cell(r, 1).Style.Font.Bold = true;
+            SetCellValue(wsInfo.Cell(r, 2), infoPairs[i].V);
+            StyleDataRow(wsInfo, r, 2, i % 2 == 1);
+        }
+
+        // Sheet 2: Chi tiết Sản phẩm & Hạn sử dụng
+        var wsLines = wb.Worksheets.Add("ChiTietSanPham_HSD");
+        var lineHeaders = new[] { "STT", "Mã SP", "Tên sản phẩm", "ĐVT", "Số lô SX", "Ngày SX (NSX)", "Hạn SD (HSD)", "Cảnh báo HSD", "Số lượng", "Đơn giá", "Thành tiền", "Số tem QR", "Ghi chú" };
+        var lineWidths = new[] { 7.0, 16.0, 32.0, 10.0, 18.0, 14.0, 14.0, 18.0, 12.0, 15.0, 17.0, 12.0, 26.0 };
+        WriteHeader(wsLines, lineHeaders, lineWidths);
+        for (int i = 0; i < detail.Lines.Count; i++)
+        {
+            var l = detail.Lines[i];
+            int r = i + 2;
+            wsLines.Cell(r, 1).Value = i + 1;
+            wsLines.Cell(r, 2).Value = l.ProductCode;
+            wsLines.Cell(r, 3).Value = l.ProductName;
+            wsLines.Cell(r, 4).Value = l.Unit;
+            wsLines.Cell(r, 5).Value = l.LotNo ?? "";
+            wsLines.Cell(r, 6).Value = l.ManufactureDate ?? "";
+            wsLines.Cell(r, 7).Value = l.ExpiryDate ?? "";
+            wsLines.Cell(r, 8).Value = l.ExpiryStatus switch
+            {
+                "EXPIRED" => "Đã hết hạn",
+                "EXPIRING_SOON" => $"Sắp hết hạn ({l.DaysUntilExpiry} ngày)",
+                "OK" => $"Còn hạn ({l.DaysUntilExpiry} ngày)",
+                _ => "Không áp dụng"
+            };
+            wsLines.Cell(r, 9).Value = l.UserQty;
+            wsLines.Cell(r, 10).Value = l.UnitPrice;
+            wsLines.Cell(r, 11).Value = l.Amount;
+            wsLines.Cell(r, 12).Value = l.QrCount;
+            wsLines.Cell(r, 13).Value = l.Remark ?? "";
+            wsLines.Cell(r, 10).Style.NumberFormat.Format = "#,##0";
+            wsLines.Cell(r, 11).Style.NumberFormat.Format = "#,##0";
+            StyleDataRow(wsLines, r, lineHeaders.Length, i % 2 == 1);
+        }
+
+        // Sheet 3: Danh sách mã QR từng sản phẩm
+        var wsQr = wb.Worksheets.Add("DanhSachMaQR");
+        var qrHeaders = new[] { "STT", "Mã QR (IDNo)", "Mã PIN", "Mã SP", "Tên sản phẩm", "Số lô SX", "NSX", "HSD", "Mã hộp", "Trạng thái", "Link xác thực" };
+        var qrWidths = new[] { 7.0, 24.0, 12.0, 15.0, 28.0, 16.0, 13.0, 13.0, 18.0, 18.0, 42.0 };
+        WriteHeader(wsQr, qrHeaders, qrWidths);
+        for (int i = 0; i < detail.QrItems.Count; i++)
+        {
+            var q = detail.QrItems[i];
+            int r = i + 2;
+            wsQr.Cell(r, 1).Value = i + 1;
+            wsQr.Cell(r, 2).Value = q.QrCode;
+            wsQr.Cell(r, 3).Value = q.SecretPin;
+            wsQr.Cell(r, 4).Value = q.ProductCode;
+            wsQr.Cell(r, 5).Value = q.ProductName;
+            wsQr.Cell(r, 6).Value = q.LotNo ?? "";
+            wsQr.Cell(r, 7).Value = q.ManufactureDate ?? "";
+            wsQr.Cell(r, 8).Value = q.ExpiryDate ?? "";
+            wsQr.Cell(r, 9).Value = q.BoxNo ?? "";
+            wsQr.Cell(r, 10).Value = q.StatusLabel;
+            wsQr.Cell(r, 11).Value = q.VerifyUrl;
+            StyleDataRow(wsQr, r, qrHeaders.Length, i % 2 == 1);
+        }
+
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        return ms.ToArray();
     }
 
     private async Task<string> ResolveOrgNameAsync()

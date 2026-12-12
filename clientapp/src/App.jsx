@@ -28,6 +28,7 @@ import FraudAndLifecyclePage from './pages/FraudAndLifecyclePage'
 import GenericModulePage from './pages/GenericModulePage'
 import InBrandAppPage from './pages/InBrandAppPage'
 import InventoryInPage from './pages/InventoryInPage'
+import InventoryInDetailPage from './pages/InventoryInDetailPage'
 import InventoryOutPage from './pages/InventoryOutPage'
 import JobSyncAndIntegrationPage from './pages/JobSyncAndIntegrationPage'
 import LicenseTemplatesPage from './pages/LicenseTemplatesPage'
@@ -394,6 +395,7 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
     const [p, qStr] = it.to.split('?')
     if (qStr) return loc.pathname === p && loc.search === `?${qStr}`
     if (p === '/') return loc.pathname === '/'
+    if (p === '/inventory-in' && loc.pathname.startsWith('/inventory-in/')) return true
     return loc.pathname === p && !itemsList.some(x => x.to === `${loc.pathname}${loc.search}`)
   }
 
@@ -406,6 +408,12 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
     for (const m of modules) {
       const hit = m.items.find(it => it.to.split('?')[0] === loc.pathname)
       if (hit) return { mod: m, item: hit }
+    }
+    if (loc.pathname.startsWith('/inventory-in/')) {
+      for (const m of modules) {
+        const hit = m.items.find(it => it.to === '/inventory-in')
+        if (hit) return { mod: m, item: hit }
+      }
     }
     return null
   }, [modules, loc.pathname, loc.search])
@@ -879,6 +887,8 @@ export default function App() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/stamp-batches" element={<StampBatchesPage />} />
           <Route path="/inventory-in" element={<InventoryInPage />} />
+          <Route path="/inventory-in/new" element={<InventoryInDetailPage mode="create" />} />
+          <Route path="/inventory-in/:id" element={<InventoryInDetailPage mode="detail" />} />
           <Route path="/inventory-out" element={<InventoryOutPage />} />
           <Route path="/dealer-distribution" element={<DealerDistributionPage />} />
           <Route path="/verify" element={<VerifyActivationPage />} />

@@ -2279,6 +2279,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         item.LogLUBy = actor;
         item.LogLUDTime = now;
         item.LogLUDTimeUTC = now;
+        AppendInventoryInAuditLog(item, "UPDATED", "Cập nhật thông tin phiếu nhập", $"Chỉnh sửa thông tin phiếu {item.IF_InvInNo} (Kho: {item.InvCodeIn}).", actor, now);
 
         await db.SaveChangesAsync();
         return BizResult<InvFInventoryIn>.Success(item);
@@ -2305,6 +2306,16 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         item.LogLUDTime = now;
         item.LogLUDTimeUTC = now;
 
+        var dtls = await db.InventoryInDtls.Where(d => d.IF_InvInNo == item.IF_InvInNo).ToListAsync();
+        foreach (var d in dtls.Where(x => string.Equals(x.IF_InvInStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase)))
+        {
+            d.IF_InvInStatusDtl = "APPROVE";
+            d.LogLUBy = actor;
+            d.LogLUDTime = now;
+            d.LogLUDTimeUTC = now;
+        }
+        AppendInventoryInAuditLog(item, "APPROVED", "Phê duyệt phiếu nhập kho", string.IsNullOrWhiteSpace(remark) ? $"Đã duyệt phiếu {item.IF_InvInNo} ({dtls.Count} dòng SP)." : remark.Trim(), actor, now);
+
         await db.SaveChangesAsync();
         return BizResult<InvFInventoryIn>.Success(item);
     }
@@ -2328,6 +2339,16 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         item.LogLUBy = actor;
         item.LogLUDTime = now;
         item.LogLUDTimeUTC = now;
+
+        var dtls = await db.InventoryInDtls.Where(d => d.IF_InvInNo == item.IF_InvInNo).ToListAsync();
+        foreach (var d in dtls.Where(x => string.Equals(x.IF_InvInStatusDtl, "PENDING", StringComparison.OrdinalIgnoreCase)))
+        {
+            d.IF_InvInStatusDtl = "CANCEL";
+            d.LogLUBy = actor;
+            d.LogLUDTime = now;
+            d.LogLUDTimeUTC = now;
+        }
+        AppendInventoryInAuditLog(item, "CANCELLED", "Hủy phiếu nhập kho", string.IsNullOrWhiteSpace(remark) ? $"Đã hủy phiếu {item.IF_InvInNo}." : remark.Trim(), actor, now);
 
         await db.SaveChangesAsync();
         return BizResult<InvFInventoryIn>.Success(item);

@@ -768,7 +768,58 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
             q = q.Where(x => x.IF_InvInStatus != null && sts.Contains(x.IF_InvInStatus));
         }
         var list = await q.OrderByDescending(x => x.Id).ToListAsync();
-        return Ok(list.Select(ProjectInventoryIn));
+        var nos = list.Select(x => x.IF_InvInNo).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+        var rawDtls = nos.Count > 0
+            ? await db.InventoryInDtls.AsNoTracking()
+                .Where(d => nos.Contains(d.IF_InvInNo))
+                .Select(d => new { d.IF_InvInNo, d.UserQty, d.Qty, d.LotNo })
+                .ToListAsync()
+            : [];
+        var dtlStats = rawDtls
+            .GroupBy(d => d.IF_InvInNo, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key,
+                g => new
+                {
+                    LineCount = g.Count(),
+                    TotalQty = g.Sum(x => x.UserQty > 0 ? x.UserQty : x.Qty),
+                    FirstLot = g.Select(x => x.LotNo).FirstOrDefault(l => !string.IsNullOrWhiteSpace(l))
+                },
+                StringComparer.OrdinalIgnoreCase);
+        var qrStats = nos.Count > 0
+            ? await db.InventoryVerifiedIDs.AsNoTracking()
+                .Where(v => v.IF_InvInNo != null && nos.Contains(v.IF_InvInNo))
+                .GroupBy(v => v.IF_InvInNo!)
+                .Select(g => new { No = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.No, x => x.Count, StringComparer.OrdinalIgnoreCase)
+            : [];
+
+        return Ok(list.Select(i =>
+        {
+            dtlStats.TryGetValue(i.IF_InvInNo, out var ds);
+            qrStats.TryGetValue(i.IF_InvInNo, out var qcnt);
+            return new
+            {
+                i.Id,
+                i.IF_InvInNo, i.IF_InvInNo_User, i.NetworkID, i.OrgID, i.InvCodeIn, i.InvInDTime,
+                i.CustomerCode, i.AreaCode, i.IF_InvInStatus, i.Remark, i.InfoJson,
+                i.CreateDTime, i.CreateBy, i.LUDTime, i.LUBy, i.ApprDTime, i.ApprBy,
+                i.CancelDTime, i.CancelBy, i.LogLUDTime, i.LogLUBy,
+                i.mct_CustomerCode, i.mct_CustomerCodeSys, i.mct_CustomerName,
+                i.InvInType, i.IF_InvAudNo, i.InvoiceNo, i.OrderNoSys, i.OrderNo, i.OrderType,
+                i.RefNoSys, i.RefNo, i.RefType, i.UserDeliver,
+                i.TotalValIn, i.TotalValInDesc, i.TotalValInAfterDesc,
+                i.CreateDTimeUTC, i.LUDTimeUTC, i.ApprDTimeUTC, i.FlagQR, i.LogLUDTimeUTC,
+                i.miit_InvInType, i.miit_InvInTypeName, i.mii_InvCode, i.mii_InvName,
+                i.su_UserCode_Create, i.su_UserName_Create,
+                i.InvFCFInCode01, i.InvFCFInCode02, i.InvFCFInCode03, i.InvFCFInCode04, i.InvFCFInCode05,
+                i.InvFCFInCode06, i.InvFCFInCode07, i.InvFCFInCode08, i.InvFCFInCode09, i.InvFCFInCode10,
+                lineCount = ds?.LineCount ?? 0,
+                totalQty = ds?.TotalQty ?? 0m,
+                qrCount = qcnt,
+                productionBatch = ds?.FirstLot ?? i.InvFCFInCode02
+            };
+        }));
     }
 
     [HttpGet("inventory-in/{id:int}")]

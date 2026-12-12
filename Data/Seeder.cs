@@ -2310,8 +2310,274 @@ public static class Seeder
             }
         }
 
+        // Làm giàu dữ liệu chi tiết Phiếu nhập kho đa dòng (NSX/HSD) + mã QR định danh từng sản phẩm (idempotent)
+        await EnrichInventoryInDetailDataAsync(db);
+
         // Luôn chạy bộ làm sạch dữ liệu thương hiệu cũ (idempotent) trên cả PostgreSQL và SQLite ở mỗi lần khởi động
         await SanitizeLegacyBrandDataAsync(db);
+    }
+
+    /// <summary>
+    /// Bổ sung tự động (idempotent) các dòng hàng hóa (có đủ Số lô SX, NSX, HSD, đơn giá)
+    /// và danh sách mã QR định danh từng sản phẩm cho các phiếu nhập kho mẫu đang còn thưa dữ liệu.
+    /// </summary>
+    public static async Task EnrichInventoryInDetailDataAsync(AppDbContext db)
+    {
+        var invIns = await db.InventoryIns.OrderBy(x => x.Id).ToListAsync();
+        if (invIns.Count == 0) return;
+
+        var products = await db.Products.AsNoTracking().OrderBy(p => p.Id).ToListAsync();
+        if (products.Count == 0) return;
+
+        var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+        var today = DateTime.UtcNow.Date;
+        var allDtls = await db.InventoryInDtls.ToListAsync();
+        var allVids = await db.InventoryVerifiedIDs.AsNoTracking()
+            .Select(v => new { v.IF_InvInNo, v.IDNo })
+            .ToListAsync();
+        var existingIdNos = allVids.Select(v => v.IDNo).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var qrCountByInv = allVids
+            .Where(v => !string.IsNullOrWhiteSpace(v.IF_InvInNo))
+            .GroupBy(v => v.IF_InvInNo!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+
+        var existingStampQrIds = (await db.Stamps.AsNoTracking().Select(s => s.QrId).ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existingBatches = (await db.Batches.ToListAsync())
+            .ToDictionary(b => b.Code, StringComparer.OrdinalIgnoreCase);
+
+        var dirty = false;
+
+        for (int idx = 0; idx < invIns.Count; idx++)
+        {
+            var inv = invIns[idx];
+            var isSeedReceipt = string.Equals(inv.CreateBy, "seed", StringComparison.OrdinalIgnoreCase)
+                                || inv.IF_InvInNo.StartsWith("PNK2026", StringComparison.OrdinalIgnoreCase);
+            if (!isSeedReceipt) continue;
+
+            var invDtls = allDtls.Where(d => string.Equals(d.IF_InvInNo, inv.IF_InvInNo, StringComparison.OrdinalIgnoreCase)).ToList();
+
+            // Đảm bảo dòng cũ cũng có đủ NSX / HSD / Số lô
+            foreach (var d in invDtls)
+            {
+                if (string.IsNullOrWhiteSpace(d.LotNo))
+                {
+                    d.LotNo = $"LOT-{inv.IF_InvInNo[^4..]}-{d.Id:D2}";
+                    dirty = true;
+                }
+                if (string.IsNullOrWhiteSpace(d.ProductionDate))
+                {
+                    d.ProductionDate = today.AddDays(-(45 + idx * 10)).ToString("yyyy-MM-dd");
+                    dirty = true;
+                }
+                if (string.IsNullOrWhiteSpace(d.ExpiredDate))
+                {
+                    d.ExpiredDate = today.AddMonths(18 + idx * 2).ToString("yyyy-MM-dd");
+                    dirty = true;
+                }
+            }
+
+            // Đảm bảo mỗi phiếu mẫu có ít nhất 3 dòng hàng hóa đa dạng (có cả dòng sắp hết hạn để hiển thị cảnh báo HSD)
+            if (invDtls.Count < 3)
+            {
+                var usedCodes = invDtls.Select(d => d.ProductCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var candidates = products
+                    .OrderBy(p => (p.Id + idx) % Math.Max(1, products.Count))
+                    .Where(p => !usedCodes.Contains(p.ProductCode ?? p.Code))
+                    .Take(3 - invDtls.Count)
+                    .ToList();
+
+                int slot = invDtls.Count;
+                foreach (var prod in candidates)
+                {
+                    slot++;
+                    var canonCode = string.IsNullOrWhiteSpace(prod.ProductCode) ? prod.Code : prod.ProductCode!;
+                    var unitQty = prod.UPBuy >= 1_000_000m ? (12 + (idx + slot) * 4) : (60 + (idx + slot) * 25);
+                    var upIn = prod.UPBuy > 0 ? prod.UPBuy : 185000m;
+                    var valInv = unitQty * upIn;
+                    var desc = slot == 1 ? 250000m : 0m;
+                    var mfgDt = today.AddDays(-(30 + idx * 12 + slot * 14));
+                    // Dòng thứ 2 của phiếu chẵn/lẻ: một số lô có HSD trong 45-65 ngày để bật cảnh báo "Sắp hết hạn"
+                    var expDt = slot == 2
+                        ? today.AddDays(42 + idx * 5)
+                        : today.AddMonths(slot == 3 ? 24 : 14);
+                    var lotNo = $"L{DateTime.UtcNow:yyyyMM}-{inv.IF_InvInNo[^4..]}-{slot:D2}";
+
+                    var dtl = new InvFInventoryInDtl
+                    {
+                        IF_InvInNo = inv.IF_InvInNo,
+                        InvCodeIn = inv.InvCodeIn ?? "KHO.HN",
+                        InvCodeInActual = inv.InvCodeIn ?? "KHO.HN",
+                        mii_InvCode = inv.InvCodeIn ?? "KHO.HN",
+                        mii_InvName = inv.mii_InvName ?? "Kho tổng Hà Nội",
+                        ProductCode = canonCode,
+                        ProductCodeRoot = prod.ProductCodeRoot ?? canonCode,
+                        ProductCodeBase = prod.ProductCodeBase ?? canonCode,
+                        UserProductCode = prod.ProductCodeUser ?? prod.Code,
+                        mp_ProductCode = canonCode,
+                        mp_ProductCodeUser = prod.ProductCodeUser ?? prod.Code,
+                        mp_ProductCodeBase = prod.ProductCodeBase ?? canonCode,
+                        mp_ProductName = prod.ProductName ?? prod.Name,
+                        NetworkID = inv.NetworkID ?? "NET001",
+                        OrgID = inv.OrgID ?? "ORG001",
+                        Qty = unitQty,
+                        UserQty = unitQty,
+                        QtyReturn = 0,
+                        UPIn = upIn,
+                        UPInDesc = unitQty > 0 ? desc / unitQty : 0m,
+                        UserPrice = upIn,
+                        Price = prod.UPSell > 0 ? prod.UPSell : upIn,
+                        ValInvIn = valInv,
+                        ValInDesc = desc,
+                        ValInAfterDesc = valInv - desc,
+                        UnitCode = prod.UnitCode ?? "CAI",
+                        UserUnitCode = prod.UnitCode ?? "CAI",
+                        mp_ValConvert = prod.ValConvert > 0 ? prod.ValConvert : 1m,
+                        mp_FlagLot = "1",
+                        mp_FlagSerial = prod.FlagSerial ?? "0",
+                        LotNo = lotNo,
+                        ProductionDate = mfgDt.ToString("yyyy-MM-dd"),
+                        ExpiredDate = expDt.ToString("yyyy-MM-dd"),
+                        SerialNo = prod.FlagSerial == "1" ? $"{prod.Code}-SN-{inv.IF_InvInNo[^4..]}01..{unitQty:D2}" : null,
+                        IF_InvInStatusDtl = inv.IF_InvInStatus ?? "PENDING",
+                        Remark = slot == 2 ? "Lô cận hạn ưu tiên xuất FEFO & dán tem QR kiểm soát" : $"Lô {lotNo} đã kiểm định KCS & gắn tem QR",
+                        LogLUBy = "seed",
+                        LogLUDTime = nowUtc,
+                        LogLUDTimeUTC = nowUtc
+                    };
+                    db.InventoryInDtls.Add(dtl);
+                    invDtls.Add(dtl);
+                    allDtls.Add(dtl);
+                    dirty = true;
+                }
+
+                // Đồng bộ lại tổng giá trị trên header phiếu
+                inv.TotalValIn = invDtls.Sum(x => x.ValInvIn);
+                inv.TotalValInDesc = invDtls.Sum(x => x.ValInDesc);
+                inv.TotalValInAfterDesc = invDtls.Sum(x => x.ValInAfterDesc);
+                inv.FlagQR = "1";
+                if (string.Equals(inv.IF_InvInStatus, "APPROVE", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(inv.ApprBy))
+                {
+                    inv.ApprBy = "Trần Minh Quản (Thủ kho trưởng)";
+                    inv.ApprDTime = nowUtc;
+                    inv.ApprDTimeUTC = nowUtc;
+                }
+                if (string.IsNullOrWhiteSpace(inv.UserDeliver)) inv.UserDeliver = "Nguyễn Hoàng Nam";
+                if (string.IsNullOrWhiteSpace(inv.InvoiceNo)) inv.InvoiceNo = $"HD-2026-{inv.Id:D4}";
+                dirty = true;
+            }
+
+            // Đảm bảo mỗi phiếu mẫu có ít nhất 12 mã QR định danh từng sản phẩm gắn chặt vào các dòng hàng hóa
+            var currentQrCount = qrCountByInv.GetValueOrDefault(inv.IF_InvInNo, 0);
+            if (currentQrCount < 12 && invDtls.Count > 0)
+            {
+                var invShort = new string(inv.IF_InvInNo.Where(char.IsLetterOrDigit).ToArray());
+                var needed = 12 - currentQrCount;
+                for (int qIdx = 1; qIdx <= needed; qIdx++)
+                {
+                    var line = invDtls[(qIdx - 1) % invDtls.Count];
+                    var qrCode = $"QR-{invShort[^Math.Min(8, invShort.Length)..]}-{currentQrCount + qIdx:D3}";
+                    if (existingIdNos.Contains(qrCode)) continue;
+
+                    var pin = $"{(100000 + ((inv.Id * 7919 + qIdx * 104729) % 899999)):D6}";
+                    var isActivated = string.Equals(inv.IF_InvInStatus, "APPROVE", StringComparison.OrdinalIgnoreCase) && qIdx == 1;
+                    var isSold = string.Equals(inv.IF_InvInStatus, "APPROVE", StringComparison.OrdinalIgnoreCase) && qIdx is 2 or 3;
+
+                    var vid = new InvInventoryVerifiedID
+                    {
+                        IDNo = qrCode,
+                        PIN = pin,
+                        QR_PIN = $"{qrCode}|{pin}",
+                        NetworkID = inv.NetworkID ?? "NET001",
+                        OrgID = inv.OrgID ?? "ORG001",
+                        ProductCode = line.ProductCode,
+                        mp_ProductCode = line.ProductCode,
+                        mp_ProductCodeUser = line.UserProductCode ?? line.mp_ProductCodeUser,
+                        mp_ProductName = line.mp_ProductName ?? line.ProductCode,
+                        ProductionLotNo = line.LotNo,
+                        ProductionDate = line.ProductionDate,
+                        ShiftInCode = qIdx % 2 == 0 ? "CA2" : "CA1",
+                        UserKCS = "Nguyễn Văn KCS",
+                        BoxNo = $"BOX-{invShort[^Math.Min(6, invShort.Length)..]}-{(qIdx - 1) / 6 + 1:D2}",
+                        CanNo = $"CAN-{invShort[^Math.Min(6, invShort.Length)..]}-01",
+                        IF_InvInNo = inv.IF_InvInNo,
+                        InvInDTime = inv.InvInDTime ?? nowUtc,
+                        InvBy = inv.CreateBy ?? "seed",
+                        CustomerCode = inv.CustomerCode,
+                        mc_CustomerName = inv.mct_CustomerName,
+                        InvCode = inv.InvCodeIn,
+                        InvName = inv.mii_InvName,
+                        OrgID_Inv = inv.OrgID ?? "ORG001",
+                        mma_AreaCode = inv.AreaCode ?? "MB",
+                        FlagMap = "1",
+                        FlagPIN = "1",
+                        FlagBox = "1",
+                        FlagCan = "1",
+                        FlagSales = isSold || isActivated ? "1" : "0",
+                        FlagNG = "0",
+                        FlagUI = "1",
+                        FlagShow = "1",
+                        WarrantyDateStart = isActivated ? nowUtc : null,
+                        WarrantyNo = isActivated ? $"BH-{invShort[^4..]}-{qIdx:D3}" : null,
+                        PhoneNoUser = isActivated ? "0912345678" : null,
+                        IDType = "NORMAL",
+                        StampCode = qrCode,
+                        StampType = "ID",
+                        MapIDDTimeUTC = nowUtc,
+                        MapIDBy = "seed",
+                        CreateBy = "seed",
+                        CreateDTimeUTC = nowUtc,
+                        LUBy = "seed",
+                        LUDTimeUTC = nowUtc,
+                        LogLUBy = "seed",
+                        LogLUDTimeUTC = nowUtc
+                    };
+                    db.InventoryVerifiedIDs.Add(vid);
+                    existingIdNos.Add(qrCode);
+                    dirty = true;
+
+                    // Đồng bộ sang bảng Stamps để quét thử trên Cổng Xác Thực Công Khai trả kết quả chính hãng 100%
+                    var prod = products.FirstOrDefault(p =>
+                        string.Equals(p.ProductCode, line.ProductCode, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(p.Code, line.ProductCode, StringComparison.OrdinalIgnoreCase));
+                    if (prod != null && !existingStampQrIds.Contains(qrCode))
+                    {
+                        var batchCode = $"IN-{invShort[^Math.Min(8, invShort.Length)..]}-{prod.Code}";
+                        if (!existingBatches.TryGetValue(batchCode, out var batch))
+                        {
+                            batch = new StampBatch
+                            {
+                                Code = batchCode,
+                                ProductId = prod.Id,
+                                LotNo = line.LotNo ?? "L2026-001",
+                                MfgDate = DateTime.TryParse(line.ProductionDate, out var mDt) ? mDt : today.AddDays(-20),
+                                Quantity = 0,
+                                CreatedBy = "seed",
+                                LifecycleStatus = string.Equals(inv.IF_InvInStatus, "APPROVE", StringComparison.OrdinalIgnoreCase) ? "Printed" : "Generated",
+                                AssignedAreaCode = inv.AreaCode ?? "MB"
+                            };
+                            db.Batches.Add(batch);
+                            await db.SaveChangesAsync();
+                            existingBatches[batchCode] = batch;
+                        }
+                        db.Stamps.Add(new Stamp
+                        {
+                            QrId = qrCode,
+                            Pin = pin,
+                            BatchId = batch.Id,
+                            ProductId = prod.Id,
+                            Status = isActivated ? StampStatus.Activated : StampStatus.Generated,
+                            ActivatedAt = isActivated ? DateTime.UtcNow.AddDays(-2) : null,
+                            ActivatedPhone = isActivated ? "0912345678" : null
+                        });
+                        batch.Quantity++;
+                        existingStampQrIds.Add(qrCode);
+                    }
+                }
+            }
+        }
+
+        if (dirty) await db.SaveChangesAsync();
     }
 
     private const string LiveMiniStampBaseUrl = "https://ministamp-adcz.onrender.com";
