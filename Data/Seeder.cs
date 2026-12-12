@@ -10,6 +10,7 @@ public static class Seeder
     public static async Task SeedAsync(AppDbContext db)
     {
         await db.Database.EnsureCreatedAsync();
+        await VinaCore.Data.VinaEfSchemaHealer.EnsureSchemaAsync(db);
         await TurboBWave5Migration.EnsureSchemaAsync(db);
         await TurboBWave6Migration.EnsureSchemaAsync(db);
         await TurboBWave7Migration.EnsureSchemaAsync(db);
