@@ -23,6 +23,7 @@ import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import DashboardPage from './pages/DashboardPage'
 import DealerDistributionPage from './pages/DealerDistributionPage'
+import DealerDistributionDetailPage from './pages/DealerDistributionDetailPage'
 import FraudAndLifecyclePage from './pages/FraudAndLifecyclePage'
 import GenericModulePage from './pages/GenericModulePage'
 import InBrandAppPage from './pages/InBrandAppPage'
@@ -42,6 +43,7 @@ import StampBatchDetailPage from './pages/StampBatchDetailPage'
 import GenTimesDetailPage from './pages/GenTimesDetailPage'
 import ToolSupportAndDvpPage from './pages/ToolSupportAndDvpPage'
 import VerifyActivationPage from './pages/VerifyActivationPage'
+import VerifyActivationDetailPage from './pages/VerifyActivationDetailPage'
 
 const isPublicPath = (p) => p.startsWith('/public-verify') || p.startsWith('/scan')
 
@@ -392,6 +394,8 @@ function Shell({ user, ssoSession, onLogout }) {
     if (p === '/inventory-in' && loc.pathname.startsWith('/inventory-in/')) return true
     if (p === '/inventory-out' && loc.pathname.startsWith('/inventory-out/')) return true
     if (p === '/stamp-batches' && loc.pathname.startsWith('/stamp-batches/')) return true
+    if (p === '/dealer-distribution' && loc.pathname.startsWith('/dealer-distribution/')) return true
+    if (p === '/verify' && loc.pathname.startsWith('/verify-activation')) return true
     return loc.pathname === p && !itemsList.some(x => x.to === `${loc.pathname}${loc.search}`)
   }
 
@@ -410,6 +414,8 @@ function Shell({ user, ssoSession, onLogout }) {
       ['/inventory-out/', '/inventory-out'],
       ['/stamp-batches/', '/stamp-batches'],
       ['/gen-times/', '/stamp-batches?tab=gentimes'],
+      ['/dealer-distribution/', '/dealer-distribution'],
+      ['/verify-activation', '/verify'],
     ]
     for (const [prefix, targetTo] of prefixMap) {
       if (loc.pathname.startsWith(prefix)) {
@@ -774,7 +780,10 @@ export default function App() {
           <Route path="/inventory-out/new" element={<InventoryOutDetailPage mode="create" />} />
           <Route path="/inventory-out/:id" element={<InventoryOutDetailPage mode="detail" />} />
           <Route path="/dealer-distribution" element={<DealerDistributionPage />} />
+          <Route path="/dealer-distribution/:id" element={<DealerDistributionDetailPage />} />
           <Route path="/verify" element={<VerifyActivationPage />} />
+          <Route path="/verify-activation" element={<VerifyActivationPage />} />
+          <Route path="/verify-activation/:id" element={<VerifyActivationDetailPage />} />
           <Route path="/fraud-bi" element={<FraudAndLifecyclePage />} />
           <Route path="/printer-mng" element={<PrinterMngPage />} />
           <Route path="/job-sync" element={<JobSyncAndIntegrationPage />} />

@@ -288,10 +288,12 @@ export const api = {
   activateStamp: (code, phone) => apiFetch(`/verify/${encodeURIComponent(code)}/activate`, { method: 'POST', body: { phone } }),
   spinStamp: (code) => apiFetch(`/verify/${encodeURIComponent(code)}/spin`, { method: 'POST' }),
   verifiedIds: (f) => apiFetch('/inventory-verified-id' + qs(f)).then(extractList),
+  verifiedIdGet: (id) => apiFetch(`/inventory-verified-id/${id}`),
   verifiedIdCreate: (b) => apiFetch('/inventory-verified-id', { method: 'POST', body: b }),
   verifiedIdUpdate: (id, b) => apiFetch(`/inventory-verified-id/${id}`, { method: 'PUT', body: b }),
   verifiedIdActivate: (id, b) => apiFetch(`/inventory-verified-id/${id}/activate-warranty`, { method: 'POST', body: b }),
   verifiedIdCheckArea: (f) => apiFetch('/inventory-verified-id/check-area' + qs(f)),
+  verifiedIdCheckAreaByProduct: (productId) => apiFetch('/verified-ids/check-area' + qs({ productId })),
   verifiedIdDelete: (id) => apiFetch(`/inventory-verified-id/${id}`, { method: 'DELETE' }),
   gpsSearches: (f) => apiFetch('/gps-searches' + qs(f)).then(extractList),
 

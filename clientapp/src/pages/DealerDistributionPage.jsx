@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, exportRowsCsv, fmtDate, fmtMoney, fmtNum, addDaysIso } from '../api'
-import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
 
@@ -14,11 +14,11 @@ export default function DealerDistributionPage() {
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
 
   return (
-    <div className="card">
+    <div className="card" data-no-row-detail="true">
       <div className="card-header">
         <div>
           <h2 className="card-title">Đơn đặt hàng Tem · Phân phối Đại lý &amp; Khuyến mãi</h2>
-          <div className="muted">Quản lý đơn đặt hàng tem đa dòng, đơn hàng tạm và chương trình khuyến mãi đại lý</div>
+          <div className="muted">Quản lý đơn đặt hàng tem đa dòng, đơn hàng tạm và chương trình khuyến mãi đại lý · Bấm dòng bất kỳ để mở hồ sơ phân phối toàn màn hình</div>
         </div>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
@@ -35,10 +35,10 @@ export default function DealerDistributionPage() {
 }
 
 function OrderSrTab({ flash }) {
+  const nav = useNavigate()
   const [rows, setRows] = useState([])
   const [filter, setFilter] = useState({ orderNo: '', orderStatus: '' })
   const [showCreate, setShowCreate] = useState(false)
-  const [detailOrderNo, setDetailOrderNo] = useState(null)
 
   const load = async (f = filter) => {
     try {
@@ -97,7 +97,7 @@ function OrderSrTab({ flash }) {
       </div>
 
       <div className="table-wrap">
-        <table>
+        <table data-no-row-detail="true">
           <thead>
             <tr>
               <th>Số đơn hàng</th>
@@ -111,23 +111,29 @@ function OrderSrTab({ flash }) {
           </thead>
           <tbody>
             {rows.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Chưa có đơn đặt hàng tem.</td></tr>}
-            {rows.map(o => (
-              <tr key={o.orderNo || o.id} className="clickable" onClick={() => setDetailOrderNo(o.orderNo)}>
-                <td className="mono"><b>{o.orderNo}</b></td>
-                <td><b>{o.customerCode || '—'}</b> {o.customerName ? `· ${o.customerName}` : ''}</td>
-                <td>{fmtDate(o.estimatedDeliverDate)}</td>
-                <td className="right">{fmtMoney(o.totalValOrderAppr)}</td>
-                <td className="right">{fmtMoney(o.totalValPmt)}</td>
-                <td><StatusBadge value={o.orderStatus} /></td>
-                <td><button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setDetailOrderNo(o.orderNo) }}>Chi tiết / Duyệt</button></td>
-              </tr>
-            ))}
+            {rows.map(o => {
+              const targetUrl = `/dealer-distribution/${encodeURIComponent(o.orderNo)}?type=ordersr`
+              return (
+                <tr key={o.orderNo || o.id} className="clickable" data-no-row-detail="true" onClick={() => nav(targetUrl)}>
+                  <td className="mono">
+                    <Link to={targetUrl} onClick={e => e.stopPropagation()} style={{ color: 'var(--brand)', fontWeight: 700, textDecoration: 'none' }}>
+                      {o.orderNo}
+                    </Link>
+                  </td>
+                  <td><b>{o.customerCode || '—'}</b> {o.customerName ? `· ${o.customerName}` : ''}</td>
+                  <td>{fmtDate(o.estimatedDeliverDate)}</td>
+                  <td className="right">{fmtMoney(o.totalValOrderAppr)}</td>
+                  <td className="right">{fmtMoney(o.totalValPmt)}</td>
+                  <td><StatusBadge value={o.orderStatus} /></td>
+                  <td><button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); nav(targetUrl) }}>Chi tiết</button></td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
 
       {showCreate && <OrderSrCreateModal onClose={() => setShowCreate(false)} onSaved={(no) => { setShowCreate(false); flash(true, `Đã tạo đơn đặt hàng tem ${no}!`); load(filter) }} />}
-      {detailOrderNo && <OrderSrDetailModal orderNo={detailOrderNo} onClose={() => setDetailOrderNo(null)} onChanged={(t) => { if (t) flash(true, t); load(filter) }} />}
     </div>
   )
 }
@@ -294,89 +300,11 @@ function OrderSrCreateModal({ onClose, onSaved }) {
   )
 }
 
-function OrderSrDetailModal({ orderNo, onClose, onChanged }) {
-  const [data, setData] = useState(null)
-  const [err, setErr] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  const load = async () => {
-    try { setData(await api.orderSrGet(orderNo)) }
-    catch (e) { setErr(e.message) }
-  }
-  useEffect(() => { load() }, [orderNo])
-
-  const o = data?.order
-  const dtls = data?.details || []
-
-  const changeStatus = async (st) => {
-    setBusy(true); setErr('')
-    try {
-      await api.orderSrStatus(orderNo, st)
-      onChanged(`Đã chuyển trạng thái đơn ${orderNo} -> ${st}!`)
-      load()
-    } catch (e) { setErr(e.message) }
-    finally { setBusy(false) }
-  }
-
-  const stepIdx = !o ? 0 : o.orderStatus === 'APPROVE' ? 3 : 1
-
-  return (
-    <Modal title={`Chi tiết Đơn hàng tem ${orderNo}`} size="wide" onClose={onClose} footer={
-      o && (
-        <>
-          <button type="button" className="btn ghost sm no-print" onClick={() => window.print()}><Icon name="printer" size={14} /> In đơn hàng</button>
-          {o.orderStatus === 'PENDING' && (
-            <>
-              <button type="button" className="btn success sm" disabled={busy} onClick={() => changeStatus('APPROVE')}>Duyệt đơn</button>
-              <button type="button" className="btn warning sm" disabled={busy} onClick={() => changeStatus('CANCEL')}>Hủy đơn</button>
-            </>
-          )}
-          <button type="button" className="btn danger sm no-print" disabled={busy} onClick={async () => {
-            setBusy(true)
-            try { await api.orderSrDelete(orderNo); onChanged(`Đã xóa đơn ${orderNo}!`); onClose() }
-            catch (e) { setErr(e.message); setBusy(false) }
-          }}>Xóa đơn</button>
-          <button type="button" className="btn gray sm no-print" onClick={onClose}>Đóng</button>
-        </>
-      )
-    }>
-      {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
-      {!o ? <p className="muted">Đang tải...</p> : (
-        <>
-          <WorkflowStepper steps={['Tiếp nhận đơn', 'Xác nhận mẫu tem', 'Duyệt & Xuất kho', 'Hoàn tất']} currentIdx={stepIdx} />
-          <div className="dl">
-            <div className="dl-item"><span className="k">Số đơn hàng</span><span className="v mono">{o.orderNo}</span></div>
-            <div className="dl-item"><span className="k">Khách hàng / ĐL</span><span className="v">{o.customerName} ({o.customerCode})</span></div>
-            <div className="dl-item"><span className="k">Tổng giá trị</span><span className="v">{fmtMoney(o.totalValOrderAppr)}</span></div>
-            <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={o.orderStatus} /></span></div>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Mã mẫu tem</th><th>Tên mẫu tem</th><th className="right">SL đặt</th><th className="right">Đơn giá</th><th className="right">Thành tiền</th></tr></thead>
-              <tbody>
-                {dtls.map(d => (
-                  <tr key={d.id}>
-                    <td className="mono">{d.productCode}</td>
-                    <td>{d.productName}</td>
-                    <td className="right">{fmtNum(d.qtyOrd)}</td>
-                    <td className="right">{fmtMoney(d.upActual)}</td>
-                    <td className="right">{fmtMoney(d.tpAppr)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-    </Modal>
-  )
-}
-
 function OrderTempTab({ flash }) {
+  const nav = useNavigate()
   const [rows, setRows] = useState([])
   const [filter, setFilter] = useState({ q: '', orderStatus: '' })
   const [showCreate, setShowCreate] = useState(false)
-  const [detailId, setDetailId] = useState(null)
 
   const load = async (f = filter) => {
     try { const r = await api.orderTemps(f); setRows(r.items) }
@@ -434,31 +362,38 @@ function OrderTempTab({ flash }) {
       </div>
 
       <div className="table-wrap">
-        <table>
+        <table data-no-row-detail="true">
           <thead><tr><th>Số đơn hàng</th><th>Khách hàng</th><th>Ngày giao DK</th><th className="right">Tổng tiền</th><th className="right">Đã TT</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
           <tbody>
             {rows.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Chưa có đơn hàng tạm.</td></tr>}
-            {rows.map(r => (
-              <tr key={r.id} className="clickable" onClick={() => setDetailId(r.id)}>
-                <td className="mono"><b>{r.orderNo}</b></td>
-                <td>{r.customerName || r.customerCode || '—'}</td>
-                <td>{fmtDate(r.estimatedDeliverDate)}</td>
-                <td className="right">{fmtMoney(r.totalValOrderAppr ?? r.totalValOrderApprAfterDiffer)}</td>
-                <td className="right">{fmtMoney(r.totalValPmt)}</td>
-                <td><StatusBadge value={r.orderStatus} /></td>
-                <td>
-                  <div className="row" onClick={e => e.stopPropagation()}>
-                    <button type="button" className="btn ghost xs" onClick={() => setDetailId(r.id)}>Chi tiết</button>
-                    {r.orderStatus === 'PENDING' && (
-                      <button type="button" className="btn success xs" onClick={async () => {
-                        try { await api.orderTempApprove(r.id, 'Duyệt đơn tạm'); flash(true, `Đã duyệt ${r.orderNo}!`); load(filter) }
-                        catch (e) { flash(false, e.message) }
-                      }}>Duyệt</button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {rows.map(r => {
+              const targetUrl = `/dealer-distribution/${r.id}?type=ordertemp`
+              return (
+                <tr key={r.id} className="clickable" data-no-row-detail="true" onClick={() => nav(targetUrl)}>
+                  <td className="mono">
+                    <Link to={targetUrl} onClick={e => e.stopPropagation()} style={{ color: 'var(--brand)', fontWeight: 700, textDecoration: 'none' }}>
+                      {r.orderNo}
+                    </Link>
+                  </td>
+                  <td>{r.customerName || r.customerCode || '—'}</td>
+                  <td>{fmtDate(r.estimatedDeliverDate)}</td>
+                  <td className="right">{fmtMoney(r.totalValOrderAppr ?? r.totalValOrderApprAfterDiffer)}</td>
+                  <td className="right">{fmtMoney(r.totalValPmt)}</td>
+                  <td><StatusBadge value={r.orderStatus} /></td>
+                  <td>
+                    <div className="row" onClick={e => e.stopPropagation()}>
+                      <button type="button" className="btn ghost xs" onClick={() => nav(targetUrl)}>Chi tiết</button>
+                      {r.orderStatus === 'PENDING' && (
+                        <button type="button" className="btn success xs" onClick={async () => {
+                          try { await api.orderTempApprove(r.id, 'Duyệt đơn tạm'); flash(true, `Đã duyệt ${r.orderNo}!`); load(filter) }
+                          catch (e) { flash(false, e.message) }
+                        }}>Duyệt</button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -467,13 +402,6 @@ function OrderTempTab({ flash }) {
         <OrderTempCreateModal
           onClose={() => setShowCreate(false)}
           onSaved={(ord) => { setShowCreate(false); flash(true, `Đã tạo đơn hàng tạm ${ord.orderNo}!`); load(filter) }}
-        />
-      )}
-      {detailId && (
-        <OrderTempDetailModal
-          id={detailId}
-          onClose={() => setDetailId(null)}
-          onChanged={(text) => { if (text) flash(true, text); load(filter) }}
         />
       )}
     </div>
@@ -557,92 +485,11 @@ function OrderTempCreateModal({ onClose, onSaved }) {
   )
 }
 
-function OrderTempDetailModal({ id, onClose, onChanged }) {
-  const [item, setItem] = useState(null)
-  const [editing, setEditing] = useState(false)
-  const [patch, setPatch] = useState({})
-  const [err, setErr] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  const load = async () => {
-    try {
-      const r = await api.orderTempGet(id)
-      setItem(r)
-      setPatch({
-        CustomerName: r.customerName || '',
-        EstimatedDeliverDate: r.estimatedDeliverDate || '',
-        TotalValOrderApprAfterDiffer: r.totalValOrderApprAfterDiffer ?? r.totalValOrderAppr ?? 0,
-        TotalValPmt: r.totalValPmt ?? 0,
-        Remark: r.remark || '',
-      })
-    } catch (e) { setErr(e.message) }
-  }
-  useEffect(() => { load() }, [id])
-
-  const act = async (fn, okText) => {
-    setBusy(true); setErr('')
-    try { await fn(); onChanged(okText); load() }
-    catch (e) { setErr(e.message) }
-    finally { setBusy(false) }
-  }
-
-  return (
-    <Modal title={item ? `Chi tiết Đơn hàng tạm ${item.orderNo}` : 'Chi tiết Đơn hàng tạm'} size="wide" onClose={onClose} footer={
-      item && (
-        <>
-          {item.orderStatus === 'PENDING' && (
-            <>
-              <button type="button" className="btn ghost sm" onClick={() => setEditing(v => !v)}>{editing ? 'Hủy sửa' : 'Sửa đơn'}</button>
-              <button type="button" className="btn success sm" disabled={busy} onClick={() => act(() => api.orderTempApprove(id, 'Duyệt đơn tạm'), `Đã duyệt đơn ${item.orderNo}!`)}>Duyệt đơn</button>
-              <button type="button" className="btn warning sm" disabled={busy} onClick={() => act(() => api.orderTempUpdate(id, { OrderStatus: 'CANCEL' }), `Đã hủy đơn ${item.orderNo}!`)}>Hủy đơn</button>
-              <button type="button" className="btn danger sm" disabled={busy} onClick={() => act(async () => { await api.orderTempBatchDelete([id]); onClose() }, `Đã xóa đơn ${item.orderNo}!`)}>Xóa</button>
-            </>
-          )}
-          <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
-        </>
-      )
-    }>
-      {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
-      {!item ? <p className="muted">Đang tải...</p> : (
-        <>
-          <div className="dl">
-            <div className="dl-item"><span className="k">Số đơn hàng</span><span className="v mono">{item.orderNo}</span></div>
-            <div className="dl-item"><span className="k">Mã hệ thống</span><span className="v mono">{item.orderSRNoSys}</span></div>
-            <div className="dl-item"><span className="k">Khách hàng / ĐL</span><span className="v">{item.customerName || '—'} ({item.customerCode || '—'})</span></div>
-            <div className="dl-item"><span className="k">Liên hệ</span><span className="v">{item.customerContactName || '—'} · {item.customerContactPhone || '—'}</span></div>
-            <div className="dl-item"><span className="k">Ngày giao dự kiến</span><span className="v">{fmtDate(item.estimatedDeliverDate)}</span></div>
-            <div className="dl-item"><span className="k">Tổng giá trị</span><span className="v"><b>{fmtMoney(item.totalValOrderApprAfterDiffer ?? item.totalValOrderAppr)}</b></span></div>
-            <div className="dl-item"><span className="k">Phải thu / Đã TT / Còn lại</span><span className="v tnum">{fmtMoney(item.totalValReceivables)} / {fmtMoney(item.totalValPmt)} / {fmtMoney(item.totalValRemain)}</span></div>
-            <div className="dl-item"><span className="k">Trạng thái đơn / TT</span><span className="v"><StatusBadge value={item.orderStatus} /> <StatusBadge value={item.paymentStatus} /></span></div>
-            <div className="dl-item" style={{ gridColumn: '1 / -1' }}><span className="k">Ghi chú</span><span className="v">{item.remark || '—'}</span></div>
-          </div>
-
-          {editing && (
-            <div className="card" style={{ background: 'var(--surface-subtle)' }}>
-              <div className="form-grid">
-                <div><label>Tên khách hàng</label><input value={patch.CustomerName} onChange={e => setPatch(p => ({ ...p, CustomerName: e.target.value }))} /></div>
-                <div><label>Ngày giao DK</label><input type="date" value={patch.EstimatedDeliverDate} onChange={e => setPatch(p => ({ ...p, EstimatedDeliverDate: e.target.value }))} /></div>
-                <div><label>Tổng giá trị (VNĐ)</label><input type="number" min="0" value={patch.TotalValOrderApprAfterDiffer} onChange={e => setPatch(p => ({ ...p, TotalValOrderApprAfterDiffer: Number(e.target.value) }))} /></div>
-                <div><label>Đã thanh toán (VNĐ)</label><input type="number" min="0" value={patch.TotalValPmt} onChange={e => setPatch(p => ({ ...p, TotalValPmt: Number(e.target.value) }))} /></div>
-                <div style={{ gridColumn: '1 / -1' }}><label>Ghi chú</label><input value={patch.Remark} onChange={e => setPatch(p => ({ ...p, Remark: e.target.value }))} /></div>
-              </div>
-              <button type="button" className="btn sm" disabled={busy} onClick={() => act(async () => {
-                await api.orderTempUpdate(id, patch)
-                setEditing(false)
-              }, `Đã cập nhật đơn ${item.orderNo}!`)}>Lưu thay đổi</button>
-            </div>
-          )}
-        </>
-      )}
-    </Modal>
-  )
-}
-
 function PromotionsTab({ flash }) {
+  const nav = useNavigate()
   const [rows, setRows] = useState([])
   const [filter, setFilter] = useState({ q: '', prmStatus: '' })
   const [showCreate, setShowCreate] = useState(false)
-  const [detailItem, setDetailItem] = useState(null)
   const [editItem, setEditItem] = useState(null)
 
   const load = async (f = filter) => {
@@ -702,26 +549,33 @@ function PromotionsTab({ flash }) {
       </div>
 
       <div className="table-wrap">
-        <table>
+        <table data-no-row-detail="true">
           <thead><tr><th>Mã CT</th><th>Tên chương trình KM</th><th>Loại KM</th><th className="right">Ngân sách</th><th>Hiệu lực</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
           <tbody>
             {rows.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Chưa có chương trình khuyến mãi.</td></tr>}
-            {rows.map(p => (
-              <tr key={p.id} className="clickable" onClick={() => setDetailItem(p)}>
-                <td className="mono"><b>{p.prmCode}</b></td>
-                <td>{p.prmName}</td>
-                <td><span className="pill">{p.prmMainType}</span></td>
-                <td className="right">{fmtMoney(p.budgetVal)}</td>
-                <td>{fmtDate(p.effDTimeStart)} → {fmtDate(p.effDTimeEnd)}</td>
-                <td><StatusBadge value={p.prmStatus} /></td>
-                <td>
-                  <div className="row" onClick={e => e.stopPropagation()}>
-                    <button type="button" className="btn ghost xs" onClick={() => setDetailItem(p)}>Chi tiết</button>
-                    <button type="button" className="btn ghost xs" onClick={() => setEditItem(p)}>Sửa</button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {rows.map(p => {
+              const targetUrl = `/dealer-distribution/${p.id}?type=promo`
+              return (
+                <tr key={p.id} className="clickable" data-no-row-detail="true" onClick={() => nav(targetUrl)}>
+                  <td className="mono">
+                    <Link to={targetUrl} onClick={e => e.stopPropagation()} style={{ color: 'var(--brand)', fontWeight: 700, textDecoration: 'none' }}>
+                      {p.prmCode}
+                    </Link>
+                  </td>
+                  <td>{p.prmName}</td>
+                  <td><span className="pill">{p.prmMainType}</span></td>
+                  <td className="right">{fmtMoney(p.budgetVal)}</td>
+                  <td>{fmtDate(p.effDTimeStart)} → {fmtDate(p.effDTimeEnd)}</td>
+                  <td><StatusBadge value={p.prmStatus} /></td>
+                  <td>
+                    <div className="row" onClick={e => e.stopPropagation()}>
+                      <button type="button" className="btn ghost xs" onClick={() => nav(targetUrl)}>Chi tiết</button>
+                      <button type="button" className="btn ghost xs" onClick={() => setEditItem(p)}>Sửa</button>
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -737,14 +591,6 @@ function PromotionsTab({ flash }) {
           item={editItem}
           onClose={() => setEditItem(null)}
           onSaved={() => { setEditItem(null); flash(true, 'Đã cập nhật chương trình khuyến mãi!'); load(filter) }}
-        />
-      )}
-      {detailItem && (
-        <PromotionDetailModal
-          item={detailItem}
-          onClose={() => setDetailItem(null)}
-          onEdit={() => { setEditItem(detailItem); setDetailItem(null) }}
-          onChanged={(text) => { setDetailItem(null); flash(true, text); load(filter) }}
         />
       )}
     </div>
@@ -830,54 +676,6 @@ function PromotionModal({ item, onClose, onSaved }) {
           <div style={{ gridColumn: '1 / -1' }}><label>Ghi chú / Điều kiện áp dụng</label><input value={f.remark} onChange={e => setF(p => ({ ...p, remark: e.target.value }))} /></div>
         </div>
       </form>
-    </Modal>
-  )
-}
-
-function PromotionDetailModal({ item, onClose, onEdit, onChanged }) {
-  const [err, setErr] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  const toggleStatus = async () => {
-    setBusy(true); setErr('')
-    const next = item.prmStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
-    try {
-      await api.promotionUpdate(item.id, { PRMStatus: next })
-      onChanged(`Đã chuyển trạng thái ${item.prmCode} sang ${next === 'ACTIVE' ? 'Hiệu lực' : 'Ngưng'}!`)
-    } catch (e) { setErr(e.message); setBusy(false) }
-  }
-
-  const remove = async () => {
-    setBusy(true); setErr('')
-    try {
-      await api.promotionDelete(item.id)
-      onChanged(`Đã xóa chương trình ${item.prmCode}!`)
-    } catch (e) { setErr(e.message); setBusy(false) }
-  }
-
-  return (
-    <Modal title={`Chi tiết Chương trình KM ${item.prmCode}`} size="wide" onClose={onClose} footer={
-      <>
-        <button type="button" className="btn ghost sm" onClick={onEdit}>Chỉnh sửa</button>
-        <button type="button" className="btn warning sm" disabled={busy} onClick={toggleStatus}>
-          {item.prmStatus === 'ACTIVE' ? 'Tạm ngưng' : 'Kích hoạt lại'}
-        </button>
-        <button type="button" className="btn danger sm" disabled={busy} onClick={remove}>Xóa</button>
-        <button type="button" className="btn gray sm" onClick={onClose}>Đóng</button>
-      </>
-    }>
-      {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
-      <div className="dl">
-        <div className="dl-item"><span className="k">Mã chương trình</span><span className="v mono">{item.prmCode}</span></div>
-        <div className="dl-item"><span className="k">Mã hệ thống</span><span className="v mono">{item.prmCodeSys || '—'}</span></div>
-        <div className="dl-item"><span className="k">Tên chương trình</span><span className="v"><b>{item.prmName}</b></span></div>
-        <div className="dl-item"><span className="k">Loại / Hình thức</span><span className="v">{item.prmMainType} · {item.prmPrdType}</span></div>
-        <div className="dl-item"><span className="k">Ngân sách</span><span className="v tnum">{fmtMoney(item.budgetVal)}</span></div>
-        <div className="dl-item"><span className="k">Thời gian hiệu lực</span><span className="v">{fmtDate(item.effDTimeStart)} → {fmtDate(item.effDTimeEnd)}</span></div>
-        <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={item.prmStatus} /></span></div>
-        <div className="dl-item"><span className="k">Cộng dồn nhiều mức</span><span className="v">{item.flagMulti === '1' ? 'Có' : 'Không'}</span></div>
-        <div className="dl-item" style={{ gridColumn: '1 / -1' }}><span className="k">Ghi chú</span><span className="v">{item.remark || '—'}</span></div>
-      </div>
     </Modal>
   )
 }

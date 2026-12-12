@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, exportRowsCsv, fmtDate, fmtDateTime } from '../api'
 import { Flash, Modal, Pager, PromoNotice, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
 import PublicVerifyPortalPage from './PublicVerifyPortalPage'
@@ -10,11 +11,11 @@ export default function VerifyActivationPage() {
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
 
   return (
-    <div className="card">
+    <div className="card" data-no-row-detail="true">
       <div className="card-header">
         <div>
           <h2 className="card-title">Kích hoạt Bảo hành · Tra cứu QR · Kiểm tra Lấn vùng</h2>
-          <div className="muted">Quét mã QR xác thực chính hãng, kích hoạt bảo hành điện tử, vòng quay may mắn &amp; kiểm tra địa bàn phân phối GPS</div>
+          <div className="muted">Quét mã QR xác thực chính hãng, kích hoạt bảo hành điện tử, vòng quay may mắn &amp; kiểm tra địa bàn phân phối GPS · Bấm dòng bất kỳ để mở hồ sơ truy vết toàn màn hình</div>
         </div>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
@@ -33,6 +34,7 @@ export default function VerifyActivationPage() {
 }
 
 function QrVerifyTab({ flash }) {
+  const nav = useNavigate()
   const [code, setCode] = useState('')
   const [res, setRes] = useState(null)
   const [phone, setPhone] = useState('0912345678')
@@ -103,11 +105,31 @@ function QrVerifyTab({ flash }) {
           />
         </div>
         <button type="button" className="btn sm" onClick={() => doVerify(code)}>Kiểm tra QR</button>
+        {code.trim() && (
+          <button
+            type="button"
+            className="btn ghost sm"
+            onClick={() => nav(`/verify-activation/${encodeURIComponent(code.trim())}?type=qr`)}
+          >
+            Hồ sơ truy vết đầy đủ →
+          </button>
+        )}
       </div>
 
       {res && (
         <div className="card" style={{ borderLeft: `5px solid ${res.genuine ? 'var(--success)' : 'var(--danger)'}` }}>
-          <h3 style={{ margin: '0 0 6px', color: res.genuine ? 'var(--success)' : 'var(--danger)' }}>{res.title}</h3>
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginBottom: 6 }}>
+            <h3 style={{ margin: 0, color: res.genuine ? 'var(--success)' : 'var(--danger)' }}>{res.title}</h3>
+            {code.trim() && (
+              <button
+                type="button"
+                className="btn ghost xs"
+                onClick={() => nav(`/verify-activation/${encodeURIComponent(code.trim())}?type=qr`)}
+              >
+                Chi tiết truy vết &amp; Anti-Fraud →
+              </button>
+            )}
+          </div>
           <p style={{ margin: '0 0 10px' }}>{res.message}</p>
           {res.warnings?.length > 0 && (
             <ul style={{ margin: '0 0 10px', paddingLeft: 18 }}>
@@ -145,6 +167,7 @@ function QrVerifyTab({ flash }) {
 }
 
 function VerifiedIdsTab({ flash }) {
+  const nav = useNavigate()
   const [rows, setRows] = useState([])
   const [filter, setFilter] = useState({ idNo: '', productCode: '' })
   const [page, setPage] = useState(1)
@@ -220,19 +243,27 @@ function VerifiedIdsTab({ flash }) {
             <button type="button" className="btn gray xs" onClick={() => setAreaAlerts(null)}>Đóng</button>
           </div>
           <div className="table-wrap">
-            <table>
-              <thead><tr><th>IDNo</th><th>Sản phẩm</th><th>Đại lý</th><th>Vùng xuất</th><th>Vùng quét</th><th>Cảnh báo</th></tr></thead>
+            <table data-no-row-detail="true">
+              <thead><tr><th>IDNo</th><th>Sản phẩm</th><th>Đại lý</th><th>Vùng xuất</th><th>Vùng quét</th><th>Cảnh báo</th><th>Thao tác</th></tr></thead>
               <tbody>
-                {areaAlerts.map((a, i) => (
-                  <tr key={i}>
-                    <td className="mono">{a.idNo}</td>
-                    <td>{a.productName || a.productCode}</td>
-                    <td>{a.customerName || a.customerCode || '—'}</td>
-                    <td>{a.mma_AreaName || '—'}</td>
-                    <td>{a.areaName || '—'}</td>
-                    <td><span className={`badge ${a.isOutOfArea ? 'danger' : 'success'}`}>{a.isOutOfArea ? 'LẤN VÙNG' : 'Đúng vùng'}</span></td>
-                  </tr>
-                ))}
+                {areaAlerts.map((a, i) => {
+                  const targetUrl = `/verify-activation/${encodeURIComponent(a.idNo)}?type=qr`
+                  return (
+                    <tr key={i} className="clickable" data-no-row-detail="true" onClick={() => nav(targetUrl)}>
+                      <td className="mono">
+                        <Link to={targetUrl} onClick={e => e.stopPropagation()} style={{ color: 'var(--brand)', fontWeight: 700, textDecoration: 'none' }}>
+                          {a.idNo}
+                        </Link>
+                      </td>
+                      <td>{a.productName || a.productCode}</td>
+                      <td>{a.customerName || a.customerCode || '—'}</td>
+                      <td>{a.mma_AreaName || '—'}</td>
+                      <td>{a.areaName || '—'}</td>
+                      <td><span className={`badge ${a.isOutOfArea ? 'danger' : 'success'}`}>{a.isOutOfArea ? 'LẤN VÙNG' : 'Đúng vùng'}</span></td>
+                      <td><button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); nav(targetUrl) }}>Chi tiết</button></td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -240,32 +271,45 @@ function VerifiedIdsTab({ flash }) {
       )}
 
       <div className="table-wrap">
-        <table>
-          <thead><tr><th>IDNo</th><th>Sản phẩm</th><th>Đại lý / KH</th><th>Kho</th><th>Số BH</th><th>SĐT kích hoạt</th><th>Vùng quét</th><th>Thao tác</th></tr></thead>
+        <table data-no-row-detail="true">
+          <thead><tr><th>IDNo</th><th>Sản phẩm</th><th>Đại lý / KH</th><th>Kho</th><th>Số BH</th><th>SĐT kích hoạt</th><th>Vùng quét</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 18 }}>Chưa có tem xác thực kho.</td></tr>}
-            {rows.slice((page - 1) * pageSize, page * pageSize).map(v => (
-              <tr key={v.id}>
-                <td className="mono"><b>{v.idNo}</b></td>
-                <td>{v.mp_ProductName || v.productCode}</td>
-                <td>{v.mc_CustomerName || v.customerName || v.customerCode || '—'}</td>
-                <td className="mono">{v.invCode || '—'}</td>
-                <td className="mono">{v.warrantyNo || '—'}</td>
-                <td>{v.phoneNoUser || '—'}</td>
-                <td>{v.areaName || v.mma_AreaName || '—'}</td>
-                <td>
-                  <div className="row">
-                    {!v.warrantyDateStart && (
-                      <button type="button" className="btn success xs" onClick={() => setActModal(v)}>Kích hoạt BH</button>
-                    )}
-                    <button type="button" className="btn danger xs" onClick={async () => {
-                      try { await api.verifiedIdDelete(v.id); flash(true, 'Đã xóa tem xác thực.'); load(filter) }
-                      catch (e) { flash(false, e.message) }
-                    }}>Xóa</button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {rows.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 18 }}>Chưa có tem xác thực kho.</td></tr>}
+            {rows.slice((page - 1) * pageSize, page * pageSize).map(v => {
+              const targetUrl = `/verify-activation/${v.id}?type=verified`
+              return (
+                <tr key={v.id} className="clickable" data-no-row-detail="true" onClick={() => nav(targetUrl)}>
+                  <td className="mono">
+                    <Link to={targetUrl} onClick={e => e.stopPropagation()} style={{ color: 'var(--brand)', fontWeight: 700, textDecoration: 'none' }}>
+                      {v.idNo}
+                    </Link>
+                  </td>
+                  <td>{v.mp_ProductName || v.productCode}</td>
+                  <td>{v.mc_CustomerName || v.customerName || v.customerCode || '—'}</td>
+                  <td className="mono">{v.invCode || '—'}</td>
+                  <td className="mono">{v.warrantyNo || '—'}</td>
+                  <td>{v.phoneNoUser || '—'}</td>
+                  <td>{v.areaName || v.mma_AreaName || '—'}</td>
+                  <td>
+                    <span className={`badge ${v.flagNG === '1' ? 'danger' : v.warrantyDateStart ? 'success' : 'primary'}`}>
+                      {v.flagNG === '1' ? 'Đã chặn (NG)' : v.warrantyDateStart ? 'Đã KH BH' : 'Hợp lệ'}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="row" onClick={e => e.stopPropagation()}>
+                      <button type="button" className="btn ghost xs" onClick={() => nav(targetUrl)}>Chi tiết</button>
+                      {!v.warrantyDateStart && (
+                        <button type="button" className="btn success xs" onClick={() => setActModal(v)}>Kích hoạt BH</button>
+                      )}
+                      <button type="button" className="btn danger xs" onClick={async () => {
+                        try { await api.verifiedIdDelete(v.id); flash(true, 'Đã xóa tem xác thực.'); load(filter) }
+                        catch (e) { flash(false, e.message) }
+                      }}>Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -364,6 +408,7 @@ function ActivateWarrantyModal({ item, onClose, onSaved }) {
 }
 
 function GpsHistoryTab({ flash }) {
+  const nav = useNavigate()
   const [rows, setRows] = useState([])
   const [productId, setProductId] = useState('')
   const [page, setPage] = useState(1)
@@ -414,19 +459,31 @@ function GpsHistoryTab({ flash }) {
         <button type="button" className="btn ghost sm" onClick={() => exportRowsCsv('LichSuQuetGPS.csv', rows)}>Xuất CSV</button>
       </div>
       <div className="table-wrap">
-        <table>
-          <thead><tr><th>ProductId / QR</th><th>Địa điểm GPS</th><th>Tỉnh/TP</th><th>Lat / Long</th><th>Thời gian quét</th></tr></thead>
+        <table data-no-row-detail="true">
+          <thead><tr><th>ProductId / QR</th><th>Vị trí IP / Địa điểm</th><th>Địa chỉ IP</th><th>Tọa độ GPS (Lat / Long)</th><th>Thời gian quét</th><th>Thao tác</th></tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={5} className="center muted" style={{ padding: 18 }}>Chưa có lịch sử quét GPS.</td></tr>}
-            {rows.slice((page - 1) * pageSize, page * pageSize).map(g => (
-              <tr key={g.id}>
-                <td className="mono">{g.productId}</td>
-                <td>{g.address || g.location || '—'}</td>
-                <td>{g.provinceName || '—'}</td>
-                <td className="mono">{g.latitude ?? '—'}, {g.longitude ?? '—'}</td>
-                <td>{fmtDateTime(g.searchDTimeUTC || g.createDTimeUTC)}</td>
-              </tr>
-            ))}
+            {rows.length === 0 && <tr><td colSpan={6} className="center muted" style={{ padding: 18 }}>Chưa có lịch sử quét GPS.</td></tr>}
+            {rows.slice((page - 1) * pageSize, page * pageSize).map(g => {
+              const targetUrl = `/verify-activation/${g.id}?type=gps`
+              return (
+                <tr key={g.id} className="clickable" data-no-row-detail="true" onClick={() => nav(targetUrl)}>
+                  <td className="mono">
+                    <Link to={targetUrl} onClick={e => e.stopPropagation()} style={{ color: 'var(--brand)', fontWeight: 700, textDecoration: 'none' }}>
+                      {g.productId}
+                    </Link>
+                  </td>
+                  <td>{g.ipLocation || g.address || g.location || '—'}</td>
+                  <td className="mono">{g.ipAdress || g.provinceName || '—'}</td>
+                  <td className="mono">{g.locationX ?? g.latitude ?? '—'}, {g.locationY ?? g.longitude ?? '—'}</td>
+                  <td>{fmtDateTime(g.searchDTimeUTC || g.createDTimeUTC)}</td>
+                  <td>
+                    <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); nav(targetUrl) }}>
+                      Chi tiết
+                    </button>
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
