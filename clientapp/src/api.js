@@ -224,6 +224,7 @@ export const api = {
   // Batches / Stamps / GenTimes / Secret / Box
   batches: () => apiFetch('/batches').then(extractList),
   batchGet: (id) => apiFetch(`/batches/${id}`),
+  batchDetail: (id) => apiFetch(`/batches/${id}/detail`),
   batchGenerate: (b) => apiFetch('/batches', { method: 'POST', body: b }),
   batchRevoke: (id) => apiFetch(`/batches/${id}/revoke`, { method: 'POST' }),
   stampQrSvgUrl: (code, px = 4) => `/api/v1/stamps/qr-svg?code=${encodeURIComponent(code)}&px=${px}`,
@@ -261,17 +262,26 @@ export const api = {
   inventoryInTemplateBatch: (b) => apiFetch('/inv-in-template-batch', { method: 'POST', body: b }),
   inventoryInLots: (f) => apiFetch('/inv-in-inst-lots' + qs(f)).then(extractList),
 
-  // Inventory Out (Full Multi-line + QR + Approve/Cancel)
+  // Inventory Out (Full Multi-line + QR + Lots/Serials/Covers/Attach + Approve/Cancel + A4 PDF / Excel)
   inventoryOuts: (f) => apiFetch('/inventory-out' + qs(f)).then(extractList),
+  inventoryOutDetail: (id) => apiFetch(`/inventory-out/${id}/detail`),
   inventoryOutFullGet: (id) => apiFetch(`/inventory-out/${id}/full`),
   inventoryOutFullCreate: (b) => apiFetch('/inventory-out/full', { method: 'POST', body: b }),
   inventoryOutFullUpdate: (id, b) => apiFetch(`/inventory-out/${id}/full`, { method: 'PUT', body: b }),
   inventoryOutApprove: (id, remark) => apiFetch(`/inventory-out/${id}/approve`, { method: 'POST', body: { remark } }),
   inventoryOutCancel: (id, remark) => apiFetch(`/inventory-out/${id}/cancel`, { method: 'POST', body: { remark } }),
   inventoryOutDelete: (id) => apiFetch(`/inventory-out/${id}`, { method: 'DELETE' }),
+  inventoryOutPdfPreview: (id, outNo = '') => previewPdfFile(`${BASE}/inventory-out/${id}/pdf`, {}, `PhieuXuatKho-${outNo || id}.pdf`, `Phiếu xuất kho Tem & Hàng hóa ${outNo || '#' + id}`),
+  inventoryOutExcelDownload: (id, outNo = '') => downloadFile(`${BASE}/inventory-out/${id}/excel`, {}, `PhieuXuatKho-${outNo || id}.xlsx`),
   invOutQrs: (f) => apiFetch('/inv-out-qrs' + qs(f)).then(extractList),
   invOutQrsSave: (b) => apiFetch('/inv-out-qrs/save', { method: 'POST', body: b }),
   invOutQrDelete: (id) => apiFetch(`/inv-out-qrs/${id}`, { method: 'DELETE' }),
+  invOutLots: (f) => apiFetch('/inv-out-lots' + qs(f)).then(extractList),
+  invOutLotsSave: (b) => apiFetch('/inv-out-lots/save', { method: 'POST', body: b }),
+  invOutLotDelete: (id) => apiFetch(`/inv-out-lots/${id}`, { method: 'DELETE' }),
+  invOutProfiles: (f) => apiFetch('/inv-out-profiles' + qs(f)),
+  invOutProfilesSave: (b) => apiFetch('/inv-out-profiles/save', { method: 'POST', body: b }),
+  invOutAttachFileDelete: (id) => apiFetch(`/inv-out-attach-files/${id}`, { method: 'DELETE' }),
 
   // Verify / Activation / Warranty / Area / GPS
   verify: (code) => apiFetch(`/verify/${encodeURIComponent(code)}`),

@@ -30,6 +30,7 @@ import InBrandAppPage from './pages/InBrandAppPage'
 import InventoryInPage from './pages/InventoryInPage'
 import InventoryInDetailPage from './pages/InventoryInDetailPage'
 import InventoryOutPage from './pages/InventoryOutPage'
+import InventoryOutDetailPage from './pages/InventoryOutDetailPage'
 import JobSyncAndIntegrationPage from './pages/JobSyncAndIntegrationPage'
 import LicenseTemplatesPage from './pages/LicenseTemplatesPage'
 import MediaLibraryPage from './pages/MediaLibraryPage'
@@ -38,6 +39,8 @@ import PublicVerifyPortalPage from './pages/PublicVerifyPortalPage'
 import ReportsHubPage from './pages/ReportsHubPage'
 import ScreensCatalogPage from './pages/ScreensCatalogPage'
 import StampBatchesPage from './pages/StampBatchesPage'
+import StampBatchDetailPage from './pages/StampBatchDetailPage'
+import GenTimesDetailPage from './pages/GenTimesDetailPage'
 import ToolSupportAndDvpPage from './pages/ToolSupportAndDvpPage'
 import VerifyActivationPage from './pages/VerifyActivationPage'
 
@@ -393,9 +396,14 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
 
   const matchesItem = (it, itemsList = []) => {
     const [p, qStr] = it.to.split('?')
-    if (qStr) return loc.pathname === p && loc.search === `?${qStr}`
+    if (qStr) {
+      if (it.to === '/stamp-batches?tab=gentimes' && loc.pathname.startsWith('/gen-times/')) return true
+      return loc.pathname === p && loc.search === `?${qStr}`
+    }
     if (p === '/') return loc.pathname === '/'
     if (p === '/inventory-in' && loc.pathname.startsWith('/inventory-in/')) return true
+    if (p === '/inventory-out' && loc.pathname.startsWith('/inventory-out/')) return true
+    if (p === '/stamp-batches' && loc.pathname.startsWith('/stamp-batches/')) return true
     return loc.pathname === p && !itemsList.some(x => x.to === `${loc.pathname}${loc.search}`)
   }
 
@@ -409,10 +417,18 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
       const hit = m.items.find(it => it.to.split('?')[0] === loc.pathname)
       if (hit) return { mod: m, item: hit }
     }
-    if (loc.pathname.startsWith('/inventory-in/')) {
-      for (const m of modules) {
-        const hit = m.items.find(it => it.to === '/inventory-in')
-        if (hit) return { mod: m, item: hit }
+    const prefixMap = [
+      ['/inventory-in/', '/inventory-in'],
+      ['/inventory-out/', '/inventory-out'],
+      ['/stamp-batches/', '/stamp-batches'],
+      ['/gen-times/', '/stamp-batches?tab=gentimes'],
+    ]
+    for (const [prefix, targetTo] of prefixMap) {
+      if (loc.pathname.startsWith(prefix)) {
+        for (const m of modules) {
+          const hit = m.items.find(it => it.to === targetTo)
+          if (hit) return { mod: m, item: hit }
+        }
       }
     }
     return null
@@ -886,10 +902,16 @@ export default function App() {
         <Route element={<Shell user={user} ssoSession={ssoSession} onLoggedIn={u => setUser(u)} onLogout={handleLogout} />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/stamp-batches" element={<StampBatchesPage />} />
+          <Route path="/stamp-batches/new" element={<StampBatchDetailPage mode="create" />} />
+          <Route path="/stamp-batches/:id" element={<StampBatchDetailPage mode="detail" />} />
+          <Route path="/gen-times/new" element={<GenTimesDetailPage mode="create" />} />
+          <Route path="/gen-times/:id" element={<GenTimesDetailPage mode="detail" />} />
           <Route path="/inventory-in" element={<InventoryInPage />} />
           <Route path="/inventory-in/new" element={<InventoryInDetailPage mode="create" />} />
           <Route path="/inventory-in/:id" element={<InventoryInDetailPage mode="detail" />} />
           <Route path="/inventory-out" element={<InventoryOutPage />} />
+          <Route path="/inventory-out/new" element={<InventoryOutDetailPage mode="create" />} />
+          <Route path="/inventory-out/:id" element={<InventoryOutDetailPage mode="detail" />} />
           <Route path="/dealer-distribution" element={<DealerDistributionPage />} />
           <Route path="/verify" element={<VerifyActivationPage />} />
           <Route path="/fraud-bi" element={<FraudAndLifecyclePage />} />
