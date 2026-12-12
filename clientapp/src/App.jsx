@@ -1,17 +1,15 @@
 /**
- * App.jsx — Khung ứng dụng MiniStamp (Single Clean Left Sidebar + Mobile Drawer + Per-Screen Export + MiniSSO OIDC).
- * - Một thanh điều hướng trái duy nhất (6 phân hệ nghiệp vụ + 25 Danh mục Master) + Top Context Breadcrumb.
+ * App.jsx — Khung ứng dụng MiniStamp theo chuẩn SkyCS Horizontal Priority+ Topbar (VinaSkyTopbar) & Full-Width 100%.
  * - Xuất Excel (.xlsx) & In / Tải PDF động theo từng màn hình qua VinaPageExportContext.
  * - Tích hợp MiniSSO OAuth2/OIDC; tuyệt đối không hiển thị checkbox Chính sách dữ liệu trên màn hình Đăng nhập.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { api, getSavedUser, saveUser } from './api'
+import { getSavedUser, saveUser } from './api'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
 import { Flash, Modal } from './components/UiKit'
 import {
   VinaConsentCheckbox,
-  VinaAppSwitcherButton,
   VinaNotifBell,
   VinaRowDetailHost,
   VinaLanguageSwitcher,
@@ -20,6 +18,7 @@ import {
   submitVinaConsent,
   useVinaPageExportContext,
 } from './vinacore-ui'
+import { VinaSkyTopbar } from './vinacore-ui/components/VinaSkyTopbar.jsx'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import DashboardPage from './pages/DashboardPage'
@@ -364,20 +363,13 @@ function SsoLoginRedirect({ ssoLoginUrl = '/api/auth/sso/login' }) {
   )
 }
 
-function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
+function Shell({ user, ssoSession, onLogout }) {
   const modules = useMemo(() => buildModules(), [])
-  const [navQuery, setNavQuery] = useState('')
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
-  const [openGroups, setOpenGroups] = useState({})
-  const [openSections, setOpenSections] = useState({})
-  const [masterOpen, setMasterOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
   const [exportBusy, setExportBusy] = useState(false)
   const [exportErr, setExportErr] = useState('')
-  const [activeModKey, setActiveModKey] = useState('overview')
   const loc = useLocation()
   const nav = useNavigate()
   const { exportConfig } = useVinaPageExportContext()
@@ -389,10 +381,6 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
   const excelFn = exportBlocked ? null : (exportConfig?.onExportExcel || exportConfig?.onExcel || null)
   const pdfFn = exportBlocked ? null : (exportConfig?.onExportPdf || exportConfig?.onPdf || null)
   const hasPageExport = Boolean(excelFn || pdfFn)
-
-  useEffect(() => {
-    setMobileNavOpen(false)
-  }, [loc.pathname])
 
   const matchesItem = (it, itemsList = []) => {
     const [p, qStr] = it.to.split('?')
@@ -434,15 +422,51 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
     return null
   }, [modules, loc.pathname, loc.search])
 
-  useEffect(() => {
-    if (!matched) return
-    setActiveModKey(matched.mod.key)
-  }, [matched])
-
-  const activeModule = useMemo(
-    () => modules.find(m => m.key === activeModKey) || modules[0],
-    [modules, activeModKey]
-  )
+  const skyGroups = useMemo(() => {
+    const labelMap = {
+      overview: 'Quy trình tem',
+      issuance: 'Phát hành tem',
+      products: 'Sản phẩm',
+      verify: 'Xác thực & Địa bàn',
+      admin: 'Báo cáo & Hóa đơn',
+      master: 'Danh mục Master',
+    }
+    const order = ['overview', 'issuance', 'products', 'verify', 'admin', 'master']
+    return order
+      .map(key => modules.find(m => m.key === key))
+      .filter(Boolean)
+      .map(mod => {
+        const baseItems = mod.key === 'master' ? MASTER_ITEMS : mod.items
+        const items = baseItems.map(it => ({
+          id: `${mod.key}::${it.to}`,
+          label: it.label,
+          to: it.to,
+          end: it.end,
+          badge: it.count,
+          active: matchesItem(it, baseItems),
+        }))
+        if (mod.key === 'verify') {
+          items.push({
+            id: 'verify::/public-verify',
+            label: 'Cổng tra cứu QR công khai',
+            to: '/public-verify',
+            active: loc.pathname === '/public-verify',
+          })
+        }
+        if (mod.key === 'admin') {
+          items.push({
+            id: 'admin::privacy-consent',
+            label: 'Chính sách dữ liệu (NĐ 13)',
+            onClick: () => setPrivacyOpen(true),
+          })
+        }
+        return {
+          id: mod.key,
+          label: labelMap[mod.key] || mod.label,
+          items,
+        }
+      })
+  }, [modules, loc.pathname, loc.search])
 
   const allCommandItems = useMemo(() => {
     const list = []
@@ -464,24 +488,12 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
         setCmdOpen(v => !v)
       } else if (e.key === 'Escape') {
         setCmdOpen(false)
-        setMobileNavOpen(false)
+        setSessionModalOpen(false)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-
-  const q = navQuery.trim().toLowerCase()
-  const nonMasterModules = useMemo(() => modules.filter(m => m.key !== 'master'), [modules])
-
-  const visibleMasterItems = useMemo(() => {
-    if (!q) return MASTER_ITEMS
-    return MASTER_ITEMS.filter(it =>
-      it.label.toLowerCase().includes(q) ||
-      (it.sub || '').toLowerCase().includes(q) ||
-      it.to.toLowerCase().includes(q)
-    )
-  }, [q])
 
   const triggerExport = async (kind) => {
     const fn = kind === 'pdf' ? pdfFn : excelFn
@@ -499,247 +511,96 @@ function Shell({ user, ssoSession, onLoggedIn, onLogout }) {
 
   const activeBread = matched
     ? { module: matched.mod.label, page: matched.item.label }
-    : { module: activeModule.label, page: 'Bảng điều hành' }
+    : { module: modules[0]?.label || 'MiniStamp', page: 'Bảng điều hành' }
 
   const activeUserLabel = ssoSession?.authenticated
     ? `${ssoSession.tenant ? `[${ssoSession.tenant}] ` : ''}${ssoSession.name || ssoSession.email || 'MiniSSO'}`
     : (user?.userCode || 'Khách')
 
+  const rightSlot = (
+    <>
+      <button type="button" className="ms-top-btn ms-cmd-btn" onClick={() => setCmdOpen(true)} title="Tìm nhanh toàn hệ thống (Ctrl+K)" aria-label="Tìm nhanh">
+        <Icon name="search" size={14} />
+        <span className="ms-top-btn-label">Tìm nhanh</span>
+        <span className="ms-kbd">Ctrl+K</span>
+      </button>
+      <VinaNotifBell />
+      <VinaLanguageSwitcher />
+      {ssoSession?.authenticated ? (
+        <>
+          <button type="button" className="ms-top-btn ms-user-btn" onClick={() => setSessionModalOpen(true)} title="Phiên đăng nhập MiniSSO">
+            <Icon name="users" size={14} />
+            <span className="ms-user-label">{activeUserLabel}</span>
+          </button>
+          <button type="button" className="ms-top-btn" onClick={onLogout} title="Đăng xuất MiniSSO">
+            <span className="ms-top-btn-label">Đăng xuất</span>
+            <span className="ms-logout-short" aria-hidden="true">↗</span>
+          </button>
+        </>
+      ) : null}
+    </>
+  )
+
   return (
-    <div className="ms-shell">
+    <div className="vsky-shell">
       <VinaRowDetailHost />
-      <header className="ms-topbar vc-topbar">
-        <div className="ms-topbar-left">
-          <button
-            type="button"
-            className="vc-hamburger-btn"
-            onClick={() => setMobileNavOpen(v => !v)}
-            aria-label="Mở menu điều hướng"
-            aria-expanded={mobileNavOpen}
-          >
-            ☰
-          </button>
-          <button
-            type="button"
-            className="vc-tb-btn vc-tb-icon ms-side-toggle"
-            onClick={() => setSidebarCollapsed(v => !v)}
-            title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-            aria-label="Thu gọn hoặc mở rộng thanh bên"
-            aria-pressed={sidebarCollapsed}
-          >
-            {sidebarCollapsed ? '☰' : '⇄'}
-          </button>
-          <VinaAppSwitcherButton />
-          <NavLink to="/" className="ms-brand">
-            <div className="ms-brand-mark"><Icon name="shield" size={18} /></div>
-            <div>
-              <div className="ms-brand-name">MiniStamp</div>
-              <div className="ms-brand-sub">VinaCore QR Shield</div>
-            </div>
-          </NavLink>
+      <VinaSkyTopbar
+        brandName="MiniStamp"
+        brandMark="MS"
+        brandIcon={<Icon name="shield" size={16} />}
+        onBrandClick={() => nav('/')}
+        groups={skyGroups}
+        activePath={loc.pathname}
+        onNavigate={(item) => {
+          if (item?.to) nav(item.to)
+        }}
+        showAppSwitcher={true}
+        rightSlot={rightSlot}
+      />
 
-          <div className="ms-top-context" aria-label="Ngữ cảnh màn hình hiện tại">
-            <span className="ms-top-crumb-group">{activeBread.module}</span>
-            <span className="ms-top-crumb-page">{activeBread.page}</span>
+      <main className="vsky-main">
+        <div className="ms-subbar">
+          <div className="breadcrumb">
+            <span>MiniStamp</span>
+            <span>/</span>
+            <span>{activeBread.module}</span>
+            <span>/</span>
+            <strong>{exportConfig?.title || activeBread.page}</strong>
           </div>
-        </div>
-
-        <div className="ms-top-right">
-          <button type="button" className="ms-top-btn ms-cmd-btn" onClick={() => setCmdOpen(true)} title="Tìm nhanh toàn hệ thống (Ctrl+K)">
-            <Icon name="search" size={14} />
-            <span className="ms-top-btn-label">Tìm nhanh</span>
-            <span className="ms-kbd">Ctrl+K</span>
-          </button>
-          <VinaNotifBell />
-          <VinaLanguageSwitcher />
-          {ssoSession?.authenticated ? (
-            <>
-              <button type="button" className="ms-top-btn ms-user-btn" onClick={() => setSessionModalOpen(true)} title="Phiên đăng nhập MiniSSO">
-                <Icon name="users" size={14} />
-                <span className="ms-user-label">{activeUserLabel}</span>
-              </button>
-              <button type="button" className="ms-top-btn" onClick={onLogout} title="Đăng xuất MiniSSO">
-                Đăng xuất
-              </button>
-            </>
-          ) : null}
-        </div>
-      </header>
-
-      <div className="ms-body">
-        {mobileNavOpen && (
-          <div
-            className="vc-mobile-backdrop mobile-nav-backdrop"
-            onClick={() => setMobileNavOpen(false)}
-            aria-hidden="true"
-          />
-        )}
-        <aside className={`ms-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu chức năng con">
-          <div className="ms-sidebar-head">
-            <div className="ms-sidebar-title" title={activeModule.label}>{activeModule.label}</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div className="subbar-actions">
+            {hasPageExport && excelFn && (
               <button
                 type="button"
-                className="vc-sidebar-close"
-                style={{ background: 'var(--brand-soft)', color: 'var(--brand)' }}
-                onClick={() => setMobileNavOpen(false)}
-                aria-label="Đóng menu"
+                className="btn ghost sm no-print"
+                disabled={exportBusy}
+                onClick={() => triggerExport('excel')}
+                title={exportConfig?.excelLabel ? `Xuất Excel: ${exportConfig.excelLabel}` : 'Xuất Excel màn hình hiện tại'}
               >
-                ✕
+                <Icon name="order" size={14} /> {exportBusy ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
               </button>
-            </div>
-          </div>
-
-          <div className="ms-sidebar-search">
-            <input
-              placeholder="Lọc menu & Danh mục Master..."
-              value={navQuery}
-              onChange={e => setNavQuery(e.target.value)}
-            />
-          </div>
-
-          <nav className="ms-subnav">
-            {nonMasterModules.map(mod => {
-              const filteredModItems = !q
-                ? mod.items
-                : mod.items.filter(it =>
-                    it.label.toLowerCase().includes(q) ||
-                    (it.sub || '').toLowerCase().includes(q) ||
-                    it.to.toLowerCase().includes(q)
-                  )
-              if (q && filteredModItems.length === 0) return null
-              const isOpen = Boolean(q) || Boolean(openGroups[mod.key])
-              return (
-                <div key={mod.key} style={{ marginBottom: 4 }}>
-                  <button
-                    type="button"
-                    className="ms-sidebar-group-head"
-                    style={mod.key === 'overview' ? { marginTop: 2, borderTop: 'none' } : undefined}
-                    onClick={() => setOpenGroups(prev => ({ ...prev, [mod.key]: !prev[mod.key] }))}
-                    aria-expanded={isOpen}
-                  >
-                    <span className="ms-gh-label"><Icon name={mod.icon} size={15} />{mod.label}</span>
-                    <span className="ms-chevron" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
-                  </button>
-                  {isOpen && filteredModItems.map((it, idx) => {
-                    const prevSec = idx > 0 ? filteredModItems[idx - 1].section : null
-                    const showSection = Boolean(it.section && it.section !== prevSec)
-                    const secOpen = !it.section || Boolean(q) || Boolean(openSections[it.section])
-                    return (
-                      <React.Fragment key={`${mod.key}_${it.to}`}>
-                        {showSection && (
-                          <button
-                            type="button"
-                            className="ms-subnav-group ms-group-btn"
-                            aria-expanded={secOpen}
-                            onClick={() => setOpenSections(prev => ({ ...prev, [it.section]: !prev[it.section] }))}
-                          >
-                            <span className="ms-gh-label">{it.section}</span>
-                            <span className="ms-chevron" aria-hidden="true">{secOpen ? '▾' : '▸'}</span>
-                          </button>
-                        )}
-                        {secOpen && <NavLink
-                          to={it.to}
-                          end={it.end}
-                          title={it.label}
-                          className={() => `ms-sublink ${matchesItem(it, filteredModItems) ? 'active' : ''}`}
-                        >
-                          <Icon name={it.icon || mod.icon} size={15} />
-                          <span className="ms-sublink-label">{it.label}</span>
-                          {it.count !== undefined && <span className="ms-sublink-badge">{it.count}</span>}
-                        </NavLink>}
-                      </React.Fragment>
-                    )
-                  })}
-                </div>
-              )
-            })}
-
-            <button
-              type="button"
-              className="ms-sidebar-group-head"
-              onClick={() => setMasterOpen(v => !v)}
-              aria-expanded={masterOpen || Boolean(q)}
-            >
-              <span className="ms-gh-label"><Icon name="order" size={15} />Danh mục Master ({MASTER_ITEMS.length})</span>
-              <span className="ms-chevron" aria-hidden="true">{masterOpen || Boolean(q) ? '▾' : '▸'}</span>
-            </button>
-            {(masterOpen || Boolean(q)) && visibleMasterItems.map(it => (
-              <NavLink
-                key={`m_${it.to}`}
-                to={it.to}
-                title={it.label}
-                className={({ isActive }) => `ms-sublink ${isActive ? 'active' : ''}`}
+            )}
+            {hasPageExport && pdfFn && (
+              <button
+                type="button"
+                className="btn ghost sm no-print"
+                disabled={exportBusy}
+                onClick={() => triggerExport('pdf')}
+                title={exportConfig?.pdfLabel ? `In / Tải PDF: ${exportConfig.pdfLabel}` : 'In / Tải PDF màn hình hiện tại'}
               >
-                <Icon name={it.icon} size={14} />
-                <span className="ms-sublink-label">{it.label}</span>
-              </NavLink>
-            ))}
-          </nav>
-
-          <div className="ms-sidebar-foot">
-            <NavLink to="/public-verify">Cổng QR</NavLink>
-            <button type="button" className="link-btn" onClick={() => { setPrivacyOpen(true); setMobileNavOpen(false) }}>
-              Chính sách dữ liệu
-            </button>
-            {(user || ssoSession?.authenticated) ? (
-              <button type="button" className="link-btn" onClick={onLogout}>
-                Đăng xuất ({activeUserLabel})
+                <Icon name="printer" size={14} /> {exportBusy ? 'Đang tải...' : 'In / Tải PDF'}
               </button>
-            ) : (
-              <NavLink to="/login" onClick={() => setMobileNavOpen(false)}>Đăng nhập</NavLink>
             )}
+            <NavLink to="/stamp-batches" className="btn ghost sm">+ Sinh lô tem</NavLink>
+            <NavLink to="/inventory-out" className="btn ghost sm">+ Xuất kho ĐL</NavLink>
+            <NavLink to="/verify" className="btn sm">Xác thực &amp; QR</NavLink>
           </div>
-        </aside>
-
-        <div className="ms-main">
-          <div className="ms-subbar">
-            <div className="breadcrumb">
-              <span>MiniStamp</span>
-              <span>/</span>
-              <span>{activeBread.module}</span>
-              <span>/</span>
-              <strong>{exportConfig?.title || activeBread.page}</strong>
-            </div>
-            <div className="subbar-actions">
-              <NavLink to="/stamp-batches" className="btn ghost sm">+ Sinh lô tem</NavLink>
-              <NavLink to="/inventory-out" className="btn ghost sm">+ Xuất kho ĐL</NavLink>
-              <NavLink to="/verify" className="btn sm">Xác thực &amp; QR</NavLink>
-            </div>
-          </div>
-
-          <main className="content-body">
-            {hasPageExport && (
-              <div className="ms-page-export-bar no-print">
-                {excelFn && (
-                  <button
-                    type="button"
-                    className="btn ghost sm"
-                    disabled={exportBusy}
-                    onClick={() => triggerExport('excel')}
-                    title={exportConfig?.excelLabel ? `Xuất Excel: ${exportConfig.excelLabel}` : 'Xuất Excel màn hình hiện tại'}
-                  >
-                    <Icon name="order" size={14} /> {exportBusy ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
-                  </button>
-                )}
-                {pdfFn && (
-                  <button
-                    type="button"
-                    className="btn ghost sm"
-                    disabled={exportBusy}
-                    onClick={() => triggerExport('pdf')}
-                    title={exportConfig?.pdfLabel ? `In / Tải PDF: ${exportConfig.pdfLabel}` : 'In / Tải PDF màn hình hiện tại'}
-                  >
-                    <Icon name="printer" size={14} /> {exportBusy ? 'Đang tải...' : 'In / Tải PDF'}
-                  </button>
-                )}
-              </div>
-            )}
-            {exportErr && <Flash msg={{ ok: false, text: exportErr }} onClose={() => setExportErr('')} />}
-            <Outlet />
-          </main>
         </div>
-      </div>
+
+        <div className="content-body">
+          {exportErr && <Flash msg={{ ok: false, text: exportErr }} onClose={() => setExportErr('')} />}
+          <Outlet />
+        </div>
+      </main>
 
       {sessionModalOpen && ssoSession?.authenticated && (
         <Modal
