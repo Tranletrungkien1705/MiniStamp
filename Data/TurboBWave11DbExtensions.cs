@@ -253,19 +253,26 @@ public static class TurboBWave11Migration
 
     private static async Task AddSqliteMissingColumnsAsync(AppDbContext db, string table, IEnumerable<(string Col, string Def)> cols)
     {
+        if (string.IsNullOrWhiteSpace(table) || !System.Text.RegularExpressions.Regex.IsMatch(table, "^[A-Za-z0-9_]+$"))
+            throw new ArgumentException("Invalid SQLite table identifier.", nameof(table));
         var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var conn = db.Database.GetDbConnection();
         if (conn.State != ConnectionState.Open) await conn.OpenAsync();
         await using (var cmd = conn.CreateCommand())
         {
-            cmd.CommandText = $"PRAGMA table_info(\"{table}\");";
+            cmd.CommandText = string.Concat("PRAGMA table_info(\"", table, "\");");
             await using var r = await cmd.ExecuteReaderAsync();
             while (await r.ReadAsync()) existing.Add(r.GetString(1));
         }
         foreach (var (col, def) in cols)
         {
             if (existing.Contains(col)) continue;
-            try { await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{table}\" ADD COLUMN \"{col}\" {def};"); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W11 AlterCol: " + ex.Message); }
+            if (string.IsNullOrWhiteSpace(col) || !System.Text.RegularExpressions.Regex.IsMatch(col, "^[A-Za-z0-9_]+$"))
+                throw new ArgumentException("Invalid SQLite column identifier.", nameof(cols));
+            if (string.IsNullOrWhiteSpace(def) || def.Contains(';') || def.Contains("--") || def.Contains("/*"))
+                throw new ArgumentException("Invalid SQLite column definition.", nameof(cols));
+            var alterSql = string.Concat("ALTER TABLE \"", table, "\" ADD COLUMN \"", col, "\" ", def, ";");
+            try { await db.Database.ExecuteSqlRawAsync(alterSql); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("W11 AlterCol: " + ex.Message); }
         }
     }
 }

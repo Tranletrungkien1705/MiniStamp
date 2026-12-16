@@ -1721,12 +1721,12 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (grpRule == null)
             return BizResult<List<PrmPromotionProductPrdPrice>>.Missing("Prm_Promotion_CheckDB_NotFound", $"Không tìm thấy cấu hình nhóm hàng '{productGrpCode}' trong CTKM '{prmCodeSys}'.");
 
-        var productsInGrp = await db.Products.Where(p =>
+        var productsInGrp = await db.Products.AsNoTracking().Where(p =>
             p.ProductGrpCode != null && EF.Functions.Like(p.ProductGrpCode, productGrpCode.Trim()) && p.FlagActive == "1").ToListAsync();
         if (productsInGrp.Count == 0)
             return BizResult<List<PrmPromotionProductPrdPrice>>.Bad("Prm_Promotion_EmptyProductGroup", $"Nhóm hàng '{productGrpCode}' không có hàng hóa nào đang kinh doanh!");
 
-        var existingCodes = (await db.PromotionProducts
+        var existingCodes = (await db.PromotionProducts.AsNoTracking()
             .Where(x => EF.Functions.Like(x.PRMCodeSys, prmCodeSys.Trim()) && EF.Functions.Like(x.RefType ?? "", "PRODUCT"))
             .Select(x => x.ProductCode).ToListAsync())
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -2377,11 +2377,11 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
 
     public async Task<TrademarkLicenseSummary> GetTrademarkLicenseSummaryAsync()
     {
-        var licenseSum = await db.MstNNTs.SumAsync(x => (int?)x.QtyLicense) ?? 0;
+        var licenseSum = await db.MstNNTs.AsNoTracking().SumAsync(x => (int?)x.QtyLicense) ?? 0;
         var totalQty = licenseSum > 0 ? licenseSum : 10000;
-        var issued = await db.GenTimes.SumAsync(x => (int?)x.Qty) ?? 0;
-        var usedVerified = await db.InventoryVerifiedIDs.CountAsync(x => x.WarrantyDateStart != null && x.WarrantyDateStart != "");
-        var usedStamps = await db.Stamps.CountAsync(x => x.Status == StampStatus.Activated);
+        var issued = await db.GenTimes.AsNoTracking().SumAsync(x => (int?)x.Qty) ?? 0;
+        var usedVerified = await db.InventoryVerifiedIDs.AsNoTracking().CountAsync(x => x.WarrantyDateStart != null && x.WarrantyDateStart != "");
+        var usedStamps = await db.Stamps.AsNoTracking().CountAsync(x => x.Status == StampStatus.Activated);
         var used = usedVerified + usedStamps;
         var remain = Math.Max(0, totalQty - issued);
         return new TrademarkLicenseSummary(totalQty, issued, used, remain);
@@ -2856,7 +2856,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
     public async Task<List<LoadedPromotionBundle>> LoadOrderPromotionsAsync(string? q, string? prmMainType, string? prmStatus, int orderQty = 1)
     {
         if (orderQty <= 0) orderQty = 1;
-        var pq = db.Promotions.AsQueryable();
+        var pq = db.Promotions.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
         {
             var pat = $"%{q.Trim()}%";
@@ -2871,7 +2871,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
 
         var promos = await pq.OrderBy(x => x.PRMCodeSys).ToListAsync();
         var prmCodes = promos.Select(x => x.PRMCodeSys).ToList();
-        var allLines = await db.PromotionProducts
+        var allLines = await db.PromotionProducts.AsNoTracking()
             .Where(x => prmCodes.Contains(x.PRMCodeSys))
             .OrderBy(x => x.Idx)
             .ThenBy(x => x.Id)
@@ -3038,7 +3038,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
 
     public async Task<List<VerifiedAreaCheckItem>> CheckAreaByVerifiedIDAsync(string? idNo, string? productCode)
     {
-        var q = db.InventoryVerifiedIDs.AsQueryable();
+        var q = db.InventoryVerifiedIDs.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(idNo))
         {
             var key = idNo.Trim();
@@ -4355,7 +4355,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
                 return new BizResult<InvOutFullResult>(false, appr.StatusCode, appr.ErrorCode, appr.Error, null);
             }
             await tx.CommitAsync();
-            savedDetails = await db.InventoryOutDtls.Where(d => d.IF_InvOutNo == resMaster.Data.IF_InvOutNo).OrderBy(d => d.Id).ToListAsync();
+            savedDetails = await db.InventoryOutDtls.AsNoTracking().Where(d => d.IF_InvOutNo == resMaster.Data.IF_InvOutNo).OrderBy(d => d.Id).ToListAsync();
             return BizResult<InvOutFullResult>.Success(new InvOutFullResult(appr.Data!, savedDetails));
         }
 

@@ -270,7 +270,12 @@ function InvoicePresetsTab({ flash }) {
             <div className="dl-item"><span className="k">Mã số thuế</span><span className="v mono">{preview.mst}</span></div>
             <div className="dl-item"><span className="k">Mẫu số / Ký hiệu</span><span className="v mono">{preview.formNo} · {preview.signPattern}</span></div>
           </div>
-          <div className="card" style={{ background: '#fafafa' }} dangerouslySetInnerHTML={{ __html: preview.renderedHtml }} />
+          <iframe
+            title={`Xem trước mẫu ${preview.presetCode || ''}`}
+            srcDoc={preview.renderedHtml || ''}
+            sandbox=""
+            style={{ width: '100%', minHeight: 360, border: '1px solid #e2e8f0', borderRadius: 10, background: '#fff', display: 'block' }}
+          />
         </Modal>
       )}
     </div>
@@ -356,7 +361,12 @@ function EmailCenterTab({ flash }) {
       {prev && (
         <div className="card" style={{ background: '#fafafa', marginBottom: 16 }}>
           <div className="section-h" style={{ marginTop: 0 }}><span>Tiêu đề: {prev.subject}</span></div>
-          <div dangerouslySetInnerHTML={{ __html: prev.bodyHtml }} />
+          <iframe
+            title={prev.subject || 'Xem trước nội dung Email'}
+            srcDoc={prev.bodyHtml || ''}
+            sandbox=""
+            style={{ width: '100%', minHeight: 320, border: '1px solid #e2e8f0', borderRadius: 10, background: '#fff', display: 'block' }}
+          />
         </div>
       )}
 
