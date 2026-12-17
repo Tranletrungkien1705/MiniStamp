@@ -2,13 +2,23 @@
  * ToolSupportAndDvpPage.jsx — Bộ 13 Công cụ Kỹ thuật eTem (ToolSupportEtem), Sản xuất DVP & Đóng Block (PackBlockSamePrd).
  */
 import React, { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, fmtDateTime, fmtNum } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
 import { Flash, Pager, StatusBadge } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
 
 export default function ToolSupportAndDvpPage() {
-  const [tab, setTab] = useState('tools')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const qTab = searchParams.get('tab')
+  const [tab, setTabState] = useState(() => (['tools', 'dvp', 'mfg', 'blocks'].includes(qTab) ? qTab : 'tools'))
+  const setTab = (t) => {
+    setTabState(t)
+    setSearchParams(t === 'tools' ? {} : { tab: t }, { replace: true })
+  }
+  useEffect(() => {
+    if (qTab && ['tools', 'dvp', 'mfg', 'blocks'].includes(qTab)) setTabState(qTab)
+  }, [qTab])
   const [msg, setMsg] = useState(null)
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 5000) }
 

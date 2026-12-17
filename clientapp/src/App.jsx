@@ -147,6 +147,8 @@ const MODULE_TABS = [
     items: [
       { type: 'core', to: '/stamp-batches' },
       { type: 'core', to: '/printer-mng' },
+      { type: 'link', to: '/tool-support?tab=mfg', label: 'Sản xuất Tem theo Line / Ca', icon: 'wrench' },
+      { type: 'link', to: '/tool-support?tab=blocks', label: 'Đóng Block & Bao gói Hàng', icon: 'layers' },
       { type: 'core', to: '/inventory-in' },
       { type: 'core', to: '/inventory-out' },
       { type: 'core', to: '/dealer-distribution' },

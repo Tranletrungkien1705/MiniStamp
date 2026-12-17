@@ -755,6 +755,42 @@ public static class Seeder
         }
         await db.SaveChangesAsync();
 
+        // ── Wave 4 Seed: ScanLogs mẫu để BI Chống giả & Nhật ký quét có số liệu ngay ──
+        if (!await db.ScanLogs.AnyAsync())
+        {
+            var sampleStamps = await db.Stamps.OrderBy(s => s.Id).Take(6).ToListAsync();
+            if (sampleStamps.Count > 0)
+            {
+                var locs = new[]
+                {
+                    (21.0285, 105.8542, "Hà Nội", "Genuine", 5),
+                    (10.7769, 106.7009, "TP. Hồ Chí Minh", "Genuine", 8),
+                    (21.1861, 106.0763, "Bắc Ninh", "Genuine", 12),
+                    (20.8449, 106.6881, "Hải Phòng", "Genuine", 10),
+                    (16.0544, 108.2022, "Đà Nẵng", "Suspicious", 78),
+                    (10.0452, 105.7469, "Cần Thơ", "Genuine", 15),
+                };
+                for (int i = 0; i < sampleStamps.Count; i++)
+                {
+                    var (lat, lng, area, res, risk) = locs[i % locs.Length];
+                    db.ScanLogs.Add(new ScanLog
+                    {
+                        OrgId = sampleStamps[i].OrgId,
+                        StampId = sampleStamps[i].Id,
+                        ScannedAt = DateTime.Now.AddHours(-(i + 1) * 3),
+                        Ip = $"113.160.20.{40 + i}",
+                        Result = res,
+                        Latitude = lat,
+                        Longitude = lng,
+                        DetectedArea = area,
+                        DeviceFingerprint = $"VN-MOBILE-SEED-0{i + 1}",
+                        RiskScore = risk
+                    });
+                }
+                await db.SaveChangesAsync();
+            }
+        }
+
         // ── Wave 4 Seed: InosLicOrders (Đơn hàng đăng ký gói giải pháp) ──
         if (!await db.InosLicOrders.AnyAsync())
         {
