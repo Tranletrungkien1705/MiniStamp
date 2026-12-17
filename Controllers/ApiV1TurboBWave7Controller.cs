@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniStamp.Models;
 using MiniStamp.Services;
@@ -8,6 +9,7 @@ namespace MiniStamp.Controllers;
 /// JSON API 1:1 cho 12 màn hình MiniStamp Turbo-B Wave 7.
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/turbo-b/w7")]
 [Produces("application/json")]
 public class ApiV1TurboBWave7Controller(ITurboBWave7Service w7) : ControllerBase

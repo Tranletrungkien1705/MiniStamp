@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniStamp.Models;
@@ -5,6 +6,7 @@ using MiniStamp.Services;
 
 namespace MiniStamp.Controllers;
 
+[Authorize]
 public partial class ApiV1Controller
 {
     // ── 4/12 & 8/12: Prd_BOM (GetBOM & Combo) ───────────────────────────────

@@ -673,7 +673,7 @@ export default function App() {
 
   const startSsoLogin = (resetRetry = false) => {
     if (resetRetry) {
-      try { sessionStorage.removeItem('vc_sso_retried') } catch {}
+      try { sessionStorage.removeItem('vc_sso_retried') } catch (err) { console.warn('[MiniStamp] sessionStorage unavailable:', err) }
     }
     const fullReturnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`
     window.location.assign(
@@ -702,7 +702,7 @@ export default function App() {
         }
         setSsoSession(prev => ({ ...prev, ...s, checked: true, loading: false }))
         if (s.authenticated) {
-          try { sessionStorage.removeItem('vc_sso_retried') } catch {}
+          try { sessionStorage.removeItem('vc_sso_retried') } catch (err) { console.warn('[MiniStamp] sessionStorage unavailable:', err) }
           setUser(prev => prev || { userCode: s.email || s.sub || 'SSO', userName: s.name || s.email || 'MiniSSO', roles: s.roles || ['Admin'], viaSso: true })
         }
       })
@@ -716,9 +716,9 @@ export default function App() {
       return undefined
     }
     let alreadyRetried = false
-    try { alreadyRetried = sessionStorage.getItem('vc_sso_retried') === '1' } catch {}
+    try { alreadyRetried = sessionStorage.getItem('vc_sso_retried') === '1' } catch (err) { console.warn('[MiniStamp] sessionStorage read unavailable:', err) }
     if (!alreadyRetried) {
-      try { sessionStorage.setItem('vc_sso_retried', '1') } catch {}
+      try { sessionStorage.setItem('vc_sso_retried', '1') } catch (err) { console.warn('[MiniStamp] sessionStorage write unavailable:', err) }
       setSsoRetrying(true)
       const timer = window.setTimeout(() => startSsoLogin(), 1200)
       return () => window.clearTimeout(timer)

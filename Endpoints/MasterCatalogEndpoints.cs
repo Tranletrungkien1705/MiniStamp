@@ -12,7 +12,7 @@ public static class MasterCatalogEndpoints
 {
     public static void MapMasterCatalogEndpoints(this WebApplication app)
     {
-        var g = app.MapGroup("/api/v1");
+        var g = app.MapGroup("/api/v1").RequireAuthorization();
 
         // ── 1. Bổ sung DELETE cho Mst_Product (/api/v1/products/{id}) ──
         g.MapDelete("/products/{id:int}", async (int id, AppDbContext db) =>

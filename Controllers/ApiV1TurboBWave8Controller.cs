@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniStamp.Models;
 using MiniStamp.Services;
@@ -8,6 +9,7 @@ namespace MiniStamp.Controllers;
 /// JSON API 1:1 cho 12 màn hình MiniStamp Turbo-B Wave 8.
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/turbo-b/w8")]
 [Produces("application/json")]
 public class ApiV1TurboBWave8Controller(ITurboBWave8Service w8) : ControllerBase
@@ -191,6 +193,7 @@ public class ApiV1TurboBWave8Controller(ITurboBWave8Service w8) : ControllerBase
     }
 
     // ── 6. Account/Login ─────────────────────────────────────────────────────
+    [AllowAnonymous]
     [HttpPost("account/login")]
     public async Task<IActionResult> Login([FromBody] LoginRequestW8 req)
     {

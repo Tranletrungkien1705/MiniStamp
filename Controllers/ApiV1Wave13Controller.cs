@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniStamp.Models;
 using MiniStamp.Services;
@@ -9,6 +10,7 @@ namespace MiniStamp.Controllers;
 /// Tuân thủ SOLID: chỉ điều hướng request tới IWave13InBrandService &amp; IInBrandBizService và chuẩn hóa HTTP response.
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/w13")]
 [Produces("application/json")]
 public class ApiV1Wave13Controller(IWave13InBrandService w13, IInBrandBizService biz) : ControllerBase

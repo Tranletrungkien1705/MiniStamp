@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniStamp.Services;
 
@@ -8,6 +9,7 @@ namespace MiniStamp.Controllers;
 /// InvInventoryManufacturedID, PackBlockSamePrd.
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1")]
 public class ApiV1InBrandGapController(IInBrandGapService gap) : ControllerBase
 {

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniStamp.Services;
 
@@ -7,6 +8,7 @@ namespace MiniStamp.Controllers;
 /// Công cụ Hỗ trợ Kỹ thuật eTem (port 1:1 13 tool ToolSupportEtem: CRC, HashPIN, ELTS, PXK, Neutral, Block, Noti).
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/tool-support")]
 public class ApiV1ToolSupportController(IInBrandGapService gap) : ControllerBase
 {

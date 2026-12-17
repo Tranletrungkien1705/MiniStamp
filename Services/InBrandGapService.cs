@@ -797,7 +797,7 @@ public sealed class InBrandGapService(AppDbContext db) : IInBrandGapService
                 break;
             case "SavePXK":
             case "AutoCreatePXK":
-                var pendingDls = await db.OrdOrderDLs.Where(o => o.OrderStatus == "APPROVED").Take(10).ToListAsync();
+                var pendingDls = await db.OrdOrderDLs.AsNoTracking().Where(o => o.OrderStatus == "APPROVED").Take(10).ToListAsync();
                 foreach (var dl in pendingDls)
                 {
                     var outNo = $"PXK-AUTO-{dl.OrderNo}";

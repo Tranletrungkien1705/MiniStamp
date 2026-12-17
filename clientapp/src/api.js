@@ -14,7 +14,9 @@ export function saveUser(user) {
   try {
     if (user) localStorage.setItem(SESSION_KEY, JSON.stringify(user))
     else localStorage.removeItem(SESSION_KEY)
-  } catch {}
+  } catch (err) {
+    console.warn('[MiniStamp] Không thể lưu phiên người dùng vào localStorage:', err)
+  }
 }
 
 export function qs(params = {}) {

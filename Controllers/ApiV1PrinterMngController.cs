@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniStamp.Services;
 
@@ -7,6 +8,7 @@ namespace MiniStamp.Controllers;
 /// Trung tâm Máy in Tem Honeywell &amp; Spooler (port 1:1 2019.6.InBrandCloud/Dev/PrinterMng).
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/printer-mng")]
 public class ApiV1PrinterMngController(IPrinterMngService svc) : ControllerBase
 {

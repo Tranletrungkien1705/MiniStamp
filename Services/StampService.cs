@@ -71,7 +71,7 @@ public class StampService(AppDbContext db, IHttpClientFactory httpFactory) : ISt
     private sealed record PimProduct(string code, string? name, string? group, string? uom, string? barcode, decimal costPrice, decimal salePrice);
 
     // ── ADMIN ────────────────────────────────────────────────────────
-    public Task<List<Product>> ProductsAsync() => db.Products.OrderBy(p => p.Code).ToListAsync();
+    public Task<List<Product>> ProductsAsync() => db.Products.AsNoTracking().OrderBy(p => p.Code).ToListAsync();
     public Task<Product?> GetProductAsync(int id) => db.Products.FirstOrDefaultAsync(p => p.Id == id);
 
     public async Task<int> CreateProductAsync(Product p)
@@ -83,7 +83,7 @@ public class StampService(AppDbContext db, IHttpClientFactory httpFactory) : ISt
     }
 
     public Task<List<StampBatch>> BatchesAsync() =>
-        db.Batches.Include(x => x.Product).OrderByDescending(x => x.CreatedAt).ToListAsync();
+        db.Batches.AsNoTracking().Include(x => x.Product).OrderByDescending(x => x.CreatedAt).ToListAsync();
 
     public Task<StampBatch?> GetBatchAsync(int id) =>
         db.Batches.Include(x => x.Product).Include(x => x.Stamps).FirstOrDefaultAsync(x => x.Id == id);

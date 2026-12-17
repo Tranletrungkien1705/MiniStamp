@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniStamp.Data;
@@ -12,6 +13,7 @@ namespace MiniStamp.Controllers;
 /// - Wave 2: Prm_Promotion_Product_PrdPrice (32 cột), Temp_PrintTemp (61 cột), InvF_InventoryOut (52 cột), InvF_InventoryIn (58 cột).
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1")]
 [Produces("application/json")]
 public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, AppDbContext db, ICache cache, ITenantContext tenant) : ControllerBase
@@ -1859,6 +1861,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
     public async Task<IActionResult> Rewards()
         => Ok((await svc.RewardsAsync()).Select(r => new { r.Id, r.Name, r.Weight, r.Stock, r.IsLose }));
 
+    [AllowAnonymous]
     [HttpGet("verify/{code}")]
     public async Task<IActionResult> Verify(string code)
     {

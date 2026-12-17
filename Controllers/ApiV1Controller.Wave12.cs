@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniStamp.Models;
@@ -8,6 +9,7 @@ namespace MiniStamp.Controllers;
 // ═════════════════════════════════════════════════════════════════════════════
 // WAVE 12 FINAL-A API ENDPOINTS (8 MÀN VÉT CUỐI Dev\V21)
 // ═════════════════════════════════════════════════════════════════════════════
+[Authorize]
 public partial class ApiV1Controller
 {
     private static string EscapeLikeW12(string raw)

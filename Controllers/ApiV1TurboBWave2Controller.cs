@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniStamp.Data;
@@ -10,6 +11,7 @@ namespace MiniStamp.Controllers;
 /// JSON API 1:1 cho 12 màn hình MiniStamp Turbo-B Wave 2 (tách file riêng tránh conflict master & W1).
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/turbo-b/w2")]
 [Produces("application/json")]
 public class ApiV1TurboBWave2Controller(ITurboBWave2Service w2, ITurboBService tb, AppDbContext db) : ControllerBase

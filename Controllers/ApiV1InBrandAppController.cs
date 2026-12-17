@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniStamp.Data;
@@ -10,6 +11,7 @@ namespace MiniStamp.Controllers;
 /// API Mobile &amp; Đồng bộ InBrandApp (Mst_Param, Mst_IssueVoucher, Ord_OrderDL, Ord_OrderSO, Ord_OrderSR).
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/inbrand-app")]
 public class ApiV1InBrandAppController(IInBrandGapService gap, AppDbContext db) : ControllerBase
 {

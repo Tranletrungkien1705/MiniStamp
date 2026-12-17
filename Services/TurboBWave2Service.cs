@@ -553,7 +553,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
         }
 
         await db.SaveChangesAsync();
-        var dtls = await db.MstLoyaltyProgramDtls.Where(d => d.ProgramNoSys == row.ProgramNoSys).OrderBy(d => d.Id).ToListAsync();
+        var dtls = await db.MstLoyaltyProgramDtls.AsNoTracking().Where(d => d.ProgramNoSys == row.ProgramNoSys).OrderBy(d => d.Id).ToListAsync();
         return BizResult<(MstLoyaltyProgram, List<MstLoyaltyProgramDtl>)>.Success((row, dtls));
     }
 

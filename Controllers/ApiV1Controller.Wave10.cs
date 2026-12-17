@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniStamp.Models;
@@ -8,6 +9,7 @@ namespace MiniStamp.Controllers;
 // ═════════════════════════════════════════════════════════════════════════════
 // WAVE 10 API ENDPOINTS (12 MÀN PORT 1:1 TỪ 2019.6.InBrandCloud/Dev/V21)
 // ═════════════════════════════════════════════════════════════════════════════
+[Authorize]
 public partial class ApiV1Controller
 {
     // ── 1/12: Import/MappingInfoData (DVP_Inv_StampUser + DVP_Inv_StampUserDtl) ──

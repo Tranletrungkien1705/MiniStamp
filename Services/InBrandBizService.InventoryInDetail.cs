@@ -607,7 +607,7 @@ public partial class InBrandBizService
             linesQuery = linesQuery.Where(d => d.ProductCode == pc || d.UserProductCode == pc);
         }
 
-        var targetLines = await linesQuery.OrderBy(d => d.Id).ToListAsync();
+        var targetLines = await linesQuery.AsNoTracking().OrderBy(d => d.Id).ToListAsync();
         if (targetLines.Count == 0)
             return BizResult<InventoryInGenerateQrResult>.Bad(
                 "InvF_InventoryInDtl_Empty",
@@ -623,6 +623,7 @@ public partial class InBrandBizService
 
         var prodCodes = targetLines.Select(l => l.ProductCode).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var products = await db.Products
+            .AsNoTracking()
             .Where(p => (p.ProductCode != null && prodCodes.Contains(p.ProductCode)) || prodCodes.Contains(p.Code))
             .ToListAsync();
         var prodMap = new Dictionary<string, Product>(StringComparer.OrdinalIgnoreCase);

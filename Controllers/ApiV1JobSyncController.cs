@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniStamp.Services;
 
@@ -7,6 +8,7 @@ namespace MiniStamp.Controllers;
 /// Giám sát Worker đồng bộ Blockchain, Elasticsearch &amp; Tự động sinh Sự kiện Xuất kho (JobSync).
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/job-sync")]
 public class ApiV1JobSyncController(IJobSyncService svc, IStampExportService exportSvc, IInBrandGapService gap) : ControllerBase
 {
