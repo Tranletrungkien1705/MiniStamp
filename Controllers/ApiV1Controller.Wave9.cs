@@ -80,7 +80,7 @@ public partial class ApiV1Controller
             query = query.Where(x => EF.Functions.Like(x.IF_SUIENo, pat)
                                   || (x.Remark != null && EF.Functions.Like(x.Remark, pat)));
         }
-        var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectImportErr));
     }
 
@@ -221,7 +221,7 @@ public partial class ApiV1Controller
             lq = lq.Where(x => x.IF_InvOutNo == no);
             sq = sq.Where(x => x.IF_InvOutNo == no);
         }
-        var covers = await cq.OrderBy(x => x.Id).ToListAsync();
+        var covers = await cq.OrderBy(x => x.Id).AsNoTracking().ToListAsync();
         var lots = await lq.OrderBy(x => x.Id).ToListAsync();
         var serials = await sq.OrderBy(x => x.Id).ToListAsync();
         return Ok(new
@@ -265,7 +265,7 @@ public partial class ApiV1Controller
             var c = customerCodeSys.Trim();
             q = q.Where(x => x.CustomerCodeSys == c);
         }
-        var rows = await q.OrderBy(x => x.CustomerCodeSys).ThenBy(x => x.MarketAreaCode).ToListAsync();
+        var rows = await q.OrderBy(x => x.CustomerCodeSys).ThenBy(x => x.MarketAreaCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectMapCustomerArea));
     }
 
@@ -291,7 +291,7 @@ public partial class ApiV1Controller
             var code = prcode.Trim();
             pq = pq.Where(p => p.ProductCode == code || p.ProductCodeBase == code || p.Code == code);
         }
-        var all = await pq.OrderBy(p => p.Code).ToListAsync();
+        var all = await pq.OrderBy(p => p.Code).AsNoTracking().ToListAsync();
         var bases = all.Where(p => p.ProductLevelSys != "L2PRD").ToList();
         var level2 = all.Where(p => p.ProductLevelSys == "L2PRD").ToList();
         var attrs = await db.PrdAttributes.AsNoTracking().Where(a => a.FlagActive == "1").ToListAsync();
@@ -336,7 +336,7 @@ public partial class ApiV1Controller
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.ProgramNo, pat) || EF.Functions.Like(x.ProgramName, pat));
         }
-        var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectLoyaltyProgram));
     }
 
@@ -381,7 +381,7 @@ public partial class ApiV1Controller
             var grp = productgroupcodePU.Trim();
             q = q.Where(p => p.ProductGrpCode == grp);
         }
-        var rows = await q.OrderBy(p => p.Code).ToListAsync();
+        var rows = await q.OrderBy(p => p.Code).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectProduct));
     }
 
@@ -417,7 +417,7 @@ public partial class ApiV1Controller
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.AreaCode, pat) || EF.Functions.Like(x.AreaName, pat));
         }
-        var list = await query.OrderBy(x => x.AreaLevel).ThenBy(x => x.AreaCode).ToListAsync();
+        var list = await query.OrderBy(x => x.AreaLevel).ThenBy(x => x.AreaCode).AsNoTracking().ToListAsync();
         var tree = InBrandBizService.BuildSafeTree(list, x => x.AreaCode, x => x.AreaCodeParent, x => x.AreaName);
         return Ok(tree.Select(n => new { item = ProjectArea(n.Item), hLevel = n.HLevel, hlevelTitle = n.HlevelTitle }));
     }
@@ -444,7 +444,7 @@ public partial class ApiV1Controller
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.CustomerGrpCode, pat) || EF.Functions.Like(x.CustomerGrpName, pat));
         }
-        var list = await query.OrderBy(x => x.CustomerGrpLevel).ThenBy(x => x.CustomerGrpCode).ToListAsync();
+        var list = await query.OrderBy(x => x.CustomerGrpLevel).ThenBy(x => x.CustomerGrpCode).AsNoTracking().ToListAsync();
         var tree = InBrandBizService.BuildSafeTree(list, x => x.CustomerGrpCode, x => x.CustomerGrpCodeParent, x => x.CustomerGrpName);
         return Ok(tree.Select(n => new { item = ProjectCustomerGroup(n.Item), hLevel = n.HLevel, hlevelTitle = n.HlevelTitle }));
     }
@@ -471,7 +471,7 @@ public partial class ApiV1Controller
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.CustomerSourceCode, pat) || EF.Functions.Like(x.CustomerSourceName, pat));
         }
-        var list = await query.OrderBy(x => x.CustomerSourceLevel).ThenBy(x => x.CustomerSourceCode).ToListAsync();
+        var list = await query.OrderBy(x => x.CustomerSourceLevel).ThenBy(x => x.CustomerSourceCode).AsNoTracking().ToListAsync();
         var tree = InBrandBizService.BuildSafeTree(list, x => x.CustomerSourceCode, x => x.CustomerSourceCodeParent, x => x.CustomerSourceName);
         return Ok(tree.Select(n => new { item = ProjectCustomerSource(n.Item), hLevel = n.HLevel, hlevelTitle = n.HlevelTitle }));
     }

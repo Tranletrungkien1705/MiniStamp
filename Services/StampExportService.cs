@@ -39,14 +39,14 @@ public sealed class StampExportService(AppDbContext db, ITenantContext tenant) :
         var batches = await db.Batches
             .Include(b => b.Product)
             .OrderByDescending(b => b.CreatedAt)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         var stamps = await db.Stamps
             .Include(s => s.Product)
             .Include(s => s.Batch)
             .OrderByDescending(s => s.Id)
             .Take(2000)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         var scanLogs = await db.ScanLogs
             .OrderByDescending(l => l.ScannedAt)
@@ -128,7 +128,7 @@ public sealed class StampExportService(AppDbContext db, ITenantContext tenant) :
     {
         var orgName = await ResolveOrgNameAsync();
         var prodCount = await db.Products.CountAsync();
-        var batches = await db.Batches.Include(b => b.Product).OrderByDescending(b => b.CreatedAt).Take(60).ToListAsync();
+        var batches = await db.Batches.AsNoTracking().Include(b => b.Product).OrderByDescending(b => b.CreatedAt).Take(60).ToListAsync();
         var totalStamps = await db.Stamps.CountAsync();
         var activatedCount = await db.Stamps.CountAsync(s => s.Status == StampStatus.Activated);
         var voidCount = await db.Stamps.CountAsync(s => s.Status == StampStatus.Void);
@@ -138,7 +138,7 @@ public sealed class StampExportService(AppDbContext db, ITenantContext tenant) :
             .OrderByDescending(s => s.ActivatedAt ?? s.LastScanAt)
             .ThenByDescending(s => s.Id)
             .Take(80)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         var scanLogs = await db.ScanLogs.OrderByDescending(l => l.ScannedAt).Take(50).ToListAsync();
         var stampLookup = stamps.ToDictionary(s => s.Id, s => s);
 

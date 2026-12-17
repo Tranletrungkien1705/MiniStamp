@@ -271,7 +271,7 @@ public class TurboBWave6Service(AppDbContext db) : ITurboBWave6Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -375,7 +375,7 @@ public class TurboBWave6Service(AppDbContext db) : ITurboBWave6Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(c => c.CustomerNNTName).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(c => c.CustomerNNTName).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -636,7 +636,7 @@ public class TurboBWave6Service(AppDbContext db) : ITurboBWave6Service
             var vt = vatType.Trim();
             q = q.Where(x => x.VATType == vt);
         }
-        return await q.OrderBy(x => x.InvoiceTGroupName).ToListAsync();
+        return await q.OrderBy(x => x.InvoiceTGroupName).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<bool>> DeleteTempGroupAsync(string invoiceTGroupCode)
@@ -692,7 +692,7 @@ public class TurboBWave6Service(AppDbContext db) : ITurboBWave6Service
             var m = mst.Trim();
             q = q.Where(x => x.MST == m);
         }
-        return await q.OrderByDescending(x => x.Month).ThenBy(x => x.MST).ThenBy(x => x.FormNo).ToListAsync();
+        return await q.OrderByDescending(x => x.Month).ThenBy(x => x.MST).ThenBy(x => x.FormNo).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<RptSvRptInvoiceSummary01>> CreateInvoiceSummary01Async(RptSvRptInvoiceSummary01 item, string actor)
@@ -779,7 +779,7 @@ public class TurboBWave6Service(AppDbContext db) : ITurboBWave6Service
             var td = toDate.Trim();
             q = q.Where(x => x.ReportDTimeFrom == null || string.Compare(x.ReportDTimeFrom, td) <= 0);
         }
-        return await q.OrderBy(x => x.MST).ThenBy(x => x.FormNo).ThenBy(x => x.Sign).ToListAsync();
+        return await q.OrderBy(x => x.MST).ThenBy(x => x.FormNo).ThenBy(x => x.Sign).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<RptInvoiceInvoiceResultUsed>> CreateResultUsedAsync(RptInvoiceInvoiceResultUsed item, string actor)
@@ -857,7 +857,7 @@ public class TurboBWave6Service(AppDbContext db) : ITurboBWave6Service
             tplQuery = tplQuery.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, td) <= 0);
         }
 
-        var licenses = await licQuery.OrderBy(x => x.MST).ToListAsync();
+        var licenses = await licQuery.OrderBy(x => x.MST).AsNoTracking().ToListAsync();
         var itemCount = await tplQuery.CountAsync();
         var pageCount = Math.Max(1, (itemCount + pageSize - 1) / pageSize);
         var templates = await tplQuery.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).ToListAsync();

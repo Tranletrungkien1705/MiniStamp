@@ -98,7 +98,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         if (!string.IsNullOrWhiteSpace(flagActive))
             query = query.Where(p => p.FlagActive == flagActive.Trim());
 
-        var rows = await query.OrderBy(p => p.Code).ToListAsync();
+        var rows = await query.OrderBy(p => p.Code).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectProduct));
     }
 
@@ -292,7 +292,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
                           || (fInsur && x.FlagInsurrance == "1"));
         }
 
-        var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var list = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(list.Select(ProjectCustomer));
     }
 
@@ -361,7 +361,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         if (!string.IsNullOrWhiteSpace(status))
             q = q.Where(x => x.IF_InvOutStatusDtl != null && EF.Functions.Like(x.IF_InvOutStatusDtl, status.Trim()));
 
-        var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var list = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(list.Select(ProjectOutDtl));
     }
 
@@ -454,7 +454,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         if (!string.IsNullOrWhiteSpace(refType))
             query = query.Where(x => x.RefType != null && EF.Functions.Like(x.RefType, refType.Trim()));
 
-        var list = await query.OrderBy(x => x.PRMCodeSys).ThenBy(x => x.Idx).ThenBy(x => x.Id).ToListAsync();
+        var list = await query.OrderBy(x => x.PRMCodeSys).ThenBy(x => x.Idx).ThenBy(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(list.Select(ProjectPromotionProduct));
     }
 
@@ -534,7 +534,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         if (!string.IsNullOrWhiteSpace(flagActive))
             query = query.Where(x => x.FlagActive == flagActive.Trim());
 
-        var list = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var list = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(list.Select(ProjectPrintTemp));
     }
 
@@ -651,7 +651,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
             var sts = status.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             q = q.Where(x => x.IF_InvOutStatus != null && sts.Contains(x.IF_InvOutStatus));
         }
-        var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var list = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(list.Select(ProjectInventoryOut));
     }
 
@@ -698,7 +698,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         var o = await db.InventoryOuts.FirstOrDefaultAsync(x => x.Id == id);
         if (o == null)
             return NotFound(new { errorCode = "ErridInBrand.InvF_InventoryOut_SaveX_InvalidIF_InvOutNo", error = "Không tìm thấy phiếu xuất kho." });
-        var dtls = await db.InventoryOutDtls.Where(d => d.IF_InvOutNo == o.IF_InvOutNo).OrderBy(d => d.Id).ToListAsync();
+        var dtls = await db.InventoryOutDtls.AsNoTracking().Where(d => d.IF_InvOutNo == o.IF_InvOutNo).OrderBy(d => d.Id).ToListAsync();
         return Ok(new { master = ProjectInventoryOut(o), details = dtls });
     }
 
@@ -767,7 +767,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
             var sts = status.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             q = q.Where(x => x.IF_InvInStatus != null && sts.Contains(x.IF_InvInStatus));
         }
-        var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var list = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         var nos = list.Select(x => x.IF_InvInNo).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
         var rawDtls = nos.Count > 0
             ? await db.InventoryInDtls.AsNoTracking()
@@ -897,7 +897,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         }
         if (!string.IsNullOrWhiteSpace(qrType))
             query = query.Where(x => x.QRType != null && x.QRType == qrType.Trim().ToUpperInvariant());
-        var list = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var list = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(list.Select(ProjectGenTimes));
     }
 
@@ -991,7 +991,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
             q = q.Where(x => x.SpecType1 != null && x.SpecType1 == specType1.Trim());
         if (!string.IsNullOrWhiteSpace(flagActive))
             q = q.Where(x => x.FlagActive != null && x.FlagActive == flagActive.Trim());
-        var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var list = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(list.Select(ProjectMstSpec));
     }
 
@@ -1062,7 +1062,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         }
         if (!string.IsNullOrWhiteSpace(flagActive))
             query = query.Where(x => x.FlagActive != null && x.FlagActive == flagActive.Trim());
-        var list = await query.OrderBy(x => x.Id).ToListAsync();
+        var list = await query.OrderBy(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(list.Select(ProjectMstNNT));
     }
 
@@ -1135,7 +1135,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
             query = query.Where(x => x.PRMMainType != null && x.PRMMainType == prmMainType.Trim().ToUpperInvariant());
         if (!string.IsNullOrWhiteSpace(prmStatus))
             query = query.Where(x => x.PRMStatus != null && x.PRMStatus == prmStatus.Trim().ToUpperInvariant());
-        var list = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var list = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(list.Select(ProjectPromotion));
     }
 
@@ -1243,7 +1243,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
             var t = mapiddtimeutcto.Trim() + " 23:59:59";
             q = q.Where(x => x.MapIDDTimeUTC != null && string.Compare(x.MapIDDTimeUTC, t) <= 0);
         }
-        var list = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var list = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(list.Select(ProjectVerifiedID));
     }
 
@@ -1324,7 +1324,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         if (!string.IsNullOrWhiteSpace(status))
             q = q.Where(x => x.IF_InvInStatusDtl == status.Trim());
 
-        var rows = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectInDtl));
     }
 
@@ -1411,7 +1411,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
             q = q.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, t) <= 0);
         }
 
-        var rows = await q.OrderByDescending(x => x.Id).Take(qty > 0 ? qty : 100).ToListAsync();
+        var rows = await q.OrderByDescending(x => x.Id).Take(qty > 0 ? qty : 100).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectInventoryBox));
     }
 
@@ -1580,7 +1580,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
             var fio = flagInOut.Trim();
             q = q.Where(x => x.FlagIn_Out == fio);
         }
-        var rows = await q.OrderBy(x => x.InvBUCode).ThenBy(x => x.InvCode).ToListAsync();
+        var rows = await q.OrderBy(x => x.InvBUCode).ThenBy(x => x.InvCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectInventory));
     }
 
@@ -1642,7 +1642,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
             var fa = flagActive.Trim();
             q = q.Where(x => x.FlagActive == fa);
         }
-        var rows = await q.OrderBy(x => x.KDECode).ToListAsync();
+        var rows = await q.OrderBy(x => x.KDECode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectKde));
     }
 
@@ -1703,7 +1703,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
             var fa = flagActive.Trim();
             q = q.Where(x => x.FlagActive == fa);
         }
-        var rows = await q.OrderBy(x => x.CTECode).ToListAsync();
+        var rows = await q.OrderBy(x => x.CTECode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectCte));
     }
 
@@ -1755,7 +1755,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
             var fa = flagActive.Trim();
             q = q.Where(x => x.FlagActive == fa);
         }
-        var rows = await q.OrderBy(x => x.CustomerType).ToListAsync();
+        var rows = await q.OrderBy(x => x.CustomerType).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectCustomerType));
     }
 

@@ -95,7 +95,7 @@ public partial class ApiV1Controller
             var code = printtempcode.Trim();
             query = query.Where(x => x.PrintTempCode == code);
         }
-        var rows = await query.OrderBy(x => x.PrintTempCode).ToListAsync();
+        var rows = await query.OrderBy(x => x.PrintTempCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectDetailTempPopup));
     }
 
@@ -136,7 +136,7 @@ public partial class ApiV1Controller
             ProductName = p.ProductName ?? p.Name,
             p.UnitCode,
             p.ValConvert
-        }).ToListAsync();
+        }).AsNoTracking().ToListAsync();
         return Ok(items);
     }
 
@@ -168,7 +168,7 @@ public partial class ApiV1Controller
                                   || EF.Functions.Like(x.CustomerName, pat, "\\")
                                   || EF.Functions.Like(x.ProductName, pat, "\\"));
         }
-        var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectVerifiedIdInOutByPeriod));
     }
 
@@ -213,7 +213,7 @@ public partial class ApiV1Controller
             var pat = $"%{EscapeLikeW12(lotNo.Trim())}%";
             query = query.Where(x => EF.Functions.Like(x.LotNo, pat, "\\"));
         }
-        var rows = await query.OrderBy(x => x.ProductCode).ThenBy(x => x.LotNo).ToListAsync();
+        var rows = await query.OrderBy(x => x.ProductCode).ThenBy(x => x.LotNo).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectStampGeneralBalance));
     }
 

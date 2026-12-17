@@ -54,7 +54,7 @@ public class Wave13InBrandService(AppDbContext db) : IWave13InBrandService
                                   || EF.Functions.Like(x.FileCode, pat, "\\")
                                   || (x.Remark != null && EF.Functions.Like(x.Remark, pat, "\\")));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     /// <inheritdoc />
@@ -351,7 +351,7 @@ public class Wave13InBrandService(AppDbContext db) : IWave13InBrandService
         }
 
         var total = await query.CountAsync();
-        var items = await query.OrderBy(x => x.InvCode).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await query.OrderBy(x => x.InvCode).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -436,7 +436,7 @@ public class Wave13InBrandService(AppDbContext db) : IWave13InBrandService
             var pat = $"%{EscapeLike(q.Trim())}%";
             query = query.Where(x => EF.Functions.Like(x.ProvinceCode, pat, "\\") || EF.Functions.Like(x.ProvinceName, pat, "\\"));
         }
-        return await query.OrderBy(x => x.ProvinceCode).ToListAsync();
+        return await query.OrderBy(x => x.ProvinceCode).AsNoTracking().ToListAsync();
     }
 
     /// <inheritdoc />
@@ -453,7 +453,7 @@ public class Wave13InBrandService(AppDbContext db) : IWave13InBrandService
             var pat = $"%{EscapeLike(q.Trim())}%";
             query = query.Where(x => EF.Functions.Like(x.DistrictCode, pat, "\\") || EF.Functions.Like(x.DistrictName, pat, "\\"));
         }
-        return await query.OrderBy(x => x.DistrictCode).ToListAsync();
+        return await query.OrderBy(x => x.DistrictCode).AsNoTracking().ToListAsync();
     }
 
     /// <inheritdoc />
@@ -470,7 +470,7 @@ public class Wave13InBrandService(AppDbContext db) : IWave13InBrandService
             var pat = $"%{EscapeLike(q.Trim())}%";
             query = query.Where(x => EF.Functions.Like(x.MST, pat, "\\") || EF.Functions.Like(x.NNTFullName, pat, "\\"));
         }
-        return await query.OrderBy(x => x.MST).ToListAsync();
+        return await query.OrderBy(x => x.MST).AsNoTracking().ToListAsync();
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -504,7 +504,7 @@ public class Wave13InBrandService(AppDbContext db) : IWave13InBrandService
         }
 
         var total = await query.CountAsync();
-        var items = await query.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await query.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -827,6 +827,6 @@ public class Wave13InBrandService(AppDbContext db) : IWave13InBrandService
                                   || EF.Functions.Like(x.Subject, pat, "\\")
                                   || (x.RefNo != null && EF.Functions.Like(x.RefNo, pat, "\\")));
         }
-        return await query.OrderByDescending(x => x.Id).Take(100).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).Take(100).AsNoTracking().ToListAsync();
     }
 }

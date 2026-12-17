@@ -50,7 +50,7 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
     [HttpGet("gov-id-types")]
     public async Task<IActionResult> ListGovIDTypes()
     {
-        var rows = await db.MstGovIDTypes.OrderBy(x => x.GovIDType).ToListAsync();
+        var rows = await db.MstGovIDTypes.AsNoTracking().OrderBy(x => x.GovIDType).ToListAsync();
         return Ok(rows.Select(x => new
         {
             x.Id, x.GovIDType, x.NetworkID, x.GovIDTypeName, x.Remark, x.FlagActive, x.LogLUDTimeUTC, x.LogLUBy
@@ -60,7 +60,7 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
     [HttpGet("customer-dynamic-fields")]
     public async Task<IActionResult> ListCustomerDynamicFields()
     {
-        var rows = await db.CustomerDynamicFields.OrderBy(x => x.Code).ToListAsync();
+        var rows = await db.CustomerDynamicFields.AsNoTracking().OrderBy(x => x.Code).ToListAsync();
         return Ok(rows.Select(x => new
         {
             x.Id, x.OrgID, x.NetworkID, x.Code, x.Title, x.DataType, x.ControlType, x.DefaultValue, x.Detail, x.FlagActive, x.LogLUDTimeUTC, x.LogLUBy
@@ -93,7 +93,7 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
                           || EF.Functions.Like(x.TplVEDesc, pat)
                           || (x.CTECode != null && EF.Functions.Like(x.CTECode, pat)));
         }
-        var rows = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectTplViewEvent));
     }
 
@@ -136,7 +136,7 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.InvCode, pat) || EF.Functions.Like(x.InvName, pat));
         }
-        var rows = await query.OrderBy(x => x.InvCode).ToListAsync();
+        var rows = await query.OrderBy(x => x.InvCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectInventory));
     }
 
@@ -153,7 +153,7 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
             var code = invCode.Trim();
             q = q.Where(x => x.InvCode == code);
         }
-        var rows = await q.OrderBy(x => x.InvCode).ThenBy(x => x.UserCode).ToListAsync();
+        var rows = await q.OrderBy(x => x.InvCode).ThenBy(x => x.UserCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(x => new { x.Id, x.OrgID, x.NetworkID, x.InvCode, x.UserCode, x.Remark, x.LogLUDTimeUTC, x.LogLUBy }));
     }
 
@@ -181,7 +181,7 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
             var pat = $"%{code}%";
             query = query.Where(x => x.ColumnConfigGrpCode == code || EF.Functions.Like(x.ColumnGrpName, pat));
         }
-        var rows = await query.OrderBy(x => x.ColumnConfigGrpCode).ToListAsync();
+        var rows = await query.OrderBy(x => x.ColumnConfigGrpCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectColumnConfigGroup));
     }
 
@@ -221,7 +221,7 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.InvInType, pat) || EF.Functions.Like(x.InvInTypeName, pat));
         }
-        var rows = await query.OrderBy(x => x.InvInType).ToListAsync();
+        var rows = await query.OrderBy(x => x.InvInType).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectInvInType));
     }
 
@@ -261,7 +261,7 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.InvOutType, pat) || EF.Functions.Like(x.InvOutTypeName, pat));
         }
-        var rows = await query.OrderBy(x => x.InvOutType).ToListAsync();
+        var rows = await query.OrderBy(x => x.InvOutType).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectInvOutType));
     }
 
@@ -302,7 +302,7 @@ public class ApiV1TurboBController(ITurboBService tb, AppDbContext db) : Control
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.TplNWType, pat) || EF.Functions.Like(x.TplNWTDesc, pat));
         }
-        var rows = await query.OrderBy(x => x.TplNWType).ToListAsync();
+        var rows = await query.OrderBy(x => x.TplNWType).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectTemplateNWType));
     }
 

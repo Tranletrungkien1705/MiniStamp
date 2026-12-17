@@ -92,7 +92,7 @@ public sealed class PrinterMngService(AppDbContext db, IStampExportService expor
             var kw = q.Trim();
             query = query.Where(x => x.PrintOrdNo.Contains(kw) || x.ProductName.Contains(kw) || x.ProductCode.Contains(kw));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<MstPrintOrderJob>> CreateOrderAsync(PrintOrderCreateReq req, string actor = "api")

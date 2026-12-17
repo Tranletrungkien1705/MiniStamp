@@ -251,7 +251,7 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -356,7 +356,7 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.GovTaxID).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.GovTaxID).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -575,7 +575,7 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -871,7 +871,7 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
             var td = toDate.Trim();
             q = q.Where(x => x.ApprDTimeUTC == null || string.Compare(x.ApprDTimeUTC, td) <= 0);
         }
-        var items = await q.OrderBy(x => x.InvCode).ThenBy(x => x.PartCode).ToListAsync();
+        var items = await q.OrderBy(x => x.InvCode).ThenBy(x => x.PartCode).AsNoTracking().ToListAsync();
         return (items, items.Sum(x => x.TotalQtyOut));
     }
 
@@ -907,7 +907,7 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
             var td = toDate.Trim();
             q = q.Where(x => x.ApprDTimeUTC == null || string.Compare(x.ApprDTimeUTC, td) <= 0);
         }
-        var items = await q.OrderBy(x => x.InvCode).ThenBy(x => x.PartCode).ToListAsync();
+        var items = await q.OrderBy(x => x.InvCode).ThenBy(x => x.PartCode).AsNoTracking().ToListAsync();
         return (items, items.Sum(x => x.TotalQtyIn));
     }
 
@@ -943,7 +943,7 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
             var td = toDate.Trim();
             q = q.Where(x => x.ImportDTimeUTC == null || string.Compare(x.ImportDTimeUTC, td) <= 0);
         }
-        var items = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return (items, items.Sum(x => x.Qty), items.Sum(x => x.TotalIDNo_User));
     }
 

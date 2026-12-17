@@ -689,7 +689,7 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
             q = q.Where(x => x.ReportDateUTC == null || x.ReportDateUTC == d);
         }
 
-        var rows = await q.OrderBy(x => x.ProductCode).ToListAsync();
+        var rows = await q.OrderBy(x => x.ProductCode).AsNoTracking().ToListAsync();
         if (rows.Count == 0) return [];
 
         var allProducts = await db.Products.AsNoTracking().ToListAsync();
@@ -812,7 +812,7 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
             q = q.Where(x => string.Compare(x.ReportDate, t) <= 0);
         }
 
-        var rows = await q.OrderBy(x => x.ReportDate).ToListAsync();
+        var rows = await q.OrderBy(x => x.ReportDate).AsNoTracking().ToListAsync();
         var ui = new RptProductionAndBrokenUI();
         if (rows.Count == 0) return ui;
 
@@ -864,7 +864,7 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
             q = q.Where(x => string.Compare(x.ReportDate, t) <= 0);
         }
 
-        var rows = await q.OrderBy(x => x.ReportDate).ToListAsync();
+        var rows = await q.OrderBy(x => x.ReportDate).AsNoTracking().ToListAsync();
         var ui = new RptProductionAndBrokenUI();
         if (rows.Count == 0) return ui;
 

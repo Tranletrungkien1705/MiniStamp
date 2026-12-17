@@ -48,7 +48,7 @@ public partial class ApiV1Controller
                                   || (x.QR_SerialNo != null && EF.Functions.Like(x.QR_SerialNo, pat, "\\")));
         }
         var ordered = query.OrderByDescending(x => x.Id);
-        var rows = recordcount is > 0 ? await ordered.Take(recordcount.Value).ToListAsync() : await ordered.ToListAsync();
+        var rows = recordcount is > 0 ? await ordered.Take(recordcount.Value).AsNoTracking().ToListAsync() : await ordered.ToListAsync();
         return Ok(rows.Select(ProjectSecret));
     }
 
@@ -88,7 +88,7 @@ public partial class ApiV1Controller
             var pat = $"%{EscapeLikeW12(productLotNo.Trim())}%";
             query = query.Where(x => EF.Functions.Like(x.ProductLotNo, pat, "\\"));
         }
-        var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectInInstLot));
     }
 
@@ -137,7 +137,7 @@ public partial class ApiV1Controller
             query = query.Where(x => EF.Functions.Like(x.ProductCodeRoot, pat, "\\")
                                   || (x.mp_root_ProductName != null && EF.Functions.Like(x.mp_root_ProductName, pat, "\\")));
         }
-        var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectExportCrossCover));
     }
 
@@ -193,7 +193,7 @@ public partial class ApiV1Controller
             var pat = $"%{EscapeLikeW12(q.Trim())}%";
             query = query.Where(x => EF.Functions.Like(x.GovIDType, pat, "\\") || EF.Functions.Like(x.GovIDTypeName, pat, "\\"));
         }
-        var rows = await query.OrderBy(x => x.GovIDType).ToListAsync();
+        var rows = await query.OrderBy(x => x.GovIDType).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectGovIDType));
     }
 
@@ -243,7 +243,7 @@ public partial class ApiV1Controller
             query = query.Where(x => EF.Functions.Like(x.TplVECode, pat, "\\")
                                   || EF.Functions.Like(x.TplVEDesc, pat, "\\"));
         }
-        var rows = await query.OrderBy(x => x.TplVECode).ToListAsync();
+        var rows = await query.OrderBy(x => x.TplVECode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectTplViewEvent));
     }
 

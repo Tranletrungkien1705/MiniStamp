@@ -38,7 +38,7 @@ public partial class ApiV1Controller
             query = query.Where(x => EF.Functions.Like(x.IF_SUINo, pat)
                                   || (x.Remark != null && EF.Functions.Like(x.Remark, pat)));
         }
-        var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectStampUserMapping));
     }
 
@@ -103,7 +103,7 @@ public partial class ApiV1Controller
                                   || (x.BoxNo != null && EF.Functions.Like(x.BoxNo, pat))
                                   || (x.CanNo != null && EF.Functions.Like(x.CanNo, pat)));
         }
-        var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectOutQr));
     }
 
@@ -149,7 +149,7 @@ public partial class ApiV1Controller
                                   || (x.ProductCodeUser != null && EF.Functions.Like(x.ProductCodeUser, pat))
                                   || (x.ProductName != null && EF.Functions.Like(x.ProductName, pat)));
         }
-        var rows = await query.OrderBy(x => x.OrderNoSys).ThenBy(x => x.ProductCode).ToListAsync();
+        var rows = await query.OrderBy(x => x.OrderNoSys).ThenBy(x => x.ProductCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectOrderSummaryProduct));
     }
 
@@ -228,7 +228,7 @@ public partial class ApiV1Controller
                                   || EF.Functions.Like(x.MarketAreaName, pat)
                                   || (x.MarketAreaDesc != null && EF.Functions.Like(x.MarketAreaDesc, pat)));
         }
-        var rows = await query.OrderBy(x => x.MarketAreaCode).ToListAsync();
+        var rows = await query.OrderBy(x => x.MarketAreaCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectMarketArea));
     }
 
@@ -271,7 +271,7 @@ public partial class ApiV1Controller
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.ProvinceCode, pat) || EF.Functions.Like(x.ProvinceName, pat));
         }
-        var rows = await query.OrderBy(x => x.ProvinceCode).ToListAsync();
+        var rows = await query.OrderBy(x => x.ProvinceCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectProvince));
     }
 
@@ -297,7 +297,7 @@ public partial class ApiV1Controller
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.DistrictCode, pat) || EF.Functions.Like(x.DistrictName, pat));
         }
-        var rows = await query.OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode).ToListAsync();
+        var rows = await query.OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectDistrict));
     }
 
@@ -317,7 +317,7 @@ public partial class ApiV1Controller
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.WardCode, pat) || EF.Functions.Like(x.WardName, pat));
         }
-        var rows = await query.OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode).ThenBy(x => x.WardCode).ToListAsync();
+        var rows = await query.OrderBy(x => x.ProvinceCode).ThenBy(x => x.DistrictCode).ThenBy(x => x.WardCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectWard));
     }
 
@@ -351,7 +351,7 @@ public partial class ApiV1Controller
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.KDECode, pat) || (x.KDEDesc != null && EF.Functions.Like(x.KDEDesc, pat)));
         }
-        var rows = await query.OrderBy(x => x.CTECode).ThenBy(x => x.KDECode).ToListAsync();
+        var rows = await query.OrderBy(x => x.CTECode).ThenBy(x => x.KDECode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectCteKde));
     }
 
@@ -394,7 +394,7 @@ public partial class ApiV1Controller
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.CustomerCode, pat) || EF.Functions.Like(x.CustomerName, pat));
         }
-        var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectCustomerMain));
     }
 
@@ -444,7 +444,7 @@ public partial class ApiV1Controller
                                   || (x.ProductName != null && EF.Functions.Like(x.ProductName, pat))
                                   || (x.ProductCodeUser != null && EF.Functions.Like(x.ProductCodeUser, pat)));
         }
-        var rows = await query.OrderBy(x => x.ProgramNoSys).ThenBy(x => x.ProductCode).ToListAsync();
+        var rows = await query.OrderBy(x => x.ProgramNoSys).ThenBy(x => x.ProductCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectLoyaltyDtl));
     }
 
@@ -487,7 +487,7 @@ public partial class ApiV1Controller
                                   || (x.mp_ProductCodeUser != null && EF.Functions.Like(x.mp_ProductCodeUser, pat))
                                   || (x.mp_ProductName != null && EF.Functions.Like(x.mp_ProductName, pat)));
         }
-        var rows = await query.OrderBy(x => x.Id).ToListAsync();
+        var rows = await query.OrderBy(x => x.Id).AsNoTracking().ToListAsync();
         var totalBuy = rows.Sum(r => r.mp_UPBuy * r.Qty);
         var totalSell = rows.Sum(r => r.mp_UPSell * r.Qty);
         return Ok(new { productCodeParent = productCodeParent ?? "", totalUPBuyAmount = totalBuy, totalUPSellAmount = totalSell, items = rows.Select(ProjectBomItem) });

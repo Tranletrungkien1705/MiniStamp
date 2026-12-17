@@ -52,7 +52,7 @@ public sealed class CheckStampSerialTool(IServiceScopeFactory scopeFactory) : IV
                 || (s.Product != null && (EF.Functions.Like(s.Product.Code, pat) || EF.Functions.Like(s.Product.Name, pat))));
         }
 
-        var stamps = await baseQuery.OrderByDescending(s => s.Id).Take(8).ToListAsync(ct);
+        var stamps = await baseQuery.OrderByDescending(s => s.Id).Take(8).AsNoTracking().ToListAsync(ct);
         var totalStamps = await db.Stamps.IgnoreQueryFilters().CountAsync(ct);
         var activatedCount = await db.Stamps.IgnoreQueryFilters().CountAsync(s => s.Status == StampStatus.Activated, ct);
         var voidCount = await db.Stamps.IgnoreQueryFilters().CountAsync(s => s.Status == StampStatus.Void, ct);

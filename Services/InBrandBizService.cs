@@ -2869,7 +2869,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (!string.IsNullOrWhiteSpace(prmStatus))
             pq = pq.Where(x => x.PRMStatus != null && x.PRMStatus == prmStatus.Trim().ToUpperInvariant());
 
-        var promos = await pq.OrderBy(x => x.PRMCodeSys).ToListAsync();
+        var promos = await pq.OrderBy(x => x.PRMCodeSys).AsNoTracking().ToListAsync();
         var prmCodes = promos.Select(x => x.PRMCodeSys).ToList();
         var allLines = await db.PromotionProducts.AsNoTracking()
             .Where(x => prmCodes.Contains(x.PRMCodeSys))
@@ -3050,7 +3050,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
             q = q.Where(x => x.ProductCode == pk || x.mp_ProductCodeUser == pk);
         }
 
-        var rows = await q.OrderByDescending(x => x.Id).Take(50).ToListAsync();
+        var rows = await q.OrderByDescending(x => x.Id).Take(50).AsNoTracking().ToListAsync();
         return rows.Select(x =>
         {
             var isOut = !string.IsNullOrWhiteSpace(x.mma_AreaName)

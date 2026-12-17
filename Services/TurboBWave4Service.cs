@@ -194,7 +194,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
                                   || (x.CustomerNNTName != null && EF.Functions.Like(x.CustomerNNTName, pat))
                                   || (x.CustomerMST != null && EF.Functions.Like(x.CustomerMST, pat)));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<(InvoiceInvoice Invoice, List<InvoiceInvoiceDtl> Details)>> Create1VatInvoiceAsync(
@@ -318,7 +318,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
             var m = mst.Trim();
             query = query.Where(x => x.MST == m);
         }
-        var rows = await query.OrderBy(x => x.Id).ToListAsync();
+        var rows = await query.OrderBy(x => x.Id).AsNoTracking().ToListAsync();
 
         // Đồng bộ số liệu phát sinh mới nhất từ bảng InvoiceInvoices nếu lọc hoặc có hóa đơn thực
         var invQuery = db.InvoiceInvoices.AsNoTracking().AsQueryable();
@@ -327,7 +327,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
             var m = mst.Trim();
             invQuery = invQuery.Where(x => x.MST == m);
         }
-        var allInvoices = await invQuery.ToListAsync();
+        var allInvoices = await invQuery.AsNoTracking().ToListAsync();
         if (rows.Count == 0 && allInvoices.Count > 0)
         {
             var targetMst = string.IsNullOrWhiteSpace(mst) ? allInvoices[0].MST : mst.Trim();
@@ -400,7 +400,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
                                   || EF.Functions.Like(x.Email, pat)
                                   || EF.Functions.Like(x.Subject, pat));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<ContactInquiry>> CreateContactInquiryAsync(ContactInquiry input, string actor = "api")
@@ -542,7 +542,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
                                   || (x.CustomerMST != null && EF.Functions.Like(x.CustomerMST, pat))
                                   || (x.ContactEmail != null && EF.Functions.Like(x.ContactEmail, pat)));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<MstCustomerNNT>> CreateCustomerNNTAsync(MstCustomerNNT input, string actor = "api")
@@ -732,7 +732,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
                                   || EF.Functions.Like(x.PrintTempName, pat)
                                   || (x.LQRefNo != null && EF.Functions.Like(x.LQRefNo, pat)));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<List<OrdOrderTempItem>> ListOrderTempItemsAsync(string? orderTempNo)
@@ -743,7 +743,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
             var no = orderTempNo.Trim();
             query = query.Where(x => x.OrderTempNo == no);
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<OrdOrderTempItem>> AddOrderTempItemAsync(OrdOrderTempItem input, string actor = "api")
@@ -845,7 +845,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
                                   || EF.Functions.Like(x.PrintTempName, pat)
                                   || (x.StampMaterial != null && EF.Functions.Like(x.StampMaterial, pat)));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<int>> DeleteMultiPrintTempsAsync(IEnumerable<string> printTempCodes)
@@ -881,7 +881,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
                                   || EF.Functions.Like(x.CTEDesc, pat)
                                   || (x.mtve_TplVEDetail != null && EF.Functions.Like(x.mtve_TplVEDetail, pat)));
         }
-        return await query.OrderBy(x => x.CTECode).ToListAsync();
+        return await query.OrderBy(x => x.CTECode).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<MstCTE>> CreateMstCTEAsync(MstCTE input, string actor = "api")
@@ -959,7 +959,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.KDECode, pat) || EF.Functions.Like(x.KDEDesc, pat));
         }
-        return await query.OrderBy(x => x.KDECode).ToListAsync();
+        return await query.OrderBy(x => x.KDECode).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<MstKDE>> CreateMstKDEAsync(MstKDE input, string actor = "api")
@@ -1091,7 +1091,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
                                   || (x.GLNOrgName != null && EF.Functions.Like(x.GLNOrgName, pat))
                                   || (x.Remark != null && EF.Functions.Like(x.Remark, pat)));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<(EventEvent Event, List<EventEventSpec> Specs)>> GetEventAsync(string eventNo)

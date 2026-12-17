@@ -813,9 +813,10 @@ public partial class InBrandBizService
             root["auditTrail"] = arr;
             master.InfoJson = root.ToJsonString();
         }
-        catch
+        catch (Exception ex)
         {
             // Giữ nguyên nếu InfoJson chứa văn bản tự do không phải JSON
+            Console.Error.WriteLine($"[MiniStamp] InventoryIn InfoJson audit append skipped ({ex.GetType().Name})");
         }
     }
 
@@ -953,7 +954,11 @@ public partial class InBrandBizService
                     }
                 }
             }
-            catch { /* bỏ qua InfoJson tự do */ }
+            catch (Exception ex)
+            {
+                /* bỏ qua InfoJson tự do */
+                Console.Error.WriteLine($"[MiniStamp] InventoryIn InfoJson audit parse skipped ({ex.GetType().Name})");
+            }
         }
 
         // 2. Bổ sung các mốc lifecycle chuẩn từ header nếu chưa có trong auditTrail

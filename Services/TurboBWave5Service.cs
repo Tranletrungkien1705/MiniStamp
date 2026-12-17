@@ -518,7 +518,7 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
                                   || EF.Functions.Like(x.ResetCode, pat)
                                   || (x.MST != null && EF.Functions.Like(x.MST, pat)));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<PasswordResetLog>> RequestAccountForgetAsync(AccountForgetRequest req, string actor = "web")
@@ -624,7 +624,7 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
             query = query.Where(x => EF.Functions.Like(x.QrContent, pat)
                                   || (x.RefCode != null && EF.Functions.Like(x.RefCode, pat)));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<GeneratedQrCode>> GenerateQrCodeAsync(string qrContent, string? refType, string? refCode, string actor = "web")
@@ -674,7 +674,7 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
             var pat = $"%{keyword.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.ObjectCode, pat) || EF.Functions.Like(x.ObjectName, pat));
         }
-        return await query.OrderBy(x => x.ObjectCode).ToListAsync();
+        return await query.OrderBy(x => x.ObjectCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<List<string>> GetMenuFuncCodesAsync(string menuCode)
@@ -762,7 +762,7 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.GroupCode, pat) || EF.Functions.Like(x.GroupName, pat));
         }
-        return await query.OrderBy(x => x.GroupCode).ToListAsync();
+        return await query.OrderBy(x => x.GroupCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<SysGroup>> CreateGroupAsync(SysGroup input, string actor = "web")
@@ -818,7 +818,7 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
             var pat = $"%{keyword.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.ObjectCode, pat) || EF.Functions.Like(x.ObjectName, pat));
         }
-        return await query.OrderBy(x => x.ObjectType).ThenBy(x => x.ObjectCode).ToListAsync();
+        return await query.OrderBy(x => x.ObjectType).ThenBy(x => x.ObjectCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<List<SysAccess>> GetGroupAccessesAsync(string groupCode)
@@ -943,7 +943,7 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
                                   || EF.Functions.Like(x.UserName, pat)
                                   || (x.EMail != null && EF.Functions.Like(x.EMail, pat)));
         }
-        return await query.OrderBy(x => x.UserCode).ToListAsync();
+        return await query.OrderBy(x => x.UserCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<List<SysUserInGroup>> GetUsersInGroupAsync(string groupCode)
@@ -1066,7 +1066,7 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
         var total = await q.CountAsync();
         var pc = total == 0 ? 0 : (total % rc == 0 ? total / rc : total / rc + 1);
         var page = f.Page < 0 ? 0 : (pc > 0 && f.Page >= pc ? pc - 1 : f.Page);
-        var items = await q.OrderByDescending(x => x.Id).Skip(page * rc).Take(rc).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip(page * rc).Take(rc).AsNoTracking().ToListAsync();
 
         return new PagedResult<InvoiceInvoiceInput>
         {
@@ -1250,7 +1250,7 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
         var total = await q.CountAsync();
         var pc = total == 0 ? 0 : (total % rc == 0 ? total / rc : total / rc + 1);
         var page = f.Page < 0 ? 0 : (pc > 0 && f.Page >= pc ? pc - 1 : f.Page);
-        var items = await q.OrderByDescending(x => x.Id).Skip(page * rc).Take(rc).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip(page * rc).Take(rc).AsNoTracking().ToListAsync();
 
         return new PagedResult<MstNNT>
         {

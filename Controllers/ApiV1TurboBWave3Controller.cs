@@ -51,7 +51,7 @@ public class ApiV1TurboBWave3Controller(ITurboBWave3Service w3, AppDbContext db)
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.ProductGrpCode, pat) || EF.Functions.Like(x.ProductGrpName, pat));
         }
-        var rows = await query.OrderBy(x => x.ProductGrpCode).ToListAsync();
+        var rows = await query.OrderBy(x => x.ProductGrpCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectProductGroup));
     }
 

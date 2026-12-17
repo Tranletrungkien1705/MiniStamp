@@ -172,7 +172,7 @@ public partial class InBrandBizService
             q = q.Where(x => x.ProductCode == pc || x.mp_ProductCodeBase == pc || x.mp_ProductCodeUser == pc);
         }
 
-        var balances = await q.ToListAsync();
+        var balances = await q.AsNoTracking().ToListAsync();
         var products = await db.Products.AsNoTracking().ToListAsync();
 
         if (!string.IsNullOrWhiteSpace(productGrpCode))

@@ -99,7 +99,7 @@ public sealed class InBrandGapService(AppDbContext db) : IInBrandGapService
             var kw = q.Trim();
             query = query.Where(x => x.JobNo.Contains(kw) || x.SyncScope.Contains(kw) || (x.RefNoSys != null && x.RefNoSys.Contains(kw)));
         }
-        return await query.OrderByDescending(x => x.Id).Take(150).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).Take(150).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<EltsSyncManualJob>> TriggerEltsSyncAsync(EltsTriggerReq req, string actor = "api")
@@ -205,7 +205,7 @@ public sealed class InBrandGapService(AppDbContext db) : IInBrandGapService
             var kw = q.Trim();
             query = query.Where(x => x.QueSyncNo.Contains(kw) || (x.RefNo != null && x.RefNo.Contains(kw)) || x.TableCode.Contains(kw));
         }
-        return await query.OrderByDescending(x => x.Id).Take(200).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).Take(200).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<MstSvQueSync>> CreateQueSyncAsync(QueSyncCreateReq req, string actor = "api")
@@ -348,7 +348,7 @@ public sealed class InBrandGapService(AppDbContext db) : IInBrandGapService
             var kw = q.Trim();
             query = query.Where(x => x.IDNo.Contains(kw) || (x.ProductionLotNo != null && x.ProductionLotNo.Contains(kw)));
         }
-        return await query.OrderByDescending(x => x.Id).Take(200).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).Take(200).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<InvInventoryManufacturedID>> AddManufacturedIdAsync(MfgIdAddReq req, string actor = "api")
@@ -418,7 +418,7 @@ public sealed class InBrandGapService(AppDbContext db) : IInBrandGapService
             var kw = q.Trim();
             query = query.Where(x => x.BlockNo.Contains(kw) || (x.BoxNo != null && x.BoxNo.Contains(kw)) || (x.ProductName != null && x.ProductName.Contains(kw)));
         }
-        return await query.OrderByDescending(x => x.Id).Take(150).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).Take(150).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<DvpPackBlockSamePrd>> CreatePackBlockAsync(PackBlockSaveReq req, string actor = "api")
@@ -472,7 +472,7 @@ public sealed class InBrandGapService(AppDbContext db) : IInBrandGapService
             var kw = q.Trim();
             query = query.Where(x => x.ParamCode.Contains(kw) || x.ParamValue.Contains(kw));
         }
-        return await query.OrderBy(x => x.ParamCode).ToListAsync();
+        return await query.OrderBy(x => x.ParamCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<MstParamConfig>> SaveParamAsync(MstParamConfig input, string actor = "api")
@@ -527,7 +527,7 @@ public sealed class InBrandGapService(AppDbContext db) : IInBrandGapService
             var kw = q.Trim();
             query = query.Where(x => x.IssueCode.Contains(kw) || x.IssueName.Contains(kw));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<MstIssueVoucher>> CreateVoucherAsync(VoucherCreateReq req, string actor = "api")
@@ -626,7 +626,7 @@ public sealed class InBrandGapService(AppDbContext db) : IInBrandGapService
             var kw = q.Trim();
             query = query.Where(x => x.OrderNo.Contains(kw) || (x.CustomerName != null && x.CustomerName.Contains(kw)));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<OrdOrderDL>> CreateOrderDLAsync(OrderDLCreateReq req, string actor = "api")
@@ -690,7 +690,7 @@ public sealed class InBrandGapService(AppDbContext db) : IInBrandGapService
             var kw = q.Trim();
             query = query.Where(x => x.OrderNo.Contains(kw) || (x.CustomerName != null && x.CustomerName.Contains(kw)));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<OrdOrderSO>> CreateOrderSOAsync(OrderSOCreateReq req, string actor = "api")
@@ -880,7 +880,7 @@ public sealed class InBrandGapService(AppDbContext db) : IInBrandGapService
             s.PinLockedUntilUtc,
             s.ActivatedPhone,
             s.WarrantyEnd
-        }).ToListAsync();
+        }).AsNoTracking().ToListAsync();
         return new { total = items.Count, items };
     }
 

@@ -302,7 +302,10 @@ public sealed class JobSyncService(AppDbContext db) : IJobSyncService
                     if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
                         && doc.RootElement.TryGetProperty(idField, out var p)) id = p.GetString();
                 }
-                catch (System.Text.Json.JsonException) { }
+                catch (System.Text.Json.JsonException ex)
+                {
+                    Console.Error.WriteLine($"[MiniStamp] Sync response JSON parse skipped ({ex.GetType().Name})");
+                }
             }
             return (true, id, null);
         }

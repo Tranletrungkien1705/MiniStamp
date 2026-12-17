@@ -32,7 +32,7 @@ public partial class ApiV1Controller
                           || (x.mp_ProductCodeUser != null && EF.Functions.Like(x.mp_ProductCodeUser, pat))
                           || (x.mp_ProductName != null && EF.Functions.Like(x.mp_ProductName, pat)));
         }
-        var rows = await q.OrderBy(x => x.ProductCodeParent).ThenBy(x => x.Id).ToListAsync();
+        var rows = await q.OrderBy(x => x.ProductCodeParent).ThenBy(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectPrdBom));
     }
 
@@ -89,7 +89,7 @@ public partial class ApiV1Controller
                                   || (x.AreaName != null && EF.Functions.Like(x.AreaName, pat))
                                   || (x.mdls_DealerSubName != null && EF.Functions.Like(x.mdls_DealerSubName, pat)));
         }
-        var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectOrderPO));
     }
 
@@ -144,7 +144,7 @@ public partial class ApiV1Controller
             var pat = $"%{kw}%";
             q = q.Where(x => x.InvOutType == kw || EF.Functions.Like(x.InvOutTypeName, pat));
         }
-        var rows = await q.OrderBy(x => x.InvOutType).ToListAsync();
+        var rows = await q.OrderBy(x => x.InvOutType).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectInvOutType));
     }
 
@@ -193,7 +193,7 @@ public partial class ApiV1Controller
             var cc = cteCode.Trim();
             q = q.Where(x => x.CTECode == cc);
         }
-        var rows = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectEvent));
     }
 
@@ -241,7 +241,7 @@ public partial class ApiV1Controller
             var ic = invCode.Trim();
             q = q.Where(x => x.InvCode == ic);
         }
-        var balances = await q.ToListAsync();
+        var balances = await q.AsNoTracking().ToListAsync();
         var products = await db.Products.AsNoTracking().ToListAsync();
         var grouped = balances
             .GroupBy(b => b.ProductCode)
@@ -298,7 +298,7 @@ public partial class ApiV1Controller
             var tt = temtype.Trim();
             q = q.Where(x => x.TempType == tt);
         }
-        var rows = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectPrintTemp));
     }
 
@@ -312,7 +312,7 @@ public partial class ApiV1Controller
             var pc = productCode.Trim();
             bq = bq.Where(x => x.ProductCodeParent == pc);
         }
-        var boms = await bq.OrderBy(x => x.Id).ToListAsync();
+        var boms = await bq.OrderBy(x => x.Id).AsNoTracking().ToListAsync();
         var balances = await db.InvInventoryBalances.AsNoTracking().ToListAsync();
         var result = boms.Select(b =>
         {
@@ -339,7 +339,7 @@ public partial class ApiV1Controller
             var pat = $"%{customerkey.Trim()}%";
             q = q.Where(x => EF.Functions.Like(x.CustomerCode, pat) || EF.Functions.Like(x.CustomerName, pat));
         }
-        var rows = await q.OrderBy(x => x.CustomerCode).ToListAsync();
+        var rows = await q.OrderBy(x => x.CustomerCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(c => new { c.Id, c.CustomerCodeSys, c.CustomerCode, c.CustomerName, c.CustomerAddress, c.ContactName, c.ContactPhone }));
     }
 
@@ -353,7 +353,7 @@ public partial class ApiV1Controller
             var pat = $"%{kw}%";
             q = q.Where(x => x.InvCode == kw || EF.Functions.Like(x.InvName, pat));
         }
-        var rows = await q.OrderBy(x => x.InvCode).ToListAsync();
+        var rows = await q.OrderBy(x => x.InvCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(i => new { i.Id, i.InvCode, i.InvName, i.InvBUPattern, i.InvAddress }));
     }
 
@@ -374,7 +374,7 @@ public partial class ApiV1Controller
                           || EF.Functions.Like(x.Code, pat)
                           || EF.Functions.Like(x.Name, pat));
         }
-        var rows = await q.OrderBy(x => x.Code).ToListAsync();
+        var rows = await q.OrderBy(x => x.Code).AsNoTracking().ToListAsync();
         return Ok(rows.Select(p => new
         {
             p.Id, p.ProductCode, p.ProductCodeBase, p.ProductCodeRoot, p.ValConvert,

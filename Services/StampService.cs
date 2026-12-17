@@ -128,14 +128,14 @@ public class StampService(AppDbContext db, IHttpClientFactory httpFactory) : ISt
         var query = db.Stamps.Include(s => s.Product).Include(s => s.Batch).AsQueryable();
         if (batchId.HasValue) query = query.Where(s => s.BatchId == batchId.Value);
         if (!string.IsNullOrWhiteSpace(q)) query = query.Where(s => s.QrId.Contains(q) || s.Pin == q);
-        return await query.OrderByDescending(s => s.Id).Take(500).ToListAsync();
+        return await query.OrderByDescending(s => s.Id).Take(500).AsNoTracking().ToListAsync();
     }
 
     public Task<List<LotteryReward>> RewardsAsync() => db.Rewards.OrderByDescending(r => r.Weight).ToListAsync();
 
     public async Task<StampDash> DashboardAsync()
     {
-        var stamps = await db.Stamps.Include(s => s.Product).ToListAsync();
+        var stamps = await db.Stamps.AsNoTracking().Include(s => s.Product).ToListAsync();
         var byProduct = stamps.GroupBy(s => s.Product.Name).Select(g => (g.Key, g.Count()))
             .OrderByDescending(x => x.Item2).Take(6).ToList();
         return new StampDash(
@@ -159,7 +159,7 @@ public class StampService(AppDbContext db, IHttpClientFactory httpFactory) : ISt
             .ThenBy(s => s.Status == StampStatus.Generated ? 0 : 1)
             .ThenBy(s => s.Id)
             .Take(120)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         var picked = new List<Stamp>();
         var usedProducts = new HashSet<int>();

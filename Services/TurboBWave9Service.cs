@@ -270,7 +270,7 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.BrandCode).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.BrandCode).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -362,7 +362,7 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ModelCode).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ModelCode).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -462,7 +462,7 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.CurrencyCode).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.CurrencyCode).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -549,7 +549,7 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SpecCode).ThenBy(x => x.UnitCode).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SpecCode).ThenBy(x => x.UnitCode).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -649,7 +649,7 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SpecType1).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SpecType1).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -725,7 +725,7 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SpecType2).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SpecType2).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -801,7 +801,7 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SpecCode).ThenBy(x => x.UnitCode).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SpecCode).ThenBy(x => x.UnitCode).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -912,7 +912,7 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -1262,7 +1262,7 @@ public class TurboBWave9Service(AppDbContext db) : ITurboBWave9Service
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ModuleCode).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ModuleCode).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 

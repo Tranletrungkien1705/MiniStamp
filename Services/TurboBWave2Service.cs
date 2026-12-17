@@ -650,7 +650,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             q = q.Where(x => string.Compare(x.ReportDate, yt) <= 0);
         }
 
-        var raw = await q.OrderBy(x => x.ReportDate).ToListAsync();
+        var raw = await q.OrderBy(x => x.ReportDate).AsNoTracking().ToListAsync();
         var grouped = raw.GroupBy(x => x.ReportDate).OrderBy(g => g.Key)
             .Select(g => new RptProductionAndBrokenYearRowUI
             {
@@ -692,7 +692,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             var pat = $"%{factory.Trim()}%";
             q = q.Where(x => EF.Functions.Like(x.Factory, pat) || EF.Functions.Like(x.RefNoSys, pat));
         }
-        return await q.OrderByDescending(x => x.CreateDTime).ThenBy(x => x.RefNoSys).ToListAsync();
+        return await q.OrderByDescending(x => x.CreateDTime).ThenBy(x => x.RefNoSys).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<RptInvVerifiedIDInOutByPeriod>> CreateVerifiedIDInOutAsync(RptInvVerifiedIDInOutByPeriod input)
@@ -741,7 +741,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             var pat = $"%{factory.Trim()}%";
             q = q.Where(x => EF.Functions.Like(x.Factory, pat) || EF.Functions.Like(x.RefNoSys, pat));
         }
-        return await q.OrderByDescending(x => x.CreateDTimeUTC).ThenBy(x => x.RefNoSys).ToListAsync();
+        return await q.OrderByDescending(x => x.CreateDTimeUTC).ThenBy(x => x.RefNoSys).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<RptInvVerifiedIDInOutDoubtByPeriod>> CreateVerifiedIDInOutDoubtAsync(RptInvVerifiedIDInOutDoubtByPeriod input)
@@ -793,7 +793,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             var ic = invCode.Trim();
             q = q.Where(x => x.InvCode == ic);
         }
-        return await q.OrderBy(x => x.PeriodMonth).ThenBy(x => x.InvCode).ToListAsync();
+        return await q.OrderBy(x => x.PeriodMonth).ThenBy(x => x.InvCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<RptInvIVIDLifeCircleIDNoByPeriod>> CreateLifeCircleIDNoAsync(RptInvIVIDLifeCircleIDNoByPeriod input)
@@ -844,7 +844,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             var pat = $"%{factory.Trim()}%";
             q = q.Where(x => EF.Functions.Like(x.Factory, pat) || EF.Functions.Like(x.BoxNo, pat) || EF.Functions.Like(x.InvCode, pat));
         }
-        return await q.OrderBy(x => x.BoxNo).ToListAsync();
+        return await q.OrderBy(x => x.BoxNo).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<RptMapIDInBoxByPeriod>> CreateMapIDInBoxAsync(RptMapIDInBoxByPeriod input)
@@ -891,7 +891,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
             var t = dateTo.Trim();
             q = q.Where(x => string.Compare(x.ReportDate, t) <= 0);
         }
-        return await q.OrderBy(x => x.Factory).ThenByDescending(x => x.ReportDate).ToListAsync();
+        return await q.OrderBy(x => x.Factory).ThenByDescending(x => x.ReportDate).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<RptVerifiedIDAndSalesByPeriod>> CreateVerifiedIDAndSalesAsync(RptVerifiedIDAndSalesByPeriod input)
@@ -929,7 +929,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
                                   || EF.Functions.Like(x.PartCode, pat)
                                   || (x.PartName != null && EF.Functions.Like(x.PartName, pat)));
         }
-        return await query.OrderBy(x => x.InvCode).ThenBy(x => x.PartCode).ToListAsync();
+        return await query.OrderBy(x => x.InvCode).ThenBy(x => x.PartCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<InvInventoryBalance>> CreateBalanceSerialAsync(InvInventoryBalance input, string actor = "api")
@@ -1010,7 +1010,7 @@ public class TurboBWave2Service(AppDbContext db) : ITurboBWave2Service
                                   || EF.Functions.Like(x.PartName, pat)
                                   || EF.Functions.Like(x.InvCode, pat));
         }
-        return await query.OrderBy(x => x.PeriodMonth).ThenBy(x => x.PartCode).ToListAsync();
+        return await query.OrderBy(x => x.PeriodMonth).ThenBy(x => x.PartCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<RptInvInventoryBalanceMonth>> CreateInventoryBalanceMonthAsync(RptInvInventoryBalanceMonth input)

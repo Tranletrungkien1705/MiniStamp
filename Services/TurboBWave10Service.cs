@@ -302,7 +302,7 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.UnitCode).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.UnitCode).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -385,7 +385,7 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.VATRateCode).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.VATRateCode).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -459,7 +459,7 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
             var fa = flagActive.Trim();
             q = q.Where(x => x.FlagActive == fa);
         }
-        return await q.OrderBy(x => x.SpecCustomFieldCode).ToListAsync();
+        return await q.OrderBy(x => x.SpecCustomFieldCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<List<OSPrdCenterMstSpecCustomField>>> SaveSpecCustomFieldsAsync(List<SpecCustomFieldSaveItem> items, string actor)
@@ -586,7 +586,7 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -608,7 +608,7 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
             var fa = flagActive.Trim();
             q = q.Where(x => x.FlagActive == fa);
         }
-        return await q.OrderBy(x => x.PrdCustomFieldCode).ToListAsync();
+        return await q.OrderBy(x => x.PrdCustomFieldCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<List<OSPrdCenterPrdPrdIDCustomField>>> SavePrdIDCustomFieldsAsync(List<PrdIDCustomFieldSaveItem> items, string actor)
@@ -698,7 +698,7 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
             var fa = flagActive.Trim();
             q = q.Where(x => x.FlagActive == fa);
         }
-        return await q.OrderBy(x => x.ProductCustomFieldCode).ToListAsync();
+        return await q.OrderBy(x => x.ProductCustomFieldCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<List<ProductCustomField>>> SaveProductCustomFieldsAsync(List<ProductCustomFieldSaveItem> items, string actor)
@@ -1027,7 +1027,7 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
         }
 
         // Tránh SumAsync trên decimal SQLite: đọc các dòng khớp về C# để tổng hợp an toàn
-        var allMatched = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var allMatched = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         var orders = allMatched.Skip(page * pageSize).Take(pageSize).ToList();
         return new OrdOrderSRSummaryVm
         {
@@ -1271,7 +1271,7 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip(page * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total);
     }
 
@@ -1581,7 +1581,7 @@ public class TurboBWave10Service(AppDbContext db, ITurboBWave7Service w7) : ITur
         }
 
         // Tránh SumAsync trên decimal SQLite
-        var all = await mq.OrderByDescending(x => x.Id).ToListAsync();
+        var all = await mq.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         var paged = all.Skip(page * pageSize).Take(pageSize).ToList();
         var dtls = await dq.OrderByDescending(x => x.Id).Take(50).ToListAsync();
 

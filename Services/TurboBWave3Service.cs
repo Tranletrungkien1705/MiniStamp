@@ -234,7 +234,7 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
                                   || EF.Functions.Like(p.Name, pat)
                                   || (p.ProductName != null && EF.Functions.Like(p.ProductName, pat)));
         }
-        return await query.OrderBy(p => p.Code).ToListAsync();
+        return await query.OrderBy(p => p.Code).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<MstProductGroup>> CreateProductGroupAsync(MstProductGroup input, string actor = "api")
@@ -338,7 +338,7 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
             mq = mq.Where(x => EF.Functions.Like(x.ProgramNo, pat) || EF.Functions.Like(x.ProgramNoSys, pat));
             dq = dq.Where(x => EF.Functions.Like(x.ProgramNoSys, pat) || (x.mlp_ProgramNo != null && EF.Functions.Like(x.mlp_ProgramNo, pat)));
         }
-        var masters = await mq.OrderByDescending(x => x.Id).ToListAsync();
+        var masters = await mq.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         var details = await dq.OrderByDescending(x => x.Id).ToListAsync();
         return (masters, details);
     }
@@ -441,7 +441,7 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
                                   || EF.Functions.Like(x.ProductCode, pat)
                                   || (x.ProductName != null && EF.Functions.Like(x.ProductName, pat)));
         }
-        return await query.OrderBy(x => x.InvCode).ThenBy(x => x.ProductCode).ThenBy(x => x.ProductLotNo).ToListAsync();
+        return await query.OrderBy(x => x.InvCode).ThenBy(x => x.ProductCode).ThenBy(x => x.ProductLotNo).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<RptInvInventoryBalanceLot>> CreateTonKhoLotAsync(RptInvInventoryBalanceLot input)
@@ -715,7 +715,7 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
                                   || (x.CustomerNNTName != null && EF.Functions.Like(x.CustomerNNTName, pat))
                                   || (x.CustomerMST != null && EF.Functions.Like(x.CustomerMST, pat)));
         }
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<(InvoiceInvoice Invoice, List<InvoiceInvoiceDtl> Details)>> GetInvoiceAsync(int id)
@@ -1043,7 +1043,7 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
                                   || EF.Functions.Like(x.InvoiceTGroupName, pat)
                                   || EF.Functions.Like(x.MST, pat));
         }
-        return await query.OrderByDescending(x => x.FlagActive).ThenBy(x => x.InvoiceTGroupCode).ToListAsync();
+        return await query.OrderByDescending(x => x.FlagActive).ThenBy(x => x.InvoiceTGroupCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<BizResult<(InvoiceTempGroup Group, List<InvoiceTempGroupField> Fields)>> GetInvoiceTempGroupAsync(int id)

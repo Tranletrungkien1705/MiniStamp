@@ -1380,7 +1380,7 @@ public partial class InBrandBizService
                           || (c.CustomerMobilePhone != null && EF.Functions.Like(c.CustomerMobilePhone, pat)));
             hasFilter = true;
         }
-        return hasFilter ? await q.OrderBy(c => c.CustomerCode).Take(20).ToListAsync() : [];
+        return hasFilter ? await q.OrderBy(c => c.CustomerCode).Take(20).AsNoTracking().ToListAsync() : [];
     }
 
     // ── 11/12: Mst_LoyaltyProgram/LoadTable_Mst_LoyaltyProgramDtl ──

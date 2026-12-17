@@ -95,7 +95,7 @@ public static class MasterCatalogEndpoints
                 x.EffDateProgramStart, x.EffDateProgramEnd,
                 x.EffDatePointStart, x.EffDatePointEnd,
                 x.FlagActive, x.Remark, x.LogLUDTimeUTC, x.LogLUBy
-            }).ToListAsync();
+            }).AsNoTracking().ToListAsync();
             return Results.Ok(new { total, page = pg, pageSize = ps, items });
         });
 

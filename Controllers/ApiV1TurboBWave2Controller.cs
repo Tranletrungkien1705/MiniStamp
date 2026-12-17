@@ -37,7 +37,7 @@ public class ApiV1TurboBWave2Controller(ITurboBWave2Service w2, ITurboBService t
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.InvLevelType, pat) || EF.Functions.Like(x.InvLevelTypeName, pat));
         }
-        var rows = await query.OrderBy(x => x.InvLevelType).ToListAsync();
+        var rows = await query.OrderBy(x => x.InvLevelType).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectLevelType));
     }
 
@@ -77,7 +77,7 @@ public class ApiV1TurboBWave2Controller(ITurboBWave2Service w2, ITurboBService t
             var pat = $"%{q.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.InvType, pat) || EF.Functions.Like(x.InvTypeName, pat));
         }
-        var rows = await query.OrderBy(x => x.InvType).ToListAsync();
+        var rows = await query.OrderBy(x => x.InvType).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectInvType));
     }
 
@@ -125,7 +125,7 @@ public class ApiV1TurboBWave2Controller(ITurboBWave2Service w2, ITurboBService t
             var fa = flagactive;
             query = query.Where(x => x.FlagActive == fa);
         }
-        var rows = await query.OrderBy(x => x.UnitCode).ToListAsync();
+        var rows = await query.OrderBy(x => x.UnitCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectUnit));
     }
 
@@ -177,7 +177,7 @@ public class ApiV1TurboBWave2Controller(ITurboBWave2Service w2, ITurboBService t
             var pat = $"%{programno.Trim()}%";
             query = query.Where(x => EF.Functions.Like(x.ProgramNo, pat) || EF.Functions.Like(x.ProgramName, pat));
         }
-        var progs = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var progs = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         var sysCodes = progs.Select(x => x.ProgramNoSys).ToList();
         var dtls = await db.MstLoyaltyProgramDtls.Where(d => sysCodes.Contains(d.ProgramNoSys)).ToListAsync();
         return Ok(progs.Select(p => ProjectLoyalty(p, dtls.Where(d => d.ProgramNoSys == p.ProgramNoSys))));
@@ -189,7 +189,7 @@ public class ApiV1TurboBWave2Controller(ITurboBWave2Service w2, ITurboBService t
         var p = await db.MstLoyaltyPrograms.FirstOrDefaultAsync(x => x.Id == id);
         if (p == null)
             return NotFound(new { errorCode = "ErridInBrand.Mst_LoyaltyProgram_CheckDB_Mst_LoyaltyProgramNotFound", error = "Không tìm thấy chương trình tích điểm." });
-        var dtls = await db.MstLoyaltyProgramDtls.Where(d => d.ProgramNoSys == p.ProgramNoSys).OrderBy(d => d.Id).ToListAsync();
+        var dtls = await db.MstLoyaltyProgramDtls.AsNoTracking().Where(d => d.ProgramNoSys == p.ProgramNoSys).OrderBy(d => d.Id).ToListAsync();
         return Ok(ProjectLoyalty(p, dtls));
     }
 

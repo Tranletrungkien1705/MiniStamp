@@ -84,7 +84,7 @@ public partial class ApiV1Controller
                 query = query.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, cutoff) >= 0);
             }
         }
-        var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectFrmOutWebsite));
     }
 
@@ -142,7 +142,7 @@ public partial class ApiV1Controller
             var to = createDTimeTo.Trim() + " 23:59:59";
             q = q.Where(x => x.CreateDTime != null && string.Compare(x.CreateDTime, to) <= 0);
         }
-        var rows = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectInvFInvOut));
     }
 
@@ -187,7 +187,7 @@ public partial class ApiV1Controller
                                   || (x.CustomerName != null && EF.Functions.Like(x.CustomerName, pat)));
         }
         if (!string.IsNullOrWhiteSpace(status)) query = query.Where(x => x.IF_InvOutFGStatus == status.Trim());
-        var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectOutFG));
     }
 
@@ -378,7 +378,7 @@ public partial class ApiV1Controller
             var toStr = createDTimeUTCTo.Trim();
             query = query.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, toStr) <= 0);
         }
-        var rows = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var rows = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectOrderTemp));
     }
 

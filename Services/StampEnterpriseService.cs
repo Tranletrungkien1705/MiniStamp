@@ -426,7 +426,7 @@ public class StampEnterpriseService(AppDbContext db) : IStampEnterpriseService
             query = query.Where(a => a.QrId.Contains(kw) || a.AlertNo.Contains(kw) || (a.BatchCode != null && a.BatchCode.Contains(kw)) || (a.ProductName != null && a.ProductName.Contains(kw)));
         }
 
-        var rows = await query.OrderByDescending(a => a.DetectedAtUtc).Take(300).ToListAsync();
+        var rows = await query.OrderByDescending(a => a.DetectedAtUtc).Take(300).AsNoTracking().ToListAsync();
         return rows.Select(a => new FraudAlertRow(
             a.Id,
             a.AlertNo,
@@ -486,7 +486,7 @@ public class StampEnterpriseService(AppDbContext db) : IStampEnterpriseService
             query = query.Where(b => b.Code.Contains(kw) || b.LotNo.Contains(kw) || (b.Product != null && b.Product.Name.Contains(kw)));
         }
 
-        var batches = await query.OrderByDescending(b => b.CreatedAt).ToListAsync();
+        var batches = await query.OrderByDescending(b => b.CreatedAt).AsNoTracking().ToListAsync();
         var actCounts = await db.Stamps.AsNoTracking().Where(s => s.Status == StampStatus.Activated)
             .GroupBy(s => s.BatchId).Select(g => new { g.Key, Cnt = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Cnt);
         var voidCounts = await db.Stamps.AsNoTracking().Where(s => s.Status == StampStatus.Void)
@@ -587,7 +587,7 @@ public class StampEnterpriseService(AppDbContext db) : IStampEnterpriseService
                 || (s.WarrantyVinOrSerial != null && s.WarrantyVinOrSerial.Contains(kw)));
         }
 
-        var list = await query.OrderByDescending(s => s.ActivatedAt).Take(300).ToListAsync();
+        var list = await query.OrderByDescending(s => s.ActivatedAt).Take(300).AsNoTracking().ToListAsync();
         return list.Select(s => (object)new
         {
             s.Id,
