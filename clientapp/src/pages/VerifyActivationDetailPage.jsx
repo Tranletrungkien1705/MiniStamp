@@ -27,6 +27,9 @@ export default function VerifyActivationDetailPage() {
   const [areaCheck, setAreaCheck] = useState(null)
   const [fraudAlerts, setFraudAlerts] = useState([])
   const [stampInfo, setStampInfo] = useState(null)
+  const [linkedBatch, setLinkedBatch] = useState(null)
+  const [linkedInvIn, setLinkedInvIn] = useState(null)
+  const [linkedInvOut, setLinkedInvOut] = useState(null)
 
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -49,13 +52,16 @@ export default function VerifyActivationDetailPage() {
 
   const loadBySerialCode = useCallback(async (serialCode, seedVid = null, seedGps = null) => {
     const code = String(serialCode || '').trim()
-    const [verifyData, areaData, gpsRes, alertRes, stampsRes, vidSearchRes] = await Promise.all([
+    const [verifyData, areaData, gpsRes, alertRes, stampsRes, vidSearchRes, batchesRes, invInsRes, invOutsRes] = await Promise.all([
       code ? api.verify(code).catch(() => null) : Promise.resolve(null),
       code ? api.verifiedIdCheckAreaByProduct(code).catch(() => null) : Promise.resolve(null),
       code ? api.gpsSearches({ productId: code }).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
       code ? api.fraudAlerts({ q: code }).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
       code ? api.stamps({ q: code }).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
       !seedVid && code ? api.verifiedIds({ idNo: code }).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
+      api.batches().catch(() => []),
+      api.inventoryIns({}).catch(() => ({ items: [] })),
+      api.inventoryOuts({}).catch(() => ({ items: [] })),
     ])
 
     const resolvedVid = seedVid || (vidSearchRes?.items || []).find(v =>
@@ -79,6 +85,20 @@ export default function VerifyActivationDetailPage() {
       String(s.qrId || '').toLowerCase() === code.toLowerCase()
     ) || (stampsRes?.items || [])[0] || null
 
+    const batchList = Array.isArray(batchesRes) ? batchesRes : (batchesRes?.items || [])
+    const invInList = invInsRes?.items || []
+    const invOutList = invOutsRes?.items || []
+    const batchHit = batchList.find(b =>
+      (verifyData?.batch?.id && b.id === verifyData.batch.id) ||
+      (matchedStamp?.batchId && b.id === matchedStamp.batchId) ||
+      (resolvedVid?.productionLotNo && (b.lotNo === resolvedVid.productionLotNo || b.code === resolvedVid.productionLotNo)) ||
+      (matchedStamp?.batch && (b.code === matchedStamp.batch || b.lotNo === matchedStamp.batch))
+    ) || batchList[0] || null
+    const invInNo = resolvedVid?.iF_InvInNo || ''
+    const invOutNo = resolvedVid?.iF_InvOutNo || batchHit?.assignedOutNo || ''
+    const invInHit = invInList.find(i => invInNo && i.iF_InvInNo === invInNo) || invInList[0] || null
+    const invOutHit = invOutList.find(o => invOutNo && o.iF_InvOutNo === invOutNo) || invOutList[0] || null
+
     setVerifiedId(resolvedVid)
     setGpsEvent(seedGps || combinedGps[0] || null)
     setGpsHistory(combinedGps)
@@ -86,6 +106,9 @@ export default function VerifyActivationDetailPage() {
     setAreaCheck(areaData)
     setFraudAlerts(alertRes?.items || [])
     setStampInfo(matchedStamp)
+    setLinkedBatch(batchHit)
+    setLinkedInvIn(invInHit)
+    setLinkedInvOut(invOutHit)
 
     if (resolvedVid) {
       setActForm(prev => ({
@@ -466,8 +489,42 @@ export default function VerifyActivationDetailPage() {
               </div>
               <div className="inv-hero-meta">
                 <span><b>Sản phẩm:</b> {productLabel}</span>
-                <span><b>Lô SX:</b> <span className="mono">{verifiedId?.productionLotNo || verifyRes?.batch?.lotNo || stampInfo?.batch || '—'}</span></span>
-                <span><b>Đại lý:</b> {verifiedId?.mc_CustomerName || verifiedId?.customerName || verifiedId?.dealerNameUser || '—'}</span>
+                <span>
+                  <b>Lô SX:</b>{' '}
+                  {linkedBatch?.id ? (
+                    <Link to={`/stamp-batches/${linkedBatch.id}`} className="mono" style={{ color: 'var(--brand)', fontWeight: 700, textDecoration: 'none' }}>
+                      {verifiedId?.productionLotNo || verifyRes?.batch?.lotNo || linkedBatch.lotNo || linkedBatch.code} ↗
+                    </Link>
+                  ) : (
+                    <span className="mono">{verifiedId?.productionLotNo || verifyRes?.batch?.lotNo || stampInfo?.batch || '—'}</span>
+                  )}
+                </span>
+                <span>
+                  <b>Nhập kho:</b>{' '}
+                  {linkedInvIn?.id ? (
+                    <Link to={`/inventory-in/${linkedInvIn.id}`} className="mono" style={{ color: '#0369a1', fontWeight: 700, textDecoration: 'none' }}>
+                      {verifiedId?.iF_InvInNo || linkedInvIn.iF_InvInNo} ↗
+                    </Link>
+                  ) : (
+                    <span className="mono">{verifiedId?.iF_InvInNo || '—'}</span>
+                  )}
+                </span>
+                <span>
+                  <b>Xuất kho ĐL:</b>{' '}
+                  {linkedInvOut?.id ? (
+                    <Link to={`/inventory-out/${linkedInvOut.id}`} className="mono" style={{ color: '#0f766e', fontWeight: 700, textDecoration: 'none' }}>
+                      {verifiedId?.iF_InvOutNo || linkedBatch?.assignedOutNo || linkedInvOut.iF_InvOutNo} ↗
+                    </Link>
+                  ) : (
+                    <span className="mono">{verifiedId?.iF_InvOutNo || linkedBatch?.assignedOutNo || '—'}</span>
+                  )}
+                </span>
+                <span>
+                  <b>Đại lý:</b>{' '}
+                  <Link to="/dealer-distribution" style={{ color: 'var(--ink)', fontWeight: 600, textDecoration: 'none' }}>
+                    {verifiedId?.mc_CustomerName || verifiedId?.customerName || verifiedId?.dealerNameUser || linkedInvOut?.mct_CustomerName || linkedBatch?.assignedDealerCode || '—'}
+                  </Link>
+                </span>
                 <span><b>IP gần nhất:</b> <span className="mono">{latestTelemetry.ip}</span></span>
               </div>
             </div>
@@ -712,13 +769,47 @@ export default function VerifyActivationDetailPage() {
             <div className="dl-item"><span className="k">Mã sản phẩm</span><span className="v mono">{verifiedId?.productCode || verifiedId?.mp_ProductCodeUser || '—'}</span></div>
             <div className="dl-item"><span className="k">Tên sản phẩm</span><span className="v">{productLabel}</span></div>
             <div className="dl-item"><span className="k">Nhà sản xuất</span><span className="v">{verifyRes?.product?.manufacturer || verifiedId?.mg_NNTFullName || '—'}</span></div>
-            <div className="dl-item"><span className="k">Số lô sản xuất (LotNo)</span><span className="v mono">{verifiedId?.productionLotNo || verifyRes?.batch?.lotNo || stampInfo?.batch || '—'}</span></div>
-            <div className="dl-item"><span className="k">Ngày sản xuất / Đóng gói</span><span className="v">{fmtDate(verifiedId?.productionDate || verifyRes?.batch?.mfgDate)} · {fmtDate(verifiedId?.packageDate)}</span></div>
+            <div className="dl-item">
+              <span className="k">Số lô sản xuất (LotNo)</span>
+              <span className="v mono">
+                {linkedBatch?.id ? (
+                  <Link to={`/stamp-batches/${linkedBatch.id}`} style={{ color: 'var(--brand)', fontWeight: 700, textDecoration: 'none' }}>
+                    {verifiedId?.productionLotNo || verifyRes?.batch?.lotNo || linkedBatch.lotNo || linkedBatch.code} (Mở hồ sơ lô SX →)
+                  </Link>
+                ) : (verifiedId?.productionLotNo || verifyRes?.batch?.lotNo || stampInfo?.batch || '—')}
+              </span>
+            </div>
+            <div className="dl-item"><span className="k">Ngày sản xuất / Đóng gói</span><span className="v">{fmtDate(verifiedId?.productionDate || verifyRes?.batch?.mfgDate || linkedBatch?.mfgDate)} · {fmtDate(verifiedId?.packageDate)}</span></div>
             <div className="dl-item"><span className="k">Mã Thùng / Hộp (BoxNo / CanNo)</span><span className="v mono">{verifiedId?.boxNo || '—'} / {verifiedId?.canNo || '—'}</span></div>
-            <div className="dl-item"><span className="k">Phiếu nhập kho</span><span className="v mono">{verifiedId?.iF_InvInNo || '—'}</span></div>
-            <div className="dl-item"><span className="k">Phiếu xuất kho</span><span className="v mono">{verifiedId?.iF_InvOutNo || '—'}</span></div>
-            <div className="dl-item"><span className="k">Kho lưu trữ</span><span className="v mono">{verifiedId?.invCode || '—'} {verifiedId?.invName ? `· ${verifiedId.invName}` : ''}</span></div>
-            <div className="dl-item"><span className="k">Đại lý nhận phân phối</span><span className="v">{verifiedId?.mc_CustomerName || verifiedId?.customerName || verifiedId?.customerCode || '—'}</span></div>
+            <div className="dl-item">
+              <span className="k">Phiếu nhập kho</span>
+              <span className="v mono">
+                {linkedInvIn?.id ? (
+                  <Link to={`/inventory-in/${linkedInvIn.id}`} style={{ color: '#0369a1', fontWeight: 700, textDecoration: 'none' }}>
+                    {verifiedId?.iF_InvInNo || linkedInvIn.iF_InvInNo} (Mở phiếu nhập →)
+                  </Link>
+                ) : (verifiedId?.iF_InvInNo || '—')}
+              </span>
+            </div>
+            <div className="dl-item">
+              <span className="k">Phiếu xuất kho</span>
+              <span className="v mono">
+                {linkedInvOut?.id ? (
+                  <Link to={`/inventory-out/${linkedInvOut.id}`} style={{ color: '#0f766e', fontWeight: 700, textDecoration: 'none' }}>
+                    {verifiedId?.iF_InvOutNo || linkedBatch?.assignedOutNo || linkedInvOut.iF_InvOutNo} (Mở phiếu xuất →)
+                  </Link>
+                ) : (verifiedId?.iF_InvOutNo || linkedBatch?.assignedOutNo || '—')}
+              </span>
+            </div>
+            <div className="dl-item"><span className="k">Kho lưu trữ</span><span className="v mono">{verifiedId?.invCode || linkedInvOut?.invCodeOut || linkedInvIn?.invCodeIn || '—'} {(verifiedId?.invName || linkedInvOut?.mii_InvName || linkedInvIn?.mii_InvName) ? `· ${verifiedId?.invName || linkedInvOut?.mii_InvName || linkedInvIn?.mii_InvName}` : ''}</span></div>
+            <div className="dl-item">
+              <span className="k">Đại lý nhận phân phối</span>
+              <span className="v">
+                <Link to="/dealer-distribution" style={{ color: 'var(--brand)', fontWeight: 600, textDecoration: 'none' }}>
+                  {verifiedId?.mc_CustomerName || verifiedId?.customerName || verifiedId?.customerCode || linkedInvOut?.mct_CustomerName || linkedBatch?.assignedDealerCode || 'Xem phân phối ĐL →'}
+                </Link>
+              </span>
+            </div>
             <div className="dl-item"><span className="k">Số Bảo hành / Ngày KH</span><span className="v mono">{verifiedId?.warrantyNo || '—'} · {fmtDateTime(verifiedId?.warrantyDateStart || verifyRes?.stamp?.activated)}</span></div>
             <div className="dl-item"><span className="k">Hạn bảo hành / SĐT KH</span><span className="v">{fmtDate(verifyRes?.stamp?.warrantyEnd || stampInfo?.warrantyEnd)} · {verifiedId?.phoneNoUser || stampInfo?.activatedPhone || '—'}</span></div>
             <div className="dl-item"><span className="k">Phương tiện / Tài xế vận chuyển</span><span className="v">{verifiedId?.plateNo || '—'} · {verifiedId?.driverName || '—'} {verifiedId?.driverPhoneNo ? `(${verifiedId.driverPhoneNo})` : ''}</span></div>

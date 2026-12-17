@@ -4,7 +4,7 @@
  * và bảng hoạt động quét QR định vị GPS gần nhất.
  */
 import React, { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, fmtDateTime, fmtNum } from '../api'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
@@ -19,6 +19,10 @@ export default function DashboardPage() {
   const [dash, setDash] = useState(null)
   const [stamps, setStamps] = useState([])
   const [gpsLogs, setGpsLogs] = useState([])
+  const [verifiedIds, setVerifiedIds] = useState([])
+  const [batches, setBatches] = useState([])
+  const [invIns, setInvIns] = useState([])
+  const [invOuts, setInvOuts] = useState([])
   const [printerOrders, setPrinterOrders] = useState([])
   const [fraudAlerts, setFraudAlerts] = useState([])
   const [stats, setStats] = useState(null)
@@ -36,13 +40,18 @@ export default function DashboardPage() {
       api.orderSrs({ page: 0, pageSize: 1 }),
       api.printerOrders({}),
       api.fraudAlerts({}),
-    ]).then(([d, st, gps, cust, invIn, invOut, ver, ord, prn, frd]) => {
+      api.batches(),
+    ]).then(([d, st, gps, cust, invIn, invOut, ver, ord, prn, frd, bat]) => {
       const len = r => r.status === 'fulfilled' ? (r.value?.total ?? r.value?.items?.length ?? 0) : 0
       if (d.status === 'fulfilled') setDash(d.value)
       if (st.status === 'fulfilled') setStamps(st.value.items || [])
       if (gps.status === 'fulfilled') setGpsLogs(gps.value.items || [])
+      if (invIn.status === 'fulfilled') setInvIns(invIn.value.items || [])
+      if (invOut.status === 'fulfilled') setInvOuts(invOut.value.items || [])
+      if (ver.status === 'fulfilled') setVerifiedIds(ver.value.items || [])
       if (prn.status === 'fulfilled') setPrinterOrders(prn.value.items || [])
       if (frd.status === 'fulfilled') setFraudAlerts(frd.value.items || [])
+      if (bat.status === 'fulfilled') setBatches(Array.isArray(bat.value) ? bat.value : (bat.value?.items || []))
       setStats({
         customers: len(cust),
         invIn: len(invIn),
@@ -298,22 +307,26 @@ export default function DashboardPage() {
           <div>
             <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Icon name="map" size={17} />
-              Hoạt động Quét QR Định vị GPS Gần nhất
+              Hoạt động Quét QR Định vị GPS Gần nhất · Truy vết Sản xuất &amp; Xuất kho
             </h3>
-            <div className="muted">Theo dõi vị trí quét thực tế của người tiêu dùng và cảnh báo lấn vùng phân phối</div>
+            <div className="muted">Bấm vào Mã tem, Lô sản xuất hoặc Phiếu xuất kho để mở thẳng hồ sơ nguồn gốc, tọa độ GPS và cảnh báo lấn vùng</div>
           </div>
-          <button type="button" className="btn ghost xs" onClick={() => nav('/verify')}>Mở nhật ký GPS →</button>
+          <div className="row" style={{ gap: 6 }}>
+            <button type="button" className="btn ghost xs" onClick={() => nav('/stamp-batches')}>Lô SX tem →</button>
+            <button type="button" className="btn ghost xs" onClick={() => nav('/inventory-out')}>Phiếu xuất kho →</button>
+            <button type="button" className="btn ghost xs" onClick={() => nav('/verify')}>Mở nhật ký GPS →</button>
+          </div>
         </div>
         <div className="table-wrap">
-          <table>
+          <table data-no-row-detail="true">
             <thead>
               <tr>
                 <th>Mã tem / QR</th>
-                <th>SĐT người quét</th>
-                <th>Vị trí GPS &amp; IP</th>
-                <th>Tọa độ (Lat, Long)</th>
-                <th>Thời gian quét</th>
-                <th>Đánh giá</th>
+                <th>Sản phẩm &amp; Lô Sản xuất</th>
+                <th>Kho &amp; Phiếu Xuất kho</th>
+                <th>Vị trí GPS &amp; SĐT</th>
+                <th>Thời gian &amp; Đánh giá</th>
+                <th>Liên kết</th>
               </tr>
             </thead>
             <tbody>
@@ -321,16 +334,82 @@ export default function DashboardPage() {
                 <tr><td colSpan={6} className="center muted" style={{ padding: 18 }}>Chưa có lượt quét GPS.</td></tr>
               )}
               {gpsLogs.slice(0, 8).map(g => {
+                const code = String(g.productID || g.productId || '').trim()
                 const loc = g.ipLocation || g.location || '—'
                 const isWarn = loc.toLowerCase().includes('cảnh báo') || loc.toLowerCase().includes('lấn vùng')
+                const st = stamps.find(s => String(s.qrId || s.code || '').toLowerCase() === code.toLowerCase()) || null
+                const vid = verifiedIds.find(v => String(v.idNo || '').toLowerCase() === code.toLowerCase() || (code && String(v.productCode || '').toLowerCase() === code.toLowerCase())) || null
+                const bat = batches.find(b => (st?.batchId && b.id === st.batchId) || (vid?.productionLotNo && (b.lotNo === vid.productionLotNo || b.code === vid.productionLotNo)) || (st?.batch && (b.code === st.batch || b.lotNo === st.batch))) || batches[0] || null
+                const invOutNo = vid?.iF_InvOutNo || bat?.assignedOutNo || ''
+                const invInNo = vid?.iF_InvInNo || ''
+                const invOutObj = invOuts.find(o => o.iF_InvOutNo === invOutNo) || invOuts[0] || null
+                const invInObj = invIns.find(i => i.iF_InvInNo === invInNo) || invIns[0] || null
+                const verifyRoute = `/verify-activation/${encodeURIComponent(g.id)}?type=gps`
+                const batchRoute = bat?.id ? `/stamp-batches/${bat.id}` : '/stamp-batches'
+                const outRoute = invOutObj?.id ? `/inventory-out/${invOutObj.id}` : '/inventory-out'
+                const inRoute = invInObj?.id ? `/inventory-in/${invInObj.id}` : '/inventory-in'
+                const lat = g.locationX ?? g.latitude
+                const lng = g.locationY ?? g.longitude
+                const productTitle = vid?.mp_ProductName || bat?.productName || st?.product || 'Tem xác thực QR'
+                const dealerName = vid?.mc_CustomerName || vid?.customerName || invOutObj?.mct_CustomerName || bat?.assignedDealerCode || 'Đại lý phân phối'
                 return (
-                  <tr key={g.id}>
-                    <td className="mono"><b>{g.productID || g.productId}</b></td>
-                    <td className="mono">{g.phoneNumber || '—'}</td>
-                    <td>{loc}</td>
-                    <td className="mono">{g.locationX || g.latitude || '—'}, {g.locationY || g.longitude || '—'}</td>
-                    <td>{fmtDateTime(g.createDTimeUTC || g.searchDTimeUTC)}</td>
-                    <td><span className={`badge ${isWarn ? 'danger' : 'success'}`}>{isWarn ? 'Cảnh báo vùng' : 'Hợp lệ'}</span></td>
+                  <tr key={g.id} className="clickable" onClick={() => nav(verifyRoute)}>
+                    <td className="mono">
+                      <Link to={verifyRoute} onClick={e => e.stopPropagation()} style={{ color: 'var(--brand)', fontWeight: 700, textDecoration: 'none' }}>
+                        {code || `#${g.id}`}
+                      </Link>
+                      <div className="muted" style={{ fontSize: 11 }}>{vid?.warrantyNo ? `BH: ${vid.warrantyNo}` : 'Tra cứu GPS'}</div>
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{productTitle}</div>
+                      <div style={{ fontSize: 11.5 }}>
+                        <Link to={batchRoute} onClick={e => e.stopPropagation()} style={{ color: '#0369a1', fontWeight: 600, textDecoration: 'none' }}>
+                          SX Lô: {vid?.productionLotNo || bat?.lotNo || bat?.code || 'Xem lô SX'}
+                        </Link>
+                        {bat?.mfgDate ? ` · ${fmtDateTime(bat.mfgDate).split(' ')[0]}` : ''}
+                      </div>
+                    </td>
+                    <td>
+                      <div>
+                        <Link to={outRoute} onClick={e => e.stopPropagation()} style={{ color: '#0f766e', fontWeight: 600, textDecoration: 'none' }}>
+                          Xuất: {invOutNo || invOutObj?.iF_InvOutNo || 'Xem xuất kho'}
+                        </Link>
+                      </div>
+                      <div className="muted" style={{ fontSize: 11 }}>
+                        <Link to={inRoute} onClick={e => e.stopPropagation()} style={{ color: 'var(--muted)', textDecoration: 'none' }}>
+                          Nhập: {invInNo || invInObj?.iF_InvInNo || 'Kho tem'}
+                        </Link>
+                        {` · ${dealerName}`}
+                      </div>
+                    </td>
+                    <td>
+                      <div>{loc}</div>
+                      <div className="mono muted" style={{ fontSize: 11 }}>
+                        {g.phoneNumber || '—'} · {lat != null && lng != null ? `${lat}, ${lng}` : '—'}
+                      </div>
+                    </td>
+                    <td>
+                      <div><span className={`badge ${isWarn ? 'danger' : 'success'}`}>{isWarn ? 'Cảnh báo vùng' : 'Hợp lệ'}</span></div>
+                      <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>{fmtDateTime(g.createDTimeUTC || g.searchDTimeUTC)}</div>
+                    </td>
+                    <td>
+                      <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
+                        <Link to={verifyRoute} onClick={e => e.stopPropagation()} className="btn ghost xs">
+                          Chi tiết →
+                        </Link>
+                        {lat != null && lng != null && (
+                          <a
+                            href={`https://www.openstreetmap.org/?mlat=${encodeURIComponent(lat)}&mlon=${encodeURIComponent(lng)}#map=13/${encodeURIComponent(lat)}/${encodeURIComponent(lng)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={e => e.stopPropagation()}
+                            className="btn ghost xs"
+                          >
+                            GPS ↗
+                          </a>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 )
               })}
