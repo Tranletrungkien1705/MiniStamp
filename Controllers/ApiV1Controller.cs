@@ -1835,7 +1835,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         var url = trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
                || trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
             ? trimmed
-            : $"{Request.Scheme}://{Request.Host}/Verify?code={Uri.EscapeDataString(trimmed)}";
+            : $"{Request.Scheme}://{Request.Host}/#/public-verify?code={Uri.EscapeDataString(trimmed)}";
         return Content(QrService.Svg(url, Math.Clamp(px, 2, 10)), "image/svg+xml; charset=utf-8");
     }
 

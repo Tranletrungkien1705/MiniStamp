@@ -45,7 +45,10 @@ import ToolSupportAndDvpPage from './pages/ToolSupportAndDvpPage'
 import VerifyActivationPage from './pages/VerifyActivationPage'
 import VerifyActivationDetailPage from './pages/VerifyActivationDetailPage'
 
-const isPublicPath = (p) => p.startsWith('/public-verify') || p.startsWith('/scan')
+const isPublicPath = (p = '') => {
+  const low = String(p || '').toLowerCase()
+  return low.startsWith('/public-verify') || low.startsWith('/scan') || low === '/verify' || low.startsWith('/verify/')
+}
 
 const CORE_ROUTES_META = {
   '/': { label: 'Tổng quan Điều hành', icon: 'dashboard', end: true },
@@ -55,7 +58,7 @@ const CORE_ROUTES_META = {
   '/inventory-in': { label: 'Phiếu nhập kho', icon: 'warehouse' },
   '/inventory-out': { label: 'Xuất kho & Xuất chéo ĐL', icon: 'car' },
   '/dealer-distribution': { label: 'Đơn đặt hàng & Khuyến mãi', icon: 'order' },
-  '/verify': { label: 'Xác thực QR & bảo hành', icon: 'shield' },
+  '/verify-activation': { label: 'Xác thực QR & bảo hành', icon: 'shield' },
   '/fraud-bi': { label: 'Chống giả & vòng đời mã QR', icon: 'shield' },
   '/printer-mng': { label: 'Máy in tem & hàng đợi in', icon: 'printer' },
   '/job-sync': { label: 'Đồng bộ dữ liệu & chuỗi khối', icon: 'layers' },
@@ -123,7 +126,7 @@ const MODULE_TABS = [
       { type: 'link', to: '/inventory-out', label: 'Xuất kho & phân phối đại lý', icon: 'car', section: 'Bước 2 · In tem & kho đại lý' },
       { type: 'link', to: '/dealer-distribution', label: 'Đơn đặt hàng & khuyến mãi', icon: 'order', section: 'Bước 2 · In tem & kho đại lý' },
 
-      { type: 'link', to: '/verify', label: 'Tra cứu QR & bảo hành điện tử', icon: 'shield', section: 'Bước 3 · Xác thực & chống hàng giả' },
+      { type: 'link', to: '/verify-activation', label: 'Tra cứu QR & bảo hành điện tử', icon: 'shield', section: 'Bước 3 · Xác thực & chống hàng giả' },
       { type: 'link', to: '/fraud-bi?tab=alerts', label: 'Cảnh báo bán lấn vùng', icon: 'shield', section: 'Bước 3 · Xác thực & chống hàng giả' },
       { type: 'link', to: '/job-sync', label: 'Đồng bộ dữ liệu & chuỗi khối', icon: 'layers', section: 'Bước 3 · Xác thực & chống hàng giả' },
       { type: 'link', to: '/tool-support', label: 'Công cụ hỗ trợ · Sửa lỗi khách hàng', icon: 'wrench', section: 'Bước 3 · Xác thực & chống hàng giả' },
@@ -181,7 +184,7 @@ const MODULE_TABS = [
     label: 'Xác thực & địa bàn',
     icon: 'shield',
     items: [
-      { type: 'core', to: '/verify' },
+      { type: 'core', to: '/verify-activation' },
       { type: 'core', to: '/fraud-bi' },
       { type: 'core', to: '/job-sync' },
       { type: 'catalog', id: 'trace-events', icon: 'map' },
@@ -600,7 +603,7 @@ function Shell({ user, ssoSession, onLogout }) {
             )}
             <NavLink to="/stamp-batches" className="btn ghost sm">+ Sinh lô tem</NavLink>
             <NavLink to="/inventory-out" className="btn ghost sm">+ Xuất kho ĐL</NavLink>
-            <NavLink to="/verify" className="btn sm">Xác thực &amp; QR</NavLink>
+            <NavLink to="/verify-activation" className="btn sm">Xác thực &amp; QR</NavLink>
           </div>
         </div>
 
@@ -666,7 +669,7 @@ export default function App() {
   const [ssoRetrying, setSsoRetrying] = useState(false)
   const nav = useNavigate()
   const appLoc = useLocation()
-  const isPublic = isPublicPath(appLoc.pathname)
+  const isPublic = isPublicPath(appLoc.pathname) || isPublicPath(window.location.pathname)
 
   const startSsoLogin = (resetRetry = false) => {
     if (resetRetry) {
@@ -767,8 +770,15 @@ export default function App() {
     <VinaPageExportProvider>
       <Routes>
         <Route path="/login" element={<SsoLoginRedirect ssoLoginUrl={ssoSession?.ssoLoginUrl || '/api/auth/sso/login'} />} />
-        <Route path="/public-verify" element={<PublicVerifyPortalPage onGoAdmin={() => nav('/')} />} />
-        <Route element={<Shell user={user} ssoSession={ssoSession} onLoggedIn={u => setUser(u)} onLogout={handleLogout} />}>
+        <Route path="/public-verify" element={<PublicVerifyPortalPage onGoAdmin={ssoSession?.authenticated ? () => nav('/') : undefined} />} />
+        <Route path="/verify" element={<PublicVerifyPortalPage onGoAdmin={ssoSession?.authenticated ? () => nav('/') : undefined} />} />
+        <Route path="/Verify" element={<PublicVerifyPortalPage onGoAdmin={ssoSession?.authenticated ? () => nav('/') : undefined} />} />
+        <Route path="/scan" element={<PublicVerifyPortalPage onGoAdmin={ssoSession?.authenticated ? () => nav('/') : undefined} />} />
+        <Route element={
+          isPublicPath(window.location.pathname) && (appLoc.pathname === '/' || !appLoc.pathname)
+            ? <PublicVerifyPortalPage onGoAdmin={ssoSession?.authenticated ? () => nav('/') : undefined} />
+            : <Shell user={user} ssoSession={ssoSession} onLoggedIn={u => setUser(u)} onLogout={handleLogout} />
+        }>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/stamp-batches" element={<StampBatchesPage />} />
           <Route path="/stamp-batches/new" element={<StampBatchDetailPage mode="create" />} />
@@ -783,7 +793,6 @@ export default function App() {
           <Route path="/inventory-out/:id" element={<InventoryOutDetailPage mode="detail" />} />
           <Route path="/dealer-distribution" element={<DealerDistributionPage />} />
           <Route path="/dealer-distribution/:id" element={<DealerDistributionDetailPage />} />
-          <Route path="/verify" element={<VerifyActivationPage />} />
           <Route path="/verify-activation" element={<VerifyActivationPage />} />
           <Route path="/verify-activation/:id" element={<VerifyActivationDetailPage />} />
           <Route path="/fraud-bi" element={<FraudAndLifecyclePage />} />

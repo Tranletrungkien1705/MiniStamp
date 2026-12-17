@@ -231,14 +231,42 @@ export default function PublicVerifyPortalPage({ onGoAdmin }) {
               )}
 
               {res.product && (
-                <div className="dl">
-                  <div className="dl-item"><span className="k">Sản phẩm</span><span className="v">{res.product.name}</span></div>
-                  <div className="dl-item"><span className="k">Nhà sản xuất</span><span className="v">{res.product.manufacturer || '—'}</span></div>
-                  <div className="dl-item"><span className="k">Lô tem / SX</span><span className="v mono">{res.batch?.code} · {res.batch?.lotNo}</span></div>
-                  <div className="dl-item"><span className="k">Vòng đời lô</span><span className="v">{res.batch?.lifecycleStatus} ({res.batch?.assignedAreaCode || 'Toàn quốc'})</span></div>
-                  <div className="dl-item"><span className="k">Lượt quét tích lũy</span><span className="v tnum">{res.stamp?.scanCount} lần</span></div>
-                  <div className="dl-item"><span className="k">Thời hạn BH</span><span className="v">{res.stamp?.warrantyEnd ? fmtDate(res.stamp.warrantyEnd) : `${res.product.warrantyMonths} tháng từ ngày KH`}</span></div>
-                </div>
+                <>
+                  {(res.product.productImagePathList || res.product.productFilePathList || res.product.productIntro || res.product.description) && (
+                    <div className="card" style={{ padding: 12, marginBottom: 12, background: '#fff', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, alignItems: 'center' }}>
+                      {res.product.productImagePathList && (
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          {String(res.product.productImagePathList).split(/(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i).map(u => u.trim()).filter(Boolean).slice(0, 3).map((src, idx) => (
+                            <img key={idx} src={src} alt={res.product.name || 'Ảnh sản phẩm'} style={{ width: '100%', maxWidth: 260, maxHeight: 190, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--border)' }} onError={e => { e.currentTarget.style.display = 'none' }} />
+                          ))}
+                        </div>
+                      )}
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>{res.product.name}</div>
+                        {(res.product.productIntro || res.product.description) && (
+                          <p className="muted" style={{ margin: '0 0 8px' }}>{res.product.productIntro || res.product.description}</p>
+                        )}
+                        {res.product.productFilePathList && String(res.product.productFilePathList).split(/(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i).map(u => u.trim()).filter(Boolean).map((fUrl, idx) => (
+                          /\.(mp4|webm|mov)(\?|$)/i.test(fUrl) || fUrl.startsWith('data:video/') ? (
+                            <video key={idx} src={fUrl} controls preload="metadata" style={{ width: '100%', maxHeight: 200, borderRadius: 10, background: '#0f172a', marginTop: 6 }} />
+                          ) : (
+                            <a key={idx} href={fUrl} target="_blank" rel="noreferrer" className="btn ghost xs" style={{ marginRight: 6, marginTop: 6 }}>
+                              Tài liệu / Catalog PDF ↗
+                            </a>
+                          )
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div className="dl">
+                    <div className="dl-item"><span className="k">Sản phẩm</span><span className="v">{res.product.name}</span></div>
+                    <div className="dl-item"><span className="k">Nhà sản xuất</span><span className="v">{res.product.manufacturer || '—'}</span></div>
+                    <div className="dl-item"><span className="k">Lô tem / SX</span><span className="v mono">{res.batch?.code} · {res.batch?.lotNo}</span></div>
+                    <div className="dl-item"><span className="k">Vòng đời lô</span><span className="v">{res.batch?.lifecycleStatus} ({res.batch?.assignedAreaCode || 'Toàn quốc'})</span></div>
+                    <div className="dl-item"><span className="k">Lượt quét tích lũy</span><span className="v tnum">{res.stamp?.scanCount} lần</span></div>
+                    <div className="dl-item"><span className="k">Thời hạn BH</span><span className="v">{res.stamp?.warrantyEnd ? fmtDate(res.stamp.warrantyEnd) : `${res.product.warrantyMonths} tháng từ ngày KH`}</span></div>
+                  </div>
+                </>
               )}
 
               <PromoNotice res={res} onClaim={handleSpin} />

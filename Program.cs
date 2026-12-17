@@ -266,7 +266,7 @@ app.MapPost("/api/ext/wh-batch", async (WhBatchDto dto, IStampService svc, HttpC
     return Results.Ok(new
     {
         batchCode, quantity, product, firstQrId,
-        sampleVerifyUrl = firstQrId is null ? null : $"{baseUrl}/Verify?code={firstQrId}"
+        sampleVerifyUrl = firstQrId is null ? null : $"{baseUrl}/#/public-verify?code={firstQrId}"
     });
 }).AllowAnonymous().AddEndpointFilter(RequireUserOrApiKey);
 
@@ -280,7 +280,7 @@ app.MapPost("/api/ext/vehicle-stamp", async (VehicleStampDto dto, IStampService 
     {
         qrId, pin, product,
         warrantyEnd = warrantyEnd?.ToString("yyyy-MM-dd"),
-        verifyUrl = $"{baseUrl}/Verify?code={qrId}"
+        verifyUrl = $"{baseUrl}/#/public-verify?code={qrId}"
     });
 }).AllowAnonymous().AddEndpointFilter(RequireUserOrApiKey);
 

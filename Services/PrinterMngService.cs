@@ -259,12 +259,13 @@ public sealed class PrinterMngService(AppDbContext db, IStampExportService expor
             return BizResult<byte[]>.Missing("PrinterMng_OrderNotFound", "Không tìm thấy lệnh in tem.");
 
         var stamps = await PickStampsForOrderAsync(job, Math.Clamp(count, 1, 30));
+        var verifyBase = (Environment.GetEnvironmentVariable("PUBLIC_VERIFY_BASE_URL") ?? "https://vinacore-ministamp.vercel.app").TrimEnd('/');
         var items = stamps.Select(s => new ThermalLabelPdfItem(
             s.QrId,
             s.Pin,
             job.ProductName,
             job.PrintOrdNo,
-            QrService.PngBytes($"https://ministamp.onrender.com/verify?code={s.QrId}&pin={s.Pin}", 4))).ToList();
+            QrService.PngBytes($"{verifyBase}/#/public-verify?code={s.QrId}&pin={s.Pin}", 4))).ToList();
 
         return BizResult<byte[]>.Success(exportSvc.ExportThermalLabelPdf(job.PrintOrdNo, job.ProductName, items));
     }
@@ -438,6 +439,7 @@ public sealed class PrinterMngService(AppDbContext db, IStampExportService expor
 
     private static string BuildZpl(MstPrintOrderJob job, List<(string QrId, string Pin)> stamps)
     {
+        var verifyBase = (Environment.GetEnvironmentVariable("PUBLIC_VERIFY_BASE_URL") ?? "https://vinacore-ministamp.vercel.app").TrimEnd('/');
         var sb = new StringBuilder();
         int idx = 0;
         foreach (var (qrId, pin) in stamps)
@@ -446,7 +448,7 @@ public sealed class PrinterMngService(AppDbContext db, IStampExportService expor
             sb.AppendLine("^XA");
             sb.AppendLine("^CI28");
             sb.AppendLine("^FO24,18^A0N,22,22^FDMINISTAMP QR SHIELD^FS");
-            sb.AppendLine($"^FO24,44^BQN,2,5^FDQA,https://ministamp.onrender.com/verify?code={qrId}&PIN={pin}^FS");
+            sb.AppendLine($"^FO24,44^BQN,2,5^FDQA,{verifyBase}/#/public-verify?code={qrId}&PIN={pin}^FS");
             sb.AppendLine($"^FO175,48^A0N,22,22^FDID: {qrId}^FS");
             sb.AppendLine($"^FO175,78^A0N,22,22^FDPIN: {pin}^FS");
             sb.AppendLine($"^FO175,108^A0N,18,18^FDSP: {job.ProductCodeUser ?? job.ProductCode}^FS");
@@ -458,6 +460,7 @@ public sealed class PrinterMngService(AppDbContext db, IStampExportService expor
 
     private static string BuildTspl(MstPrintOrderJob job, List<(string QrId, string Pin)> stamps)
     {
+        var verifyBase = (Environment.GetEnvironmentVariable("PUBLIC_VERIFY_BASE_URL") ?? "https://vinacore-ministamp.vercel.app").TrimEnd('/');
         var sb = new StringBuilder();
         sb.AppendLine("SIZE 50 mm, 30 mm");
         sb.AppendLine("GAP 2 mm, 0 mm");
@@ -470,7 +473,7 @@ public sealed class PrinterMngService(AppDbContext db, IStampExportService expor
             idx++;
             sb.AppendLine("CLS");
             sb.AppendLine("TEXT 24,14,\"3\",0,1,1,\"MINISTAMP QR SHIELD\"");
-            sb.AppendLine($"QRCODE 24,42,M,4,A,0,\"https://ministamp.onrender.com/verify?code={qrId}&PIN={pin}\"");
+            sb.AppendLine($"QRCODE 24,42,M,4,A,0,\"{verifyBase}/#/public-verify?code={qrId}&PIN={pin}\"");
             sb.AppendLine($"TEXT 175,46,\"2\",0,1,1,\"ID: {qrId}\"");
             sb.AppendLine($"TEXT 175,76,\"2\",0,1,1,\"PIN: {pin}\"");
             sb.AppendLine($"TEXT 175,106,\"2\",0,1,1,\"SP: {job.ProductCodeUser ?? job.ProductCode}\"");

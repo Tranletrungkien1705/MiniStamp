@@ -5,6 +5,12 @@ import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
 
+function splitMediaList(raw = '') {
+  const s = String(raw || '').trim()
+  if (!s) return []
+  return s.split(/(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i).map(x => x.trim()).filter(Boolean)
+}
+
 const cleanTitle = (t = '') => String(t).replace(/\s*\([^)]*\)\s*$/, '').trim()
 
 const ACTION_LABELS_VI = {
@@ -536,6 +542,16 @@ export default function GenericModulePage() {
                 {colDefs.map(c => {
                   const val = getPropCI(row, c.key)
                   const kLow = c.key.toLowerCase()
+                  if (c.type === 'image' || kLow === 'productimagepathlist') {
+                    const firstImg = splitMediaList(val)[0]
+                    return (
+                      <td key={c.key}>
+                        {firstImg ? (
+                          <img src={firstImg} alt={getPropCI(row, 'name') || 'SP'} style={{ width: 42, height: 34, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border)', display: 'block' }} onError={e => { e.currentTarget.style.display = 'none' }} />
+                        ) : <span className="muted">—</span>}
+                      </td>
+                    )
+                  }
                   if (kLow.includes('status') || kLow === 'flagactive' || kLow === 'so_flagactive') {
                     return <td key={c.key}><StatusBadge value={val} /></td>
                   }
@@ -724,6 +740,50 @@ function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) 
                 </div>
               )
             }
+            if (f.type === 'media-image' || f.type === 'media-file') {
+              const isImg = f.type === 'media-image'
+              const curVal = String(form[f.name] ?? '')
+              return (
+                <div key={f.name} style={{ gridColumn: '1 / -1' }}>
+                  <label>{f.label}</label>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <input
+                      type="text"
+                      style={{ flex: 1, minWidth: 220 }}
+                      placeholder={isImg ? 'Dán URL ảnh PNG/JPG hoặc chọn tệp từ máy...' : 'Dán URL Video MP4 / Tài liệu PDF hoặc chọn tệp...'}
+                      value={curVal}
+                      onChange={e => setForm(prev => ({ ...prev, [f.name]: e.target.value }))}
+                    />
+                    <label className="btn ghost sm" style={{ margin: 0, cursor: 'pointer' }}>
+                      {isImg ? '+ Chọn ảnh' : '+ Chọn Video/PDF'}
+                      <input
+                        type="file"
+                        accept={isImg ? 'image/*' : 'video/mp4,video/webm,.pdf,image/*'}
+                        style={{ display: 'none' }}
+                        onChange={ev => {
+                          const file = ev.target.files?.[0]
+                          if (!file) return
+                          const rd = new FileReader()
+                          rd.onload = () => setForm(prev => ({ ...prev, [f.name]: String(rd.result || '') }))
+                          rd.readAsDataURL(file)
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {curVal && (
+                    <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                      {isImg || curVal.startsWith('data:image/') || /\.(png|jpe?g|webp|svg)(\?|$)/i.test(curVal) ? (
+                        <img src={splitMediaList(curVal)[0] || curVal} alt={f.label} style={{ maxWidth: 160, maxHeight: 110, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border)' }} />
+                      ) : curVal.startsWith('data:video/') || /\.(mp4|webm|mov)(\?|$)/i.test(curVal) ? (
+                        <video src={splitMediaList(curVal)[0] || curVal} controls preload="metadata" style={{ maxWidth: 280, maxHeight: 150, borderRadius: 8, background: '#0f172a' }} />
+                      ) : (
+                        <span className="pill mono">{curVal.slice(0, 60)}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            }
             return (
               <div key={f.name}>
                 <label>{f.label}{f.required && <span style={{ color: 'var(--danger)' }}> *</span>}</label>
@@ -790,6 +850,22 @@ function GenericDetailDrawer({ mod, row, rowKey, onClose, onEdit, onAction, onDe
         </div>
 
         <div className="drawer-body">
+          {getPropCI(row, 'productImagePathList') && (
+            <div style={{ marginBottom: 14, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {splitMediaList(getPropCI(row, 'productImagePathList')).map((src, i) => (
+                <img key={i} src={src} alt={getPropCI(row, 'name') || 'Ảnh sản phẩm'} style={{ maxWidth: 220, maxHeight: 160, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--border)' }} onError={e => { e.currentTarget.style.display = 'none' }} />
+              ))}
+            </div>
+          )}
+          {getPropCI(row, 'productFilePathList') && (
+            <div style={{ marginBottom: 14 }}>
+              {splitMediaList(getPropCI(row, 'productFilePathList')).map((src, i) => (
+                src.startsWith('data:video/') || /\.(mp4|webm|mov)(\?|$)/i.test(src)
+                  ? <video key={i} src={src} controls preload="metadata" style={{ width: '100%', maxHeight: 210, borderRadius: 10, background: '#0f172a', marginBottom: 6 }} />
+                  : <a key={i} href={src} target="_blank" rel="noreferrer" className="btn ghost xs" style={{ marginRight: 6 }}>Tài liệu đính kèm #{i + 1} ↗</a>
+              ))}
+            </div>
+          )}
           <div className="dl">
             {scalarEntries.map(([k, v]) => {
               const lbl = labelByKey.get(k.toLowerCase()) || translateColName(k)

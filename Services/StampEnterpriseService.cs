@@ -335,7 +335,7 @@ public class StampEnterpriseService(AppDbContext db) : IStampEnterpriseService
             true, genuine, s.QrId, title, msg, riskScore, riskLevel,
             PinRequired: !pinMatched, PinVerified: pinMatched, PinLocked: pinLocked,
             warnings, signals,
-            Product: s.Product == null ? null : new { s.Product.Id, s.Product.Code, s.Product.Name, s.Product.Manufacturer, s.Product.WarrantyMonths },
+            Product: s.Product == null ? null : new { s.Product.Id, s.Product.Code, s.Product.Name, s.Product.Manufacturer, s.Product.WarrantyMonths, s.Product.ProductImagePathList, s.Product.ProductFilePathList, s.Product.ProductIntro, s.Product.Description },
             Batch: s.Batch == null ? null : new { s.Batch.Id, s.Batch.Code, s.Batch.LotNo, s.Batch.MfgDate, s.Batch.LifecycleStatus, s.Batch.AssignedAreaCode, s.Batch.AssignedDealerCode },
             Stamp: new { s.Id, s.QrId, s.ScanCount, status = (int)s.Status, statusText = Ui.Status(s.Status).text, activated = s.ActivatedAt, s.WarrantyEnd, s.WarrantyCustomerName, s.WarrantyVinOrSerial, s.HasSpun, prize = s.PrizeWon });
     }

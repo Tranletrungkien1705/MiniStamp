@@ -7,6 +7,14 @@ namespace MiniStamp.Data;
 
 public static class Seeder
 {
+    private static string BuildProductThumb(string code, string label, string accentHex)
+    {
+        var safeCode = System.Security.SecurityElement.Escape(code) ?? "";
+        var safeLabel = System.Security.SecurityElement.Escape(label) ?? "";
+        var svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='240' height='160' viewBox='0 0 240 160'><rect width='240' height='160' rx='14' fill='#f8fafc'/><rect x='8' y='8' width='224' height='144' rx='10' fill='{accentHex}' fill-opacity='0.10' stroke='{accentHex}' stroke-opacity='0.35' stroke-width='2'/><rect x='22' y='22' width='64' height='22' rx='6' fill='{accentHex}'/><text x='54' y='37' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-size='11' font-weight='800' fill='#ffffff'>{safeCode}</text><text x='120' y='92' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' fill='#0f172a'>{safeLabel}</text><text x='120' y='118' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-size='11' fill='#475569'>VinaCore QR Shield</text></svg>";
+        return "data:image/svg+xml;utf8," + Uri.EscapeDataString(svg);
+    }
+
     public static async Task SeedAsync(AppDbContext db)
     {
         await db.Database.EnsureCreatedAsync();
@@ -47,6 +55,8 @@ public static class Seeder
                 Code = "SP001", Name = "Phân bón NPK Lâm Thao 20kg", Manufacturer = "Supe Lâm Thao", WarrantyMonths = 0,
                 Description = "Phân bón tổng hợp NPK.",
                 OrgID = "ORG001", NetworkID = "NET001", ProductCode = "PRD.SP001", ProductCodeBase = "PRD.SP001", ProductCodeRoot = "PRD.SP001",
+                ProductImagePathList = BuildProductThumb("SP001", "NPK Lam Thao 20kg", "#00703c"),
+                ProductIntro = "Phân bón NPK Lâm Thao tổng hợp chất lượng cao, hỗ trợ truy xuất & chống giả tem QR.",
                 ProductLevelSys = "ROOTPRD", ProductCodeUser = "SP001", ProductType = "PRODUCT", mpt_ProductType = "PRODUCT", mpt_ProductTypeName = "Hàng hóa",
                 ProductGrpCode = "GRP.PHANBON", mpg_ProductGrpName = "Phân bón nông nghiệp", BrandCode = "BR.LAMTHAO", mb_BrandName = "Supe Lâm Thao",
                 ProductName = "Phân bón NPK Lâm Thao 20kg", ProductNameEN = "NPK Fertilizer Lam Thao 20kg", ProductBarCode = "8936012340011",
@@ -60,6 +70,8 @@ public static class Seeder
             {
                 Code = "SP002", Name = "Rượu vang Đà Lạt 750ml", Manufacturer = "Vang Đà Lạt", WarrantyMonths = 0,
                 OrgID = "ORG001", NetworkID = "NET001", ProductCode = "PRD.SP002", ProductCodeBase = "PRD.SP002", ProductCodeRoot = "PRD.SP002",
+                ProductImagePathList = BuildProductThumb("SP002", "Vang Da Lat 750ml", "#7c2d12"),
+                ProductIntro = "Rượu vang Đà Lạt 750ml chính hãng — tích hợp tem xác thực nắp chai.",
                 ProductLevelSys = "ROOTPRD", ProductCodeUser = "SP002", ProductType = "PRODUCT", mpt_ProductType = "PRODUCT", mpt_ProductTypeName = "Hàng hóa",
                 ProductGrpCode = "GRP.DOUONG", mpg_ProductGrpName = "Đồ uống", BrandCode = "BR.LADOFOODS", mb_BrandName = "Vang Đà Lạt",
                 ProductName = "Rượu vang Đà Lạt 750ml", ProductNameEN = "Dalat Red Wine 750ml", ProductBarCode = "8936012340028",
@@ -73,6 +85,8 @@ public static class Seeder
             {
                 Code = "SP003", Name = "Máy lọc nước Karofi", Manufacturer = "Karofi", WarrantyMonths = 24,
                 OrgID = "ORG001", NetworkID = "NET001", ProductCode = "PRD.SP003", ProductCodeBase = "PRD.SP003", ProductCodeRoot = "PRD.SP003",
+                ProductImagePathList = BuildProductThumb("SP003", "Karofi RO", "#0369a1"),
+                ProductIntro = "Máy lọc nước Karofi chính hãng — bảo hành điện tử 24 tháng qua tem QR.",
                 ProductLevelSys = "ROOTPRD", ProductCodeUser = "SP003", ProductType = "PRODUCT", mpt_ProductType = "PRODUCT", mpt_ProductTypeName = "Hàng hóa",
                 ProductGrpCode = "GRP.GIADUNG", mpg_ProductGrpName = "Điện gia dụng", BrandCode = "BR.KAROFI", mb_BrandName = "Karofi",
                 ProductName = "Máy lọc nước Karofi", ProductNameEN = "Karofi RO Water Purifier", ProductBarCode = "8936012340035",

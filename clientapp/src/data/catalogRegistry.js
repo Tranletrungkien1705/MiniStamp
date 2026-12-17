@@ -126,6 +126,7 @@ export const CATALOG_REGISTRY = [
     keyParam: 'id',
     canCreate: true, canEdit: true, canDelete: true, hasExport: true, actions: [],
     columns: [
+      { key: 'productImagePathList', label: 'Ảnh SP', type: 'image' },
       { key: 'code', label: 'Mã SP' },
       { key: 'name', label: 'Tên hàng hóa' },
       { key: 'productType', label: 'Loại SP' },
@@ -164,6 +165,9 @@ export const CATALOG_REGISTRY = [
       { name: 'productBarCode', label: 'Mã vạch', type: 'text' },
       { name: 'gtin', label: 'GTIN (chỉ số)', type: 'text' },
       { name: 'productOrigin', label: 'Xuất xứ', type: 'text', defaultVal: 'Việt Nam' },
+      { name: 'productImagePathList', label: 'Ảnh giới thiệu sản phẩm (PNG/JPG URL hoặc tải tệp)', type: 'media-image' },
+      { name: 'productFilePathList', label: 'Video MP4 / Tài liệu PDF đính kèm', type: 'media-file' },
+      { name: 'productIntro', label: 'Giới thiệu chi tiết sản phẩm', type: 'text' },
       { name: 'flagActive', label: 'Trạng thái', type: 'text', defaultVal: '1' },
       { name: 'remark', label: 'Ghi chú', type: 'text' },
     ]
