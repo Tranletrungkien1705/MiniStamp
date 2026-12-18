@@ -4,7 +4,7 @@ import { addDaysIso, api, fmtDate, fmtDateTime, fmtMoney, fmtNum, todayIso } fro
 import { Icon } from '../components/EnterprisePrimitives'
 import QrZoomModal from '../components/QrZoomModal'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
-import { useVinaPageExport } from '../vinacore-ui'
+import { VinaAuditDiffDrawer, useVinaPageExport } from '../vinacore-ui'
 
 const emptyCreateLine = () => ({
   productCode: '',
@@ -516,6 +516,7 @@ function InventoryInDetailWorkspace({ id }) {
   const [genOpen, setGenOpen] = useState(false)
   const [genProductCode, setGenProductCode] = useState('')
   const [genQty, setGenQty] = useState(10)
+  const [diffOpen, setDiffOpen] = useState(false)
 
   const flash = (ok, text) => {
     setMsg({ ok, text })
@@ -1165,6 +1166,9 @@ function InventoryInDetailWorkspace({ id }) {
               <h2 className="card-title">Lịch sử phê duyệt &amp; Nhật ký thao tác ({auditLogs.length} sự kiện)</h2>
               <div className="muted">Dấu vết kiểm toán đầy đủ các thao tác khởi tạo, chỉnh sửa, sinh lô QR, phê duyệt và hủy phiếu</div>
             </div>
+            <button type="button" className="btn ghost sm" onClick={() => setDiffOpen(true)} disabled={!h}>
+              So sánh Field Diff
+            </button>
           </div>
 
           {auditLogs.length === 0 ? (
@@ -1191,6 +1195,44 @@ function InventoryInDetailWorkspace({ id }) {
           )}
         </div>
       )}
+
+      <VinaAuditDiffDrawer
+        open={diffOpen}
+        onClose={() => setDiffOpen(false)}
+        title={`Lịch sử thay đổi cấp trường · ${h?.iF_InvInNo || `#${id}`}`}
+        subtitle={`${auditLogs.length} sự kiện · ${lines.length} dòng hàng hóa`}
+        entries={auditLogs.map((ev, idx) => ({
+          id: `${ev.action}_${idx}`,
+          actionLabel: ev.title || ev.action,
+          actor: ev.actor,
+          timestamp: ev.timestamp,
+          note: ev.detail,
+          before: idx === 0 ? {} : {
+            iF_InvInNo: h?.iF_InvInNo,
+            invCodeIn: h?.invCodeIn,
+            status: idx > 1 ? 'PENDING' : 'DRAFT',
+            userDeliver: h?.userDeliver || '',
+            lineCount: lines.length,
+            remark: idx > 1 ? auditLogs[idx - 1]?.detail || '' : '',
+          },
+          after: {
+            iF_InvInNo: h?.iF_InvInNo,
+            invCodeIn: h?.invCodeIn,
+            status: h?.iF_InvInStatus,
+            userDeliver: h?.userDeliver || '',
+            lineCount: lines.length,
+            remark: h?.remark || ev.detail || '',
+          },
+        }))}
+        fieldLabels={{
+          iF_InvInNo: 'Số phiếu nhập',
+          invCodeIn: 'Mã kho nhập',
+          status: 'Trạng thái phiếu',
+          userDeliver: 'Người giao hàng',
+          lineCount: 'Số dòng SKU',
+          remark: 'Ghi chú / Nội dung thay đổi',
+        }}
+      />
 
       {/* Modal: Sinh & gán mã QR cho lô hàng */}
       {genOpen && (

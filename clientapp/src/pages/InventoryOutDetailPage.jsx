@@ -4,7 +4,7 @@ import { addDaysIso, api, fmtDate, fmtDateTime, fmtMoney, fmtNum, todayIso } fro
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import QrZoomModal from '../components/QrZoomModal'
 import { Flash, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
-import { useVinaPageExport } from '../vinacore-ui'
+import { VinaAuditDiffDrawer, useVinaPageExport } from '../vinacore-ui'
 
 const emptyOutLine = () => ({
   productCode: '',
@@ -423,6 +423,7 @@ function InventoryOutDetailWorkspace({ id }) {
 
   // Tab 4: Add ExportCross line state
   const [newCross, setNewCross] = useState({ productCodeRoot: '', invCodeOutActual: 'KHO.TONG', unitCode: 'BAO', qty: 10, qtyOut: 5, upOut: 265000, upOutDesc: 0, remark: '' })
+  const [diffOpen, setDiffOpen] = useState(false)
 
   const flash = (ok, text) => {
     setMsg({ ok, text })
@@ -1433,6 +1434,9 @@ function InventoryOutDetailWorkspace({ id }) {
                 <h2 className="card-title">Lịch sử phê duyệt &amp; Nhật ký thao tác ({auditLogs.length} sự kiện)</h2>
                 <div className="muted">Dấu vết kiểm toán khởi tạo, gán mã QR, xuất chéo và phê duyệt/hủy phiếu xuất kho</div>
               </div>
+              <button type="button" className="btn ghost sm" onClick={() => setDiffOpen(true)} disabled={!m}>
+                So sánh Field Diff
+              </button>
             </div>
             {auditLogs.length === 0 ? (
               <p className="muted">Chưa có nhật ký thao tác.</p>
@@ -1459,6 +1463,44 @@ function InventoryOutDetailWorkspace({ id }) {
           </div>
         </div>
       )}
+
+      <VinaAuditDiffDrawer
+        open={diffOpen}
+        onClose={() => setDiffOpen(false)}
+        title={`Lịch sử thay đổi cấp trường · ${m?.iF_InvOutNo || `#${id}`}`}
+        subtitle={`${auditLogs.length} sự kiện · ${details.length} dòng hàng hóa`}
+        entries={auditLogs.map((ev, idx) => ({
+          id: `${ev.action}_${idx}`,
+          actionLabel: ev.title || ev.action,
+          actor: ev.actor,
+          timestamp: ev.timestamp,
+          note: ev.detail,
+          before: idx === 0 ? {} : {
+            iF_InvOutNo: m?.iF_InvOutNo,
+            invCodeOut: m?.invCodeOut,
+            customerCode: m?.customerCode || '',
+            status: idx > 1 ? 'PENDING' : 'DRAFT',
+            lineCount: details.length,
+            remark: idx > 1 ? auditLogs[idx - 1]?.detail || '' : '',
+          },
+          after: {
+            iF_InvOutNo: m?.iF_InvOutNo,
+            invCodeOut: m?.invCodeOut,
+            customerCode: m?.customerCode || '',
+            status: m?.iF_InvOutStatus,
+            lineCount: details.length,
+            remark: m?.remark || ev.detail || '',
+          },
+        }))}
+        fieldLabels={{
+          iF_InvOutNo: 'Số phiếu xuất',
+          invCodeOut: 'Mã kho xuất',
+          customerCode: 'Mã khách hàng / Đại lý',
+          status: 'Trạng thái phiếu',
+          lineCount: 'Số dòng SKU',
+          remark: 'Ghi chú / Nội dung thay đổi',
+        }}
+      />
 
       {linePicker && (
         <PopupPickerModal
