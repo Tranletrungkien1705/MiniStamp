@@ -220,6 +220,10 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         return FromBiz(res, ProjectProduct);
     }
 
+    [HttpDelete("products/{id:int}")]
+    public async Task<IActionResult> DeleteProduct(int id)
+        => FromBiz(await biz.BatchDeleteProductsAsync(new[] { id }), n => new { ok = true, deleted = n });
+
     // ═════════════════════════════════════════════════════════════════════════
     // WAVE 1 (AUDIT FIXED): Mst_Customer (76 cột nguồn)
     // ═════════════════════════════════════════════════════════════════════════

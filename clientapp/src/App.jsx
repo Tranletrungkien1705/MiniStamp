@@ -408,7 +408,7 @@ function Shell({ user, ssoSession, onLogout }) {
     if (p === '/inventory-out' && loc.pathname.startsWith('/inventory-out/')) return true
     if (p === '/stamp-batches' && loc.pathname.startsWith('/stamp-batches/')) return true
     if (p === '/dealer-distribution' && loc.pathname.startsWith('/dealer-distribution/')) return true
-    if (p === '/verify' && loc.pathname.startsWith('/verify-activation')) return true
+    if (p === '/verify-activation' && loc.pathname.startsWith('/verify-activation/')) return true
     return loc.pathname === p && !itemsList.some(x => x.to === `${loc.pathname}${loc.search}`)
   }
 
@@ -428,7 +428,7 @@ function Shell({ user, ssoSession, onLogout }) {
       ['/stamp-batches/', '/stamp-batches'],
       ['/gen-times/', '/stamp-batches?tab=gentimes'],
       ['/dealer-distribution/', '/dealer-distribution'],
-      ['/verify-activation', '/verify'],
+      ['/verify-activation/', '/verify-activation'],
     ]
     for (const [prefix, targetTo] of prefixMap) {
       if (loc.pathname.startsWith(prefix)) {

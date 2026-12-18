@@ -101,7 +101,7 @@ export default function DashboardPage() {
     { label: 'Sản phẩm dán tem', val: dash?.products, to: '/catalog/mst-products', hint: 'Danh mục hàng hóa', icon: 'layers', delta: 'Hoạt động' },
     { label: 'Lô tem QR phát hành', val: dash?.batches, to: '/stamp-batches', hint: 'Sinh lô QR & PIN phủ cào', icon: 'qr', delta: 'Sẵn sàng' },
     { label: 'Tem QR đã sinh', val: dash?.stamps, to: '/stamp-batches', hint: 'Mã xác thực duy nhất', icon: 'shield', delta: '100% Độc nhất' },
-    { label: 'Đã kích hoạt bảo hành', val: dash?.activated, to: '/verify', hint: 'Bảo hành điện tử', icon: 'chart', delta: 'Chính hãng' },
+    { label: 'Đã kích hoạt bảo hành', val: dash?.activated, to: '/verify-activation', hint: 'Bảo hành điện tử', icon: 'chart', delta: 'Chính hãng' },
     { label: 'Đại lý & Khách hàng', val: stats?.customers, to: '/catalog/mst-customers', hint: 'Mạng lưới phân phối', icon: 'users' },
     { label: 'Phiếu nhập / xuất kho', val: stats ? stats.invIn + stats.invOut : null, to: '/inventory-out', hint: 'Quản trị kho tem & lô', icon: 'warehouse' },
     { label: 'Đơn đặt hàng tem ĐL', val: stats?.orderSrs, to: '/dealer-distribution', hint: 'Đơn hàng & Khuyến mãi', icon: 'order' },
@@ -197,7 +197,7 @@ export default function DashboardPage() {
         count: dash?.activated ?? 0,
         countLabel: 'đã kích hoạt',
         status: 'ok',
-        route: '/verify',
+        route: '/verify-activation',
       },
       {
         id: 'mst-b6',
@@ -252,7 +252,7 @@ export default function DashboardPage() {
             <button type="button" className="btn ghost sm" onClick={() => nav('/fraud-bi')}><Icon name="shield" size={14} /> Chống giả GPS &amp; BI</button>
             <button type="button" className="btn sm" onClick={() => nav('/stamp-batches')}><Icon name="qr" size={14} /> + Sinh lô tem QR</button>
             <button type="button" className="btn ghost sm" onClick={() => nav('/inventory-out')}><Icon name="warehouse" size={14} /> + Xuất kho ĐL</button>
-            <button type="button" className="btn ghost sm" onClick={() => nav('/verify')}><Icon name="shield" size={14} /> Tra cứu &amp; Kích hoạt</button>
+            <button type="button" className="btn ghost sm" onClick={() => nav('/verify-activation')}><Icon name="shield" size={14} /> Tra cứu &amp; Kích hoạt</button>
           </div>
         </div>
         {err && <div className="flash err" style={{ marginTop: 12 }}>{err}</div>}
@@ -296,7 +296,7 @@ export default function DashboardPage() {
               <h3 className="card-title">Tỷ trọng Trạng thái Xác thực</h3>
               <div className="muted">Chính hãng · Bảo hành · Cảnh báo</div>
             </div>
-            <button type="button" className="btn ghost xs" onClick={() => nav('/verify')}>Chi tiết →</button>
+            <button type="button" className="btn ghost xs" onClick={() => nav('/verify-activation')}>Chi tiết →</button>
           </div>
           <EnterpriseDonutChart slices={donutSlices} centerLabel="Tem hệ thống" />
         </div>
@@ -314,7 +314,7 @@ export default function DashboardPage() {
           <div className="row" style={{ gap: 6 }}>
             <button type="button" className="btn ghost xs" onClick={() => nav('/stamp-batches')}>Lô SX tem →</button>
             <button type="button" className="btn ghost xs" onClick={() => nav('/inventory-out')}>Phiếu xuất kho →</button>
-            <button type="button" className="btn ghost xs" onClick={() => nav('/verify')}>Mở nhật ký GPS →</button>
+            <button type="button" className="btn ghost xs" onClick={() => nav('/verify-activation')}>Mở nhật ký GPS →</button>
           </div>
         </div>
         <div className="table-wrap">

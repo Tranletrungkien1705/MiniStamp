@@ -307,6 +307,14 @@ public partial class ApiV1Controller
     public async Task<IActionResult> CreateDistrict([FromBody] MstDistrict input)
         => FromBiz(await biz.CreateDistrictAsync(input, "api"), ProjectDistrict);
 
+    [HttpPut("districts/{id:int}")]
+    public async Task<IActionResult> UpdateDistrict(int id, [FromBody] DistrictPatch patch)
+        => FromBiz(await biz.UpdateDistrictAsync(id, patch, "api"), ProjectDistrict);
+
+    [HttpDelete("districts/{id:int}")]
+    public async Task<IActionResult> DeleteDistrict(int id)
+        => FromBiz(await biz.DeleteDistrictAsync(id), ok => new { ok });
+
     [HttpGet("wards")]
     public async Task<IActionResult> Wards([FromQuery] string? provinceCode, [FromQuery] string? districtCode, [FromQuery] string? q, [FromQuery] string? flagActive)
     {

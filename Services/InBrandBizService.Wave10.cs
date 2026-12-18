@@ -34,6 +34,8 @@ public partial interface IInBrandBizService
 
     // ── Wave 10 (6/12): LoadData/LoadMst_Ward & Mst_District ──
     Task<BizResult<MstDistrict>> CreateDistrictAsync(MstDistrict input, string actor = "api");
+    Task<BizResult<MstDistrict>> UpdateDistrictAsync(int id, DistrictPatch patch, string actor = "api");
+    Task<BizResult<bool>> DeleteDistrictAsync(int id);
     Task<BizResult<MstWard>> CreateWardAsync(MstWard input, string actor = "api");
     Task<BizResult<MstWard>> UpdateWardAsync(int id, WardPatch patch, string actor = "api");
     Task<BizResult<bool>> DeleteWardAsync(int id);
@@ -908,6 +910,41 @@ public partial class InBrandBizService
         db.MstDistricts.Add(input);
         await db.SaveChangesAsync();
         return BizResult<MstDistrict>.Success(input);
+    }
+
+    public async Task<BizResult<MstDistrict>> UpdateDistrictAsync(int id, DistrictPatch patch, string actor = "api")
+    {
+        var existing = await db.MstDistricts.FirstOrDefaultAsync(x => x.Id == id);
+        if (existing == null)
+            return BizResult<MstDistrict>.Missing("ErridInBrand.Mst_District_CheckDB_DistrictNotFound", "Không tìm thấy quận/huyện.");
+        if (patch.ProvinceCode != null)
+        {
+            var prov = patch.ProvinceCode.Trim();
+            if (!await db.MstProvinces.AsNoTracking().AnyAsync(p => p.ProvinceCode == prov))
+                return BizResult<MstDistrict>.Missing("ErridInBrand.Mst_Province_CheckDB_ProvinceNotFound", $"Không tìm thấy tỉnh/thành '{prov}'.");
+            existing.ProvinceCode = prov;
+        }
+        if (patch.DistrictName != null)
+        {
+            if (string.IsNullOrWhiteSpace(patch.DistrictName))
+                return BizResult<MstDistrict>.Bad("ErridInBrand.Mst_District_Update_InvalidDistrictName", "Tên quận/huyện không được để trống.");
+            existing.DistrictName = patch.DistrictName.Trim();
+        }
+        if (patch.FlagActive != null) existing.FlagActive = patch.FlagActive is "0" ? "0" : "1";
+        existing.LogLUDTimeUTC = UtcNow();
+        existing.LogLUBy = actor;
+        await db.SaveChangesAsync();
+        return BizResult<MstDistrict>.Success(existing);
+    }
+
+    public async Task<BizResult<bool>> DeleteDistrictAsync(int id)
+    {
+        var existing = await db.MstDistricts.FirstOrDefaultAsync(x => x.Id == id);
+        if (existing == null)
+            return BizResult<bool>.Missing("ErridInBrand.Mst_District_CheckDB_DistrictNotFound", "Không tìm thấy quận/huyện.");
+        db.MstDistricts.Remove(existing);
+        await db.SaveChangesAsync();
+        return BizResult<bool>.Success(true);
     }
 
     public async Task<BizResult<MstWard>> CreateWardAsync(MstWard input, string actor = "api")
