@@ -1536,7 +1536,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
     {
         var master = await db.InventoryOuts.FirstOrDefaultAsync(x => EF.Functions.Like(x.IF_InvOutNo, ifInvOutNo));
         if (master == null) return;
-        var dtls = await db.InventoryOutDtls.Where(x => EF.Functions.Like(x.IF_InvOutNo, ifInvOutNo)).ToListAsync();
+        var dtls = await db.InventoryOutDtls.AsNoTracking().Where(x => EF.Functions.Like(x.IF_InvOutNo, ifInvOutNo)).ToListAsync();
         if (dtls.Count == 0) return;
         master.TotalValOut = dtls.Sum(x => x.ValOut);
         master.TotalValOutDesc = dtls.Sum(x => x.ValOutDesc);

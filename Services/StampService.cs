@@ -131,7 +131,7 @@ public class StampService(AppDbContext db, IHttpClientFactory httpFactory) : ISt
         return await query.OrderByDescending(s => s.Id).Take(500).AsNoTracking().ToListAsync();
     }
 
-    public Task<List<LotteryReward>> RewardsAsync() => db.Rewards.OrderByDescending(r => r.Weight).ToListAsync();
+    public Task<List<LotteryReward>> RewardsAsync() => db.Rewards.AsNoTracking().OrderByDescending(r => r.Weight).ToListAsync();
 
     public async Task<StampDash> DashboardAsync()
     {

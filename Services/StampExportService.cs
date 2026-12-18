@@ -51,6 +51,7 @@ public sealed class StampExportService(AppDbContext db, ITenantContext tenant) :
         var scanLogs = await db.ScanLogs
             .OrderByDescending(l => l.ScannedAt)
             .Take(2000)
+            .AsNoTracking()
             .ToListAsync();
 
         var stampById = stamps.ToDictionary(s => s.Id, s => s);
@@ -139,7 +140,7 @@ public sealed class StampExportService(AppDbContext db, ITenantContext tenant) :
             .ThenByDescending(s => s.Id)
             .Take(80)
             .AsNoTracking().ToListAsync();
-        var scanLogs = await db.ScanLogs.OrderByDescending(l => l.ScannedAt).Take(50).ToListAsync();
+        var scanLogs = await db.ScanLogs.AsNoTracking().OrderByDescending(l => l.ScannedAt).Take(50).ToListAsync();
         var stampLookup = stamps.ToDictionary(s => s.Id, s => s);
 
         using var pdf = new LowMemPdfWriter(

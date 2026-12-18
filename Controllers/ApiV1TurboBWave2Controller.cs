@@ -181,7 +181,7 @@ public class ApiV1TurboBWave2Controller(ITurboBWave2Service w2, ITurboBService t
         }
         var progs = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         var sysCodes = progs.Select(x => x.ProgramNoSys).ToList();
-        var dtls = await db.MstLoyaltyProgramDtls.Where(d => sysCodes.Contains(d.ProgramNoSys)).ToListAsync();
+        var dtls = await db.MstLoyaltyProgramDtls.AsNoTracking().Where(d => sysCodes.Contains(d.ProgramNoSys)).ToListAsync();
         return Ok(progs.Select(p => ProjectLoyalty(p, dtls.Where(d => d.ProgramNoSys == p.ProgramNoSys))));
     }
 

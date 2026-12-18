@@ -753,7 +753,7 @@ public partial class InBrandBizService
 
             if (master != null)
             {
-                var allCovers = await db.InvFInventoryOutCovers.Where(x => x.IF_InvOutNo == existing.IF_InvOutNo).ToListAsync();
+                var allCovers = await db.InvFInventoryOutCovers.AsNoTracking().Where(x => x.IF_InvOutNo == existing.IF_InvOutNo).ToListAsync();
                 master.TotalValOut = allCovers.Sum(x => x.Id == existing.Id ? existing.ValOut : x.ValOut);
                 master.TotalValOutDesc = allCovers.Sum(x => x.Id == existing.Id ? existing.ValOutDesc : x.ValOutDesc);
                 master.TotalValOutAfterDesc = allCovers.Sum(x => x.Id == existing.Id ? existing.ValOutAfterDesc : x.ValOutAfterDesc);

@@ -768,7 +768,7 @@ public class TurboBService(AppDbContext db, IInBrandBizService coreBiz) : ITurbo
         if (invList.Count > 0)
             q = q.Where(x => invList.Contains(x.InvCode));
 
-        return await q.OrderBy(x => x.InvCode).ThenBy(x => x.ProductLotNo).ToListAsync();
+        return await q.AsNoTracking().OrderBy(x => x.InvCode).ThenBy(x => x.ProductLotNo).ToListAsync();
     }
 
     public async Task<BizResult<RptInvInventoryBalance>> CreateInventoryBalanceAsync(RptInvInventoryBalance input)
