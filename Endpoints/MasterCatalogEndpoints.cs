@@ -14,46 +14,7 @@ public static class MasterCatalogEndpoints
     {
         var g = app.MapGroup("/api/v1").RequireAuthorization();
 
-        // ── 1. Bổ sung DELETE cho Mst_Product (/api/v1/products/{id}) ──
-        g.MapDelete("/products/{id:int}", async (int id, AppDbContext db) =>
-        {
-            var prod = await db.Products.FirstOrDefaultAsync(p => p.Id == id);
-            if (prod is null)
-                return Results.NotFound(new { errorCode = "Mst_Product_NotFound", error = "Không tìm thấy sản phẩm." });
-
-            if (await db.Batches.AnyAsync(b => b.ProductId == id))
-                return Results.Conflict(new { errorCode = "Mst_Product_InUse", error = "Sản phẩm đã phát hành lô tem, không thể xóa." });
-
-            db.Products.Remove(prod);
-            await db.SaveChangesAsync();
-            return Results.Ok(new { ok = true, deleted = true, id });
-        });
-
-        // ── 2. Bổ sung PUT & DELETE cho Mst_District (/api/v1/districts/{id}) ──
-        g.MapPut("/districts/{id:int}", async (int id, DistrictUpdateDto dto, AppDbContext db) =>
-        {
-            var item = await db.MstDistricts.FirstOrDefaultAsync(x => x.Id == id);
-            if (item is null)
-                return Results.NotFound(new { errorCode = "Mst_District_NotFound", error = "Không tìm thấy quận/huyện." });
-
-            if (!string.IsNullOrWhiteSpace(dto.DistrictName)) item.DistrictName = dto.DistrictName.Trim();
-            if (!string.IsNullOrWhiteSpace(dto.ProvinceCode)) item.ProvinceCode = dto.ProvinceCode.Trim();
-            if (dto.FlagActive is "0" or "1") item.FlagActive = dto.FlagActive;
-            item.LogLUDTimeUTC = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
-            item.LogLUBy = "api";
-            await db.SaveChangesAsync();
-            return Results.Ok(new { item.Id, item.DistrictCode, item.ProvinceCode, item.DistrictName, item.FlagActive, item.LogLUDTimeUTC, item.LogLUBy });
-        });
-
-        g.MapDelete("/districts/{id:int}", async (int id, AppDbContext db) =>
-        {
-            var item = await db.MstDistricts.FirstOrDefaultAsync(x => x.Id == id);
-            if (item is null)
-                return Results.NotFound(new { errorCode = "Mst_District_NotFound", error = "Không tìm thấy quận/huyện." });
-            db.MstDistricts.Remove(item);
-            await db.SaveChangesAsync();
-            return Results.Ok(new { ok = true, deleted = true, id });
-        });
+        // (DELETE /products/{id:int} và PUT/DELETE /districts/{id:int} đã được map trong ApiV1Controller)
 
         // ── 3. Bổ sung PUT cho Sys_Group (/api/v1/turbo-b/w11/sys-groups/{groupCode}) ──
         g.MapPut("/turbo-b/w11/sys-groups/{groupCode}", async (string groupCode, SysGroupUpdateDto dto, AppDbContext db) =>
@@ -358,7 +319,6 @@ public static class MasterCatalogEndpoints
         });
     }
 
-    public record DistrictUpdateDto(string? DistrictName, string? ProvinceCode, string? FlagActive);
     public record SysGroupUpdateDto(string? GroupName, string? MST, string? FlagActive);
     public record LoyaltyProgramFlatDto(
         string? ProgramNoSys, string? ProgramNo, string? ProgramName,

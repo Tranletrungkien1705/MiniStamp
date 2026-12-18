@@ -253,6 +253,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
 
     [HttpGet("customers")]
     public async Task<IActionResult> Customers(
+        [FromQuery] string? q,
         [FromQuery] string? customerName, [FromQuery] string? customerType,
         [FromQuery] string? customerGrpCode, [FromQuery] string? customerSourceCode,
         [FromQuery] string? customerMobilePhone, [FromQuery] string? contactEmail,
@@ -260,45 +261,56 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         [FromQuery] string? flagShipper, [FromQuery] string? flagEndUser,
         [FromQuery] string? flagBank, [FromQuery] string? flagInsurrance)
     {
-        var q = db.Customers.AsQueryable();
+        var query = db.Customers.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pat = $"%{q.Trim()}%";
+            query = query.Where(x => EF.Functions.Like(x.CustomerCode, pat)
+                                  || EF.Functions.Like(x.CustomerName, pat)
+                                  || (x.CustomerPhoneNo != null && EF.Functions.Like(x.CustomerPhoneNo, pat))
+                                  || (x.CustomerMobilePhone != null && EF.Functions.Like(x.CustomerMobilePhone, pat))
+                                  || (x.CustomerEmail != null && EF.Functions.Like(x.CustomerEmail, pat))
+                                  || (x.ContactEmail != null && EF.Functions.Like(x.ContactEmail, pat))
+                                  || (x.TaxCode != null && EF.Functions.Like(x.TaxCode, pat)));
+        }
         if (!string.IsNullOrWhiteSpace(customerName))
         {
             var pat = $"%{customerName.Trim()}%";
-            q = q.Where(x => EF.Functions.Like(x.CustomerName, pat) || EF.Functions.Like(x.CustomerCode, pat));
+            query = query.Where(x => EF.Functions.Like(x.CustomerName, pat) || EF.Functions.Like(x.CustomerCode, pat));
         }
         if (!string.IsNullOrWhiteSpace(customerType))
         {
             var types = customerType.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            q = q.Where(x => x.CustomerType != null && types.Contains(x.CustomerType));
+            query = query.Where(x => x.CustomerType != null && types.Contains(x.CustomerType));
         }
         if (!string.IsNullOrWhiteSpace(customerGrpCode))
         {
             var grps = customerGrpCode.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            q = q.Where(x => x.CustomerGrpCode != null && grps.Contains(x.CustomerGrpCode));
+            query = query.Where(x => x.CustomerGrpCode != null && grps.Contains(x.CustomerGrpCode));
         }
         if (!string.IsNullOrWhiteSpace(customerSourceCode))
         {
             var srcs = customerSourceCode.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            q = q.Where(x => x.CustomerSourceCode != null && srcs.Contains(x.CustomerSourceCode));
+            query = query.Where(x => x.CustomerSourceCode != null && srcs.Contains(x.CustomerSourceCode));
         }
         if (!string.IsNullOrWhiteSpace(customerMobilePhone))
-            q = q.Where(x => x.CustomerMobilePhone != null && EF.Functions.Like(x.CustomerMobilePhone, $"%{customerMobilePhone.Trim()}%"));
+            query = query.Where(x => x.CustomerMobilePhone != null && EF.Functions.Like(x.CustomerMobilePhone, $"%{customerMobilePhone.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(contactEmail))
-            q = q.Where(x => x.ContactEmail != null && EF.Functions.Like(x.ContactEmail, $"%{contactEmail.Trim()}%"));
+            query = query.Where(x => x.ContactEmail != null && EF.Functions.Like(x.ContactEmail, $"%{contactEmail.Trim()}%"));
 
         bool fDealer = flagDealer == "1", fSupplier = flagSupplier == "1", fShipper = flagShipper == "1",
              fEndUser = flagEndUser == "1", fBank = flagBank == "1", fInsur = flagInsurrance == "1";
         if (fDealer || fSupplier || fShipper || fEndUser || fBank || fInsur)
         {
-            q = q.Where(x => (fDealer && x.FlagDealer == "1")
-                          || (fSupplier && x.FlagSupplier == "1")
-                          || (fShipper && x.FlagShipper == "1")
-                          || (fEndUser && x.FlagEndUser == "1")
-                          || (fBank && x.FlagBank == "1")
-                          || (fInsur && x.FlagInsurrance == "1"));
+            query = query.Where(x => (fDealer && x.FlagDealer == "1")
+                                  || (fSupplier && x.FlagSupplier == "1")
+                                  || (fShipper && x.FlagShipper == "1")
+                                  || (fEndUser && x.FlagEndUser == "1")
+                                  || (fBank && x.FlagBank == "1")
+                                  || (fInsur && x.FlagInsurrance == "1"));
         }
 
-        var list = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
+        var list = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(list.Select(ProjectCustomer));
     }
 
@@ -609,55 +621,67 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
 
     [HttpGet("inventory-out")]
     public async Task<IActionResult> InventoryOuts(
+        [FromQuery] string? q,
         [FromQuery] string? ifInvOutNo, [FromQuery] string? refNo, [FromQuery] string? invCodeOut,
         [FromQuery] string? customerCode, [FromQuery] string? invOutType,
         [FromQuery] string? createdTimeFrom, [FromQuery] string? createdTimeTo,
         [FromQuery] string? apprTimeFrom, [FromQuery] string? apprTimeTo,
         [FromQuery] string? status)
     {
-        var q = db.InventoryOuts.AsQueryable();
+        var query = db.InventoryOuts.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pat = $"%{q.Trim()}%";
+            query = query.Where(x => EF.Functions.Like(x.IF_InvOutNo, pat)
+                                  || (x.RefNo != null && EF.Functions.Like(x.RefNo, pat))
+                                  || (x.OrderNo != null && EF.Functions.Like(x.OrderNo, pat))
+                                  || (x.CustomerCode != null && EF.Functions.Like(x.CustomerCode, pat))
+                                  || (x.mct_CustomerName != null && EF.Functions.Like(x.mct_CustomerName, pat))
+                                  || (x.InvCodeOut != null && EF.Functions.Like(x.InvCodeOut, pat))
+                                  || (x.Remark != null && EF.Functions.Like(x.Remark, pat)));
+        }
         if (!string.IsNullOrWhiteSpace(ifInvOutNo))
         {
             var key = ifInvOutNo.Trim();
-            q = q.Where(x => x.IF_InvOutNo == key);
+            query = query.Where(x => x.IF_InvOutNo == key);
         }
         if (!string.IsNullOrWhiteSpace(invOutType))
         {
             var tKey = invOutType.Trim();
-            q = q.Where(x => x.InvOutType != null && x.InvOutType == tKey);
+            query = query.Where(x => x.InvOutType != null && x.InvOutType == tKey);
         }
         if (!string.IsNullOrWhiteSpace(refNo))
-            q = q.Where(x => x.RefNo != null && EF.Functions.Like(x.RefNo, refNo.Trim()));
+            query = query.Where(x => x.RefNo != null && EF.Functions.Like(x.RefNo, refNo.Trim()));
         if (!string.IsNullOrWhiteSpace(invCodeOut))
-            q = q.Where(x => x.InvCodeOut != null && EF.Functions.Like(x.InvCodeOut, invCodeOut.Trim()));
+            query = query.Where(x => x.InvCodeOut != null && EF.Functions.Like(x.InvCodeOut, invCodeOut.Trim()));
         if (!string.IsNullOrWhiteSpace(customerCode))
-            q = q.Where(x => x.CustomerCode != null && EF.Functions.Like(x.CustomerCode, customerCode.Trim()));
+            query = query.Where(x => x.CustomerCode != null && EF.Functions.Like(x.CustomerCode, customerCode.Trim()));
         if (!string.IsNullOrWhiteSpace(createdTimeFrom))
         {
             var fromStr = createdTimeFrom.Trim() + " 00:00:00";
-            q = q.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, fromStr) >= 0);
+            query = query.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, fromStr) >= 0);
         }
         if (!string.IsNullOrWhiteSpace(createdTimeTo))
         {
             var toStr = createdTimeTo.Trim() + " 23:59:59";
-            q = q.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, toStr) <= 0);
+            query = query.Where(x => x.CreateDTimeUTC != null && string.Compare(x.CreateDTimeUTC, toStr) <= 0);
         }
         if (!string.IsNullOrWhiteSpace(apprTimeFrom))
         {
             var fromStr = apprTimeFrom.Trim() + " 00:00:00";
-            q = q.Where(x => x.ApprDTimeUTC != null && string.Compare(x.ApprDTimeUTC, fromStr) >= 0);
+            query = query.Where(x => x.ApprDTimeUTC != null && string.Compare(x.ApprDTimeUTC, fromStr) >= 0);
         }
         if (!string.IsNullOrWhiteSpace(apprTimeTo))
         {
             var toStr = apprTimeTo.Trim() + " 23:59:59";
-            q = q.Where(x => x.ApprDTimeUTC != null && string.Compare(x.ApprDTimeUTC, toStr) <= 0);
+            query = query.Where(x => x.ApprDTimeUTC != null && string.Compare(x.ApprDTimeUTC, toStr) <= 0);
         }
         if (!string.IsNullOrWhiteSpace(status))
         {
             var sts = status.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            q = q.Where(x => x.IF_InvOutStatus != null && sts.Contains(x.IF_InvOutStatus));
+            query = query.Where(x => x.IF_InvOutStatus != null && sts.Contains(x.IF_InvOutStatus));
         }
-        var list = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
+        var list = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         return Ok(list.Select(ProjectInventoryOut));
     }
 
@@ -1560,33 +1584,43 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
 
     [HttpGet("inventories")]
     public async Task<IActionResult> Inventories(
+        [FromQuery] string? q,
         [FromQuery] string? invCode, [FromQuery] string? invName,
         [FromQuery] string? invType, [FromQuery] string? flagActive, [FromQuery] string? flagInOut)
     {
-        var q = db.MstInventories.AsQueryable();
+        var query = db.MstInventories.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pat = $"%{q.Trim()}%";
+            query = query.Where(x => EF.Functions.Like(x.InvCode, pat)
+                                  || EF.Functions.Like(x.InvName, pat)
+                                  || (x.InvAddress != null && EF.Functions.Like(x.InvAddress, pat))
+                                  || (x.InvContactName != null && EF.Functions.Like(x.InvContactName, pat))
+                                  || (x.Remark != null && EF.Functions.Like(x.Remark, pat)));
+        }
         if (!string.IsNullOrWhiteSpace(invCode))
         {
             var code = invCode.Trim();
-            q = q.Where(x => x.InvCode == code);
+            query = query.Where(x => x.InvCode == code);
         }
         if (!string.IsNullOrWhiteSpace(invName))
-            q = q.Where(x => EF.Functions.Like(x.InvName, $"%{invName.Trim()}%"));
+            query = query.Where(x => EF.Functions.Like(x.InvName, $"%{invName.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(invType))
         {
             var t = invType.Trim();
-            q = q.Where(x => x.InvType == t);
+            query = query.Where(x => x.InvType == t);
         }
         if (!string.IsNullOrWhiteSpace(flagActive))
         {
             var fa = flagActive.Trim();
-            q = q.Where(x => x.FlagActive == fa);
+            query = query.Where(x => x.FlagActive == fa);
         }
         if (!string.IsNullOrWhiteSpace(flagInOut))
         {
             var fio = flagInOut.Trim();
-            q = q.Where(x => x.FlagIn_Out == fio);
+            query = query.Where(x => x.FlagIn_Out == fio);
         }
-        var rows = await q.OrderBy(x => x.InvBUCode).ThenBy(x => x.InvCode).AsNoTracking().ToListAsync();
+        var rows = await query.OrderBy(x => x.InvBUCode).ThenBy(x => x.InvCode).AsNoTracking().ToListAsync();
         return Ok(rows.Select(ProjectInventory));
     }
 
