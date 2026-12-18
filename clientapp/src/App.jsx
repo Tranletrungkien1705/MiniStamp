@@ -44,6 +44,8 @@ import GenTimesDetailPage from './pages/GenTimesDetailPage'
 import ToolSupportAndDvpPage from './pages/ToolSupportAndDvpPage'
 import VerifyActivationPage from './pages/VerifyActivationPage'
 import VerifyActivationDetailPage from './pages/VerifyActivationDetailPage'
+import LotGenealogyPage from './pages/LotGenealogyPage'
+import AuditInspectorPage from './pages/AuditInspectorPage'
 
 const isPublicPath = (p = '') => {
   const low = String(p || '').toLowerCase()
@@ -60,6 +62,9 @@ const CORE_ROUTES_META = {
   '/dealer-distribution': { label: 'Đơn đặt hàng & Khuyến mãi', icon: 'order' },
   '/verify-activation': { label: 'Xác thực QR & bảo hành', icon: 'shield' },
   '/fraud-bi': { label: 'Chống giả & vòng đời mã QR', icon: 'shield' },
+  '/genealogy': { label: 'Phả hệ Lô & Truy xuất đa chặng', icon: 'layers' },
+  '/mock-recall': { label: 'Mô phỏng Thu hồi & Cách ly', icon: 'shield' },
+  '/audit-trail': { label: 'Nhật ký Kiểm toán & Field Diff', icon: 'order' },
   '/printer-mng': { label: 'Máy in tem & hàng đợi in', icon: 'printer' },
   '/job-sync': { label: 'Đồng bộ dữ liệu & chuỗi khối', icon: 'layers' },
   '/inbrand-app': { label: 'Ứng dụng InBrand · Phiếu quà · Đại lý', icon: 'order' },
@@ -186,6 +191,8 @@ const MODULE_TABS = [
     items: [
       { type: 'core', to: '/verify-activation' },
       { type: 'core', to: '/fraud-bi' },
+      { type: 'core', to: '/genealogy' },
+      { type: 'core', to: '/mock-recall' },
       { type: 'core', to: '/job-sync' },
       { type: 'catalog', id: 'trace-events', icon: 'map' },
       { type: 'catalog', id: 'mst-glns', icon: 'map' },
@@ -201,6 +208,7 @@ const MODULE_TABS = [
     icon: 'chart',
     items: [
       { type: 'core', to: '/reports' },
+      { type: 'core', to: '/audit-trail' },
       { type: 'catalog', id: 'dms-invoices', icon: 'finance' },
       { type: 'catalog', id: 'invoice-invoices', icon: 'finance' },
       { type: 'catalog', id: 'sys-modules', icon: 'settings' },
@@ -796,6 +804,9 @@ export default function App() {
           <Route path="/verify-activation" element={<VerifyActivationPage />} />
           <Route path="/verify-activation/:id" element={<VerifyActivationDetailPage />} />
           <Route path="/fraud-bi" element={<FraudAndLifecyclePage />} />
+          <Route path="/genealogy" element={<LotGenealogyPage initialTab="genealogy" />} />
+          <Route path="/mock-recall" element={<LotGenealogyPage initialTab="recall" />} />
+          <Route path="/audit-trail" element={<AuditInspectorPage />} />
           <Route path="/printer-mng" element={<PrinterMngPage />} />
           <Route path="/job-sync" element={<JobSyncAndIntegrationPage />} />
           <Route path="/inbrand-app" element={<InBrandAppPage />} />

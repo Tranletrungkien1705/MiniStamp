@@ -751,6 +751,7 @@ public partial class InBrandBizService
             }
         }
 
+        var beforeQr = SnapshotInvIn(master);
         master.FlagQR = "1";
         master.LUBy = actor;
         master.LUDTime = now;
@@ -766,6 +767,25 @@ public partial class InBrandBizService
             $"Đã tạo và gán {createdEntities.Count} tem QR+PIN cho {targetLines.Count} dòng sản phẩm ({string.Join(", ", targetLines.Select(x => x.ProductCode).Distinct())}).",
             actor,
             now);
+
+        _audit.AddEntry(
+            "InvFInventoryIn",
+            master.IF_InvInNo,
+            $"Phiếu nhập kho {master.IF_InvInNo} · {master.InvCodeIn}",
+            "GENERATE_QR",
+            actor,
+            beforeQr,
+            new
+            {
+                iF_InvInNo = master.IF_InvInNo,
+                invCodeIn = master.InvCodeIn,
+                iF_InvInStatus = master.IF_InvInStatus,
+                flagQR = master.FlagQR,
+                qrGeneratedCount = createdEntities.Count,
+                totalQrCount = existingCount + createdEntities.Count,
+                remark = master.Remark
+            },
+            reason: $"Sinh & gán {createdEntities.Count} mã QR cho phiếu {master.IF_InvInNo}");
 
         await db.SaveChangesAsync();
 

@@ -30,6 +30,8 @@ builder.Services.AddDbContext<AppDbContext>(o =>
     else o.UseSqlite(conn);
 });
 builder.Services.AddScoped<ITenantContext, TenantContext>();
+builder.Services.AddScoped<IAuditTrailService, AuditTrailService>();
+builder.Services.AddScoped<ILotGenealogyService, LotGenealogyService>();
 builder.Services.AddScoped<IStampService, StampService>();
 builder.Services.AddScoped<IInBrandBizService, InBrandBizService>();
 builder.Services.AddScoped<IStampEnterpriseService, StampEnterpriseService>();

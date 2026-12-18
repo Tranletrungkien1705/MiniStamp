@@ -517,6 +517,31 @@ function InventoryInDetailWorkspace({ id }) {
   const [genProductCode, setGenProductCode] = useState('')
   const [genQty, setGenQty] = useState(10)
   const [diffOpen, setDiffOpen] = useState(false)
+  const [serverDiffEntries, setServerDiffEntries] = useState([])
+
+  const openFieldDiff = async () => {
+    setDiffOpen(true)
+    const invNo = data?.header?.iF_InvInNo
+    if (!invNo) return
+    try {
+      const listRes = await api.auditTrail({ entityType: 'InvFInventoryIn', entityId: invNo, pageSize: 15 })
+      const items = listRes?.items || []
+      if (items.length === 0) { setServerDiffEntries([]); return }
+      const details = await Promise.all(items.slice(0, 8).map(it => api.auditDiff(it.id).catch(() => null)))
+      setServerDiffEntries(details.filter(Boolean).map(d => ({
+        id: d.entryCode || String(d.id),
+        actionLabel: d.action,
+        actor: d.actor,
+        actorRole: d.actorRole || '',
+        timestamp: d.createdAtUtc,
+        note: d.reason || '',
+        before: d.before || {},
+        after: d.after || {},
+      })))
+    } catch (e) {
+      console.warn('[MiniStamp] Audit diff fallback:', e)
+    }
+  }
 
   const flash = (ok, text) => {
     setMsg({ ok, text })
@@ -1166,9 +1191,16 @@ function InventoryInDetailWorkspace({ id }) {
               <h2 className="card-title">Lịch sử phê duyệt &amp; Nhật ký thao tác ({auditLogs.length} sự kiện)</h2>
               <div className="muted">Dấu vết kiểm toán đầy đủ các thao tác khởi tạo, chỉnh sửa, sinh lô QR, phê duyệt và hủy phiếu</div>
             </div>
-            <button type="button" className="btn ghost sm" onClick={() => setDiffOpen(true)} disabled={!h}>
-              So sánh Field Diff
-            </button>
+            <div className="row">
+              {h?.iF_InvInNo && (
+                <Link className="btn ghost sm" to={`/audit-trail?entityType=InvFInventoryIn&entityId=${encodeURIComponent(h.iF_InvInNo)}`}>
+                  Mở Audit Inspector
+                </Link>
+              )}
+              <button type="button" className="btn ghost sm" onClick={openFieldDiff} disabled={!h}>
+                So sánh Field Diff
+              </button>
+            </div>
           </div>
 
           {auditLogs.length === 0 ? (
@@ -1200,8 +1232,8 @@ function InventoryInDetailWorkspace({ id }) {
         open={diffOpen}
         onClose={() => setDiffOpen(false)}
         title={`Lịch sử thay đổi cấp trường · ${h?.iF_InvInNo || `#${id}`}`}
-        subtitle={`${auditLogs.length} sự kiện · ${lines.length} dòng hàng hóa`}
-        entries={auditLogs.map((ev, idx) => ({
+        subtitle={`${(serverDiffEntries.length > 0 ? serverDiffEntries : auditLogs).length} sự kiện · ${lines.length} dòng hàng hóa`}
+        entries={serverDiffEntries.length > 0 ? serverDiffEntries : auditLogs.map((ev, idx) => ({
           id: `${ev.action}_${idx}`,
           actionLabel: ev.title || ev.action,
           actor: ev.actor,
@@ -1230,6 +1262,9 @@ function InventoryInDetailWorkspace({ id }) {
           status: 'Trạng thái phiếu',
           userDeliver: 'Người giao hàng',
           lineCount: 'Số dòng SKU',
+          flagQR: 'Cờ sinh QR',
+          totalValIn: 'Tổng tiền nhập',
+          totalValInAfterDesc: 'Thành tiền sau CK',
           remark: 'Ghi chú / Nội dung thay đổi',
         }}
       />

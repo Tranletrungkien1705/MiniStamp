@@ -47,8 +47,9 @@ public interface IStampService
     Task<(bool ok, string prize)> SpinAsync(string qrId);
 }
 
-public class StampService(AppDbContext db, IHttpClientFactory httpFactory) : IStampService
+public class StampService(AppDbContext db, IHttpClientFactory httpFactory, IAuditTrailService? audit = null) : IStampService
 {
+    private readonly IAuditTrailService _audit = audit ?? new AuditTrailService(db);
     // Đồng bộ danh mục chuẩn từ MiniPIM (nguồn master data) — upsert theo Code.
     public async Task<(int added, int updated, int total)> ImportFromPimAsync()
     {
@@ -103,6 +104,22 @@ public class StampService(AppDbContext db, IHttpClientFactory httpFactory) : ISt
             });
         db.Batches.Add(batch);
         await db.SaveChangesAsync();
+        await _audit.RecordAsync(
+            "StampBatch",
+            batch.Code,
+            $"Lô tem {batch.Code} (Lô SX {batch.LotNo})",
+            "CREATE",
+            string.IsNullOrWhiteSpace(batch.CreatedBy) ? "api" : batch.CreatedBy,
+            null,
+            new
+            {
+                batch.Code,
+                batch.LotNo,
+                batch.Quantity,
+                batch.LifecycleStatus,
+                batch.AssignedAreaCode
+            },
+            reason: $"Phát hành lô tem {batch.Code} ({quantity} tem QR)");
         return batch.Id;
     }
 
@@ -110,6 +127,13 @@ public class StampService(AppDbContext db, IHttpClientFactory httpFactory) : ISt
     {
         var b = await db.Batches.Include(x => x.Stamps).FirstOrDefaultAsync(x => x.Id == id);
         if (b == null) return -1;
+        var before = new
+        {
+            b.Code,
+            b.LotNo,
+            b.LifecycleStatus,
+            voidCount = b.Stamps.Count(s => s.Status == StampStatus.Void)
+        };
         int count = 0;
         foreach (var s in b.Stamps)
         {
@@ -119,6 +143,26 @@ public class StampService(AppDbContext db, IHttpClientFactory httpFactory) : ISt
                 count++;
             }
         }
+        b.LifecycleStatus = "Revoked";
+        b.RecalledAt = DateTime.UtcNow;
+        b.RecallReason ??= "Vô hiệu hóa toàn bộ lô tem";
+        _audit.AddEntry(
+            "StampBatch",
+            b.Code,
+            $"Lô tem {b.Code} (Lô SX {b.LotNo})",
+            "REVOKE",
+            "api",
+            before,
+            new
+            {
+                b.Code,
+                b.LotNo,
+                b.LifecycleStatus,
+                b.RecallReason,
+                voidCount = b.Stamps.Count(s => s.Status == StampStatus.Void),
+                revokedCount = count
+            },
+            reason: b.RecallReason);
         await db.SaveChangesAsync();
         return count;
     }

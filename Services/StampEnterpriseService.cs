@@ -142,8 +142,9 @@ public interface IStampEnterpriseService
     Task<FraudBiSummary> GetFraudAnalyticsBiAsync(string? areaCode, int days = 30);
 }
 
-public class StampEnterpriseService(AppDbContext db) : IStampEnterpriseService
+public class StampEnterpriseService(AppDbContext db, IAuditTrailService? audit = null) : IStampEnterpriseService
 {
+    private readonly IAuditTrailService _audit = audit ?? new AuditTrailService(db);
     public static double CalculateHaversineKm(double lat1, double lon1, double lat2, double lon2)
     {
         const double R = 6371.0;
@@ -525,9 +526,19 @@ public class StampEnterpriseService(AppDbContext db) : IStampEnterpriseService
         if (b.LifecycleStatus is "Recalled" or "Revoked")
             return (false, $"Lô tem {b.Code} đã bị {b.LifecycleStatus}, không thể chuyển trạng thái in.");
 
+        var before = new { b.Code, b.LotNo, b.LifecycleStatus, b.PrintedBy };
         b.LifecycleStatus = "Printed";
         b.PrintedAt = DateTime.UtcNow;
         b.PrintedBy = actor;
+        _audit.AddEntry(
+            "StampBatch",
+            b.Code,
+            $"Lô tem {b.Code} (Lô SX {b.LotNo})",
+            "PRINT",
+            actor,
+            before,
+            new { b.Code, b.LotNo, b.LifecycleStatus, b.PrintedBy },
+            reason: $"Xác nhận in lô tem {b.Code}");
         await db.SaveChangesAsync();
         return (true, $"Đã xác nhận in thành công lô tem {b.Code} (Printed).");
     }
@@ -539,12 +550,40 @@ public class StampEnterpriseService(AppDbContext db) : IStampEnterpriseService
         if (b.LifecycleStatus is "Recalled" or "Revoked")
             return (false, $"Lô tem {b.Code} đã bị thu hồi ({b.LifecycleStatus}).");
 
+        var before = new
+        {
+            b.Code,
+            b.LotNo,
+            b.LifecycleStatus,
+            b.AssignedOutNo,
+            b.AssignedDealerCode,
+            b.AssignedAreaCode,
+            b.AssignedBy
+        };
         b.LifecycleStatus = "AssignedToOutbound";
         b.AssignedOutNo = string.IsNullOrWhiteSpace(req.InvOutNo) ? $"PX-QR-{b.Id:D4}" : req.InvOutNo.Trim();
         b.AssignedDealerCode = req.DealerCode?.Trim();
         b.AssignedAreaCode = req.AreaCode?.Trim();
         b.AssignedAt = DateTime.UtcNow;
         b.AssignedBy = actor;
+        _audit.AddEntry(
+            "StampBatch",
+            b.Code,
+            $"Lô tem {b.Code} (Lô SX {b.LotNo})",
+            "ASSIGN_OUTBOUND",
+            actor,
+            before,
+            new
+            {
+                b.Code,
+                b.LotNo,
+                b.LifecycleStatus,
+                b.AssignedOutNo,
+                b.AssignedDealerCode,
+                b.AssignedAreaCode,
+                b.AssignedBy
+            },
+            reason: $"Gắn lô tem {b.Code} vào phiếu xuất {b.AssignedOutNo}");
         await db.SaveChangesAsync();
         return (true, $"Đã gắn lô tem {b.Code} vào phiếu xuất {b.AssignedOutNo} (Khu vực: {b.AssignedAreaCode ?? "Toàn quốc"}).");
     }
@@ -554,6 +593,14 @@ public class StampEnterpriseService(AppDbContext db) : IStampEnterpriseService
         var b = await db.Batches.Include(x => x.Stamps).FirstOrDefaultAsync(x => x.Id == batchId);
         if (b == null) return (false, "Không tìm thấy lô tem.");
 
+        var before = new
+        {
+            b.Code,
+            b.LotNo,
+            b.LifecycleStatus,
+            b.RecallReason,
+            voidCount = b.Stamps.Count(s => s.Status == StampStatus.Void)
+        };
         b.LifecycleStatus = req.RevokeAllStamps ? "Recalled" : "Revoked";
         b.RecalledAt = DateTime.UtcNow;
         b.RecallReason = string.IsNullOrWhiteSpace(req.Reason) ? "Thu hồi khẩn cấp theo yêu cầu quản trị" : req.Reason.Trim();
@@ -567,6 +614,23 @@ public class StampEnterpriseService(AppDbContext db) : IStampEnterpriseService
                 voided++;
             }
         }
+        _audit.AddEntry(
+            "StampBatch",
+            b.Code,
+            $"Lô tem {b.Code} (Lô SX {b.LotNo})",
+            "RECALL",
+            actor,
+            before,
+            new
+            {
+                b.Code,
+                b.LotNo,
+                b.LifecycleStatus,
+                b.RecallReason,
+                voidCount = b.Stamps.Count(s => s.Status == StampStatus.Void),
+                revokedCount = voided
+            },
+            reason: b.RecallReason);
         await db.SaveChangesAsync();
         return (true, $"Đã {b.LifecycleStatus} lô tem {b.Code} và vô hiệu hóa {voided} mã QR.");
     }

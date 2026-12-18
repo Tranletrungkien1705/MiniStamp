@@ -499,4 +499,24 @@ export const api = {
   packBlocks: (f) => apiFetch('/pack-blocks' + qs(f)).then(extractList),
   packBlockCreate: (b) => apiFetch('/pack-blocks', { method: 'POST', body: b }),
   packBlockDelete: (id) => apiFetch(`/pack-blocks/${id}`, { method: 'DELETE' }),
+
+  /** ERP Depth — Lot Genealogy BFS, Mock Recall Quarantine & Field-Diff Audit Trail */
+  genealogyOverview: () => apiFetch('/trace/genealogy'),
+  traceGenealogy: (lotOrSerial, direction = 'both', depth = 6) =>
+    apiFetch(`/trace/genealogy/${encodeURIComponent(lotOrSerial)}` + qs({ direction, depth })),
+  recalls: () => apiFetch('/recalls').then(extractList),
+  recallGet: (id) => apiFetch(`/recalls/${id}`),
+  simulateRecall: (b) => apiFetch('/recalls/simulate', { method: 'POST', body: b }),
+  quarantineRecall: (id, b = {}) => apiFetch(`/recalls/${id}/quarantine`, { method: 'POST', body: b }),
+  recallNoticePdfPreview: (id, code = '') =>
+    previewPdfFile(
+      `${BASE}/recalls/${id}/notice.pdf`,
+      {},
+      `ThongBaoThuHoi-${code || id}.pdf`,
+      `Thông báo Thu hồi & Cách ly Lô hàng ${code || '#' + id}`
+    ),
+  auditTrail: (f = {}) => apiFetch('/audit-trail' + qs(f)),
+  auditDiff: (entryId) => apiFetch(`/audit-trail/${entryId}/diff`),
+  auditRestorePreview: (entryId, target = 'before') =>
+    apiFetch(`/audit-trail/${entryId}/restore-preview`, { method: 'POST', body: { target } }),
 }

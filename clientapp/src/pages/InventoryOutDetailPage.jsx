@@ -424,6 +424,31 @@ function InventoryOutDetailWorkspace({ id }) {
   // Tab 4: Add ExportCross line state
   const [newCross, setNewCross] = useState({ productCodeRoot: '', invCodeOutActual: 'KHO.TONG', unitCode: 'BAO', qty: 10, qtyOut: 5, upOut: 265000, upOutDesc: 0, remark: '' })
   const [diffOpen, setDiffOpen] = useState(false)
+  const [serverDiffEntries, setServerDiffEntries] = useState([])
+
+  const openFieldDiff = async () => {
+    setDiffOpen(true)
+    const outNo = data?.master?.iF_InvOutNo
+    if (!outNo) return
+    try {
+      const listRes = await api.auditTrail({ entityType: 'InvFInventoryOut', entityId: outNo, pageSize: 15 })
+      const items = listRes?.items || []
+      if (items.length === 0) { setServerDiffEntries([]); return }
+      const details = await Promise.all(items.slice(0, 8).map(it => api.auditDiff(it.id).catch(() => null)))
+      setServerDiffEntries(details.filter(Boolean).map(d => ({
+        id: d.entryCode || String(d.id),
+        actionLabel: d.action,
+        actor: d.actor,
+        actorRole: d.actorRole || '',
+        timestamp: d.createdAtUtc,
+        note: d.reason || '',
+        before: d.before || {},
+        after: d.after || {},
+      })))
+    } catch (e) {
+      console.warn('[MiniStamp] Audit diff fallback:', e)
+    }
+  }
 
   const flash = (ok, text) => {
     setMsg({ ok, text })
@@ -1434,9 +1459,16 @@ function InventoryOutDetailWorkspace({ id }) {
                 <h2 className="card-title">Lịch sử phê duyệt &amp; Nhật ký thao tác ({auditLogs.length} sự kiện)</h2>
                 <div className="muted">Dấu vết kiểm toán khởi tạo, gán mã QR, xuất chéo và phê duyệt/hủy phiếu xuất kho</div>
               </div>
-              <button type="button" className="btn ghost sm" onClick={() => setDiffOpen(true)} disabled={!m}>
-                So sánh Field Diff
-              </button>
+              <div className="row">
+                {m?.iF_InvOutNo && (
+                  <Link className="btn ghost sm" to={`/audit-trail?entityType=InvFInventoryOut&entityId=${encodeURIComponent(m.iF_InvOutNo)}`}>
+                    Mở Audit Inspector
+                  </Link>
+                )}
+                <button type="button" className="btn ghost sm" onClick={openFieldDiff} disabled={!m}>
+                  So sánh Field Diff
+                </button>
+              </div>
             </div>
             {auditLogs.length === 0 ? (
               <p className="muted">Chưa có nhật ký thao tác.</p>
@@ -1468,8 +1500,8 @@ function InventoryOutDetailWorkspace({ id }) {
         open={diffOpen}
         onClose={() => setDiffOpen(false)}
         title={`Lịch sử thay đổi cấp trường · ${m?.iF_InvOutNo || `#${id}`}`}
-        subtitle={`${auditLogs.length} sự kiện · ${details.length} dòng hàng hóa`}
-        entries={auditLogs.map((ev, idx) => ({
+        subtitle={`${(serverDiffEntries.length > 0 ? serverDiffEntries : auditLogs).length} sự kiện · ${details.length} dòng hàng hóa`}
+        entries={serverDiffEntries.length > 0 ? serverDiffEntries : auditLogs.map((ev, idx) => ({
           id: `${ev.action}_${idx}`,
           actionLabel: ev.title || ev.action,
           actor: ev.actor,
@@ -1498,6 +1530,9 @@ function InventoryOutDetailWorkspace({ id }) {
           customerCode: 'Mã khách hàng / Đại lý',
           status: 'Trạng thái phiếu',
           lineCount: 'Số dòng SKU',
+          iF_InvOutStatus: 'Trạng thái phiếu xuất',
+          totalValOut: 'Tổng tiền xuất',
+          totalValOutAfterDesc: 'Thành tiền sau CK',
           remark: 'Ghi chú / Nội dung thay đổi',
         }}
       />

@@ -735,6 +735,7 @@ public partial class AppDbContext : DbContext
         OnModelCreatingTurboBWave11(b);
         OnModelCreatingWave13(b);
         OnModelCreatingInBrandGap(b);
+        OnModelCreatingEnterpriseTraceAudit(b);
     }
 
     public override int SaveChanges() { StampOrg(); return base.SaveChanges(); }

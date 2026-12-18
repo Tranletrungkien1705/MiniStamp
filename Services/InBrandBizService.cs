@@ -821,8 +821,41 @@ public class InvOutFullRequest
 
 public record InvOutFullResult(InvFInventoryOut Master, List<InvFInventoryOutDtl> Details);
 
-public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
+public partial class InBrandBizService(AppDbContext db, IAuditTrailService? audit = null) : IInBrandBizService
 {
+    private readonly IAuditTrailService _audit = audit ?? new AuditTrailService(db);
+
+    private static object SnapshotInvOut(InvFInventoryOut o) => new
+    {
+        iF_InvOutNo = o.IF_InvOutNo,
+        invCodeOut = o.InvCodeOut,
+        customerCode = o.CustomerCode,
+        mct_CustomerName = o.mct_CustomerName,
+        iF_InvOutStatus = o.IF_InvOutStatus,
+        totalValOut = o.TotalValOut,
+        totalValOutDesc = o.TotalValOutDesc,
+        totalValOutAfterDesc = o.TotalValOutAfterDesc,
+        areaCode = o.AreaCode,
+        shippingAreaCode = o.ShippingAreaCode,
+        apprBy = o.ApprBy,
+        remark = o.Remark
+    };
+
+    private static object SnapshotInvIn(InvFInventoryIn i) => new
+    {
+        iF_InvInNo = i.IF_InvInNo,
+        invCodeIn = i.InvCodeIn,
+        iF_InvInStatus = i.IF_InvInStatus,
+        flagQR = i.FlagQR,
+        totalValIn = i.TotalValIn,
+        totalValInDesc = i.TotalValInDesc,
+        totalValInAfterDesc = i.TotalValInAfterDesc,
+        userDeliver = i.UserDeliver,
+        areaCode = i.AreaCode,
+        apprBy = i.ApprBy,
+        cancelBy = i.CancelBy,
+        remark = i.Remark
+    };
     private static readonly Regex EmailRx = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
     private static readonly Regex PhoneRx = new(@"^[0-9+\-\s().]{7,18}$", RegexOptions.Compiled);
     private static readonly Regex NumericOnlyRx = new(@"^\d+$", RegexOptions.Compiled);
@@ -2011,6 +2044,15 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         input.LogLUDTimeUTC = now;
 
         db.InventoryOuts.Add(input);
+        _audit.AddEntry(
+            "InvFInventoryOut",
+            input.IF_InvOutNo,
+            $"Phiếu xuất kho {input.IF_InvOutNo} · {input.InvCodeOut}",
+            "CREATE",
+            actor,
+            null,
+            SnapshotInvOut(input),
+            reason: $"Khởi tạo phiếu xuất kho {input.IF_InvOutNo}");
         await db.SaveChangesAsync();
         await SyncMasterInventoryOutTotalsAsync(invNo);
         return BizResult<InvFInventoryOut>.Success(input);
@@ -2029,6 +2071,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (nextTotal < 0 || nextDesc < 0 || nextDesc > nextTotal)
             return BizResult<InvFInventoryOut>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvalidValues", "Tổng tiền xuất không được âm và giảm giá không vượt tổng tiền!");
 
+        var before = SnapshotInvOut(item);
         var now = NowUtc();
         if (r.InvOutType != null) { item.InvOutType = r.InvOutType; item.miot_InvOutType = r.InvOutType; }
         if (r.miot_InvOutTypeName != null) item.miot_InvOutTypeName = r.miot_InvOutTypeName;
@@ -2071,6 +2114,16 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         item.LogLUBy = actor;
         item.LogLUDTimeUTC = now;
 
+        _audit.AddEntry(
+            "InvFInventoryOut",
+            item.IF_InvOutNo,
+            $"Phiếu xuất kho {item.IF_InvOutNo} · {item.InvCodeOut}",
+            "UPDATE",
+            actor,
+            before,
+            SnapshotInvOut(item),
+            reason: $"Cập nhật phiếu xuất kho {item.IF_InvOutNo}");
+
         await db.SaveChangesAsync();
         return BizResult<InvFInventoryOut>.Success(item);
     }
@@ -2091,6 +2144,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
                 return BizResult<InvFInventoryOut>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvalidValues", $"Chi tiết '{d.ProductCode}' vượt tồn kho ({d.Qty} > {d.QtyInv})!");
         }
 
+        var before = SnapshotInvOut(item);
         var now = NowUtc();
         item.IF_InvOutStatus = "APPROVE";
         item.ApprBy = actor;
@@ -2120,6 +2174,16 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
             item.TotalValOutAfterDesc = dtls.Sum(x => x.ValOutAfterDesc);
         }
 
+        _audit.AddEntry(
+            "InvFInventoryOut",
+            item.IF_InvOutNo,
+            $"Phiếu xuất kho {item.IF_InvOutNo} · {item.InvCodeOut}",
+            "APPROVE",
+            actor,
+            before,
+            SnapshotInvOut(item),
+            reason: string.IsNullOrWhiteSpace(remark) ? $"Phê duyệt xuất kho {item.IF_InvOutNo}" : remark.Trim());
+
         await db.SaveChangesAsync();
         return BizResult<InvFInventoryOut>.Success(item);
     }
@@ -2132,6 +2196,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (!string.Equals(item.IF_InvOutStatus, "PENDING", StringComparison.OrdinalIgnoreCase))
             return BizResult<InvFInventoryOut>.Bad("ErridInBrand.InvF_InventoryOut_SaveX_InvalidStatus", $"Trạng thái phiếu xuất {item.IF_InvOutNo} không hợp lệ.! (hiện tại: {item.IF_InvOutStatus})");
 
+        var before = SnapshotInvOut(item);
         var now = NowUtc();
         item.IF_InvOutStatus = "CANCEL";
         if (!string.IsNullOrWhiteSpace(remark)) item.Remark = remark.Trim();
@@ -2147,6 +2212,16 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
             d.LogLUBy = actor;
             d.LogLUDTimeUTC = now;
         }
+
+        _audit.AddEntry(
+            "InvFInventoryOut",
+            item.IF_InvOutNo,
+            $"Phiếu xuất kho {item.IF_InvOutNo} · {item.InvCodeOut}",
+            "CANCEL",
+            actor,
+            before,
+            SnapshotInvOut(item),
+            reason: string.IsNullOrWhiteSpace(remark) ? $"Hủy phiếu xuất kho {item.IF_InvOutNo}" : remark.Trim());
 
         await db.SaveChangesAsync();
         return BizResult<InvFInventoryOut>.Success(item);
@@ -2220,6 +2295,15 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         input.LogLUDTimeUTC = now;
 
         db.InventoryIns.Add(input);
+        _audit.AddEntry(
+            "InvFInventoryIn",
+            input.IF_InvInNo,
+            $"Phiếu nhập kho {input.IF_InvInNo} · {input.InvCodeIn}",
+            "CREATE",
+            actor,
+            null,
+            SnapshotInvIn(input),
+            reason: $"Khởi tạo phiếu nhập kho {input.IF_InvInNo}");
         await db.SaveChangesAsync();
         return BizResult<InvFInventoryIn>.Success(input);
     }
@@ -2237,6 +2321,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (nextTotal < 0 || nextDesc < 0 || nextDesc > nextTotal)
             return BizResult<InvFInventoryIn>.Bad("ErridInBrand.InvF_InventoryIn_SaveX_InvalidValues", "Tổng tiền nhập không được âm và giảm giá không vượt tổng tiền!");
 
+        var before = SnapshotInvIn(item);
         var now = NowUtc();
         if (r.IF_InvInNo_User != null) item.IF_InvInNo_User = r.IF_InvInNo_User;
         if (r.InvInType != null) { item.InvInType = r.InvInType; item.miit_InvInType = r.InvInType; }
@@ -2280,6 +2365,15 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         item.LogLUDTime = now;
         item.LogLUDTimeUTC = now;
         AppendInventoryInAuditLog(item, "UPDATED", "Cập nhật thông tin phiếu nhập", $"Chỉnh sửa thông tin phiếu {item.IF_InvInNo} (Kho: {item.InvCodeIn}).", actor, now);
+        _audit.AddEntry(
+            "InvFInventoryIn",
+            item.IF_InvInNo,
+            $"Phiếu nhập kho {item.IF_InvInNo} · {item.InvCodeIn}",
+            "UPDATE",
+            actor,
+            before,
+            SnapshotInvIn(item),
+            reason: $"Cập nhật thông tin phiếu {item.IF_InvInNo}");
 
         await db.SaveChangesAsync();
         return BizResult<InvFInventoryIn>.Success(item);
@@ -2293,6 +2387,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (!string.Equals(item.IF_InvInStatus, "PENDING", StringComparison.OrdinalIgnoreCase))
             return BizResult<InvFInventoryIn>.Bad("ErridInBrand.InvF_InventoryIn_SaveX_InvalidStatus", $"Trạng thái phiếu nhập {item.IF_InvInNo} không hợp lệ.! (hiện tại: {item.IF_InvInStatus})");
 
+        var before = SnapshotInvIn(item);
         var now = NowUtc();
         item.IF_InvInStatus = "APPROVE";
         item.ApprBy = actor;
@@ -2315,6 +2410,15 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
             d.LogLUDTimeUTC = now;
         }
         AppendInventoryInAuditLog(item, "APPROVED", "Phê duyệt phiếu nhập kho", string.IsNullOrWhiteSpace(remark) ? $"Đã duyệt phiếu {item.IF_InvInNo} ({dtls.Count} dòng SP)." : remark.Trim(), actor, now);
+        _audit.AddEntry(
+            "InvFInventoryIn",
+            item.IF_InvInNo,
+            $"Phiếu nhập kho {item.IF_InvInNo} · {item.InvCodeIn}",
+            "APPROVE",
+            actor,
+            before,
+            SnapshotInvIn(item),
+            reason: string.IsNullOrWhiteSpace(remark) ? $"Phê duyệt phiếu nhập {item.IF_InvInNo}" : remark.Trim());
 
         await db.SaveChangesAsync();
         return BizResult<InvFInventoryIn>.Success(item);
@@ -2328,6 +2432,7 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
         if (!string.Equals(item.IF_InvInStatus, "PENDING", StringComparison.OrdinalIgnoreCase))
             return BizResult<InvFInventoryIn>.Bad("ErridInBrand.InvF_InventoryIn_SaveX_InvalidStatus", $"Trạng thái phiếu nhập {item.IF_InvInNo} không hợp lệ.! (hiện tại: {item.IF_InvInStatus})");
 
+        var before = SnapshotInvIn(item);
         var now = NowUtc();
         item.IF_InvInStatus = "CANCEL";
         item.CancelBy = actor;
@@ -2349,6 +2454,15 @@ public partial class InBrandBizService(AppDbContext db) : IInBrandBizService
             d.LogLUDTimeUTC = now;
         }
         AppendInventoryInAuditLog(item, "CANCELLED", "Hủy phiếu nhập kho", string.IsNullOrWhiteSpace(remark) ? $"Đã hủy phiếu {item.IF_InvInNo}." : remark.Trim(), actor, now);
+        _audit.AddEntry(
+            "InvFInventoryIn",
+            item.IF_InvInNo,
+            $"Phiếu nhập kho {item.IF_InvInNo} · {item.InvCodeIn}",
+            "CANCEL",
+            actor,
+            before,
+            SnapshotInvIn(item),
+            reason: string.IsNullOrWhiteSpace(remark) ? $"Hủy phiếu nhập {item.IF_InvInNo}" : remark.Trim());
 
         await db.SaveChangesAsync();
         return BizResult<InvFInventoryIn>.Success(item);

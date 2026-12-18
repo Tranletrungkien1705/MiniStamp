@@ -28,6 +28,7 @@ public static class Seeder
         await TurboBWave11Migration.EnsureSchemaAsync(db);
         await Wave13Migration.EnsureSchemaAsync(db);
         await InBrandGapMigration.EnsureSchemaAsync(db);
+        await EnterpriseTraceAuditMigration.EnsureSchemaAsync(db);
         await MigrateSqliteAutoAsync(db);
         await MigratePostgresAsync(db);
 
@@ -2287,6 +2288,7 @@ public static class Seeder
         await Wave13RichSeeder.SeedAsync(db);
         await MiniStamp.Endpoints.MasterCatalogSeeder.SeedAsync(db);
         await InBrandGapSeeder.SeedAsync(db);
+        await EnterpriseTraceAuditSeeder.SeedAsync(db);
 
         // ── Enterprise Lifecycle & Fraud Alert Seeding ──
         var seedBatches = await db.Batches.OrderBy(b => b.Id).ToListAsync();
