@@ -182,6 +182,13 @@ public class TurboBWave8Tests
 
             var logs = await w8.GetRecentLoginLogsAsync("w8@lamthao.vn");
             Assert.Equal(2, logs.Count);
+
+            // Chuỗi băm bị lộ không đăng nhập được; tài khoản chưa có mật khẩu cũng vậy
+            var user = db.SysUsers.First(u => u.UserCode == "w8@lamthao.vn");
+            Assert.False((await w8.LoginAsync(new LoginRequestW8 { UserCodeLogin = user.UserCode, PasswordLogin = user.UserPassword! })).Ok);
+            user.UserPassword = "";
+            await db.SaveChangesAsync();
+            Assert.False((await w8.LoginAsync(new LoginRequestW8 { UserCodeLogin = user.UserCode, PasswordLogin = "batky123" })).Ok);
             Assert.Equal("SUCCESS", logs[0].LoginStatus);
         }
     }

@@ -514,7 +514,7 @@ public class TurboBWave6Service(AppDbContext db) : ITurboBWave6Service
         var oldHash = HashPassword(oldRaw);
         var stored = user.UserPassword ?? "";
         var matched = !string.IsNullOrEmpty(oldRaw) &&
-            (string.Equals(stored, oldRaw, StringComparison.Ordinal) ||
+            ((!stored.StartsWith("SHA256:", StringComparison.Ordinal) && !(stored.Length == 64 && stored.All(Uri.IsHexDigit)) && string.Equals(stored, oldRaw, StringComparison.Ordinal)) ||
              string.Equals(stored, oldHash, StringComparison.OrdinalIgnoreCase));
         if (!matched)
             return Fail<SysUser>("ErridNTVAN.Sys_User_ChangePassword_InvalidPasswordOld", "Mật khẩu cũ không đúng!", 400);

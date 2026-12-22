@@ -682,11 +682,12 @@ public class TurboBWave8Service(AppDbContext db) : ITurboBWave8Service
         var hashed = HashPassword(req.PasswordLogin);
         var legacyHashed = TurboBWave3Seeder.HashPassword(req.PasswordLogin);
         var stored = user.UserPassword ?? "";
-        var passwordMatched = string.IsNullOrEmpty(stored)
-            ? req.PasswordLogin.Length >= 6
-            : (string.Equals(stored, hashed, StringComparison.OrdinalIgnoreCase)
+        // Tài khoản chưa có mật khẩu không đăng nhập được; chuỗi băm đã lưu không được dùng thay mật khẩu.
+        var storedIsHash = stored.StartsWith("SHA256:", StringComparison.Ordinal) || (stored.Length == 64 && stored.All(Uri.IsHexDigit));
+        var passwordMatched = stored.Length > 0
+            && (string.Equals(stored, hashed, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(stored, legacyHashed, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(stored, req.PasswordLogin, StringComparison.Ordinal));
+                || (!storedIsHash && string.Equals(stored, req.PasswordLogin, StringComparison.Ordinal)));
         if (!passwordMatched)
         {
             db.SysUserLoginLogs.Add(new SysUserLoginLog

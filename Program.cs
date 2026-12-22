@@ -175,6 +175,22 @@ app.Use((ctx, next) =>
 });
 app.UseAuthorization();
 
+// Đặt lại hoặc đổi mật khẩu của người khác và xem mã đặt lại: chỉ quản trị viên. Người dùng tự đổi qua "change-password-check-old".
+app.Use(async (ctx, next) =>
+{
+    var path = ctx.Request.Path.Value?.TrimEnd('/') ?? "";
+    string[] adminOnly = ["/users/change-password", "/sys-users/change-password", "/account/reset", "/register/reset-password", "C:/Program Files/Git/password-resets", "/account/forget", "/register/forget-password", "/account/complete-reset"];
+    if (adminOnly.Any(p => path.EndsWith(p, StringComparison.OrdinalIgnoreCase))
+        && ctx.User.Identity?.IsAuthenticated == true
+        && !ctx.User.Claims.Any(c => (c.Type is "role" or ClaimTypes.Role) && (c.Value.ToUpperInvariant() is "ADMIN" or "SUPERADMIN")))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await ctx.Response.WriteAsJsonAsync(new { error = "Chỉ quản trị viên được đặt lại mật khẩu của người khác." });
+        return;
+    }
+    await next();
+});
+
 // SSO chung: endpoint xác thực bằng token MiniSSO.
 app.MapGet("/api/whoami", (ClaimsPrincipal u) => Results.Ok(new
 {
