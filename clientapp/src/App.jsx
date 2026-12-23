@@ -302,7 +302,7 @@ function PrivacyConsentModal({ open, onClose, actorEmail, actorName, actorRole }
         credentials: 'include',
         body: JSON.stringify({ userId: actorEmail || 'stamp-user', email: actorEmail || 'admin@lamthao.vn', revokeTier2Only: true })
       })
-      if (!res.ok) throw new Error('Chưa có bản ghi đồng thuận để cập nhật.')
+      if (!res.ok) throw new Error(res.status === 401 ? 'Vui lòng đăng nhập để thay đổi lựa chọn của bạn.' : 'Chưa có bản ghi đồng thuận để cập nhật.')
       setConsent(prev => ({ ...prev, consentPreferencesAndAiHistory: false }))
       setStatusMsg({ ok: true, text: 'Đã tắt lưu tùy chọn giao diện & lịch sử Chatbot AI (Mức 2).' })
     } catch (ex) {

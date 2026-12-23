@@ -133,20 +133,62 @@ public class TurboBWave3Tests
             Assert.Equal(5400000m, ord.Data.TotalCost);
 
             // VNPay fail code "24" keeps PENDING/FAILED
-            var failRet = await w3.ProcessVnPayReturnAsync(new VnPayReturnInput { OrderNo = ord.Data.OrderNo, vnp_ResponseCode = "24" }, "REGISTER");
+            var failRet = await w3.ProcessVnPayReturnAsync(VnPayTestSigner.Input(VnPayTestSigner.Query(ord.Data.PaymentCode!, 5400000m, "24"), ord.Data.OrderNo), "REGISTER");
             Assert.True(failRet.Ok);
             Assert.Equal("FAILED", failRet.Data.Tx.PaymentStatus);
 
             // VNPay LICENSE_ADD success "00" marks PAID and adds QtyLicense
-            var okRet = await w3.ProcessVnPayReturnAsync(new VnPayReturnInput { OrderNo = ord.Data.OrderNo, vnp_ResponseCode = "00", LicenseQtyAdd = 5000 }, "LICENSE_ADD");
+            // Số LicenseQtyAdd do người gọi gửi không được VNPay ký nên phải lấy theo đơn
+            var paid = VnPayTestSigner.Input(VnPayTestSigner.Query(ord.Data.PaymentCode!, 5400000m), ord.Data.OrderNo);
+            paid.LicenseQtyAdd = 5000;
+            var okRet = await w3.ProcessVnPayReturnAsync(paid, "LICENSE_ADD");
             Assert.True(okRet.Ok);
             Assert.Equal("PAID", okRet.Data.Tx.PaymentStatus);
-            Assert.Equal(5000, okRet.Data.Tx.LicenseQtyAdded);
+            Assert.Equal(1000, okRet.Data.Tx.LicenseQtyAdded);
+
+            // Gọi lặp không cộng thêm
+            Assert.Equal(0, (await w3.ProcessVnPayReturnAsync(paid, "LICENSE_ADD")).Data.Tx.LicenseQtyAdded);
 
             var nntAfter = await db.MstNNTs.FirstAsync(n => n.MST == "0106881234");
-            Assert.Equal(6000, nntAfter.QtyLicense);
+            Assert.Equal(2000, nntAfter.QtyLicense);
         }
     }
+
+    [Theory]
+    [InlineData("sai chữ ký", "INVALID_SIG")]
+    [InlineData("thiếu chữ ký", "INVALID_SIG")]
+    [InlineData("sai mã website", "INVALID_SIG")]
+    [InlineData("sai số tiền", "REJECTED")]
+    [InlineData("đơn khác", "REJECTED")]
+    public async Task VnPay_KetQuaKhongDangTin_KhongGhiGiVaoDon(string kind, string expected)
+    {
+        var (db, w3, _, conn) = NewEnv(); using (conn)
+        {
+            await w3.CreatePackageAsync(new OSInosPackage { PackageId = "PKG-PRO", Name = "InBrand Pro", Price = 6000000, FlagActive = "1" });
+            db.MstNNTs.Add(new MstNNT { MST = "0106881234", NNTFullName = "Supe Lâm Thao", NNTAddress = "Phú Thọ", PresentBy = "A", QtyLicense = 1000, FlagActive = "1" });
+            await db.SaveChangesAsync();
+            var ord = (await w3.BuyPackageOrderAsync(new BuyPackageRequest { MST = "0106881234", Packages = new() { new() { PackageId = "PKG-PRO", Qty = 1, FlagActive = "1" } } })).Data!;
+
+            var q = VnPayTestSigner.Query(kind == "đơn khác" ? "PAY-DON-KHAC" : ord.PaymentCode!, kind == "sai số tiền" ? 1_000m : ord.TotalCost,
+                tmnCode: kind == "sai mã website" ? "WEBKHAC1" : VnPayTestSigner.TmnCode);
+            if (kind == "sai chữ ký") q["vnp_SecureHash"] = new string('0', 128);
+            if (kind == "thiếu chữ ký") q.Remove("vnp_SecureHash");
+            var ret = await w3.ProcessVnPayReturnAsync(VnPayTestSigner.Input(q, ord.OrderNo), "LICENSE_ADD");
+
+            Assert.Equal(expected, ret.Data.Tx.PaymentStatus);
+            var after = await db.InosLicOrders.AsNoTracking().FirstAsync(o => o.Id == ord.Id);
+            Assert.Equal("PENDING", after.PaymentStatus);
+            Assert.Null(after.ApproveDTimeUTC);
+            Assert.Equal(1000, (await db.MstNNTs.AsNoTracking().FirstAsync(n => n.MST == "0106881234")).QtyLicense);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, VnPayTestSigner.TmnCode)]
+    [InlineData(VnPayTestSigner.Secret, null)]
+    [InlineData("RAOEXHYVSDDIIENYWSLDIIZTANRPADBB", VnPayTestSigner.TmnCode)]
+    public void VnPay_ThieuKhoaHoacDungKhoaCongKhai_ThiTuChoi(string? secret, string? tmnCode)
+        => Assert.NotNull(VnPaySignature.Reject(VnPayTestSigner.Query("X", 1000m), n => n == "VNP_HASHSECRET" ? secret : tmnCode));
 
     // ── 5. Sys_User/ChangePassword ───────────────────────────────────────────
     [Fact]

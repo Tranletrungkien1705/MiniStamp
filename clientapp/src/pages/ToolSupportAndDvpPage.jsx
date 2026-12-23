@@ -261,7 +261,7 @@ function DvpInventoryTab({ flash }) {
   const submitOut = async (e) => {
     e.preventDefault()
     try {
-      const r = await api.dvpOutSave({ ...outForm, qtyOut: Number(outForm.qtyOut) || 100 })
+      const r = await api.dvpOutSave({ ...outForm, qtyOut: Number(outForm.qtyOut) })
       flash(true, `Đã lập phiếu xuất DVP ${r.doc?.iF_InvOutNo || r.doc?.IF_InvOutNo}, tồn mới: ${fmtNum(r.updatedBalance)}.`)
       load()
     } catch (err) { flash(false, err.message) }

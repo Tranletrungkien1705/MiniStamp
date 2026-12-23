@@ -684,7 +684,9 @@ public class TurboBWave8Service(AppDbContext db) : ITurboBWave8Service
         var stored = user.UserPassword ?? "";
         // Tài khoản chưa có mật khẩu không đăng nhập được; chuỗi băm đã lưu không được dùng thay mật khẩu.
         var storedIsHash = stored.StartsWith("SHA256:", StringComparison.Ordinal) || (stored.Length == 64 && stored.All(Uri.IsHexDigit));
-        var passwordMatched = stored.Length > 0
+        // Tài khoản mẫu chưa ai đổi mật khẩu: ngoài máy phát triển thì không cho vào.
+        var untouchedSample = user.LogLUBy == "seed" && TenantContext.IsBlockedSampleKey(req.PasswordLogin);
+        var passwordMatched = stored.Length > 0 && !untouchedSample
             && (string.Equals(stored, hashed, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(stored, legacyHashed, StringComparison.OrdinalIgnoreCase)
                 || (!storedIsHash && string.Equals(stored, req.PasswordLogin, StringComparison.Ordinal)));

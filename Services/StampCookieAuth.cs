@@ -44,14 +44,10 @@ public sealed class StampCookieAuthService(
             if (!string.IsNullOrWhiteSpace(user.UserName))
                 resolvedName = user.UserName;
 
-            if (user.FlagSysAdmin == "1" || user.UserCode.Contains("admin", StringComparison.OrdinalIgnoreCase))
+            if (user.FlagSysAdmin == "1")
                 role = "Admin";
             else if (user.Position?.Contains("in", StringComparison.OrdinalIgnoreCase) == true)
                 role = "PrinterOps";
-        }
-        else if (userCode.Contains("admin", StringComparison.OrdinalIgnoreCase))
-        {
-            role = "Admin";
         }
 
         var payload = new StampSessionCookiePayload(userCode, resolvedName, email, role, networkId);

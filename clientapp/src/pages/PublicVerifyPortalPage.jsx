@@ -236,7 +236,7 @@ export default function PublicVerifyPortalPage({ onGoAdmin }) {
                     <div className="card" style={{ padding: 12, marginBottom: 12, background: '#fff', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, alignItems: 'center' }}>
                       {res.product.productImagePathList && (
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                          {String(res.product.productImagePathList).split(/(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i).map(u => u.trim()).filter(Boolean).slice(0, 3).map((src, idx) => (
+                          {String(res.product.productImagePathList).split(/(?:\r?\n|;\s*(?=https?:|data:|\/)|(?<!base64),\s*(?=https?:|data:|\/))/i).map(u => u.trim()).filter(Boolean).slice(0, 3).map((src, idx) => (
                             <img key={idx} src={src} alt={res.product.name || 'Ảnh sản phẩm'} style={{ width: '100%', maxWidth: 260, maxHeight: 190, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--border)' }} onError={e => { e.currentTarget.style.display = 'none' }} />
                           ))}
                         </div>
@@ -246,7 +246,7 @@ export default function PublicVerifyPortalPage({ onGoAdmin }) {
                         {(res.product.productIntro || res.product.description) && (
                           <p className="muted" style={{ margin: '0 0 8px' }}>{res.product.productIntro || res.product.description}</p>
                         )}
-                        {res.product.productFilePathList && String(res.product.productFilePathList).split(/(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i).map(u => u.trim()).filter(Boolean).map((fUrl, idx) => (
+                        {res.product.productFilePathList && String(res.product.productFilePathList).split(/(?:\r?\n|;\s*(?=https?:|data:|\/)|(?<!base64),\s*(?=https?:|data:|\/))/i).map(u => u.trim()).filter(Boolean).map((fUrl, idx) => (
                           /\.(mp4|webm|mov)(\?|$)/i.test(fUrl) || fUrl.startsWith('data:video/') ? (
                             <video key={idx} src={fUrl} controls preload="metadata" style={{ width: '100%', maxHeight: 200, borderRadius: 10, background: '#0f172a', marginTop: 6 }} />
                           ) : (

@@ -35,7 +35,7 @@ public sealed class CheckStampSerialTool(IServiceScopeFactory scopeFactory) : IV
         var rawQuery = GetString(arguments, "query");
         var term = ExtractSearchToken(rawCode, rawQuery);
 
-        var baseQuery = db.Stamps.IgnoreQueryFilters()
+        var baseQuery = db.Stamps
             .AsNoTracking()
             .Include(s => s.Product)
             .Include(s => s.Batch)
@@ -53,9 +53,9 @@ public sealed class CheckStampSerialTool(IServiceScopeFactory scopeFactory) : IV
         }
 
         var stamps = await baseQuery.OrderByDescending(s => s.Id).Take(8).AsNoTracking().ToListAsync(ct);
-        var totalStamps = await db.Stamps.IgnoreQueryFilters().CountAsync(ct);
-        var activatedCount = await db.Stamps.IgnoreQueryFilters().CountAsync(s => s.Status == StampStatus.Activated, ct);
-        var voidCount = await db.Stamps.IgnoreQueryFilters().CountAsync(s => s.Status == StampStatus.Void, ct);
+        var totalStamps = await db.Stamps.CountAsync(ct);
+        var activatedCount = await db.Stamps.CountAsync(s => s.Status == StampStatus.Activated, ct);
+        var voidCount = await db.Stamps.CountAsync(s => s.Status == StampStatus.Void, ct);
 
         var rows = stamps.Select(s => (IReadOnlyList<string>)
         [
@@ -271,8 +271,8 @@ public sealed class CheckJobSyncStatusTool(IServiceScopeFactory scopeFactory) : 
 
         var workers = await jobSvc.ListWorkersAsync();
         var logs = await jobSvc.ListLogsAsync(null);
-        var pendingBl = await db.MstSvQueSyncs.IgnoreQueryFilters().CountAsync(q => q.FlagSyncBL == "0", ct);
-        var pendingElts = await db.MstSvQueSyncs.IgnoreQueryFilters().CountAsync(q => q.FlagSync == "0", ct);
+        var pendingBl = await db.MstSvQueSyncs.CountAsync(q => q.FlagSyncBL == "0", ct);
+        var pendingElts = await db.MstSvQueSyncs.CountAsync(q => q.FlagSync == "0", ct);
 
         var rows = workers.Select(w => (IReadOnlyList<string>)
         [

@@ -154,7 +154,21 @@ public class VnPayReturnInput
     public string? vnp_BankCode { get; set; }
     public string? vnp_PayDate { get; set; }
     public string? vnp_SecureHash { get; set; }
+    public string? vnp_TmnCode { get; set; }
+    public string? vnp_TransactionStatus { get; set; }
     public int? LicenseQtyAdd { get; set; }
+
+    /// <summary>Các trường vnp_* khác VNPay gửi kèm: chữ ký tính trên tất cả nên phải giữ lại.</summary>
+    [System.Text.Json.Serialization.JsonExtensionData]
+    public Dictionary<string, System.Text.Json.JsonElement>? Extra { get; set; }
+
+    public IEnumerable<KeyValuePair<string, string?>> VnPayFields() => new Dictionary<string, string?>
+    {
+        [nameof(vnp_TxnRef)] = vnp_TxnRef, [nameof(vnp_Amount)] = vnp_Amount, [nameof(vnp_OrderInfo)] = vnp_OrderInfo,
+        [nameof(vnp_ResponseCode)] = vnp_ResponseCode, [nameof(vnp_TransactionNo)] = vnp_TransactionNo,
+        [nameof(vnp_BankCode)] = vnp_BankCode, [nameof(vnp_PayDate)] = vnp_PayDate, [nameof(vnp_SecureHash)] = vnp_SecureHash,
+        [nameof(vnp_TmnCode)] = vnp_TmnCode, [nameof(vnp_TransactionStatus)] = vnp_TransactionStatus
+    }.Concat((Extra ?? []).Select(x => KeyValuePair.Create(x.Key, (string?)x.Value.ToString())));
 }
 
 public interface ITurboBWave3Service
@@ -1214,31 +1228,35 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
     public async Task<BizResult<(VnPayTransaction Tx, InosLicOrder? Order)>> ProcessVnPayReturnAsync(
         VnPayReturnInput input, string returnType, string actor = "vnpay")
     {
-        var payCode = input.PaymentCode?.Trim() ?? input.vnp_TxnRef?.Trim() ?? "";
         var orderNo = input.OrderNo?.Trim() ?? "";
+        var payCode = input.vnp_TxnRef?.Trim() ?? input.PaymentCode?.Trim() ?? "";
 
         InosLicOrder? order = null;
         if (!string.IsNullOrWhiteSpace(orderNo))
             order = await db.InosLicOrders.FirstOrDefaultAsync(o => o.OrderNo == orderNo);
-        if (order == null && !string.IsNullOrWhiteSpace(payCode))
+        else if (!string.IsNullOrWhiteSpace(payCode))
             order = await db.InosLicOrders.FirstOrDefaultAsync(o => o.PaymentCode == payCode);
-        if (order == null && string.IsNullOrWhiteSpace(orderNo) && string.IsNullOrWhiteSpace(payCode))
-            order = await db.InosLicOrders.OrderByDescending(o => o.Id).FirstOrDefaultAsync();
 
         if (order == null)
             return BizResult<(VnPayTransaction, InosLicOrder?)>.Missing("ErridNTVAN.WAS_OS_Inos_OrderService_CheckOrderStatus", "Không tìm thấy giao dịch / đơn hàng.");
 
-        var rspCode = string.IsNullOrWhiteSpace(input.vnp_ResponseCode) ? "00" : input.vnp_ResponseCode.Trim();
-        var sigValid = string.IsNullOrWhiteSpace(input.vnp_SecureHash) || !input.vnp_SecureHash.Equals("INVALID", StringComparison.OrdinalIgnoreCase);
+        var rspCode = input.vnp_ResponseCode?.Trim() ?? "";
+        var rejected = VnPaySignature.Reject(input.VnPayFields());
+        var sigValid = rejected == null;
+        // Mã đơn không nằm trong chữ ký: phải đúng là đơn mà VNPay báo kết quả.
+        if (sigValid && (string.IsNullOrEmpty(payCode) || (payCode != order.PaymentCode && payCode != order.OrderNo)))
+            rejected = "Mã giao dịch VNPay không khớp đơn hàng.";
+        else if (sigValid && !VnPaySignature.AmountMatches(input.vnp_Amount, order.TotalCost))
+            rejected = "Số tiền VNPay báo về không khớp đơn hàng.";
 
         string payStatus;
         string msg;
-        if (!sigValid)
+        if (rejected != null)
         {
-            payStatus = "INVALID_SIG";
-            msg = "Giao dịch không thành công do sai chữ ký";
+            payStatus = sigValid ? "REJECTED" : "INVALID_SIG";
+            msg = rejected;
         }
-        else if (rspCode == "00")
+        else if (VnPaySignature.IsPaid(rspCode, input.vnp_TransactionStatus))
         {
             payStatus = "PAID";
             msg = "Giao dịch được thực hiện thành công. Cảm ơn quý khách đã sử dụng dịch vụ";
@@ -1253,13 +1271,15 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
         int qtyAdded = 0;
         if (payStatus == "PAID")
         {
+            // Gọi lặp không cộng giấy phép lần hai; gọi cùng lúc thì cột PaymentStatus chống ghi đè chặn khi lưu.
             var wasPaid = string.Equals(order.PaymentStatus, "PAID", StringComparison.OrdinalIgnoreCase);
             order.PaymentStatus = "PAID";
             order.ApproveDTimeUTC ??= now;
 
             if (returnType == "LICENSE_ADD" && !wasPaid)
             {
-                qtyAdded = input.LicenseQtyAdd ?? Math.Max(1, order.Qty) * 1000;
+                // Số giấy phép lấy từ đơn; số do người gọi gửi lên không được VNPay ký.
+                qtyAdded = Math.Max(1, order.Qty) * 1000;
                 var nnt = !string.IsNullOrWhiteSpace(order.MST)
                     ? await db.MstNNTs.FirstOrDefaultAsync(n => n.MST == order.MST)
                     : await db.MstNNTs.OrderBy(n => n.Id).FirstOrDefaultAsync();
@@ -1285,11 +1305,11 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
             MST = order.MST,
             Amount = amt,
             vnp_ResponseCode = rspCode,
-            vnp_TransactionNo = string.IsNullOrWhiteSpace(input.vnp_TransactionNo) ? $"VNP{DateTime.UtcNow:HHmmssfff}" : input.vnp_TransactionNo.Trim(),
-            vnp_BankCode = string.IsNullOrWhiteSpace(input.vnp_BankCode) ? "NCB" : input.vnp_BankCode.Trim(),
+            vnp_TransactionNo = input.vnp_TransactionNo?.Trim() ?? "",
+            vnp_BankCode = input.vnp_BankCode?.Trim() ?? "",
             vnp_PayDate = string.IsNullOrWhiteSpace(input.vnp_PayDate) ? DateTime.UtcNow.ToString("yyyyMMddHHmmss") : input.vnp_PayDate.Trim(),
             vnp_OrderInfo = input.vnp_OrderInfo?.Trim() ?? order.Remark,
-            vnp_SecureHash = input.vnp_SecureHash?.Trim() ?? "VERIFIED",
+            vnp_SecureHash = input.vnp_SecureHash?.Trim() ?? "",
             SignatureValid = sigValid,
             PaymentStatus = payStatus,
             Message = msg,

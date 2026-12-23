@@ -200,7 +200,7 @@ public static class TurboBWave4Seeder
                 UserCode = "pending.w4@vinacore.vn",
                 NetworkID = "NET001",
                 UserName = "Tài khoản chờ kích hoạt Wave 4",
-                UserPassword = TurboBWave3Seeder.HashPassword("123456"),
+                UserPassword = TurboBWave3Seeder.HashPassword(TenantContext.SeedKey("123456")),
                 PhoneNo = "0909888777",
                 EMail = "pending.w4@vinacore.vn",
                 MST = "0109998887",

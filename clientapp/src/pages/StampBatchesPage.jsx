@@ -351,7 +351,7 @@ function SecretsBoxesTab({ flash }) {
 
   const genBoxes = async () => {
     try {
-      await api.invBoxGenerate({ qty: Number(boxQty) || 5, remark: 'Sinh từ SPA' })
+      await api.invBoxGenerate({ qty: Number(boxQty), remark: 'Sinh từ SPA' })
       flash(true, `Đã sinh ${boxQty} mã thùng/hộp mới!`)
       load()
     } catch (e) { flash(false, e.message) }

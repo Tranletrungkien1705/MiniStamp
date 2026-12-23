@@ -188,7 +188,7 @@ public static class TurboBWave3Seeder
                 UserCode = "demo@vinacore.vn",
                 NetworkID = "NET001",
                 UserName = "Người dùng Demo Đổi MK",
-                UserPassword = HashPassword("123456"),
+                UserPassword = HashPassword(TenantContext.SeedKey("123456")),
                 PhoneNo = "0912345678",
                 EMail = "demo@vinacore.vn",
                 MST = "0106881234",

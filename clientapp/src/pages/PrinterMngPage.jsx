@@ -98,11 +98,11 @@ function PrintOrdersTab({ flash }) {
     try {
       const created = await api.printerOrderCreate({
         ...form,
-        printQty: Number(form.printQty) || 70,
-        quantity: Number(form.printQty) || 70,
+        printQty: Number(form.printQty),
+        quantity: Number(form.printQty),
         batchCode: form.orderPDNo,
         labelTemplate: form.templateCode,
-        keyPerJob: Number(form.keyPerJob) || 7,
+        keyPerJob: Number(form.keyPerJob),
       })
       const job = created.job || created
       flash(true, `Đã tạo lệnh in ${job.printOrdNo} (${fmtNum(job.printQty)} tem) — sẵn sàng ZPL/TSPL.`)

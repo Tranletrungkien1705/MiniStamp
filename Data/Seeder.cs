@@ -34,7 +34,7 @@ public static class Seeder
 
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
         {
-            db.Orgs.Add(new Org { Id = TenantContext.DefaultOrgId, Name = "Demo Stamp", ApiKey = TenantContext.DefaultApiKey });
+            db.Orgs.Add(new Org { Id = TenantContext.DefaultOrgId, Name = "Demo Stamp", ApiKey = TenantContext.SeedKey(TenantContext.DefaultApiKey) });
             await db.SaveChangesAsync();
         }
 
@@ -3013,8 +3013,12 @@ public static class Seeder
         foreach (var t in tables)
             sql.Add($"ALTER TABLE ministamp.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");
 
-        // Tạo bảng mới + thêm cột thiếu trên Postgres
-        var script = db.Database.GenerateCreateScript();
+        // Tạo bảng mới + thêm cột thiếu trên Postgres (khối DO tạo schema chứa dấu ; nên bỏ, schema đã có từ bước trước)
+        var script = System.Text.RegularExpressions.Regex.Replace(
+            db.Database.GenerateCreateScript(), @"DO \$EF\$.*?\$EF\$;", "", System.Text.RegularExpressions.RegexOptions.Singleline)
+            .Replace("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS ")
+            .Replace("CREATE UNIQUE INDEX ", "CREATE UNIQUE INDEX IF NOT EXISTS ")
+            .Replace("CREATE INDEX ", "CREATE INDEX IF NOT EXISTS ");
         foreach (var raw in script.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             if (string.IsNullOrWhiteSpace(raw)) continue;

@@ -110,9 +110,9 @@ public sealed class PrinterMngService(AppDbContext db, IStampExportService expor
 
         var nowUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
         var code = string.IsNullOrWhiteSpace(req.PrintOrdNo)
-            ? $"LENH-IN-{DateTime.UtcNow:yyMMddHHmm}"
+            ? $"LENH-IN-{DateTime.UtcNow:yyMMddHHmmss}{Random.Shared.Next(100, 1000)}"
             : req.PrintOrdNo.Trim().ToUpperInvariant();
-        var sysNo = $"PIN.SYS.{DateTime.UtcNow:yyyyMMddHHmmss}";
+        var sysNo = $"PIN.SYS.{DateTime.UtcNow:yyyyMMddHHmmssfff}{Random.Shared.Next(100, 1000)}";
         var seqStart = (await db.MstPrintOrderJobs.MaxAsync(x => (int?)x.SeqEnd) ?? 0) + 1;
         var effectiveOrderPd = !string.IsNullOrWhiteSpace(req.BatchCode)
             ? req.BatchCode.Trim()

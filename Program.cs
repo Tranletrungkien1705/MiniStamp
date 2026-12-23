@@ -143,6 +143,7 @@ if (DbUtil.IsPostgres(conn))
     {
         try
         {
+            await using var startupLock = await VinaCore.Core.Data.VinaSafeMigrator.LockStartupAsync(conn, "ministamp");
             using var scope = app.Services.CreateScope();
             await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
         }
@@ -151,6 +152,7 @@ if (DbUtil.IsPostgres(conn))
 }
 else
 {
+    await using var startupLock = await VinaCore.Core.Data.VinaSafeMigrator.LockStartupAsync(conn, "ministamp");
     using var scope = app.Services.CreateScope();
     await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
 }
@@ -175,21 +177,22 @@ app.Use((ctx, next) =>
 });
 app.UseAuthorization();
 
-// Đặt lại hoặc đổi mật khẩu của người khác và xem mã đặt lại: chỉ quản trị viên. Người dùng tự đổi qua "change-password-check-old".
+// Lưu đụng nhau hoặc vướng khóa trong cơ sở dữ liệu: báo 409 dễ hiểu thay cho lỗi 500.
 app.Use(async (ctx, next) =>
 {
-    var path = ctx.Request.Path.Value?.TrimEnd('/') ?? "";
-    string[] adminOnly = ["/users/change-password", "/sys-users/change-password", "/account/reset", "/register/reset-password", "C:/Program Files/Git/password-resets", "/account/forget", "/register/forget-password", "/account/complete-reset"];
-    if (adminOnly.Any(p => path.EndsWith(p, StringComparison.OrdinalIgnoreCase))
-        && ctx.User.Identity?.IsAuthenticated == true
-        && !ctx.User.Claims.Any(c => (c.Type is "role" or ClaimTypes.Role) && (c.Value.ToUpperInvariant() is "ADMIN" or "SUPERADMIN")))
+    try { await next(); }
+    catch (Microsoft.EntityFrameworkCore.DbUpdateException ex) when (!ctx.Response.HasStarted)
     {
-        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
-        await ctx.Response.WriteAsJsonAsync(new { error = "Chỉ quản trị viên được đặt lại mật khẩu của người khác." });
-        return;
+        app.Logger.LogWarning(ex, "Không lưu được dữ liệu: {Path}", ctx.Request.Path);
+        ctx.Response.StatusCode = StatusCodes.Status409Conflict;
+        await ctx.Response.WriteAsJsonAsync(new { error = ex is Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException
+            ? "Dữ liệu vừa được người khác thay đổi. Hãy tải lại rồi thử lại."
+            : "Không lưu được: dữ liệu bị trùng mã, thiếu bản ghi liên quan hoặc đang được chứng từ khác sử dụng." });
     }
-    await next();
 });
+
+// Quản lý tài khoản và đặt lại mật khẩu của người khác: chỉ quản trị viên.
+app.Use(MiniStamp.Services.UserAdminGuard.Run);
 
 // SSO chung: endpoint xác thực bằng token MiniSSO.
 app.MapGet("/api/whoami", (ClaimsPrincipal u) => Results.Ok(new
@@ -211,6 +214,7 @@ app.Use(async (ctx, next) =>
 {
     var key = ctx.Request.Headers["X-Api-Key"].FirstOrDefault();
     if (string.IsNullOrWhiteSpace(key)) ctx.Request.Cookies.TryGetValue(TenantContext.CookieName, out key);
+    if (TenantContext.IsBlockedSampleKey(key, app.Environment.EnvironmentName)) key = null;
     if (!string.IsNullOrWhiteSpace(key))
     {
         using var lookup = app.Services.CreateScope();

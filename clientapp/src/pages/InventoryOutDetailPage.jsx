@@ -615,7 +615,7 @@ function InventoryOutDetailWorkspace({ id }) {
           ProductCode: l.productCode,
           ProductCodeRoot: l.productCodeRoot || l.productCode,
           ProductLotNo: l.productLotNo,
-          Qty: Number(l.qty) || 1,
+          Qty: Number(l.qty),
           ProductionDate: l.productionDate || undefined,
           ExpiredDate: l.expiredDate || undefined,
         })),

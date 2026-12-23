@@ -121,9 +121,9 @@ function VouchersTab({ flash }) {
     try {
       const r = await api.inbrandVoucherCreate({
         ...createForm,
-        qtyVoucher: Number(createForm.qtyVoucher) || 50,
-        valIssue: Number(createForm.valIssue) || 100000,
-        minOrderVal: Number(createForm.minOrderVal) || 500000,
+        qtyVoucher: Number(createForm.qtyVoucher),
+        valIssue: Number(createForm.valIssue),
+        minOrderVal: Number(createForm.minOrderVal),
       })
       flash(true, `Đã tạo đợt Voucher ${r.issueCode} (${r.issueName}).`)
       setShowCreate(false)
