@@ -26,6 +26,27 @@ const ACTION_BADGE = {
   QUARANTINE: 'danger',
 }
 
+const ACTION_LABEL = {
+  CREATE: 'Tạo mới',
+  UPDATE: 'Cập nhật',
+  APPROVE: 'Duyệt',
+  CANCEL: 'Hủy',
+  PRINT: 'In',
+  ASSIGN_OUTBOUND: 'Gán phiếu xuất',
+  GENERATE_QR: 'Sinh mã QR',
+  RECALL: 'Thu hồi lô',
+  REVOKE: 'Vô hiệu hóa',
+  SIMULATE: 'Mô phỏng',
+  QUARANTINE: 'Cách ly',
+}
+
+const ENTITY_LABEL = {
+  StampBatch: 'Lô tem',
+  RecallCampaign: 'Chiến dịch thu hồi',
+  InvFInventoryIn: 'Phiếu nhập kho',
+  InvFInventoryOut: 'Phiếu xuất kho',
+}
+
 export function FieldDiffTable({ changes = [], showUnchanged = false }) {
   const rows = useMemo(
     () => (showUnchanged ? changes : changes.filter((c) => c.changeType !== 'UNCHANGED')),
@@ -47,8 +68,8 @@ export function FieldDiffTable({ changes = [], showUnchanged = false }) {
           <tr>
             <th>Trường dữ liệu</th>
             <th>Loại thay đổi</th>
-            <th>Giá trị trước (OldValue)</th>
-            <th>Giá trị sau (NewValue)</th>
+            <th>Giá trị trước</th>
+            <th>Giá trị sau</th>
           </tr>
         </thead>
         <tbody>
@@ -149,7 +170,7 @@ export function AuditDiffViewer({
   if (!diff) {
     return (
       <div className="card" style={{ marginBottom: 0 }}>
-        <div className="muted">Chọn một bản ghi nhật ký kiểm toán bên trên để xem chênh lệch cấp trường (Before / After).</div>
+        <div className="muted">Chọn một bản ghi nhật ký kiểm toán bên trên để xem chênh lệch cấp trường (trước / sau).</div>
       </div>
     )
   }
@@ -160,7 +181,7 @@ export function AuditDiffViewer({
         <div>
           <div className="row" style={{ gap: 8 }}>
             <h3 className="card-title">{diff.entityDisplay}</h3>
-            <span className={`badge ${ACTION_BADGE[diff.action] || 'secondary'}`}>{diff.action}</span>
+            <span className={`badge ${ACTION_BADGE[diff.action] || 'secondary'}`}>{ACTION_LABEL[diff.action] || diff.action}</span>
             <span className="badge info">{diff.changedCount} trường thay đổi</span>
           </div>
           <div className="muted">
@@ -174,17 +195,17 @@ export function AuditDiffViewer({
             className={`btn ghost sm ${viewMode === 'table' ? 'is-active' : ''}`}
             onClick={() => setViewMode('table')}
           >
-            Bảng Field Diff
+            Bảng so sánh trường
           </button>
           <button
             type="button"
             className={`btn ghost sm ${viewMode === 'json' ? 'is-active' : ''}`}
             onClick={() => setViewMode('json')}
           >
-            Before / After &amp; Restore Preview
+            Trước / Sau &amp; Xem trước khôi phục
           </button>
           <button type="button" className="btn sm" onClick={onOpenDrawer}>
-            Mở VinaAuditDiffDrawer
+            Mở khung chi tiết
           </button>
         </div>
       </div>
@@ -208,7 +229,7 @@ export function AuditDiffViewer({
                 onRunRestorePreview('before')
               }}
             >
-              Chạy Restore Preview (Dry-Run) ›
+              Xem trước khôi phục (không ghi dữ liệu) ›
             </button>
           </div>
           <FieldDiffTable changes={diff.allFields || diff.fieldChanges || []} showUnchanged={showUnchanged} />
@@ -336,7 +357,7 @@ export default function AuditInspectorPage() {
     if (sameEntity.length <= 1) {
       return [{
         id: selectedDiff.entryCode,
-        actionLabel: selectedDiff.action,
+        actionLabel: ACTION_LABEL[selectedDiff.action] || selectedDiff.action,
         actor: selectedDiff.actor,
         actorRole: selectedDiff.actorRole || '',
         timestamp: selectedDiff.createdAtUtc,
@@ -347,7 +368,7 @@ export default function AuditInspectorPage() {
     }
     return [{
       id: selectedDiff.entryCode,
-      actionLabel: selectedDiff.action,
+      actionLabel: ACTION_LABEL[selectedDiff.action] || selectedDiff.action,
       actor: selectedDiff.actor,
       actorRole: selectedDiff.actorRole || '',
       timestamp: selectedDiff.createdAtUtc,
@@ -362,9 +383,9 @@ export default function AuditInspectorPage() {
       <div className="card hero-banner" style={{ marginBottom: 0 }}>
         <div className="card-header" style={{ marginBottom: 0, paddingBottom: 0, borderBottom: 'none' }}>
           <div>
-            <h2 className="card-title">Trình Kiểm toán Thay đổi Cấp trường (Audit Trail &amp; Field-Diff Inspector)</h2>
+            <h2 className="card-title">Nhật ký Kiểm toán &amp; Thay đổi Cấp trường</h2>
             <div className="muted">
-              Ghi nhận tự động BeforeJson / AfterJson &amp; FieldChange (OldValue / NewValue) cho phát hành tem, thu hồi lô và phiếu nhập/xuất kho
+              Tự động ghi giá trị trước và sau của từng trường khi phát hành tem, thu hồi lô và phiếu nhập/xuất kho
             </div>
           </div>
           <div className="row">
@@ -396,7 +417,7 @@ export default function AuditInspectorPage() {
               }}
             >
               <option value="">Tất cả thực thể</option>
-              {(data.entityTypes || []).map((t) => <option key={t} value={t}>{t}</option>)}
+              {(data.entityTypes || []).map((t) => <option key={t} value={t}>{ENTITY_LABEL[t] || t}</option>)}
             </select>
           </div>
           <div className="f-item">
@@ -411,7 +432,7 @@ export default function AuditInspectorPage() {
               }}
             >
               <option value="">Tất cả hành động</option>
-              {(data.actions || []).map((a) => <option key={a} value={a}>{a}</option>)}
+              {(data.actions || []).map((a) => <option key={a} value={a}>{ACTION_LABEL[a] || a}</option>)}
             </select>
           </div>
           <div className="f-item">
@@ -462,12 +483,12 @@ export default function AuditInspectorPage() {
                   style={{ cursor: 'pointer' }}
                 >
                   <td className="mono"><b>{row.entryCode}</b></td>
-                  <td><span className="badge secondary">{row.entityType}</span></td>
+                  <td><span className="badge secondary">{ENTITY_LABEL[row.entityType] || row.entityType}</span></td>
                   <td>
                     <div className="mono" style={{ fontWeight: 700 }}>{row.entityId}</div>
                     <div className="muted" style={{ fontSize: 11.5 }}>{row.entityDisplay}</div>
                   </td>
-                  <td><span className={`badge ${ACTION_BADGE[row.action] || 'secondary'}`}>{row.action}</span></td>
+                  <td><span className={`badge ${ACTION_BADGE[row.action] || 'secondary'}`}>{ACTION_LABEL[row.action] || row.action}</span></td>
                   <td>
                     <span className="badge info">{row.changedCount} trường</span>
                   </td>
@@ -482,7 +503,7 @@ export default function AuditInspectorPage() {
                         loadDiff(row.id)
                       }}
                     >
-                      Soi Diff
+                      Xem thay đổi
                     </button>
                   </td>
                 </tr>
@@ -511,7 +532,7 @@ export default function AuditInspectorPage() {
       <VinaAuditDiffDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={selectedDiff ? `Chi tiết Field Diff · ${selectedDiff.entityDisplay}` : 'Nhật ký thay đổi'}
+        title={selectedDiff ? `Chi tiết thay đổi · ${selectedDiff.entityDisplay}` : 'Nhật ký thay đổi'}
         subtitle={selectedDiff ? `${selectedDiff.entryCode} · ${selectedDiff.changedCount} trường thay đổi` : ''}
         entries={drawerEntries}
       />
