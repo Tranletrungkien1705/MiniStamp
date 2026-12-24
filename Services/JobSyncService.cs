@@ -10,7 +10,7 @@ public interface IJobSyncService
 {
     Task<List<JobSyncWorkerState>> ListWorkersAsync();
     Task<List<JobSyncExecutionLog>> ListLogsAsync(string? workerCode);
-    Task<BizResult<JobSyncExecutionLog>> RunWorkerAsync(string workerCode, string actor = "api");
+    Task<BizResult<JobSyncExecutionLog>> RunWorkerAsync(string workerCode, string actor = "api", TimeSpan? sinceLastRun = null);
     Task<BizResult<JobSyncWorkerState>> ToggleWorkerAsync(string workerCode, bool? enabled);
 }
 
@@ -44,13 +44,36 @@ public sealed class JobSyncService(AppDbContext db) : IJobSyncService
         return BizResult<JobSyncWorkerState>.Success(w);
     }
 
-    public async Task<BizResult<JobSyncExecutionLog>> RunWorkerAsync(string workerCode, string actor = "api")
+    /// <param name="sinceLastRun">Lượt tự động: bỏ qua nếu tiến trình khác vừa chạy xong trong khoảng này.</param>
+    public async Task<BizResult<JobSyncExecutionLog>> RunWorkerAsync(string workerCode, string actor = "api", TimeSpan? sinceLastRun = null)
     {
         var code = workerCode.Trim();
-        var worker = await db.JobSyncWorkerStates.FirstOrDefaultAsync(x => x.WorkerCode == code);
-        if (worker is null)
-            return BizResult<JobSyncExecutionLog>.Missing("JobSync_WorkerNotFound", $"Không tìm thấy worker '{code}'.");
+        // Lúc deploy bản cũ và bản mới cùng sống: chỉ tiến trình nào giữ được dòng này mới gửi ra cổng ngoài. Hết hạn thì tiến trình khác nhận lại.
+        var now = DateTime.UtcNow;
+        var claim = now.AddMinutes(5).ToString(ClaimFormat);
+        var free = now.ToString(ClaimFormat);
+        var due = sinceLastRun is null ? null : (now - sinceLastRun.Value).ToString("yyyy-MM-dd HH:mm:ss");
+        var claimed = await db.JobSyncWorkerStates
+            .Where(x => x.WorkerCode == code && (x.RunningUntilUTC == null || string.Compare(x.RunningUntilUTC, free) < 0)
+                && (due == null || x.LastRunDTimeUTC == null || string.Compare(x.LastRunDTimeUTC, due) < 0))
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.RunningUntilUTC, claim));
+        if (claimed == 0)
+            return await db.JobSyncWorkerStates.AnyAsync(x => x.WorkerCode == code)
+                ? BizResult<JobSyncExecutionLog>.Bad("JobSync_AlreadyRunning", "Tiến trình đồng bộ này đang chạy hoặc vừa chạy xong. Hãy thử lại sau ít phút.")
+                : BizResult<JobSyncExecutionLog>.Missing("JobSync_WorkerNotFound", $"Không tìm thấy worker '{code}'.");
+        try { return await RunClaimedAsync(code, actor); }
+        finally
+        {
+            await db.JobSyncWorkerStates.Where(x => x.WorkerCode == code && x.RunningUntilUTC == claim)
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.RunningUntilUTC, (string?)null));
+        }
+    }
 
+    private const string ClaimFormat = "yyyy-MM-dd HH:mm:ss.fffffff";
+
+    private async Task<BizResult<JobSyncExecutionLog>> RunClaimedAsync(string code, string actor)
+    {
+        var worker = await db.JobSyncWorkerStates.FirstAsync(x => x.WorkerCode == code);
         var startedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
         int batchCount = 0;
         int successCount = 0;
@@ -346,7 +369,7 @@ public sealed class JobSyncBackgroundWorker(IServiceScopeFactory scopeFactory, I
                 foreach (var code in enabled)
                 {
                     if (stoppingToken.IsCancellationRequested) break;
-                    await svc.RunWorkerAsync(code, "worker-bg");
+                    await svc.RunWorkerAsync(code, "worker-bg", TimeSpan.FromSeconds(170)); // sát nhịp 3 phút bên dưới: hai tiến trình lệch pha cũng không chạy dày hơn một tiến trình
                 }
             }
             catch (Exception ex)

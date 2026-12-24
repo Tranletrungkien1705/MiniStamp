@@ -216,7 +216,6 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
 {
     private static string NowUtc() => DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
     private static BizResult<T> Fail<T>(string code, string msg, int status = 400) => new(false, status, code, msg, default);
-    private static string HashPassword(string raw) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
 
     // ── 1. Invoice_ImportExcel/LoadTableInvoice_ImportExcel ──────────────────
     public async Task<(List<InvoiceImportExcel> Items, int Total)> SearchImportExcelAsync(
@@ -644,6 +643,8 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
             return Fail<SysUser>("ErridNTVAN.Sys_User_CheckDB_UserCodeNotFound", "Email tài khoản không được trống.", 400);
         if (string.IsNullOrWhiteSpace(req.NewPassword) || req.NewPassword.Trim().Length < 6)
             return Fail<SysUser>("ErridNTVAN.Sys_User_ChangePassword_InvalidPasswordNew", "Mật khẩu mới phải có ít nhất 6 ký tự.", 400);
+        if (TenantContext.IsBlockedSampleKey(req.NewPassword))
+            return Fail<SysUser>("ErridNTVAN.Sys_User_ChangePassword_InvalidPasswordNew", StampPassword.BlockedMessage, 400);
         if (!string.Equals(req.NewPassword, req.ConfirmPassword, StringComparison.Ordinal))
             return Fail<SysUser>("ErridNTVAN.Sys_User_ChangePassword_InvalidPasswordNew", "Nhập lại mật khẩu mới không khớp.", 400);
 
@@ -686,7 +687,7 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
                 });
             }
 
-            user.UserPassword = HashPassword(req.NewPassword);
+            user.UserPassword = StampPassword.Hash(req.NewPassword);
             user.LogLUDTimeUTC = NowUtc();
             user.LogLUBy = actor;
             await db.SaveChangesAsync();
@@ -708,6 +709,8 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
             return Fail<SysUser>("ErridNTVAN.Sys_User_CheckDB_UserCodeNotFound", "Mã người dùng không được trống.", 400);
         if (string.IsNullOrWhiteSpace(req.NewPassword) || req.NewPassword.Trim().Length < 6)
             return Fail<SysUser>("ErridNTVAN.Sys_User_ChangePassword_InvalidPasswordNew", "Mật khẩu mới phải có ít nhất 6 ký tự.", 400);
+        if (TenantContext.IsBlockedSampleKey(req.NewPassword))
+            return Fail<SysUser>("ErridNTVAN.Sys_User_ChangePassword_InvalidPasswordNew", StampPassword.BlockedMessage, 400);
         if (!string.Equals(req.NewPassword, req.ConfirmPassword, StringComparison.Ordinal))
             return Fail<SysUser>("ErridNTVAN.Sys_User_ChangePassword_InvalidPasswordNew", "Nhập lại mật khẩu mới không khớp.", 400);
 
@@ -719,7 +722,7 @@ public class TurboBWave7Service(AppDbContext db) : ITurboBWave7Service
             if (user == null)
                 return Fail<SysUser>("ErridNTVAN.Sys_User_CheckDB_UserCodeNotFound", $"Không tìm thấy người dùng '{code}'.", 404);
 
-            user.UserPassword = HashPassword(req.NewPassword);
+            user.UserPassword = StampPassword.Hash(req.NewPassword);
             user.LogLUDTimeUTC = NowUtc();
             user.LogLUBy = actor;
             await db.SaveChangesAsync();

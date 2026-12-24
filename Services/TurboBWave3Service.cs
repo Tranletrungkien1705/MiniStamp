@@ -671,17 +671,6 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
     // ═════════════════════════════════════════════════════════════════════════
     // 5. Sys_User/ChangePassword
     // ═════════════════════════════════════════════════════════════════════════
-    private static bool VerifyPasswordMatch(string? stored, string input)
-    {
-        if (string.IsNullOrEmpty(stored)) return false;
-        if (stored == TurboBWave3Seeder.HashPassword(input)) return true;
-        var sha256Hex = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(input)));
-        if (string.Equals(stored, sha256Hex, StringComparison.OrdinalIgnoreCase)) return true;
-        if (stored == $"HASH:{input.GetHashCode():X8}") return true;
-        if (stored == input) return true;
-        return false;
-    }
-
     public async Task<BizResult<SysUser>> ChangePasswordAsync(ChangePasswordRequest req, string actor = "web")
     {
         var userCode = req.UserCode?.Trim() ?? "";
@@ -700,7 +689,7 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
         {
             if (oldPwd.Length < 6)
                 return BizResult<SysUser>.Bad("ErridNTVAN.Sys_User_ChangePassword_InvalidPasswordOld", "Mật khẩu cũ từ 6 ký tự trở lên.");
-            if (!VerifyPasswordMatch(user.UserPassword, oldPwd))
+            if (!StampPassword.Matches(user.UserPassword, oldPwd))
                 return BizResult<SysUser>.Bad("ErridNTVAN.Sys_User_CheckAuthentication_InvalidPassword", "Mật khẩu cũ không đúng.");
         }
 
@@ -709,7 +698,10 @@ public class TurboBWave3Service(AppDbContext db, IInBrandBizService coreBiz) : I
         if (!string.Equals(newPwd, confPwd, StringComparison.Ordinal))
             return BizResult<SysUser>.Bad("ErridNTVAN.Sys_User_ChangePassword_InvalidPasswordNew", "Nhập lại mật khẩu mới không khớp.");
 
-        user.UserPassword = TurboBWave3Seeder.HashPassword(newPwd);
+        if (TenantContext.IsBlockedSampleKey(newPwd))
+            return BizResult<SysUser>.Bad("ErridNTVAN.Sys_User_ChangePassword_InvalidPasswordNew", StampPassword.BlockedMessage);
+
+        user.UserPassword = StampPassword.Hash(newPwd);
         user.LogLUDTimeUTC = NowUtc();
         user.LogLUBy = actor;
         await db.SaveChangesAsync();

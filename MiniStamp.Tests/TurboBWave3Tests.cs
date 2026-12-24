@@ -217,7 +217,8 @@ public class TurboBWave3Tests
 
             var ok = await w3.ChangePasswordAsync(new ChangePasswordRequest { UserCode = "u@test.vn", OldPassword = "oldpass123", NewPassword = "NewPass@2026", ConfirmPassword = "NewPass@2026" });
             Assert.True(ok.Ok);
-            Assert.Equal(TurboBWave3Seeder.HashPassword("NewPass@2026"), ok.Data!.UserPassword);
+            Assert.True(StampPassword.IsCurrent(ok.Data!.UserPassword));
+            Assert.True(StampPassword.Matches(ok.Data.UserPassword, "NewPass@2026"));
         }
     }
 

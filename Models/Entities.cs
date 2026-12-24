@@ -998,6 +998,7 @@ public partial class SysUser : IOrgOwned
     public string? OrganCode { get; set; }              // Mã cơ quan (:28)
     public string? DepartmentCode { get; set; }         // Mã phòng ban (:30)
     public string? Position { get; set; }               // Chức vụ (:32)
+    [JsonIgnore]
     public string? VerificationCode { get; set; }       // Mã xác thực email (:34)
     public string? UUID { get; set; }                   // Mã kích hoạt duy nhất (:38)
     public string? FlagDLAdmin { get; set; } = "0";     // Cờ quản trị đại lý (:40)

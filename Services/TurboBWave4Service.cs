@@ -492,6 +492,7 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
         var users = await db.SysUsers.Where(u => u.MST == m && u.FlagActive != "1").ToListAsync();
         foreach (var u in users)
         {
+            if (!await StampPassword.HasRoleAsync(db, u)) continue; // người chưa có vai thì quản trị viên chọn vai rồi mới bật
             u.FlagActive = "1";
             u.LogLUDTimeUTC = now;
             u.LogLUBy = actor;
@@ -516,6 +517,8 @@ public class TurboBWave4Service(AppDbContext db) : ITurboBWave4Service
         if (user == null)
             return BizResult<SysUser>.Missing("ErridInBrand.Sys_User_CheckDB_UserCodeNotFound", $"Không tìm thấy tài khoản có UUID '{u}'.");
 
+        if (user.FlagActive != "1" && !await StampPassword.HasRoleAsync(db, user))
+            return BizResult<SysUser>.Bad("ErridInBrand.Sys_User_Activate", StampPassword.ChooseRoleMessage);
         user.FlagActive = "1";
         user.LogLUDTimeUTC = NowUtc();
         user.LogLUBy = actor;

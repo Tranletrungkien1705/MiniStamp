@@ -149,9 +149,6 @@ public class TurboBWave6Service(AppDbContext db) : ITurboBWave6Service
     private static string NowUtc() => DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
     private static BizResult<T> Fail<T>(string code, string msg, int status = 400) => new(false, status, code, msg, default);
 
-    private static string HashPassword(string raw)
-        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
-
     // ── 1, 2, 3. ViewInvoice, ViewInvoice1VAT, ViewInvoiceMultiPage ──────────
     public async Task<BizResult<InvoiceViewData>> GetInvoiceViewAsync(string? invoiceCode, bool requireIfSpecified = true)
     {
@@ -511,15 +508,13 @@ public class TurboBWave6Service(AppDbContext db) : ITurboBWave6Service
             return Fail<SysUser>("ErridNTVAN.Sys_User_CheckDB_UserCodeNotFound", $"Mã người dùng '{uc}' không có trong hệ thống!", 404);
 
         var oldRaw = req.OldPassword ?? "";
-        var oldHash = HashPassword(oldRaw);
-        var stored = user.UserPassword ?? "";
-        var matched = !string.IsNullOrEmpty(oldRaw) &&
-            ((!stored.StartsWith("SHA256:", StringComparison.Ordinal) && !(stored.Length == 64 && stored.All(Uri.IsHexDigit)) && string.Equals(stored, oldRaw, StringComparison.Ordinal)) ||
-             string.Equals(stored, oldHash, StringComparison.OrdinalIgnoreCase));
-        if (!matched)
+        if (!StampPassword.Matches(user.UserPassword, oldRaw))
             return Fail<SysUser>("ErridNTVAN.Sys_User_ChangePassword_InvalidPasswordOld", "Mật khẩu cũ không đúng!", 400);
 
-        user.UserPassword = HashPassword(passNew);
+        if (TenantContext.IsBlockedSampleKey(passNew))
+            return Fail<SysUser>("ErridNTVAN.Sys_User_ChangePassword_InvalidPasswordNew", StampPassword.BlockedMessage, 400);
+
+        user.UserPassword = StampPassword.Hash(passNew);
         user.LogLUDTimeUTC = NowUtc();
         user.LogLUBy = actor;
         await db.SaveChangesAsync();

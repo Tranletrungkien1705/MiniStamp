@@ -293,12 +293,6 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
     private static string EscapeLike(string s) => s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
     private static BizResult<T> Fail<T>(string code, string msg, int status = 400) => new(false, status, code, msg, default);
 
-    private static string HashPwd(string raw)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(raw));
-        return Convert.ToHexString(bytes).ToLowerInvariant();
-    }
-
     private async Task<BizResult<T>> FailTxAsync<T>(IDbContextTransaction tx, string code, string msg, int status = 400)
     {
         await tx.RollbackAsync();
@@ -446,6 +440,8 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             return Fail<SysUser>("ErridNTVAN.Sys_User_Create_InvalidUserName", "Họ tên người dùng (UserName) không được trống.", 400);
         if (string.IsNullOrWhiteSpace(req.UserPassword) || req.UserPassword.Trim().Length < 6)
             return Fail<SysUser>("ErridNTVAN.Sys_User_Create_InvalidUserPassword", "Mật khẩu phải có ít nhất 6 ký tự.", 400);
+        if (TenantContext.IsBlockedSampleKey(req.UserPassword))
+            return Fail<SysUser>("ErridNTVAN.Sys_User_Create_InvalidUserPassword", StampPassword.BlockedMessage, 400);
 
         var uc = req.UserCode.Trim();
         var flagActive = string.IsNullOrWhiteSpace(req.FlagActive) ? "1" : req.FlagActive.Trim();
@@ -463,7 +459,7 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             UserCode = uc,
             NetworkID = string.IsNullOrWhiteSpace(req.NetworkID) ? "NET001" : req.NetworkID.Trim(),
             UserName = req.UserName.Trim(),
-            UserPassword = HashPwd(req.UserPassword.Trim()),
+            UserPassword = StampPassword.Hash(req.UserPassword.Trim()),
             PhoneNo = req.PhoneNo?.Trim(),
             EMail = string.IsNullOrWhiteSpace(req.EMail) ? uc : req.EMail.Trim(),
             MST = req.MST?.Trim(),
@@ -514,7 +510,9 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
         {
             if (patch.UserPasswordNew.Trim().Length < 6)
                 return Fail<SysUser>("ErridNTVAN.Sys_User_Update_InvalidUserPassword", "Mật khẩu mới phải có ít nhất 6 ký tự.", 400);
-            row.UserPassword = HashPwd(patch.UserPasswordNew.Trim());
+            if (TenantContext.IsBlockedSampleKey(patch.UserPasswordNew))
+                return Fail<SysUser>("ErridNTVAN.Sys_User_Update_InvalidUserPassword", StampPassword.BlockedMessage, 400);
+            row.UserPassword = StampPassword.Hash(patch.UserPasswordNew.Trim());
         }
         if (patch.PhoneNo != null) row.PhoneNo = patch.PhoneNo.Trim();
         if (patch.ACPhone != null) row.ACPhone = patch.ACPhone.Trim();
@@ -544,6 +542,8 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             var fa = patch.FlagActive.Trim();
             if (fa is not ("0" or "1"))
                 return Fail<SysUser>("ErridNTVAN.Sys_User_CheckDB_FlagActiveNotMatched", "FlagActive chỉ nhận '1' hoặc '0'.", 400);
+            if (fa == "1" && row.FlagActive != "1" && !await StampPassword.HasRoleAsync(db, row))
+                return Fail<SysUser>("ErridNTVAN.Sys_User_CheckDB_FlagActiveNotMatched", StampPassword.ChooseRoleMessage, 400);
             row.FlagActive = fa;
         }
 
@@ -1112,6 +1112,8 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             return Fail<RptSvSysUser>("ErridInBrand.RptSv_Sys_User_Create_InvalidUserName", "Tên người dùng (UserName) không được trống.", 400);
         if (string.IsNullOrWhiteSpace(req.UserPassword) || req.UserPassword.Trim().Length < 6)
             return Fail<RptSvSysUser>("ErridInBrand.RptSv_Sys_User_Create_InvalidUserPassword", "Mật khẩu phải có ít nhất 6 ký tự.", 400);
+        if (TenantContext.IsBlockedSampleKey(req.UserPassword))
+            return Fail<RptSvSysUser>("ErridInBrand.RptSv_Sys_User_Create_InvalidUserPassword", StampPassword.BlockedMessage, 400);
 
         var uc = req.UserCode.Trim();
         var fa = string.IsNullOrWhiteSpace(req.FlagActive) ? "1" : req.FlagActive.Trim();
@@ -1130,7 +1132,7 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             NetworkID = string.IsNullOrWhiteSpace(req.NetworkID) ? "NET001" : req.NetworkID.Trim(),
             DLCode = string.IsNullOrWhiteSpace(req.DLCode) ? "DL-VN-01" : req.DLCode.Trim(),
             UserName = req.UserName.Trim(),
-            UserPassword = HashPwd(req.UserPassword.Trim()),
+            UserPassword = StampPassword.Hash(req.UserPassword.Trim()),
             PhoneNo = req.PhoneNo?.Trim(),
             UserID = string.IsNullOrWhiteSpace(req.UserID) ? $"UID-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}" : req.UserID.Trim(),
             md_DLBUCode = req.md_DLBUCode?.Trim(),
@@ -1165,7 +1167,9 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
         {
             if (patch.UserPasswordNew.Trim().Length < 6)
                 return Fail<RptSvSysUser>("ErridInBrand.RptSv_Sys_User_Update_InvalidUserPassword", "Mật khẩu mới phải có ít nhất 6 ký tự.", 400);
-            row.UserPassword = HashPwd(patch.UserPasswordNew.Trim());
+            if (TenantContext.IsBlockedSampleKey(patch.UserPasswordNew))
+                return Fail<RptSvSysUser>("ErridInBrand.RptSv_Sys_User_Update_InvalidUserPassword", StampPassword.BlockedMessage, 400);
+            row.UserPassword = StampPassword.Hash(patch.UserPasswordNew.Trim());
         }
         if (patch.NetworkID != null) row.NetworkID = patch.NetworkID.Trim();
         if (patch.DLCode != null) row.DLCode = patch.DLCode.Trim();
@@ -1200,6 +1204,8 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
             return Fail<RptSvSysUser>("ErridInBrand.RptSv_Sys_User_CheckDB_UserCodeNotFound", "Mã tài khoản không được trống.", 400);
         if (string.IsNullOrWhiteSpace(req.NewPassword) || req.NewPassword.Trim().Length < 6)
             return Fail<RptSvSysUser>("ErridInBrand.RptSv_Sys_User_ChangePassword_InvalidPasswordNew", "Mật khẩu mới phải có ít nhất 6 ký tự.", 400);
+        if (TenantContext.IsBlockedSampleKey(req.NewPassword))
+            return Fail<RptSvSysUser>("ErridInBrand.RptSv_Sys_User_ChangePassword_InvalidPasswordNew", StampPassword.BlockedMessage, 400);
 
         var uc = req.UserCode.Trim();
         var row = await db.RptSvSysUsers.FirstOrDefaultAsync(x => x.UserCode == uc);
@@ -1208,11 +1214,11 @@ public class TurboBWave11Service(AppDbContext db) : ITurboBWave11Service
 
         if (req.RequireOldPassword)
         {
-            if (string.IsNullOrWhiteSpace(req.OldPassword) || row.UserPassword != HashPwd(req.OldPassword.Trim()))
+            if (string.IsNullOrWhiteSpace(req.OldPassword) || !StampPassword.Matches(row.UserPassword, req.OldPassword.Trim()))
                 return Fail<RptSvSysUser>("ErridInBrand.RptSv_Sys_User_ChangePassword_InvalidPasswordOld", "Mật khẩu cũ không đúng.", 400);
         }
 
-        row.UserPassword = HashPwd(req.NewPassword.Trim());
+        row.UserPassword = StampPassword.Hash(req.NewPassword.Trim());
         row.LogLUDTimeUTC = NowUtc();
         row.LogLUBy = actor;
         await db.SaveChangesAsync();

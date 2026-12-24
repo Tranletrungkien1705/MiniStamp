@@ -593,6 +593,9 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
         if (req.NewPassword != req.ConfirmPassword)
             return BizResult<PasswordResetLog>.Bad("ErridNTVAN.Sys_User_Login_InvalidInosUser", "Xác nhận mật khẩu mới không khớp.");
 
+        if (TenantContext.IsBlockedSampleKey(req.NewPassword))
+            return BizResult<PasswordResetLog>.Bad("ErridNTVAN.Sys_User_Login_InvalidInosUser", StampPassword.BlockedMessage);
+
         var log = await db.PasswordResetLogs.FirstOrDefaultAsync(x => x.ResetCode == code);
         if (log == null)
             return BizResult<PasswordResetLog>.Missing("ErridNTVAN.Sys_User_Login_InvalidAccessToken", $"Không tìm thấy yêu cầu đặt lại mật khẩu '{code}'.");
@@ -602,7 +605,7 @@ public class TurboBWave5Service(AppDbContext db, IInBrandBizService coreBiz) : I
             return BizResult<PasswordResetLog>.Missing("ErridNTVAN.Sys_User_CheckDB_UserCodeNotFound", "Không tìm thấy tài khoản cần đặt lại mật khẩu.");
 
         var now = NowUtc();
-        user.UserPassword = TurboBWave3Seeder.HashPassword(req.NewPassword);
+        user.UserPassword = StampPassword.Hash(req.NewPassword);
         user.LogLUDTimeUTC = now;
         user.LogLUBy = actor;
         log.Status = "COMPLETED";

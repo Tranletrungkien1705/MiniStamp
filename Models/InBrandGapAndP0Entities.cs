@@ -267,6 +267,7 @@ public class JobSyncWorkerState : IOrgOwned
     public string? LastRunDTimeUTC { get; set; }
     public string? NextRunDTimeUTC { get; set; }
     public string? LastMessage { get; set; }
+    [JsonIgnore] public string? RunningUntilUTC { get; set; }   // đang có tiến trình giữ việc này tới lúc nào
 }
 
 public class JobSyncExecutionLog : IOrgOwned

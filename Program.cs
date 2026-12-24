@@ -64,11 +64,8 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .SetIsOriginAllowed(origin =>
     {
         if (!Uri.TryCreate(origin, UriKind.Absolute, out var u)) return false;
-        var h = u.Host;
-        return h.Equals("localhost", StringComparison.OrdinalIgnoreCase)
-            || h == "127.0.0.1"
-            || h.Equals("onrender.com", StringComparison.OrdinalIgnoreCase)
-            || h.EndsWith(".onrender.com", StringComparison.OrdinalIgnoreCase);
+        return u.Host is "ministamp-adcz.onrender.com" or "vinacore-ministamp.vercel.app"
+            || (u.Host is "localhost" or "127.0.0.1" && !builder.Environment.IsProduction());
     })
     .AllowCredentials().AllowAnyHeader().AllowAnyMethod()));
 // SSO chung: tin token MiniSSO (OIDC RS256).

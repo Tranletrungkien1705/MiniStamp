@@ -380,9 +380,15 @@ public static class TurboBWave5Seeder
         }
 
         // 9. GeneratedQrCodes (phục vụ Register/GenerateQRCode.cshtml)
+        const string sampleContent = "https://minitrace-pfb4.onrender.com/trace?code=INV1VAT202601";
+        // Tên miền cũ không còn máy chủ nên người khác đăng ký được: chỉ đổi dòng còn đúng giá trị đã nạp.
+        foreach (var old in await db.GeneratedQrCodes.IgnoreQueryFilters().Where(x => x.QrContent == "https://minitrace.onrender.com/trace?code=INV1VAT202601").ToListAsync())
+        {
+            old.QrContent = sampleContent;
+            old.QrCodeBase64 = QrService.DataUri(sampleContent, 5);
+        }
         if (!await db.GeneratedQrCodes.AnyAsync())
         {
-            var sampleContent = "https://minitrace.onrender.com/trace?code=INV1VAT202601";
             db.GeneratedQrCodes.Add(new GeneratedQrCode
             {
                 QrContent = sampleContent,

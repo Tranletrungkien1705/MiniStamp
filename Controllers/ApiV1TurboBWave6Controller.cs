@@ -92,11 +92,16 @@ public class ApiV1TurboBWave6Controller(ITurboBWave6Service w6, AppDbContext db)
     // ── 5. Sys_User/ShowPopupChangePasswordCheckOld ──────────────────────────
     [HttpPost("sys-users/change-password-check-old")]
     public async Task<IActionResult> ChangePasswordCheckOld([FromBody] ChangePasswordCheckOldRequest req)
-        => FromBiz(await w6.ChangePasswordCheckOldAsync(req, "api"), u => new
+    {
+        if (LoginThrottle.IsLocked(HttpContext, req.UserCode)) return StatusCode(429, LoginThrottle.LockedBody);
+        var res = await w6.ChangePasswordCheckOldAsync(req, "api");
+        if (!res.Ok) LoginThrottle.Fail(HttpContext, req.UserCode);
+        return FromBiz(res, u => new
         {
             u.Id, u.UserCode, u.UserName, u.EMail, u.MST, u.FlagActive, u.LogLUDTimeUTC, u.LogLUBy,
             changed = true
         });
+    }
 
     // ── 6. Sys_Access/ShowDetailData ─────────────────────────────────────────
     [HttpGet("sys-access/detail/{objectCode}")]

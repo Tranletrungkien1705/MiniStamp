@@ -1073,7 +1073,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         n.mp_ProvinceCode, n.mp_ProvinceName, n.md_DistrictCode, n.md_DistrictName,
         n.QtyLicense, n.LogoFilePath, n.LogoFilePathName, n.OrgIDSln, n.TplNWType,
         n.ELTSMSTId, n.GLN, n.ma_AreaName, n.SolutionCode, n.LogoFilePathFull,
-        n.UserName, n.UserPassword, n.UserPasswordRepeat, n.CTSPath, n.CTSPwd,
+        n.UserName, n.CTSPath,
         n.msio_OrderId, n.ipmio_Status, n.FunctionActionType
     };
 
@@ -1482,7 +1482,7 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
         u.Id, u.UserCode, u.NetworkID, u.UserName, u.Avatar,
         u.CustomerCodeSys, u.CustomerCode, u.CustomerName,
         u.PhoneNo, u.EMail, u.MST, u.OrganCode,
-        u.DepartmentCode, u.Position, u.VerificationCode, u.UUID, u.FlagDLAdmin, u.FlagSysAdmin,
+        u.DepartmentCode, u.Position, u.UUID, u.FlagDLAdmin, u.FlagSysAdmin,
         u.FlagNNTAdmin, u.OrgID, u.FlagActive, u.LogLUDTimeUTC, u.LogLUBy,
         u.ACId, u.ACEmail, u.ACLanguage, u.ACName, u.ACPhone, u.ACTimeZone, u.ACAvatar,
         u.mo_OrganCode, u.mo_OrganName, u.mdept_DepartmentCode, u.mdept_DepartmentName, u.mnnt_DealerType

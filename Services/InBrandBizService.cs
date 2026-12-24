@@ -3617,7 +3617,12 @@ public partial class InBrandBizService(AppDbContext db, IAuditTrailService? audi
             return BizResult<RegisterResult>.Bad("Register_InvalidPassword", "Mật khẩu phải có ít nhất 6 ký tự!");
         if (req.Repassword != null && req.Password != req.Repassword)
             return BizResult<RegisterResult>.Bad("Register_PasswordMismatch", "Mật khẩu nhập lại không khớp!");
-        if (await db.SysUsers.AnyAsync(u => u.UserCode == userCode))
+        if (TenantContext.IsBlockedSampleKey(req.Password))
+            return BizResult<RegisterResult>.Bad("Register_InvalidPassword", StampPassword.BlockedMessage);
+        var codeLower = userCode.ToLower();
+        var emailLower = req.ContactEmail.Trim().ToLower();
+        if (await db.SysUsers.AnyAsync(u => u.UserCode.ToLower() == codeLower || u.UserCode.ToLower() == emailLower
+                || (u.EMail != null && (u.EMail.ToLower() == codeLower || u.EMail.ToLower() == emailLower))))
             return BizResult<RegisterResult>.Bad("Register_DuplicateUserCode", $"Tài khoản '{userCode}' đã tồn tại!");
 
         var totalAmount = req.PackagePrice * req.Qty;
@@ -3675,7 +3680,7 @@ public partial class InBrandBizService(AppDbContext db, IAuditTrailService? audi
             UserCode = userCode,
             NetworkID = networkId,
             UserName = req.ContactName.Trim(),
-            UserPassword = $"HASH:{req.Password.GetHashCode():X8}",
+            UserPassword = StampPassword.Hash(req.Password),
             PhoneNo = req.NNTMobile?.Trim(),
             EMail = req.ContactEmail.Trim(),
             MST = mst,
@@ -3683,10 +3688,9 @@ public partial class InBrandBizService(AppDbContext db, IAuditTrailService? audi
             OrgID = orgId,
             mo_OrganCode = orgId,
             mo_OrganName = req.NNTFullName.Trim(),
-            VerificationCode = req.VerificationCode?.Trim(),
             UUID = Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(),
-            FlagNNTAdmin = "1",
-            FlagActive = "1",
+            FlagNNTAdmin = "0",
+            FlagActive = "0", // ai có tài khoản MiniSSO cũng gọi được đường này: quản trị viên chọn vai và bật rồi mới dùng được
             ACEmail = req.ContactEmail.Trim(),
             ACName = req.ContactName.Trim(),
             ACPhone = req.NNTMobile?.Trim(),

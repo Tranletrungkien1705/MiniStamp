@@ -198,7 +198,9 @@ public class ApiV1TurboBWave8Controller(ITurboBWave8Service w8) : ControllerBase
     public async Task<IActionResult> Login([FromBody] LoginRequestW8 req)
     {
         req.IpAddress ??= HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1";
+        if (LoginThrottle.IsLocked(HttpContext, req.UserCodeLogin)) return StatusCode(429, LoginThrottle.LockedBody);
         var res = await w8.LoginAsync(req);
+        if (res.Ok) LoginThrottle.Success(HttpContext, req.UserCodeLogin); else LoginThrottle.Fail(HttpContext, req.UserCodeLogin);
         if (res.Ok && res.Data is not null)
         {
             var cookieSvc = HttpContext?.RequestServices.GetService<IStampCookieAuthService>();

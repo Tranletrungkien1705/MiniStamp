@@ -731,42 +731,24 @@ public static class Seeder
         }
 
         // ── Idempotent Global Admin Accounts Upsert ──
-        const string GlobalAdminPasswordHash = "226119ECC24DA14E9F7FA5D7F47DE5763048B7B05D13F4AC3E4DE6F925150F53";
-        var globalAdmins = new (string Email, string FullName, string Uuid, string AcId)[]
+        // Email lấy từ biến môi trường VINA_GLOBAL_ADMIN_EMAILS, không đặt thì không tạo. Tạo một lần, không có mật khẩu; đã có thì không ghi lại gì.
+        // Người vào bằng MiniSSO chỉ có quyền theo vai của phiên, không theo cờ của tài khoản này.
+        var globalAdmins = (Environment.GetEnvironmentVariable("VINA_GLOBAL_ADMIN_EMAILS") ?? "").ToLowerInvariant()
+            .Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToArray();
+        if (globalAdmins.Length == 0) Serilog.Log.Information("Chưa đặt VINA_GLOBAL_ADMIN_EMAILS: không tạo thêm tài khoản quản trị.");
+        foreach (var email in globalAdmins)
         {
-            ("kientlt59@mmail.com", "Kien Admin", "USR-ADMIN-KIENTLT59", "AC-ADMIN-KIENTLT59"),
-            ("kientlt59@gmail.com", "Kien Admin", "USR-ADMIN-KIENTLT59-GMAIL", "AC-ADMIN-KIENTLT59-GMAIL"),
-            ("tltkien1705@gmail.com", "Kien TLT Admin", "USR-ADMIN-TLTKIEN1705", "AC-ADMIN-TLTKIEN1705"),
-            ("vun75584@gmail.com", "Vu Admin", "USR-ADMIN-VUN75584", "AC-ADMIN-VUN75584")
-        };
-        foreach (var (email, fullName, uuid, acId) in globalAdmins)
-        {
-            var existingUser = await db.SysUsers.FirstOrDefaultAsync(
-                u => u.UserCode.ToLower() == email || (u.EMail != null && u.EMail.ToLower() == email));
-            if (existingUser is null)
+            if (await db.SysUsers.AnyAsync(u => u.UserCode.ToLower() == email || (u.EMail != null && u.EMail.ToLower() == email))) continue;
+            db.SysUsers.Add(new SysUser
             {
-                db.SysUsers.Add(new SysUser
-                {
-                    UserCode = email, NetworkID = "NET001", UserName = fullName,
-                    UserPassword = GlobalAdminPasswordHash, PhoneNo = "0901000000", EMail = email,
-                    MST = "0106881234", OrganCode = "ORG001", DepartmentCode = "PB.CNTT", Position = "Quản trị viên",
-                    UUID = uuid, FlagDLAdmin = "0", FlagSysAdmin = "1", FlagNNTAdmin = "1",
-                    OrgID = "ORG001", FlagActive = "1", ACId = acId, ACEmail = email,
-                    ACLanguage = "vi", ACName = fullName, ACPhone = "0901000000", ACTimeZone = "7",
-                    LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
-                });
-            }
-            else
-            {
-                existingUser.UserName = string.IsNullOrWhiteSpace(existingUser.UserName) ? fullName : existingUser.UserName;
-                existingUser.EMail = string.IsNullOrWhiteSpace(existingUser.EMail) ? email : existingUser.EMail;
-                existingUser.FlagSysAdmin = "1";
-                existingUser.FlagNNTAdmin = "1";
-                existingUser.FlagActive = "1";
-                existingUser.UserPassword = GlobalAdminPasswordHash;
-                existingUser.LogLUDTimeUTC = nowUtc;
-                existingUser.LogLUBy = "seed";
-            }
+                UserCode = email, NetworkID = "NET001", UserName = email,
+                PhoneNo = "0901000000", EMail = email,
+                MST = "0106881234", OrganCode = "ORG001", DepartmentCode = "PB.CNTT", Position = "Quản trị viên",
+                UUID = $"USR-ADMIN-{email}", FlagDLAdmin = "0", FlagSysAdmin = "1", FlagNNTAdmin = "1",
+                OrgID = "ORG001", FlagActive = "1", ACId = $"AC-ADMIN-{email}", ACEmail = email,
+                ACLanguage = "vi", ACName = email, ACPhone = "0901000000", ACTimeZone = "7",
+                LogLUDTimeUTC = nowUtc, LogLUBy = "seed"
+            });
         }
         await db.SaveChangesAsync();
 

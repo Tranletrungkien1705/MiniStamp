@@ -227,7 +227,6 @@ public class TurboBWave8Service(AppDbContext db) : ITurboBWave8Service
 {
     private static string NowUtc() => DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
     private static string EscapeLike(string s) => s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
-    private static string HashPassword(string raw) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
     private static BizResult<T> Fail<T>(string code, string msg, int status = 400) => new(false, status, code, msg, default);
 
     // ── 1. ModalCommon/Serial ────────────────────────────────────────────────
@@ -679,17 +678,11 @@ public class TurboBWave8Service(AppDbContext db) : ITurboBWave8Service
             return Fail<LoginResultW8>("ErridInBrand.Sys_User_CheckDB_FlagActiveNotMatched", $"Tài khoản '{user.UserCode}' đang ngừng hoạt động.", 400);
         }
 
-        var hashed = HashPassword(req.PasswordLogin);
-        var legacyHashed = TurboBWave3Seeder.HashPassword(req.PasswordLogin);
-        var stored = user.UserPassword ?? "";
-        // Tài khoản chưa có mật khẩu không đăng nhập được; chuỗi băm đã lưu không được dùng thay mật khẩu.
-        var storedIsHash = stored.StartsWith("SHA256:", StringComparison.Ordinal) || (stored.Length == 64 && stored.All(Uri.IsHexDigit));
-        // Tài khoản mẫu chưa ai đổi mật khẩu: ngoài máy phát triển thì không cho vào.
-        var untouchedSample = user.LogLUBy == "seed" && TenantContext.IsBlockedSampleKey(req.PasswordLogin);
-        var passwordMatched = stored.Length > 0 && !untouchedSample
-            && (string.Equals(stored, hashed, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(stored, legacyHashed, StringComparison.OrdinalIgnoreCase)
-                || (!storedIsHash && string.Equals(stored, req.PasswordLogin, StringComparison.Ordinal)));
+        var stored = user.UserPassword;
+        var passwordMatched = StampPassword.Matches(stored, req.PasswordLogin);
+        // Mật khẩu mẫu nằm trong mã nguồn: ngoài máy phát triển thì không cho vào.
+        var blockedSample = passwordMatched && TenantContext.IsBlockedSampleKey(req.PasswordLogin);
+        if (blockedSample) passwordMatched = false;
         if (!passwordMatched)
         {
             db.SysUserLoginLogs.Add(new SysUserLoginLog
@@ -699,7 +692,12 @@ public class TurboBWave8Service(AppDbContext db) : ITurboBWave8Service
                 LoginStatus = "FAILED", RedirectUrl = req.RedirectUrl, LoginDTimeUTC = now
             });
             await db.SaveChangesAsync();
-            return Fail<LoginResultW8>("ErridInBrand.Sys_User_Login_InvalidPassword", "Mật khẩu đăng nhập không chính xác.", 400);
+            return Fail<LoginResultW8>("ErridInBrand.Sys_User_Login_InvalidPassword", blockedSample ? StampPassword.BlockedMessage : "Mật khẩu đăng nhập không chính xác.", 400);
+        }
+        if (!StampPassword.IsCurrent(stored)) // băm kiểu cũ: nâng cấp ngay lần đăng nhập đúng
+        {
+            var upgraded = StampPassword.Hash(req.PasswordLogin);
+            await db.SysUsers.Where(u => u.Id == user.Id && u.UserPassword == stored).ExecuteUpdateAsync(u => u.SetProperty(x => x.UserPassword, upgraded));
         }
 
         db.SysUserLoginLogs.Add(new SysUserLoginLog

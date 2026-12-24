@@ -53,7 +53,7 @@ public class StampService(AppDbContext db, IHttpClientFactory httpFactory, IAudi
     // Đồng bộ danh mục chuẩn từ MiniPIM (nguồn master data) — upsert theo Code.
     public async Task<(int added, int updated, int total)> ImportFromPimAsync()
     {
-        var pimUrl = (Environment.GetEnvironmentVariable("PIM_URL") ?? "https://minipim.onrender.com").TrimEnd('/');
+        var pimUrl = (Environment.GetEnvironmentVariable("PIM_URL") ?? "https://minipim-26na.onrender.com").TrimEnd('/');
         var http = httpFactory.CreateClient(); http.Timeout = TimeSpan.FromSeconds(20);
         var items = await http.GetFromJsonAsync<List<PimProduct>>($"{pimUrl}/api/products") ?? [];
         int added = 0, updated = 0;
