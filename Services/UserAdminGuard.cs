@@ -14,6 +14,8 @@ public static class UserAdminGuard
         path = (path ?? "").TrimEnd('/');
         if (Self.Any(p => path.EndsWith(p, StringComparison.OrdinalIgnoreCase))) return false;
         if (Password.Any(p => path.EndsWith(p, StringComparison.OrdinalIgnoreCase))) return true;
+        // Đánh dấu đơn mua gói đã trả tiền là duyệt luôn tổ chức, nên không để người thường tự bấm.
+        if (path.Contains("/register/orders/", StringComparison.OrdinalIgnoreCase) && path.EndsWith("/pay", StringComparison.OrdinalIgnoreCase)) return true;
         return !HttpMethods.IsGet(method) && !HttpMethods.IsHead(method) && !HttpMethods.IsOptions(method)
             && path.Split('/').Any(s => Lists.Contains(s, StringComparer.OrdinalIgnoreCase));
     }
@@ -26,7 +28,7 @@ public static class UserAdminGuard
         if (RequiresAdmin(ctx.Request.Method, ctx.Request.Path.Value) && ctx.User.Identity?.IsAuthenticated == true && !IsAdmin(ctx.User))
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
-            await ctx.Response.WriteAsJsonAsync(new { error = "Chỉ quản trị viên được quản lý tài khoản, nhóm quyền và đặt lại mật khẩu của người khác." });
+            await ctx.Response.WriteAsJsonAsync(new { error = "Chỉ quản trị viên được quản lý tài khoản, nhóm quyền, đặt lại mật khẩu của người khác và xác nhận thanh toán đơn đăng ký." });
             return;
         }
         await next();

@@ -173,6 +173,7 @@ app.Use((ctx, next) =>
     return next();
 });
 app.UseAuthorization();
+app.Use(MiniStamp.Services.AccountGate.InvokeAsync);
 
 // Lưu đụng nhau hoặc vướng khóa trong cơ sở dữ liệu: báo 409 dễ hiểu thay cho lỗi 500.
 app.Use(async (ctx, next) =>

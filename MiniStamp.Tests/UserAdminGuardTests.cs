@@ -16,6 +16,9 @@ public class UserAdminGuardTests
     [InlineData("GET", "/api/v1/turbo-b/w5/password-resets", "Production", 403)]
     [InlineData("POST", "/api/v1/turbo-b/w7/account/reset", "Production", 403)]
     [InlineData("POST", "/api/v1/turbo-b/w6/sys-users/change-password-check-old", "Production", 200)]
+    [InlineData("POST", "/api/v1/register/orders/5/pay", "Production", 403)]
+    [InlineData("POST", "/api/v1/register/orders/5/pay", "Admin", 200)]
+    [InlineData("GET", "/api/v1/register/orders/5", "Production", 200)]
     public async Task ChiQuanTriVienDuocQuanLyTaiKhoan(string method, string path, string role, int status)
     {
         var ctx = new DefaultHttpContext();
