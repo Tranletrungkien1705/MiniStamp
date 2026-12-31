@@ -1883,6 +1883,11 @@ public partial class ApiV1Controller(IStampService svc, IInBrandBizService biz, 
     public async Task<IActionResult> Generate([FromBody] BatchReq r)
     {
         if (r.ProductId <= 0) return BadRequest(new { error = "Cần chọn sản phẩm." });
+        // The native ProductId FK alone does not enforce ownership of the generated batch.
+        var orgId = tenant.OrgId;
+        if (orgId == Guid.Empty || !await db.Products.AsNoTracking().AnyAsync(p =>
+            p.Id == r.ProductId && p.OrgId == orgId && db.Orgs.Any(o => o.Id == orgId)))
+            return BadRequest(new { error = "Không thể xác nhận sản phẩm thuộc tổ chức hiện tại." });
         var id = await svc.GenerateBatchAsync(new StampBatch { ProductId = r.ProductId, LotNo = r.LotNo ?? "", MfgDate = r.MfgDate == default ? DateTime.Today : r.MfgDate, CreatedBy = "api" }, r.Quantity);
         return Ok(new { id });
     }

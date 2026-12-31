@@ -1,10 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, exportRowsCsv, fmtDate, fmtDateTime, fmtNum, todayIso } from '../api'
 import { Icon, WorkflowStepper } from '../components/EnterprisePrimitives'
 import QrZoomModal from '../components/QrZoomModal'
 import { Flash, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
+import { batchDraft, batchOwner, reviewCurrent, batchAckId, hasBatchHold, claimBatchAttempt, clearAcknowledgedBatch, batchMetadataCandidates } from './stampBatchCreateModel.mjs'
+import './stampBatchCreate.css'
 
 const QR_ZOOM_TOOLTIP = 'Bấm để phóng to mã QR 360×360px để quét'
 
@@ -28,130 +30,225 @@ function StampBatchCreateFullPage() {
     mfgDate: todayIso(),
     quantity: 30,
   })
+  const formRef = useRef(f), picked = useRef(null)
+  const live = useRef(true), epoch = useRef(0), reviewRef = useRef(null), attempt = useRef(null), metadataFlight = useRef(null)
+  const reviewButton = useRef(null), cancelReviewButton = useRef(null), receiptTitle = useRef(null)
+  const storage = () => { try { return window.sessionStorage } catch { return null } }
+  const owner = () => batchOwner(window.location)
   const [err, setErr] = useState('')
+  const [review, setReview] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [held, setHeld] = useState(() => hasBatchHold(storage()))
+  const [receipt, setReceipt] = useState(null)
+  const [reconciliation, setReconciliation] = useState(null)
 
   useVinaPageExport({ title: 'Sinh Lô tem QR mới' }, [])
 
-  const submit = async (e) => {
-    e.preventDefault()
+  const invalidate = () => {
+    epoch.current++
+    reviewRef.current = null
+    setReview(null)
+    metadataFlight.current = null
+    setReconciliation(null)
+  }
+  useEffect(() => {
+    live.current = true
+    const hidden = () => { if (document.visibilityState === 'hidden') invalidate() }
+    const events = ['hashchange', 'popstate', 'pagehide', 'storage', 'vina:auth-changed']
+    events.forEach(name => window.addEventListener(name, invalidate))
+    document.addEventListener('visibilitychange', hidden)
+    return () => {
+      live.current = false
+      epoch.current++
+      reviewRef.current = null
+      events.forEach(name => window.removeEventListener(name, invalidate))
+      document.removeEventListener('visibilitychange', hidden)
+    }
+  }, [])
+  useEffect(() => { if (review) cancelReviewButton.current?.focus() }, [review])
+  useEffect(() => { if (receipt) receiptTitle.current?.focus() }, [receipt])
+
+  const updateForm = patch => {
+    const next = { ...formRef.current, ...patch }
+    formRef.current = next
+    setF(next)
+    reviewRef.current = null
+    setReview(null)
     setErr('')
-    if (!f.productId) return setErr('Vui lòng chọn Sản phẩm qua Popup.')
-    const qty = Number(f.quantity) || 0
-    if (qty < 1 || qty > 5000) return setErr('Số lượng tem QR phải nằm trong khoảng 1 – 5.000 tem.')
+  }
+  const cancelReview = () => {
+    reviewRef.current = null
+    setReview(null)
+    requestAnimationFrame(() => live.current && reviewButton.current?.focus())
+  }
+  const submit = e => {
+    e.preventDefault()
+    if (attempt.current || reviewRef.current || receipt || held) return
+    if (hasBatchHold(storage())) { setHeld(true); return }
+    const draft = batchDraft(formRef.current, picked.current)
+    if (!draft.payload) { setErr(draft.error); return }
+    if (document.visibilityState === 'hidden') return
+    const next = { draft, owner: owner(), wall: Date.now(), mono: performance.now(), epoch: epoch.current }
+    reviewRef.current = next
+    setReview(next)
+    setErr('')
+  }
+  const confirm = async () => {
+    const current = reviewRef.current
+    if (!current || attempt.current || receipt || held) return
+    const active = () => live.current && epoch.current === current.epoch && owner() === current.owner && document.visibilityState !== 'hidden'
+    if (!active() || !reviewCurrent(current, batchDraft(formRef.current, picked.current), owner())) {
+      cancelReview()
+      setErr('Thông tin xác nhận đã thay đổi hoặc hết hạn. Hãy xem lại trước khi gửi.')
+      return
+    }
+    reviewRef.current = null
+    setReview(null)
+    if (!claimBatchAttempt(storage())) { setHeld(true); return }
+    attempt.current = current
     setSaving(true)
+    setErr('')
     try {
-      const res = await api.batchGenerate({
-        productId: Number(f.productId),
-        lotNo: f.lotNo.trim(),
-        mfgDate: f.mfgDate,
-        quantity: qty,
-      })
-      const createdId = res?.id
-      if (createdId) {
-        nav(`/stamp-batches/${createdId}`, {
-          replace: true,
-          state: { flash: `Đã sinh lô tem QR mới (${fmtNum(qty)} tem QR + PIN) thành công!` },
-        })
-      } else {
-        nav('/stamp-batches', { replace: true })
+      const response = await api.batchGenerate(current.draft.payload)
+      const id = batchAckId(response)
+      if (!active()) {
+        if (live.current) setHeld(true)
+        return
       }
-    } catch (ex) {
-      setErr(ex.message)
+      if (!id || !clearAcknowledgedBatch(storage())) { setHeld(true); return }
+      // Native handler returns only a positive ID; do not infer count, audit or QR/PIN details.
+      setReceipt({ id, draft: current.draft })
+    } catch {
+      if (live.current) setHeld(true)
     } finally {
-      setSaving(false)
+      if (live.current) setSaving(false)
     }
   }
+  const reconcile = async () => {
+    const current = attempt.current
+    if (!held || saving || receipt || !current || owner() !== current.owner ||
+        document.visibilityState === 'hidden' || metadataFlight.current !== null) return
+    const mark = ++epoch.current
+    metadataFlight.current = mark
+    const active = () => live.current && epoch.current === mark && owner() === current.owner && document.visibilityState !== 'hidden'
+    setReconciliation({ kind: 'loading' })
+    try {
+      const rows = batchMetadataCandidates(await api.batchCreateMetadata(), current.draft.payload)
+      if (active()) setReconciliation(rows ? { kind: 'rows', ...rows } : { kind: 'error' })
+    } catch { if (active()) setReconciliation({ kind: 'error' }) }
+    finally { if (metadataFlight.current === mark) metadataFlight.current = null }
+  }
+  const draft = batchDraft(f, picked.current)
+  const shown = receipt?.draft || review?.draft || attempt.current?.draft || (draft.payload ? draft : null)
+  const locked = Boolean(review || saving || held || receipt)
+  const back = () => nav('/stamp-batches')
 
   return (
-    <div>
+    <div data-stamp-batch-create className="sbc" onKeyDown={e => {
+      if (e.key === 'Escape' && reviewRef.current) { e.preventDefault(); cancelReview() }
+    }}>
       <div className="inv-page-crumb">
         <div className="inv-crumb-trail">
-          <Link to="/">MiniStamp</Link>
-          <span>/</span>
-          <span>Quy trình tem chống giả</span>
-          <span>/</span>
-          <Link to="/stamp-batches">Lô tem QR &amp; thiết kế mẫu</Link>
-          <span>/</span>
-          <strong>Sinh lô tem QR mới</strong>
+          <Link to="/">MiniStamp</Link><span>/</span><Link to="/stamp-batches">Lô tem QR</Link><span>/</span>
+          <strong>Phát hành lô mới</strong>
         </div>
-        <div className="row">
-          <button type="button" className="btn ghost sm" onClick={() => nav('/stamp-batches')}>
-            ← Quay lại danh sách
-          </button>
-          <button type="submit" form="batch-create-full-form" className="btn sm" disabled={saving}>
-            {saving ? 'Đang sinh lô tem...' : 'Sinh lô tem QR'}
-          </button>
-        </div>
+        <button type="button" className="btn ghost sm" disabled={saving} onClick={back}>← Quay lại danh sách</button>
       </div>
 
-      <div className="inv-hero-card">
-        <div className="inv-hero-top">
-          <div>
-            <div className="inv-hero-title-row">
-              <h1 className="inv-hero-title">Sinh Lô tem QR &amp; PIN chống giả mới</h1>
-              <span className="badge primary">Toàn màn hình · Tự động cấp QR ID duy nhất &amp; PIN 6 số</span>
-            </div>
-            <div className="inv-hero-meta">
-              <span>Mỗi con tem được gán mã QR định danh toàn cục và mã PIN phủ cào riêng, sẵn sàng in nhãn nhiệt hoặc xuất kho phân phối đại lý.</span>
-            </div>
-          </div>
-          <div className="inv-action-bar">
-            <span className="pill">Dự kiến sinh: <b>{fmtNum(Number(f.quantity) || 0)}</b> tem QR</span>
-          </div>
+      <header className="sbc-header">
+        <div><span className="sbc-kicker">PHÁT HÀNH TEM</span><h1>Sinh lô tem QR mới</h1>
+          <p>Chọn sản phẩm, nhập lô và số lượng. Kiểm tra lại thông tin trước khi phát hành QR và PIN.</p>
         </div>
-      </div>
+        <span className="sbc-phase">{receipt ? 'Đã nhận phản hồi' : held ? 'Cần đối chiếu' : saving ? 'Đang gửi yêu cầu' : review ? 'Bước 2 · Xác nhận' : 'Bước 1 · Nhập thông tin'}</span>
+      </header>
 
       {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
 
-      <form id="batch-create-full-form" onSubmit={submit}>
-        <div className="card">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Thông tin Lô tem QR phát hành</h2>
-              <div className="muted">Chọn sản phẩm gắn tem, nhập số lô sản xuất, ngày sản xuất và số lượng tem cần khởi tạo</div>
+      <form id="batch-create-full-form" className="sbc-workspace" onSubmit={submit} onKeyDownCapture={e => {
+        if (e.key === 'Enter' && e.target.matches?.('input,textarea,select') && e.target.closest?.('.modal-bg')) e.preventDefault()
+      }}>
+        <fieldset className="sbc-fields" disabled={locked}>
+          <legend>Thông tin lô</legend>
+          <div className="sbc-field-grid">
+            <div className="sbc-product">
+              <PickerField label="Sản phẩm (Popup chọn ID)" type="productId" required value={f.productId}
+                onChange={v => { picked.current = null; updateForm({ productId: v, productCode: '', productName: '' }) }}
+                onPickRow={row => {
+                  const id = Number(getPropCI(row, 'id')), name = getPropCI(row, 'name') || getPropCI(row, 'productName') || ''
+                  const code = getPropCI(row, 'code') || getPropCI(row, 'productCode') || ''
+                  picked.current = Number.isInteger(id) && id > 0 && id <= 2147483647 && typeof name === 'string' && name.trim()
+                    ? { id, name, code: String(code) } : null
+                  updateForm({ productId: String(getPropCI(row, 'id') || ''), productCode: picked.current?.code || '', productName: picked.current?.name || '' })
+                }}
+              />
+              <small>Chọn đúng sản phẩm trong danh sách để xác định ID và tên.</small>
+            </div>
+            <div className="sbc-product"><label htmlFor="sbc-name">Tên sản phẩm</label>
+              <input id="sbc-name" value={f.productName} readOnly placeholder="Tự động điền khi chọn SP" />
+            </div>
+            <div><label htmlFor="sbc-lot">Số lô sản xuất (LotNo)</label>
+              <input id="sbc-lot" className="mono" value={f.lotNo} onChange={e => updateForm({ lotNo: e.target.value })} />
+            </div>
+            <div><label htmlFor="sbc-date">Ngày sản xuất (NSX)</label>
+              <input id="sbc-date" type="date" required value={f.mfgDate} onChange={e => updateForm({ mfgDate: e.target.value })} />
+            </div>
+            <div><label htmlFor="sbc-quantity">Số lượng tem QR *</label>
+              <input id="sbc-quantity" type="number" min="1" max="5000" step="1" required value={f.quantity} onChange={e => updateForm({ quantity: e.target.value })} />
+              <small>Từ 1 đến 5.000 tem trong một lô.</small>
             </div>
           </div>
+          <div className="sbc-actions">
+            <button type="button" className="btn gray" onClick={back}>Hủy & quay lại</button>
+            <button ref={reviewButton} type="submit" className="btn">Xem & xác nhận</button>
+          </div>
+        </fieldset>
 
-          <div className="form-grid">
-            <PickerField
-              label="Sản phẩm (Popup chọn ID)"
-              type="productId"
-              required
-              value={f.productId}
-              onChange={v => setF(p => ({ ...p, productId: v }))}
-              onPickRow={row => setF(p => ({
-                ...p,
-                productId: String(getPropCI(row, 'id') || ''),
-                productCode: getPropCI(row, 'code') || getPropCI(row, 'productCode') || '',
-                productName: getPropCI(row, 'name') || getPropCI(row, 'productName') || '',
-              }))}
-            />
-            <div>
-              <label>Tên sản phẩm</label>
-              <input value={f.productName} readOnly placeholder="Tự động điền khi chọn SP" />
-            </div>
-            <div>
-              <label>Số lô sản xuất (LotNo)</label>
-              <input className="mono" value={f.lotNo} onChange={e => setF(p => ({ ...p, lotNo: e.target.value }))} />
-            </div>
-            <div>
-              <label>Ngày sản xuất (NSX)</label>
-              <input type="date" value={f.mfgDate} onChange={e => setF(p => ({ ...p, mfgDate: e.target.value }))} />
-            </div>
-            <div>
-              <label>Số lượng tem QR *</label>
-              <input type="number" min="1" max="5000" required value={f.quantity} onChange={e => setF(p => ({ ...p, quantity: e.target.value }))} />
-            </div>
-          </div>
+        <section className="sbc-review" aria-label="Kiểm tra và xác nhận lô">
+          <header><span className="sbc-kicker">TRƯỚC KHI PHÁT HÀNH</span><h2>Đối chiếu yêu cầu</h2></header>
+          <div className="sbc-count"><strong>{shown ? fmtNum(shown.payload.quantity) : '—'}</strong><span>tem dự kiến</span></div>
+          <dl>
+            <dt>Sản phẩm / ID</dt><dd>{shown ? `${shown.productName} (ID ${shown.payload.productId})` : 'Chưa chọn hợp lệ'}</dd>
+            <dt>Mã sản phẩm</dt><dd>{shown?.productCode || '—'}</dd>
+            <dt>Số lô sản xuất</dt><dd>{shown?.payload.lotNo || 'Không nhập'}</dd>
+            <dt>Ngày sản xuất</dt><dd>{shown?.payload.mfgDate || '—'}</dd>
+          </dl>
 
-          <div className="row" style={{ marginTop: 16, justifyContent: 'flex-end' }}>
-            <button type="button" className="btn gray" onClick={() => nav('/stamp-batches')}>Hủy &amp; Quay lại</button>
-            <button type="submit" className="btn" disabled={saving}>
-              {saving ? 'Đang sinh lô tem...' : 'Sinh lô tem QR ngay'}
-            </button>
-          </div>
-        </div>
+          {receipt ? (
+            <div className="sbc-status" data-state="ack" role="status">
+              <h3 ref={receiptTitle} tabIndex={-1}>Máy chủ đã trả mã lô ID {receipt.id}</h3>
+              <p>Đây là phản hồi tạo lô, chưa phải xác nhận độc lập rằng từng tem đã sẵn sàng. Mở chi tiết khi bạn muốn kiểm tra.</p>
+              <button type="button" className="btn ghost" onClick={() => nav(`/stamp-batches/${receipt.id}`, { replace: true })}>Mở lô vừa tạo</button>
+            </div>
+          ) : held ? (
+            <div className="sbc-status" data-state="held" role="alert">
+              <h3>Chưa xác định kết quả yêu cầu trước</h3>
+              <p>Không gửi lại trong tab này. Yêu cầu có thể đã tới máy chủ. Đối chiếu thông tin lô với quản trị viên; thông tin trùng không chứng minh là cùng lần gửi.</p>
+              {attempt.current && <button type="button" className="btn ghost" disabled={reconciliation?.kind === 'loading'} onClick={reconcile}>
+                {reconciliation?.kind === 'loading' ? 'Đang đọc danh sách…' : 'Đối chiếu metadata lô'}
+              </button>}
+              {reconciliation?.kind === 'rows' && <div className="sbc-candidates">
+                <p>{reconciliation.total} bản ghi cùng thông tin trong phạm vi phiên hiện tại. Không dùng để tự mở khóa hay xác nhận đã tạo.</p>
+                {reconciliation.rows.length > 0 && <ul>{reconciliation.rows.map(row => <li key={row.id}>{row.code} · ID {row.id} · {row.createdAt}</li>)}</ul>}
+              </div>}
+              {reconciliation?.kind === 'error' && <p>Chưa đọc được metadata hợp lệ. Vẫn giữ trạng thái cần đối chiếu.</p>}
+            </div>
+          ) : saving ? (
+            <div className="sbc-status" data-state="pending" role="status" aria-live="polite">
+              <h3>Đang gửi đúng một yêu cầu</h3><p>Vui lòng chờ phản hồi. Không gửi lại hoặc tạo lô khác trong tab này.</p>
+            </div>
+          ) : review ? (
+            <div className="sbc-status" data-state="review" aria-label="Xác nhận phát hành">
+              <h3>Xác nhận phát hành {fmtNum(review.draft.payload.quantity)} tem?</h3>
+              <p>Thao tác này yêu cầu máy chủ tạo một lô và phát hành QR/PIN. Chỉ tiếp tục nếu sản phẩm, ngày và số lượng ở trên đúng.</p>
+              <div className="sbc-actions"><button ref={cancelReviewButton} type="button" className="btn gray" onClick={cancelReview}>Quay lại sửa</button>
+                <button type="button" className="btn" onClick={confirm}>Xác nhận phát hành</button></div>
+            </div>
+          ) : (
+            <div className="sbc-status" data-state="draft">
+              <h3>Chưa gửi yêu cầu</h3><p>Kiểm tra nội dung, sau đó bấm “Xem & xác nhận”. Lô chỉ được yêu cầu tạo khi bạn xác nhận riêng.</p>
+            </div>
+          )}
+        </section>
       </form>
     </div>
   )

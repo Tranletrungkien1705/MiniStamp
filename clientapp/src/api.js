@@ -241,7 +241,17 @@ export const api = {
   batches: () => apiFetch('/batches').then(extractList),
   batchGet: (id) => apiFetch(`/batches/${id}`),
   batchDetail: (id) => apiFetch(`/batches/${id}/detail`),
-  batchGenerate: (b) => apiFetch('/batches', { method: 'POST', body: b }),
+  batchGenerate: async (b) => {
+    const res = await fetch(BASE + '/batches', { method: 'POST', body: JSON.stringify(b), credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      redirect: 'error', _vcRefreshRetried: true, cache: 'no-store' })
+    const type = (res.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()
+    if (res.status !== 200 || type !== 'application/json') throw new Error('Chưa xác định kết quả phát hành.')
+    const raw = await res.text()
+    if (raw.length > 64 || !/^\s*\{\s*"id"\s*:\s*[1-9][0-9]{0,9}\s*\}\s*$/.test(raw)) throw new Error('Phản hồi tạo lô chưa hợp lệ.')
+    return JSON.parse(raw)
+  },
+  batchCreateMetadata: () => apiFetch('/batches', { cache: 'no-store', redirect: 'error', _vcRefreshRetried: true }),
   batchRevoke: (id) => apiFetch(`/batches/${id}/revoke`, { method: 'POST' }),
   stampQrSvgUrl: (code, px = 4) => `/api/v1/stamps/qr-svg?code=${encodeURIComponent(code)}&px=${px}`,
   stamps: (f) => apiFetch('/stamps' + qs(f)).then(extractList),
