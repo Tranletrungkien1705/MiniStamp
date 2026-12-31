@@ -102,13 +102,17 @@ export async function previewPdfFile(url, opts = {}, fallbackName = 'document.pd
 }
 
 export async function downloadFile(url, opts = {}, fallbackName = 'export.bin') {
+  // Only the static catalogue opts in. Other legacy report/download requests keep their existing behaviour.
+  const catalogFormat = opts.catalogFormat === 'xlsx' || opts.catalogFormat === 'pdf' ? opts.catalogFormat : null
+  if (catalogFormat && url !== BASE + '/export/table.' + catalogFormat) throw new Error('Đường dẫn xuất danh mục không hợp lệ.')
   const headers = {}
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
   const res = await fetch(url, {
     credentials: 'same-origin',
     method: opts.method || 'GET',
     headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    ...(catalogFormat ? { redirect: 'error', _vcRefreshRetried: true } : {})
   })
   if (!res.ok) {
     let msg = `Lỗi xuất tệp HTTP ${res.status}`
@@ -119,9 +123,19 @@ export async function downloadFile(url, opts = {}, fallbackName = 'export.bin') 
     throw new Error(msg)
   }
   const blob = await res.blob()
+  if (catalogFormat) {
+    const expectedType = catalogFormat === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf'
+    const actualType = (res.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()
+    const magic = catalogFormat === 'xlsx' ? [0x50, 0x4B, 0x03, 0x04] : [0x25, 0x50, 0x44, 0x46, 0x2D]
+    const signature = new Uint8Array(await blob.slice(0, magic.length).arrayBuffer())
+    if (actualType !== expectedType || blob.size <= 100 || signature.length !== magic.length || !magic.every((byte, i) => signature[i] === byte)) {
+      throw new Error('Tệp xuất danh mục không đúng định dạng. Chưa tải tệp.')
+    }
+  }
   const cd = res.headers.get('Content-Disposition') || ''
   const match = cd.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i)
   const fileName = decodeURIComponent(match?.[1] || match?.[2] || fallbackName)
+  if (catalogFormat && fileName !== fallbackName) throw new Error('Tên tệp xuất danh mục không hợp lệ. Chưa tải tệp.')
   const objUrl = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = objUrl
@@ -390,8 +404,8 @@ export const api = {
   exportStampPdf: () => downloadFile(`${BASE}/export/stamp.pdf`, {}, 'MiniStamp-Report.pdf'),
   exportFraudBiExcel: (areaCode = '') => downloadFile(`${BASE}/export/fraud-bi.xlsx` + qs({ areaCode }), {}, 'MiniStamp-FraudBI.xlsx'),
   exportFraudBiPdf: (areaCode = '') => downloadFile(`${BASE}/export/fraud-bi.pdf` + qs({ areaCode }), {}, 'MiniStamp-FraudBI.pdf'),
-  exportTableExcel: (payload) => downloadFile(`${BASE}/export/table.xlsx`, { method: 'POST', body: payload }, payload?.fileName || 'ministamp-table.xlsx'),
-  exportTablePdf: (payload) => downloadFile(`${BASE}/export/table.pdf`, { method: 'POST', body: payload }, payload?.fileName || 'ministamp-table.pdf'),
+  exportTableExcel: (payload, opts = {}) => downloadFile(`${BASE}/export/table.xlsx`, { method: 'POST', body: payload, ...(opts?.staticCatalog === true ? { catalogFormat: 'xlsx' } : {}) }, payload?.fileName || 'ministamp-table.xlsx'),
+  exportTablePdf: (payload, opts = {}) => downloadFile(`${BASE}/export/table.pdf`, { method: 'POST', body: payload, ...(opts?.staticCatalog === true ? { catalogFormat: 'pdf' } : {}) }, payload?.fileName || 'ministamp-table.pdf'),
   exportScreenExcel: ({ title, subtitle, fileName, columns = [], rows = [] }) => {
     const hdrs = columns.map(c => (typeof c === 'string' ? c : c.label))
     const keys = columns.map(c => (typeof c === 'string' ? c : c.key))

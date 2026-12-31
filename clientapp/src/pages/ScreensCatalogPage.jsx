@@ -54,19 +54,19 @@ export default function ScreensCatalogPage() {
       fileName: 'MiniStamp-209-Screens-Catalog.pdf',
       headers: ['Phân hệ', 'Mã màn hình', 'Tên màn hình', 'Endpoint'],
       rows: filtered.slice(0, 209).map(s => [s.folder, s.fileSlug, s.title, s.endpoint]),
-    })
+    }, { staticCatalog: true })
   }
 
   useVinaPageExport({
     title: 'Danh mục 209 Màn hình 1:1',
-    onExcel: () => api.exportTableExcel({
+    onExportExcel: () => api.exportTableExcel({
       title: 'Danh mục 209 Màn hình Nghiệp vụ MiniStamp SPA',
       subtitle: `Tổng ${filtered.length} màn hình`,
       fileName: 'MiniStamp-209-Screens-Catalog.xlsx',
       headers: ['STT', 'Phân hệ', 'Mã màn hình', 'Tên màn hình', 'API Endpoint'],
       rows: filtered.map((s, idx) => [idx + 1, s.folder, s.fileSlug, s.title, s.endpoint]),
-    }),
-    onPdf: () => exportCatalogPdf(),
+    }, { staticCatalog: true }),
+    onExportPdf: () => exportCatalogPdf(),
   }, [filtered])
 
   return (
