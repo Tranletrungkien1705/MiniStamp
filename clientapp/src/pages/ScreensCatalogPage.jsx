@@ -3,6 +3,7 @@ import { SCREENS_CATALOG_213 } from '../data/screensCatalog213'
 import { api, apiFetch, extractList } from '../api'
 import { Flash, Modal, Pager, StatusBadge } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui'
+import '../screensCatalogLegacyPresentation.css'
 
 export default function ScreensCatalogPage() {
   const [search, setSearch] = useState('')
@@ -69,7 +70,7 @@ export default function ScreensCatalogPage() {
   }, [filtered])
 
   return (
-    <div className="card">
+    <div className="card" data-stamp-catalog="legacy">
       <div className="card-header">
         <div>
           <h2 className="card-title">Danh mục 209 Màn hình Nghiệp vụ (100% Pure React SPA)</h2>
@@ -83,47 +84,48 @@ export default function ScreensCatalogPage() {
 
       <div className="filter-bar">
         <div className="f-item" style={{ flex: 2 }}>
-          <label>Tìm màn hình (Tên / Mã / Endpoint)</label>
+          <label htmlFor="stamp-catalog-search">Tìm màn hình (Tên / Mã / Endpoint)</label>
           <input
+            id="stamp-catalog-search"
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
             placeholder="Nhập từ khóa VD: InvF, Product, Warranty, PrintTemp..."
           />
         </div>
         <div className="f-item">
-          <label>Nhóm màn hình ({folders.length - 1} nhóm)</label>
-          <select value={folder} onChange={e => { setFolder(e.target.value); setPage(1) }}>
+          <label htmlFor="stamp-catalog-folder">Nhóm màn hình ({folders.length - 1} nhóm)</label>
+          <select id="stamp-catalog-folder" value={folder} onChange={e => { setFolder(e.target.value); setPage(1) }}>
             {folders.map(f => <option key={f} value={f}>{f === 'ALL' ? 'Tất cả nhóm' : f}</option>)}
           </select>
         </div>
       </div>
 
       <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Nhóm</th>
-              <th>Mã màn hình</th>
-              <th>Tên màn hình</th>
-              <th>Nguồn gốc</th>
-              <th>API Endpoint</th>
-              <th>Thao tác</th>
+        <table data-stamp-catalog-table="true" aria-label="Danh mục màn hình" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">#</th>
+              <th scope="col" role="columnheader">Nhóm</th>
+              <th scope="col" role="columnheader">Mã màn hình</th>
+              <th scope="col" role="columnheader">Tên màn hình</th>
+              <th scope="col" role="columnheader">Nguồn gốc</th>
+              <th scope="col" role="columnheader">API Endpoint</th>
+              <th scope="col" role="columnheader">Thao tác</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {pageRows.length === 0 && (
-              <tr><td colSpan={7} className="center muted" style={{ padding: 18 }}>Không có màn hình phù hợp.</td></tr>
+              <tr role="row"><td role="cell" colSpan={7} className="center muted" style={{ padding: 18 }}>Không có màn hình phù hợp.</td></tr>
             )}
             {pageRows.map((s, idx) => (
-              <tr key={s.fileSlug} className="clickable" onClick={() => setActiveScreen(s)}>
-                <td className="mono">{(page - 1) * pageSize + idx + 1}</td>
-                <td><span className="pill">{s.folder}</span></td>
-                <td className="mono"><b>{s.fileSlug}</b></td>
-                <td>{s.title}</td>
-                <td className="muted mono" style={{ fontSize: 11.5 }}>{s.provenance}</td>
-                <td className="mono" style={{ fontSize: 11.5 }}>{s.endpoint}</td>
-                <td>
+              <tr role="row" key={s.fileSlug} className="clickable" onClick={() => setActiveScreen(s)}>
+                <td role="cell" data-stamp-col="number" data-stamp-label="#" className="mono">{(page - 1) * pageSize + idx + 1}</td>
+                <td role="cell" data-stamp-col="group" data-stamp-label="Nhóm"><span className="pill">{s.folder}</span></td>
+                <td role="cell" data-stamp-col="code" data-stamp-label="Mã màn hình" className="mono"><b>{s.fileSlug}</b></td>
+                <td role="cell" data-stamp-col="title" data-stamp-label="Tên màn hình">{s.title}</td>
+                <td role="cell" data-stamp-col="source" data-stamp-label="Nguồn gốc" className="muted mono" style={{ fontSize: 11.5 }}>{s.provenance}</td>
+                <td role="cell" data-stamp-col="endpoint" data-stamp-label="API Endpoint" className="mono" style={{ fontSize: 11.5 }}>{s.endpoint}</td>
+                <td role="cell" data-stamp-col="action" data-stamp-label="Thao tác">
                   <button
                     type="button"
                     className="btn sm"
